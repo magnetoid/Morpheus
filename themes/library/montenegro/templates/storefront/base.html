@@ -22,8 +22,8 @@ which is exactly what this theme was relying on before it adopted the contract.{
 {% with seo_image=seo_image|default:og_default %}{% storefront_head title=seo_title description=seo_description %}{% endwith %}
 {% endblock %}
 
-{# Legacy favicon.ico — pwa plugin injects manifest/SVG/apple-touch below body; this covers /favicon.ico (was 404). #}
-<link rel="icon" href="{% static 'montenegro/favicon.ico' %}" sizes="32x32">
+{# The tab icon: the store's own (Settings → General), else this theme's. #}
+{% brand_icons fallback="montenegro/favicon.ico" %}
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -99,10 +99,7 @@ step here: a class it never saw does not exist, so new rules live in refresh.css
     <div class="flex items-center justify-between h-[72px]">
       <!-- Logo -->
       <a href="/" class="flex items-center gap-2">
-        <div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-          <span class="text-primary-foreground font-bold text-lg">M</span>
-        </div>
-        <span class="text-base font-semibold text-foreground hidden sm:block tracking-tight">montenegro<span class="text-primary">experience</span></span>
+        {% include "storefront/_brand.html" with variant="header" %}
       </a>
 
       <!-- Desktop Navigation — Megamenu -->
@@ -428,8 +425,7 @@ step here: a class it never saw does not exist, so new rules live in refresh.css
   <div class="absolute inset-y-0 left-0 w-full sm:max-w-md bg-background shadow-elevated flex flex-col">
     <div class="p-4 border-b border-border flex items-center justify-between">
       <span class="flex items-center gap-2">
-        <span class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center"><span class="text-primary-foreground font-bold text-lg">M</span></span>
-        <span class="text-base font-semibold">montenegro<span class="text-primary">experience</span></span>
+        {% include "storefront/_brand.html" with variant="drawer" %}
       </span>
       <button type="button" data-mobile-menu-close class="w-10 h-10 rounded-full hover:bg-muted flex items-center justify-center" aria-label="{% trans 'Close menu' %}">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -477,7 +473,8 @@ step here: a class it never saw does not exist, so new rules live in refresh.css
   <div class="container mx-auto px-4 py-12">
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 pb-8 items-start">
       <div class="max-w-md">
-        <h2 class="font-semibold text-foreground mb-2">Montenegro Experience</h2>
+        {% if STORE_LOGO_URL %}<a href="/" aria-label="{{ STORE_NAME }}">{% include "storefront/_brand.html" with variant="footer" %}</a>
+        {% else %}<h2 class="font-semibold text-foreground mb-2">Montenegro Experience</h2>{% endif %}
         <p class="text-sm text-muted-foreground">{% trans "Discover the beauty of Montenegro through unique, handcrafted experiences." %}</p>
       </div>
       <div class="w-full">

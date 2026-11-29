@@ -6,6 +6,22 @@ first. If a version isn't listed, it shipped no breaking change to a surface in
 
 ---
 
+## v0.202.0 — the store's logo, symbol and icons come from its settings
+
+For a theme outside this repository. Nothing breaks if you do nothing; a store's uploaded logo
+simply does not show in your theme until you read it.
+
+- **Write the page's icons with `{% brand_icons %}`** (core's `morph` library) and remove your own
+  `<link rel="icon">` and `apple-touch-icon` lines. Pass `fallback="<static path>"` to keep your
+  theme's own icon until the store has one. Two icon links compete in the browser.
+- **Read `STORE_LOGO_URL` and `STORE_SYMBOL_URL`** from the context where you draw the store's name
+  or a mark (`docs/THEME_DEVELOPMENT.md`, "Show the store's logo, symbol and icons").
+  `STORE_FAVICON_URL` is now the tab icon as resolved (the upload, else the symbol).
+- **`StoreSettings.logo` and `favicon` are `FileField`s**, not `ImageField`s: there is no `.width` or
+  `.height` on them, and either may be an SVG. Ask `core.brand.pixel_size(stored)`.
+- **The PWA block no longer writes `rel="icon"`**, and its apple-touch icon steps aside once the store
+  has a symbol.
+
 ## v0.201.0 — an order's lines can be edited
 
 Nothing breaks; three things are new for an app that keeps data about a placed order.

@@ -67,8 +67,14 @@ _RASTER = ('.png', '.jpg', '.jpeg', '.gif')
 def _square_raster_url(img) -> str:
     """`img`'s URL when Google accepts it as a story's publisher logo, else ``''``."""
     try:
-        if img and img.name.lower().endswith(_RASTER) and img.width == img.height >= 96:
-            return img.url
+        if img and img.name.lower().endswith(_RASTER):
+            # The brand images are plain file fields (a logo may be an SVG), so
+            # the size is read from the file, not from an ImageField's attributes.
+            from django.core.files.images import get_image_dimensions  # noqa: PLC0415
+
+            width, height = get_image_dimensions(img)
+            if width and width == height >= 96:  # noqa: PLR2004 — Google's minimum
+                return img.url
     except Exception:  # noqa: BLE001, S110 — a row whose file is gone
         pass
     return ''
@@ -77,14 +83,22 @@ def _square_raster_url(img) -> str:
 def _publisher_logo_url(settings_row, base: str) -> str:
     """A square raster image of at least 96 px — Google's rule for a story's logo.
 
-    The merchant's logo (or uploaded favicon) when it qualifies, else the
-    store's app icon: the PNG the PWA manifest and apple-touch-icon already
-    use. The old fallback, `/favicon.ico`, is an SVG on every store that never
+    The merchant's symbol, logo or uploaded browser icon, the first that
+    qualifies, else the store's app icon: the PNG the PWA manifest and
+    apple-touch-icon already use. The old fallback, `/favicon.ico`, is an SVG on every store that never
     uploaded a favicon, so those stores' stories all carried a logo the rich
     results reject.
     """
-    url = _square_raster_url(getattr(settings_row, 'logo', None)) or _square_raster_url(
-        getattr(settings_row, 'favicon', None)
+    url = next(
+        (
+            found
+            for found in (
+                _square_raster_url(getattr(settings_row, field, None))
+                for field in ('symbol', 'logo', 'favicon')
+            )
+            if found
+        ),
+        '',
     )
     if not url:
         from django.templatetags.static import static  # noqa: PLC0415

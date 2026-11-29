@@ -1,8 +1,7 @@
 {% load static %}
-{% comment %}Injected at global_below_body on every storefront page. Adds the manifest link + apple-touch-icon (moving them out of <head> is fine — browsers honour rel=manifest anywhere in the document) and registers the service worker.{% endcomment %}
+{% comment %}Injected at global_below_body on every storefront page. Adds the manifest link + apple-touch-icon (moving them out of <head> is fine — browsers honour rel=manifest anywhere in the document) and registers the service worker. The home-screen icon is this app's own only until the store has a symbol a phone can draw: the theme's head then names that one (core's brand_icons tag). No rel="icon" here: this block put the bookshop's circle on every store, beside the theme's own icon, and a browser picked between the two.{% endcomment %}
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="{% static 'pwa/apple-touch-icon.png' %}">
-<link rel="icon" type="image/svg+xml" href="{% static 'pwa/icon.svg' %}">
+{% if not STORE_TOUCH_ICON_URL %}<link rel="apple-touch-icon" href="{% static 'pwa/apple-touch-icon.png' %}">{% endif %}
 <script nonce="{{ csp_nonce }}">
   (function () {
     if (!('serviceWorker' in navigator)) return;

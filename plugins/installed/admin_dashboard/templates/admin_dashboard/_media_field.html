@@ -16,10 +16,12 @@ Usage:
 A field outside a Django form passes `name` (and leaves `field` out); a file that is not
 only an image passes `accept`, `max_mb`, `note`, `add_text` / `replace_text`, and
 `current_document=True` when the stored file is not an image (it shows as a named file,
-linked, instead of a picture). `bare=True` drops the card frame inside another card.
+linked, instead of a picture). `bare=True` drops the card frame inside another card;
+`compact=True` puts the two tiles side by side in a half-width column; `mark=True` is
+for a logo or a symbol, shown whole on light paper instead of cropped to the tile.
 {% endcomment %}
 {% load i18n %}
-<div class="muploader muploader--field{% if not bare %} card card-padded{% endif %}" data-media-uploader data-mode="field"{% if max_mb %} data-max-mb="{{ max_mb }}"{% endif %}>
+<div class="muploader muploader--field{% if compact %} muploader--compact{% endif %}{% if mark %} muploader--mark{% endif %}{% if not bare %} card card-padded{% endif %}" data-media-uploader data-mode="field"{% if max_mb %} data-max-mb="{{ max_mb }}"{% endif %}>
   <div class="flex items-center justify-between mb-3">
     <div>
       <h2 class="font-semibold text-sm">{{ label|default:_("Image") }}</h2>

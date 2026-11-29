@@ -39,14 +39,12 @@ def favicon(request):
     """
     from django.shortcuts import redirect
 
-    from core.models import StoreSettings
+    from core.brand import brand
 
-    try:
-        img = StoreSettings.get('favicon')
-        if img:
-            return redirect(img.url)
-    except Exception:  # noqa: BLE001 — never 500 a favicon request
-        pass
+    # The icon uploaded for the tab, else the store's symbol (core/brand.py).
+    icon = brand().icon_url
+    if icon:
+        return redirect(icon)
 
     resp = HttpResponse(_FAVICON_SVG, content_type='image/svg+xml')
     resp['Cache-Control'] = 'public, max-age=604800, immutable'

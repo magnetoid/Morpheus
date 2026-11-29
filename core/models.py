@@ -14,8 +14,29 @@ class StoreSettings(models.Model):
 
     store_name = models.CharField(max_length=200, default='Morpheus Store')
     store_description = models.TextField(blank=True)
-    logo = models.ImageField(upload_to='store/', blank=True, null=True)
-    favicon = models.ImageField(upload_to='store/', blank=True, null=True)
+    # The brand images (core/brand.py), uploaded under Settings → General. Plain
+    # files, not ImageFields: a logo is usually an SVG, which Pillow cannot
+    # verify; core.brand.check_upload checks each kind instead.
+    logo = models.FileField(
+        upload_to='store/',
+        blank=True,
+        null=True,
+        help_text='The full logo, wordmark included. Shown in the shop header, on invoices '
+        'and in emails.',
+    )
+    symbol = models.FileField(
+        upload_to='store/',
+        blank=True,
+        null=True,
+        help_text='A square mark, 512×512 px or larger. Shown where a theme draws a small '
+        'mark, and used as the home-screen and app icon.',
+    )
+    favicon = models.FileField(
+        upload_to='store/',
+        blank=True,
+        null=True,
+        help_text='The browser tab icon. Leave empty to use the symbol.',
+    )
     product_placeholder_image = models.ImageField(
         upload_to='store/',
         blank=True,
