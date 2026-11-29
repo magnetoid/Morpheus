@@ -94,26 +94,32 @@ def _hero_with_covers(picks: list, pool: list, limit: int = 4) -> list:
     return kept or picks
 
 
-def _newest_products(limit: int = 12) -> list[dict]:
-    """The products added last, newest first, in the shape the home cards
-    render: a theme's "Newest added" rail. Only what the shop sells as goods."""
+def _newest_products(limit: int = 12) -> list:
+    """The products added last, newest first: a theme's "Newest added" rail.
+    Only what the shop sells as goods.
+
+    The products themselves, never ``_serialize_product``'s dicts: a card asks a
+    product for its own display price, which for a book sold in several
+    editions is the cheapest edition ("From $8"), while the dict carries the
+    parent's price, and a book's parent price is 0.
+    """
     try:
         from django.db.models import Prefetch  # noqa: PLC0415
 
         from plugins.installed.catalog.models import Product, ProductImage  # noqa: PLC0415
 
-        newest = (
+        return list(
             Product.objects.shoppable()
             .select_related('category')
-            # Images for the cover; variants because a card asks whether the
-            # book is free or for sale, which reads them.
+            # Images for the cover; variants for the price and for whether the
+            # book is free or for sale. Prefetched, so a rail costs three
+            # queries however many books it holds.
             .prefetch_related(
                 Prefetch('images', queryset=ProductImage.objects.order_by('sort_order')),
                 'variants',
             )
             .order_by('-created_at')[:limit]
         )
-        return [_serialize_product(p) for p in newest]
     except Exception:  # noqa: BLE001 — a rail must never break home
         return []
 

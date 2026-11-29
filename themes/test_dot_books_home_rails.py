@@ -47,7 +47,7 @@ class NewestProductsTests(TestCase):
         _book('rail-draft', status='draft')
         _book('rail-tour', product_type='service')
 
-        slugs = [p['slug'] for p in _newest_products()]
+        slugs = [p.slug for p in _newest_products()]
 
         self.assertEqual(slugs, ['rail-new', 'rail-middle', 'rail-old'])
 
@@ -61,7 +61,7 @@ class NewestProductsTests(TestCase):
             newest = _newest_products()
 
         self.assertEqual(len(newest), 12)
-        self.assertEqual(newest[0]['slug'], 'rail-many-00')
+        self.assertEqual(newest[0].slug, 'rail-many-00')
         # The products and their images, however many books the rail holds.
         self.assertLessEqual(len(queries), 3, [q['sql'][:80] for q in queries])
 
@@ -85,6 +85,30 @@ class DotBooksHomeRailsTests(TestCase):
         )
         self.assertLess(first, second)
         self.assertIn('href="/products/?sort=newest"', html)
+
+    def test_a_book_sold_in_several_editions_shows_its_cheapest_edition(self):
+        # A book's own price is 0 and its editions carry the prices: the rail
+        # must say "From $8.00", as the product page and the listing do.
+        from plugins.installed.catalog.models import ProductVariant
+
+        book = _book('rail-two-editions', product_type='variable')
+        Product = type(book)
+        Product.objects.filter(pk=book.pk).update(price=Money(Decimal('0.00'), 'USD'))
+        for name, price in (('E-book', '8.00'), ('Paperback', '14.00')):
+            ProductVariant.objects.create(
+                product=book,
+                name=name,
+                sku=f'RAIL-{name.upper()}',
+                price=Money(Decimal(price), 'USD'),
+            )
+
+        html = self.client.get('/').content.decode()
+
+        rail = html.split('data-newest-rail', 1)[1].split('</section>', 1)[0]
+        card = rail.split('/products/rail-two-editions/', 1)[1].split('data-product-card', 1)[0]
+        self.assertIn('$8.00', card)
+        self.assertNotIn('$0.00', card)
+        self.assertIn('From', card)
 
     def test_the_featured_rail_is_called_notable(self):
         _book('rail-featured-classic', is_featured=True)
