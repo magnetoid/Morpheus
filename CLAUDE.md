@@ -2133,13 +2133,19 @@ order, one with a parcel, a refund or an exchange, and whatever an app vetoes th
 `ORDER_EDIT_BLOCKERS` (gift_cards, loyalty_points and store credit: the tender was sized to the placed
 total; marketplace: the vendor shares; payments: a card intent exists for the placed amount, and a
 declined one stays confirmable, or one is being asked for right now: `routing.create_payment_intent_for`
-says so in the cache first, then reads the total again under the order's row lock, because the
-payment's row is written only when the gateway answers). A paid order is out on purpose: the payment apps know one amount per
+reads the total again under the order's row lock and writes `metadata['payment_starting_at']` there,
+because the payment's row is written only when the gateway answers. The mark is on the order, never in
+the cache: production's cache ignores errors, so a mark kept there can silently not exist). A copy of the
+order loaded before another edit is refused: every amount is compared under the lock, and so is the
+count of edits (`metadata['line_edits']`), since two edits can leave the total where it was. A paid
+order is out on purpose: the payment apps know one amount per
 order (`routing` charges `order.total`, `/pay/` refuses a paid order, a second succeeded payment fires
 `ORDER_PAID` again), and lowering `total` beside a recorded refund would count the difference twice in
 every `total − refunds` (reports, `cancellation.refundable`, the refund ceiling). Pricing keeps what was
 agreed and never re-runs promotions: a line keeps its unit price (more units too), the discount stays
-in proportion to the goods that stay (`_compute_refund`'s rule), added goods cost today's price,
+in proportion to the goods that stay (`_compute_refund`'s rule) and belongs to the units it was given
+on (`metadata['discounted_units']`: units an edit adds carry none, so taking them off again takes none
+away), added goods cost today's price and obey the cart's pre-launch rule,
 shipping stays unless the merchant types another amount, tax comes from `ORDER_TAX_QUOTE` (the tax
 app, `raise_errors=True`), and whatever the placed total held on top of its four parts stays. Only
 goods that ship can be changed or added, judged by kind as well as by the "ships" switch (a download

@@ -8,11 +8,13 @@ link while the order is one a link can pay.
 
 from __future__ import annotations
 
+from datetime import timedelta
 from decimal import Decimal
 from unittest import mock
 
 from django.core.cache import cache
 from django.test import TestCase
+from django.utils import timezone
 from djmoney.money import Money
 
 from morpheus.core import MorpheusEvents, hook_registry
@@ -50,14 +52,16 @@ class PaymentStartedEditBlockerTests(TestCase):
 
 
 class _Gateway:
-    """A gateway that notes what it was asked, and what was true while it was."""
+    """A gateway that notes what it was asked, and what the order's row said
+    while it was asked."""
 
     def __init__(self, slug='stripe'):
         self.slug = slug
         self.asked = []
 
     def create_payment_intent(self, *, order, **kwargs):
-        self.asked.append((order.total.amount, routing.payment_starting(order)))
+        stored = Order.objects.get(pk=order.pk)
+        self.asked.append((order.total.amount, routing.payment_starting(stored)))
         return {'success': True, 'client_secret': 'cs_test'}
 
 
@@ -65,17 +69,21 @@ class PaymentBeingStartedTests(TestCase):
     """The gateway is asked for the order's amount before the payment has a row.
 
     An edit that committed in that gap left the customer paying the old amount
-    for the new order. The start is announced first (the edit's blocker reads
-    it), and the amount is read again under the order's lock.
+    for the new order. The start is written on the order under its row lock
+    (the edit's blocker reads it there), with the amount read again.
     """
 
     def setUp(self):
-        self.order = Order.objects.create(email='c@example.com', subtotal=_usd(30), total=_usd(30))
-        self.addCleanup(cache.delete, routing._starting_key(self.order))
+        self.order = Order.objects.create(
+            email='c@example.com', subtotal=_usd(30), total=_usd(30), metadata={'kept': 'yes'}
+        )
 
     def _start(self, gateway):
         with mock.patch.object(routing, 'resolve_gateway', return_value=gateway):
             return routing.create_payment_intent_for(self.order, gateway.slug)
+
+    def _stored(self):
+        return Order.objects.get(pk=self.order.pk)
 
     def test_an_order_whose_payment_is_being_started_keeps_its_lines(self):
         gateway = _Gateway()
@@ -83,7 +91,27 @@ class PaymentBeingStartedTests(TestCase):
 
         self.assertTrue(result['success'])
         self.assertEqual(gateway.asked, [(Decimal('30.00'), True)])
+        # Whoever loads the order now reads it, and so does the copy in hand.
+        self.assertIn('starting to pay', editable_reason(self._stored()))
         self.assertIn('starting to pay', editable_reason(self.order))
+        self.assertEqual(self._stored().metadata['kept'], 'yes')
+
+    def test_the_mark_is_on_the_order_not_in_the_cache(self):
+        # Production lets a cache error pass without a word; a mark kept there
+        # could silently not exist while the gateway is asked.
+        dead = mock.Mock(side_effect=ConnectionError('down'))
+        with mock.patch.multiple(cache, set=dead, get=dead, add=dead):
+            self._start(_Gateway())
+            self.assertIn('starting to pay', editable_reason(self._stored()))
+
+    def test_the_mark_wears_off_and_a_broken_one_holds_nothing(self):
+        long_ago = (timezone.now() - timedelta(seconds=routing.STARTING_S + 5)).isoformat()
+        for stamp in (long_ago, 'not a time', '2026-11-29T10:00:00', 7):
+            with self.subTest(stamp=stamp):
+                Order.objects.filter(pk=self.order.pk).update(
+                    metadata={routing.STARTING_KEY: stamp}
+                )
+                self.assertEqual(editable_reason(self._stored()), '')
 
     def test_an_order_edited_a_moment_before_is_not_charged_its_old_amount(self):
         # The pay page loaded the order, then an edit committed.
@@ -94,6 +122,7 @@ class PaymentBeingStartedTests(TestCase):
         self.assertFalse(result['success'])
         self.assertIn('changed a moment ago', result['error'])
         self.assertEqual(gateway.asked, [])
+        self.assertNotIn(routing.STARTING_KEY, self._stored().metadata)
 
     def test_a_total_the_database_rounded_is_not_an_edit(self):
         # Checkout hands over the copy it just made; a stray third decimal on it
@@ -108,13 +137,7 @@ class PaymentBeingStartedTests(TestCase):
         self._start(gateway)
 
         self.assertEqual(gateway.asked, [(Decimal('30.00'), False)])
-        self.assertEqual(editable_reason(self.order), '')
-
-    def test_a_cache_that_is_down_does_not_stop_the_payment(self):
-        gateway = _Gateway()
-        with mock.patch.object(routing.cache, 'set', side_effect=ConnectionError('down')):
-            result = self._start(gateway)
-        self.assertTrue(result['success'])
+        self.assertEqual(editable_reason(self._stored()), '')
 
 
 class EditEmailPaymentLinkTests(TestCase):

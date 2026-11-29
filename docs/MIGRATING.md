@@ -20,6 +20,9 @@ Nothing breaks; three things are new for an app that keeps data about a placed o
 - **An edited order's stock rows carry `<number>#e<n>`** in `StockMovement.reference`, not the bare
   order number. Code that finds an order's reservation by `reference=order.order_number` misses an
   edited order; ask `inventory.services._stock_reference(order)`.
+- **Three keys in `Order.metadata` belong to this feature**; keep them when you write the metadata
+  back: `line_edits` (the count of edits), `discounted_units` (how many units of each line the
+  order's discount is spread over) and `payment_starting_at` (an online payment is being started).
 
 ## v0.200.0 — tokens lose `run_python`, and an update needs its backup
 

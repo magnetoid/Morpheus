@@ -190,6 +190,31 @@ class PriceTests(_Placed):
         order = self._fresh()
         self.assertEqual((order.discount_total, order.total), (_usd(4), _usd(43)))
 
+    def test_taking_off_what_an_edit_added_leaves_the_discount_where_it_was(self):
+        # The discount was given on the mugs and the cap. A pin added later
+        # carries none of it, so taking the pin off again takes none away.
+        self._set(discount_total=_usd(4), total=_usd(36))
+
+        edit_order(self.order, add=[{'sku': 'EDIT-PIN', 'quantity': 2}])
+        self.assertEqual(self._fresh().total, _usd(50))
+
+        edit_order(self.order, quantities={self._line('EDIT-PIN').pk: 0})
+        order = self._fresh()
+        self.assertEqual((order.discount_total, order.total), (_usd(4), _usd(36)))
+
+    def test_more_units_of_a_line_and_then_fewer_keep_the_discount_on_the_first_ones(self):
+        self._set(discount_total=_usd(4), total=_usd(36))
+        mug = self._line('EDIT-MUG')
+
+        edit_order(self.order, quantities={mug.pk: 5})
+        self.assertEqual(self._fresh().discount_total, _usd(4))
+        edit_order(self.order, quantities={mug.pk: 2})
+        self.assertEqual(self._fresh().discount_total, _usd(4))
+        # One of the two discounted mugs goes: a quarter of the goods it was given on.
+        edit_order(self.order, quantities={mug.pk: 1})
+        order = self._fresh()
+        self.assertEqual((order.discount_total, order.total), (_usd(3), _usd(27)))
+
     def test_shipping_stays_as_placed_unless_another_amount_is_given(self):
         self._set(shipping_total=_usd(5), total=_usd(45))
 
@@ -458,6 +483,39 @@ class RefusalTests(_Placed):
         said = self._refused(quantities={self._line('EDIT-MUG').pk: 1})
         self.assertIn('could not be updated just now', said)
         self.assertEqual(self._fresh().total, _usd(40))
+
+    def test_a_copy_loaded_before_another_edit_is_refused_even_when_the_total_matches(self):
+        # Another edit took the cap off and typed 20 for shipping: 40 again,
+        # made of other parts. This copy still holds the old ones.
+        self._set(discount_total=_usd(4), total=_usd(36))
+        stale = self._fresh()
+        edit_order(self.order, quantities={self._line('EDIT-CAP').pk: 0}, shipping='18.00')
+        self.assertEqual(self._fresh().total, stale.total)
+
+        with self.assertRaises(EditError) as refused:
+            edit_order(stale, quantities={self._line('EDIT-MUG').pk: 3})
+        self.assertIn('changed meanwhile', str(refused.exception))
+        self.assertEqual(self._line('EDIT-MUG').quantity, 2)
+
+    def test_an_edit_is_counted_so_an_older_copy_is_known(self):
+        stale = self._fresh()
+        edit_order(self.order, quantities={self._line('EDIT-MUG').pk: 3})
+        # Put the amounts back by hand: only the count tells the copies apart.
+        Order.objects.filter(pk=self.order.pk).update(subtotal=_usd(40), total=_usd(40))
+
+        with self.assertRaises(EditError) as refused:
+            edit_order(stale, quantities={self._line('EDIT-CAP').pk: 0})
+        self.assertIn('changed meanwhile', str(refused.exception))
+
+    def test_a_product_shown_before_its_launch_cannot_be_added(self):
+        from plugins.testing import set_app_settings
+
+        Product.objects.create(
+            name='Soon', slug='edit-soon', sku='EDIT-SOON', status='active', price=5, noindex=True
+        )
+        set_app_settings(self, 'orders', prelaunch_noindex_not_for_sale=True)
+        said = self._refused(add=[{'sku': 'EDIT-SOON', 'quantity': 1}])
+        self.assertIn('not on sale yet', said)
 
     def test_an_order_that_changed_since_it_was_loaded_is_refused(self):
         stale = self.order

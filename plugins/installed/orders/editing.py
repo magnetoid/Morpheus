@@ -57,8 +57,17 @@ _CENT = Decimal('0.01')
 #: left as "ships" is still handed over the moment an offline order is placed.
 _DELIVERED_PRODUCTS = ('digital', 'service')
 _DELIVERED_VARIANTS = ('digital', 'audiobook', 'virtual')
+#: The order's amounts, all of which an edit writes.
+_AMOUNTS = ('subtotal', 'shipping_total', 'tax_total', 'discount_total', 'total')
 #: The order fields an edit writes; put back on the caller's copy when it fails.
-_WRITTEN = ('subtotal', 'shipping_total', 'tax_total', 'discount_total', 'total', 'metadata')
+_WRITTEN = (*_AMOUNTS, 'metadata')
+#: Order metadata an edit keeps. How many edits the lines have had: a copy
+#: loaded before the last one is refused, whatever its total says.
+EDITS_KEY = 'line_edits'
+#: ...and how many units of each line the order's discount is spread over.
+#: Units an edit adds are never discounted, and the next edit must still know
+#: which those were, or taking them off again would take discount off the rest.
+DISCOUNTED_KEY = 'discounted_units'
 
 
 class EditError(Exception):
@@ -136,6 +145,25 @@ def editable_reason(order) -> str:
     return named[0] if named else ''
 
 
+def _edit_count(metadata) -> int:
+    try:
+        return int((metadata or {}).get(EDITS_KEY) or 0)
+    except (TypeError, ValueError, AttributeError):
+        return 0
+
+
+def _discounted_units(item, recorded) -> int:
+    """How many units of a line the order's discount is spread over: all of
+    them until the order is edited, then what the last edit recorded."""
+    if not isinstance(recorded, dict):
+        return item.quantity
+    try:
+        units = int(recorded.get(str(item.pk), item.quantity))
+    except (TypeError, ValueError):
+        return item.quantity
+    return max(0, min(units, item.quantity))
+
+
 def _gift_product_ids(order) -> set[str]:
     gifts = (order.metadata or {}).get('gift_lines') or []
     return {str(g.get('product_id')) for g in gifts if isinstance(g, dict) and g.get('product_id')}
@@ -207,6 +235,11 @@ def find_sellable(sku: str):
     product = variant.product if variant is not None else (products[0] if products else None)
     if product is None or not Product.objects.shoppable().filter(pk=product.pk).exists():
         raise EditError(f'Nothing on sale has the SKU {sku}.')
+    from plugins.installed.orders.services import _is_prelaunch_preview  # noqa: PLC0415
+
+    if _is_prelaunch_preview(product):
+        # The cart's rule: shown before the launch, sold after it.
+        raise EditError(f'{product.name} is not on sale yet.')
     active = [v for v in product.variants.all() if v.is_active]
     if variant is not None and has_only_default_variant(product, active):
         # The row that only counts stock: checkout's line names no variant.
@@ -324,18 +357,26 @@ def edit_order(  # noqa: PLR0912, PLR0913, PLR0915 — one transaction, read top
             row = (
                 Order.objects.select_for_update()
                 .filter(pk=order.pk)
-                .values('status', 'payment_status', 'total', 'metadata')
+                .values('status', 'payment_status', 'metadata', *_AMOUNTS)
                 .first()
             )
+            stored = row['metadata'] if row and isinstance(row['metadata'], dict) else {}
+            # Every amount, not the total alone: another edit can move goods
+            # into shipping and leave the total where it was, and this one
+            # would then price the new lines with the old parts.
             if (
                 row is None
                 or row['status'] != order.status
                 or row['payment_status'] != order.payment_status
-                or Decimal(str(row['total'])) != order.total.amount
+                or _edit_count(stored) != _edit_count(order.metadata)
+                or any(
+                    abs(Decimal(str(row[name])) - getattr(order, name).amount) >= _CENT
+                    for name in _AMOUNTS
+                )
             ):
                 raise EditError('This order changed meanwhile; reload it and try again.')
             # Other apps write their own keys to the metadata; keep theirs.
-            order.metadata = row['metadata'] if isinstance(row['metadata'], dict) else {}
+            order.metadata = stored
             reason = editable_reason(order)
             if reason:
                 raise EditError(reason)
@@ -394,14 +435,22 @@ def edit_order(  # noqa: PLR0912, PLR0913, PLR0915 — one transaction, read top
                     )
                 fresh.append((product, variant, units, price))
 
+            # The discount belongs to the units it was given on. Their value
+            # before and after sets how much of it stays.
+            recorded = stored.get(DISCOUNTED_KEY)
             placed_value = sum(
-                (item.unit_price.amount * item.quantity for item in items), Decimal('0')
+                (item.unit_price.amount * _discounted_units(item, recorded) for item in items),
+                Decimal('0'),
             )
             kept_value = Decimal('0')
+            discounted: dict[str, int] = {}
             changes: list[dict] = []
             for item in items:
                 units = wanted.get(str(item.pk), item.quantity)
-                kept_value += item.unit_price.amount * min(units, item.quantity)
+                keeps = min(units, _discounted_units(item, recorded))
+                kept_value += item.unit_price.amount * keeps
+                if units:
+                    discounted[str(item.pk)] = keeps
                 if units == item.quantity:
                     continue
                 changes.append(
@@ -421,7 +470,7 @@ def edit_order(  # noqa: PLR0912, PLR0913, PLR0915 — one transaction, read top
                 item.save(update_fields=['quantity', 'total_price'])
             for product, variant, units, price in fresh:
                 _fits(price.amount * units)
-                OrderItem.objects.create(
+                added = OrderItem.objects.create(
                     order=order,
                     product=product,
                     variant=variant,
@@ -432,6 +481,7 @@ def edit_order(  # noqa: PLR0912, PLR0913, PLR0915 — one transaction, read top
                     unit_price=price,
                     total_price=price * units,
                 )
+                discounted[str(added.pk)] = 0
                 changes.append(
                     {
                         'sku': variant.sku if variant is not None else product.sku,
@@ -481,7 +531,12 @@ def edit_order(  # noqa: PLR0912, PLR0913, PLR0915 — one transaction, read top
 
             previous_total = Money(order.total.amount, currency)
             metadata = dict(order.metadata)
-            for key, value in (('tax_lines', tax_lines), ('tax_included', tax_included)):
+            metadata[EDITS_KEY] = _edit_count(stored) + 1
+            for key, value in (
+                ('tax_lines', tax_lines),
+                ('tax_included', tax_included),
+                (DISCOUNTED_KEY, discounted if discount else None),
+            ):
                 if value:
                     metadata[key] = value
                 else:
