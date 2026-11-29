@@ -232,6 +232,132 @@ class BrandTests(TestCase):
         self.assertEqual(context['STORE_TOUCH_ICON_URL'], context['STORE_SYMBOL_URL'])
 
 
+def mark(size=(512, 512), ink=(10, 60, 50), box=(100, 100, 400, 400)) -> bytes:
+    """A symbol as designers export one: a mark on a clear ground."""
+    from PIL import Image, ImageDraw
+
+    image = Image.new('RGBA', size, (0, 0, 0, 0))
+    ImageDraw.Draw(image).rectangle(box, fill=(*ink, 255))
+    out = io.BytesIO()
+    image.save(out, 'PNG')
+    return out.getvalue()
+
+
+class HomeScreenIconTests(TestCase):
+    """iOS paints the clear parts of a home-screen icon black. Montenegro's
+    symbol is a dark mark on a clear ground, so v0.202.0 handed iPhones a dark
+    mark on black. A symbol with clear parts now goes out as an opaque copy."""
+
+    def _copy(self, url: str):
+        from PIL import Image
+
+        self.assertIn(f'/{brand.TOUCH_DIR}/', url)
+        with default_storage.open(url.split('/media/', 1)[1], 'rb') as handle:
+            image = Image.open(io.BytesIO(handle.read()))
+            image.load()
+        return image
+
+    def test_a_dark_mark_on_a_clear_ground_is_set_on_white(self):
+        store(symbol=('mark.png', mark()))
+        current = brand.brand()
+        self.assertNotEqual(current.touch_icon_url, current.symbol_url)
+        copy = self._copy(current.touch_icon_url)
+        self.assertEqual((copy.mode, copy.size), ('RGB', (512, 512)))
+        self.assertEqual(copy.getpixel((5, 5)), (255, 255, 255))
+        self.assertEqual(copy.getpixel((256, 256)), (10, 60, 50))
+
+    def test_a_light_mark_is_set_on_a_dark_ground(self):
+        store(symbol=('mark.png', mark(ink=(250, 250, 240))))
+        copy = self._copy(brand.brand().touch_icon_url)
+        self.assertEqual(copy.getpixel((5, 5)), (17, 17, 17))
+        self.assertEqual(copy.getpixel((256, 256)), (250, 250, 240))
+
+    def test_the_copy_is_a_square_no_larger_than_a_phone_asks_for(self):
+        store(symbol=('wide.png', mark(size=(1600, 800), box=(200, 100, 1400, 700))))
+        copy = self._copy(brand.brand().touch_icon_url)
+        self.assertEqual(copy.size, (brand.TOUCH_EDGE, brand.TOUCH_EDGE))
+        # Centred: the band above the mark is ground, the middle is the mark.
+        self.assertEqual(copy.getpixel((256, 20)), (255, 255, 255))
+        self.assertEqual(copy.getpixel((256, 256)), (10, 60, 50))
+
+    def test_a_long_strip_never_gets_a_ground_the_size_of_its_long_side(self):
+        # 8192 x 16 is a small picture, but a square of its long side is 67
+        # million pixels (and 32768 x 64, which the pixel cap also passes, is a
+        # billion): the picture is shrunk before the ground is made.
+        from PIL import Image
+
+        data = mark(size=(8192, 16), box=(1024, 0, 7168, 16))
+        store(symbol=('strip.png', data))
+        with mock.patch('PIL.Image.new', wraps=Image.new) as new:
+            copy = self._copy(brand.brand().touch_icon_url)
+        grounds = [call.args[1] for call in new.call_args_list if call.args[:1] == ('RGB',)]
+        self.assertEqual(grounds, [(brand.TOUCH_EDGE, brand.TOUCH_EDGE)])
+        self.assertEqual(copy.size, (brand.TOUCH_EDGE, brand.TOUCH_EDGE))
+        self.assertEqual(copy.getpixel((256, 20)), (255, 255, 255))
+
+    def test_a_palette_image_with_a_clear_colour_is_copied_too(self):
+        from PIL import Image
+
+        image = Image.new('P', (64, 64), 0)
+        image.putpalette([0, 0, 0, 10, 60, 50] + [0] * 762)
+        image.paste(1, (16, 16, 48, 48))
+        out = io.BytesIO()
+        image.save(out, 'PNG', transparency=0)
+        store(symbol=('flat.png', out.getvalue()))
+        copy = self._copy(brand.brand().touch_icon_url)
+        self.assertEqual(copy.getpixel((2, 2)), (255, 255, 255))
+        self.assertEqual(copy.getpixel((32, 32)), (10, 60, 50))
+
+    def test_a_symbol_with_nothing_clear_is_handed_over_as_it_is(self):
+        from PIL import Image
+
+        out = io.BytesIO()
+        Image.new('RGBA', (512, 512), (200, 30, 30, 255)).save(out, 'PNG')
+        for name, data in (('solid.png', png()), ('solid-alpha.png', out.getvalue())):
+            with self.subTest(name=name):
+                store(symbol=(name, data))
+                current = brand.brand()
+                self.assertEqual(current.touch_icon_url, current.symbol_url)
+
+    def test_a_symbol_too_large_to_unpack_on_a_page_is_not_copied(self):
+        store(symbol=('mark.png', mark(ink=(11, 12, 13))))
+        with mock.patch.object(brand, '_TOUCH_MAX_PIXELS', 512 * 512 - 1):
+            current = brand.brand()
+        self.assertEqual(current.touch_icon_url, current.symbol_url)
+
+    def test_the_copy_is_made_once_and_found_again_by_another_process(self):
+        store(symbol=('mark.png', mark(ink=(1, 2, 3))))
+        with mock.patch.object(default_storage, 'save', wraps=default_storage.save) as save:
+            first = brand.brand().touch_icon_url
+            self.assertEqual(brand.brand().touch_icon_url, first)
+            brand._TOUCH.clear()  # a process that has not met this symbol yet
+            self.assertEqual(brand.brand().touch_icon_url, first)
+        self.assertEqual(save.call_count, 1)
+
+    def test_a_symbol_that_cannot_be_copied_is_still_the_icon(self):
+        store(symbol=('mark.png', mark(ink=(4, 5, 6))))
+        with (
+            mock.patch.object(brand, '_opaque_copy', side_effect=OSError('read-only')),
+            self.assertLogs('morpheus.brand', level='WARNING'),
+        ):
+            current = brand.brand()
+        self.assertEqual(current.touch_icon_url, current.symbol_url)
+
+    def test_every_page_and_the_icon_links_name_the_copy(self):
+        from core.context_processors import store_settings
+
+        store(symbol=('mark.png', mark(ink=(7, 8, 9))))
+        context = store_settings(RequestFactory().get('/'))
+        touch = context['STORE_TOUCH_ICON_URL']
+        self.assertEqual(touch, brand.brand().touch_icon_url)
+        self.assertNotEqual(touch, context['STORE_SYMBOL_URL'])
+        # The tab icon stays the symbol as uploaded: a browser draws it clear.
+        self.assertEqual(context['STORE_FAVICON_URL'], context['STORE_SYMBOL_URL'])
+        links = Template('{% load morph %}{% brand_icons %}').render(Context(context))
+        self.assertIn(f'<link rel="apple-touch-icon" href="{touch}">', links)
+        self.assertIn(f'<link rel="icon" href="{context["STORE_SYMBOL_URL"]}"', links)
+
+
 class IconLinksTests(TestCase):
     def _links(self, tag='{% brand_icons %}', **context) -> str:
         return Template('{% load morph %}' + tag).render(Context(context))
@@ -436,6 +562,25 @@ class AdoptThemeImagesTests(TestCase):
         self.assertEqual(brand.pixel_size(row.symbol), (512, 512))
         self.assertTrue(row.favicon.name.endswith('.ico'))
         self.assertEqual(set(theme.config[brand.ADOPTED_KEY]), {'logo', 'symbol', 'favicon'})
+
+    def test_the_shipped_symbol_reaches_a_phone_on_white(self):
+        # Montenegro's emblem is a dark mark on a clear ground (86 % of it is
+        # clear), which an iPhone's home screen showed on black.
+        from PIL import Image
+
+        store()
+        self._adopt(_Theme())
+
+        current = brand.brand()
+        self.assertIn(f'/{brand.TOUCH_DIR}/', current.touch_icon_url)
+        with default_storage.open(current.touch_icon_url.split('/media/', 1)[1], 'rb') as handle:
+            copy = Image.open(io.BytesIO(handle.read()))
+            copy.load()
+        self.assertEqual((copy.mode, copy.size), ('RGB', (512, 512)))
+        self.assertEqual(copy.getpixel((4, 4)), (255, 255, 255))
+        # The browser's tab keeps the clear emblem.
+        self.assertTrue(current.symbol_url.endswith('.png'))
+        self.assertNotIn(brand.TOUCH_DIR, current.symbol_url)
 
     def test_what_the_store_already_has_is_kept(self):
         row = store(logo=('our-own.png', png((300, 80))))
