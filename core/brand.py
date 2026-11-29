@@ -304,7 +304,8 @@ def _url(row, field: str) -> str:
 
 #: Where a symbol's opaque copy for a phone's home screen is kept.
 TOUCH_DIR = 'store/home-screen'
-#: The copy's edge in pixels: the largest a phone asks for.
+#: The copy's longest edge in pixels, and so the largest ground ever made: the
+#: largest a phone asks for.
 TOUCH_EDGE = 512
 #: Visible art brighter than this on average is set on a dark ground.
 _LIGHT_ART = 170
@@ -368,13 +369,15 @@ def _opaque_copy(stored) -> str:
         return ''
     copy = f'{TOUCH_DIR}/{hashlib.sha256(data).hexdigest()[:16]}.png'
     if not default_storage.exists(copy):
-        seen = ImageStat.Stat(art.convert('L'), mask=alpha)
+        # Shrink first, square second. The pixel cap above bounds the picture,
+        # not the square of its long side: a 32768 x 64 strip passes it, and a
+        # ground that size would be gigabytes on a page's worker.
+        art.thumbnail((TOUCH_EDGE, TOUCH_EDGE), Image.LANCZOS)
+        seen = ImageStat.Stat(art.convert('L'), mask=art.getchannel('A'))
         light = bool(seen.count[0]) and seen.mean[0] > _LIGHT_ART
         side = max(art.size)
         ground = Image.new('RGB', (side, side), (17, 17, 17) if light else (255, 255, 255))
         ground.paste(art, ((side - art.width) // 2, (side - art.height) // 2), art)
-        if side > TOUCH_EDGE:
-            ground = ground.resize((TOUCH_EDGE, TOUCH_EDGE), Image.LANCZOS)
         out = io.BytesIO()
         ground.save(out, 'PNG', optimize=True)
         copy = default_storage.save(copy, ContentFile(out.getvalue()))

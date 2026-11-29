@@ -280,6 +280,21 @@ class HomeScreenIconTests(TestCase):
         self.assertEqual(copy.getpixel((256, 20)), (255, 255, 255))
         self.assertEqual(copy.getpixel((256, 256)), (10, 60, 50))
 
+    def test_a_long_strip_never_gets_a_ground_the_size_of_its_long_side(self):
+        # 8192 x 16 is a small picture, but a square of its long side is 67
+        # million pixels (and 32768 x 64, which the pixel cap also passes, is a
+        # billion): the picture is shrunk before the ground is made.
+        from PIL import Image
+
+        data = mark(size=(8192, 16), box=(1024, 0, 7168, 16))
+        store(symbol=('strip.png', data))
+        with mock.patch('PIL.Image.new', wraps=Image.new) as new:
+            copy = self._copy(brand.brand().touch_icon_url)
+        grounds = [call.args[1] for call in new.call_args_list if call.args[:1] == ('RGB',)]
+        self.assertEqual(grounds, [(brand.TOUCH_EDGE, brand.TOUCH_EDGE)])
+        self.assertEqual(copy.size, (brand.TOUCH_EDGE, brand.TOUCH_EDGE))
+        self.assertEqual(copy.getpixel((256, 20)), (255, 255, 255))
+
     def test_a_palette_image_with_a_clear_colour_is_copied_too(self):
         from PIL import Image
 
