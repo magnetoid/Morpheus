@@ -15,6 +15,13 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.202.1 — 2026-11-29
+
+**A phone's home screen shows your symbol on a clean background**
+
+- A symbol with a see-through background is now placed on white for a phone's home screen, or on a dark background when the symbol itself is light. iPhones show the see-through parts of a home-screen icon as black, so Montenegro Experience's emblem would have been a dark drawing on black there.
+- The browser tab and the installed app keep the symbol as you uploaded it. A symbol with no see-through parts is used as it is.
+
 ## v0.202.0 — 2026-11-29
 
 **Your shop's logo, symbol and icons are set in Settings**

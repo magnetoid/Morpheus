@@ -253,7 +253,7 @@ class Brand:
     symbol_url: str = ''
     #: The browser tab's icon: the one uploaded for it, else the symbol.
     icon_url: str = ''
-    #: The home-screen icon: the symbol, when a phone can draw it (not an SVG).
+    #: The home-screen icon: the symbol as a phone can draw it (``touch_icon``).
     touch_icon_url: str = ''
 
     @property
@@ -302,6 +302,85 @@ def _url(row, field: str) -> str:
         return ''
 
 
+#: Where a symbol's opaque copy for a phone's home screen is kept.
+TOUCH_DIR = 'store/home-screen'
+#: The copy's edge in pixels: the largest a phone asks for.
+TOUCH_EDGE = 512
+#: Visible art brighter than this on average is set on a dark ground.
+_LIGHT_ART = 170
+#: A symbol with more pixels than this is not copied: a small file can unpack
+#: into hundreds of megabytes, and a page must never pay that.
+_TOUCH_MAX_PIXELS = 4096 * 4096
+#: A symbol's home-screen icon by the symbol's stored name ('' = the symbol
+#: itself). A name is never reused, so the answer holds for the process.
+_TOUCH: dict[str, str] = {}
+
+
+def touch_icon(stored) -> str:
+    """The home-screen icon for a stored symbol: '' for an SVG or an empty
+    field (a phone cannot draw an SVG), the symbol itself when nothing in it is
+    clear, else an opaque copy of it.
+
+    iOS paints the clear parts of a home-screen icon black, so a dark mark on a
+    clear ground reaches the phone as a black square. The copy sets the mark,
+    centred on a square, on white, or on near-black when the mark is itself
+    light. It is made once, the first time a page asks, and kept beside the
+    brand files under a name taken from the symbol's bytes. Never raises: a
+    symbol that cannot be read or copied is handed over as it is.
+    """
+    name = getattr(stored, 'name', '') or ''
+    if not name or not is_raster(name):
+        return ''
+    if name not in _TOUCH:
+        try:
+            _TOUCH[name] = _opaque_copy(stored)
+        except Exception:  # noqa: BLE001 — the symbol as uploaded beats no icon
+            logger.warning('brand: no home-screen copy of %s', name, exc_info=True)
+            _TOUCH[name] = ''
+    if _TOUCH[name]:
+        return _TOUCH[name]
+    try:
+        return stored.url
+    except Exception:  # noqa: BLE001 — a missing file must not fail a page
+        return ''
+
+
+def _opaque_copy(stored) -> str:
+    """The address of ``stored`` set on an opaque ground, or '' when the image
+    has nothing clear in it and needs no copy."""
+    import hashlib  # noqa: PLC0415
+    import io  # noqa: PLC0415
+
+    from django.core.files.base import ContentFile  # noqa: PLC0415
+    from django.core.files.storage import default_storage  # noqa: PLC0415
+    from PIL import Image, ImageStat  # noqa: PLC0415
+
+    with stored.open('rb') as handle:
+        data = handle.read()
+    with Image.open(io.BytesIO(data)) as image:
+        if image.mode not in ('RGBA', 'LA', 'PA') and 'transparency' not in image.info:
+            return ''
+        if image.width * image.height > _TOUCH_MAX_PIXELS:
+            return ''
+        art = image.convert('RGBA')
+    alpha = art.getchannel('A')
+    if alpha.getextrema()[0] == 255:  # noqa: PLR2004 — fully opaque
+        return ''
+    copy = f'{TOUCH_DIR}/{hashlib.sha256(data).hexdigest()[:16]}.png'
+    if not default_storage.exists(copy):
+        seen = ImageStat.Stat(art.convert('L'), mask=alpha)
+        light = bool(seen.count[0]) and seen.mean[0] > _LIGHT_ART
+        side = max(art.size)
+        ground = Image.new('RGB', (side, side), (17, 17, 17) if light else (255, 255, 255))
+        ground.paste(art, ((side - art.width) // 2, (side - art.height) // 2), art)
+        if side > TOUCH_EDGE:
+            ground = ground.resize((TOUCH_EDGE, TOUCH_EDGE), Image.LANCZOS)
+        out = io.BytesIO()
+        ground.save(out, 'PNG', optimize=True)
+        copy = default_storage.save(copy, ContentFile(out.getvalue()))
+    return default_storage.url(copy)
+
+
 def brand() -> Brand:
     """The store's brand images. Never raises: a store without a settings row,
     or a database that cannot answer, has none."""
@@ -319,7 +398,7 @@ def brand() -> Brand:
         logo_url=_url(row, 'logo'),
         symbol_url=symbol,
         icon_url=_url(row, 'favicon') or symbol,
-        touch_icon_url=symbol if is_raster(symbol) else '',
+        touch_icon_url=touch_icon(getattr(row, 'symbol', None)),
     )
 
 

@@ -2171,7 +2171,8 @@ emails were headed "Morpheus". Readers: themes take `STORE_LOGO_URL` (with `STOR
 and `STORE_SYMBOL_URL` from the context and write their icons with `{% brand_icons %}` alone (a theme
 template never writes `rel="icon"`); the tab icon is the favicon, else the symbol, else the theme's
 `fallback`, else `/favicon.ico`; the home-screen icon and the manifest are the symbol (pwa's own until
-one is set; a phone is never handed an SVG); emails show the logo by its absolute address, never an SVG,
+one is set; a phone is never handed an SVG, and a symbol with clear parts goes to the home screen as an
+opaque copy, `brand.touch_icon`, because iOS paints them black: v0.202.1); emails show the logo by its absolute address, never an SVG,
 else the store's name (`{% store_brand as brand %}`). Each image is optional and a store with none looks
 as it did. An SVG is checked, not cleaned (`check_svg`: UTF-8 only, plain drawing elements only, no
 script, event attribute, link, embedded file, processing instruction or DOCTYPE beyond the public SVG

@@ -31,7 +31,7 @@ def _store_identity() -> dict:
         except Exception:  # noqa: BLE001 — a missing file must not 500 a page
             return ''
 
-    from core.brand import is_raster, pixel_size
+    from core.brand import pixel_size, touch_icon
 
     symbol = _url('symbol')
     logo_size = pixel_size(getattr(row, 'logo', None)) or ('', '')
@@ -47,8 +47,9 @@ def _store_identity() -> dict:
         'STORE_SYMBOL_URL': symbol,
         # The tab icon is the one uploaded for it, else the symbol.
         'STORE_FAVICON_URL': _url('favicon') or symbol,
-        # A phone's home screen cannot draw an SVG.
-        'STORE_TOUCH_ICON_URL': symbol if is_raster(symbol) else '',
+        # The symbol as a phone's home screen can draw it: never an SVG, and
+        # an opaque copy when the symbol has clear parts (iOS paints them black).
+        'STORE_TOUCH_ICON_URL': touch_icon(getattr(row, 'symbol', None)),
         'STORE_SOCIAL_LINKS': row.social_links if isinstance(row.social_links, dict) else {},
     }
 

@@ -694,7 +694,7 @@ icons** (`core/brand.py`), and a theme reads them from the page context. Each is
 |---|---|---|
 | `STORE_LOGO_URL` (+ `STORE_LOGO_WIDTH`, `STORE_LOGO_HEIGHT`) | The full logo, wordmark included | In place of the typed store name |
 | `STORE_SYMBOL_URL` | A square mark | In place of a monogram beside the name |
-| `STORE_FAVICON_URL`, `STORE_TOUCH_ICON_URL` | The tab icon (else the symbol) and the home-screen icon | Never directly: call `{% brand_icons %}` |
+| `STORE_FAVICON_URL`, `STORE_TOUCH_ICON_URL` | The tab icon (else the symbol) and the home-screen icon (the symbol, as an opaque copy when it has clear parts) | Never directly: call `{% brand_icons %}` |
 
 ```django
 <head>
