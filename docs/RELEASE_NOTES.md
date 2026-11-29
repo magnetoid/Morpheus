@@ -15,6 +15,20 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.202.0 — 2026-11-29
+
+**Your shop's logo, symbol and icons are set in Settings**
+
+- Settings, General has a new group, Logo and icons: upload your logo, a square symbol and a browser icon (PNG, SVG, WebP or JPEG, up to 2 MB). The X takes one off. Until now a logo could not be uploaded on a live store at all.
+- Every theme shows them. The logo stands where the shop showed its name, and the symbol where a theme draws a small mark. The two travel themes typed their own monogram, and one theme's menu and footer drew a square whatever was set. With nothing uploaded a shop looks as it did.
+- One browser icon per page: the one you upload, else your symbol, else the theme's. The app that makes the shop installable no longer adds the bookshop's icon to every store, and the installed app and a phone's home screen show your symbol.
+- Order emails are headed with your logo, or with your shop's name. They said Morpheus.
+- Montenegro Experience: the approved logo, emblem and browser icon ship with the store's theme and are taken into its settings by this update. They had been set by hand and the next update removed them from the pages. An image you later remove or replace is never put back.
+- Linda can tell you which images are set (store.brand) and set one from your media library after your yes (store.set_brand_image).
+- An uploaded SVG is checked: one that holds a script, a link or an embedded file is refused with the reason. Every SVG in your media is now served so that nothing in it can run, and a WebP or AVIF upload is served as the image it is.
+- The X on the product placeholder and the default share image now removes them too; it used to be ignored.
+- For theme authors: write icons with the brand_icons tag and read STORE_LOGO_URL and STORE_SYMBOL_URL. See MIGRATING.md.
+
 ## v0.201.0 — 2026-11-29
 
 **An unpaid order's items can be edited**

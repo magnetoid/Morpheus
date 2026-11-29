@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import re
 
 from morpheus.app import forms
@@ -49,6 +50,44 @@ CORE_LANGUAGE_CHOICES = [
 ]
 
 
+class BrandImageField(forms.FileField):
+    """One of the store's brand images (core/brand.py): a raster image or a
+    plain SVG, checked by the rule every door to those images shares."""
+
+    #: What the uploader says under the tile (its own note lists photo formats).
+    uploader_note = 'PNG, SVG, WebP or JPEG, up to 2 MB. Saved with the form.'
+    max_mb = 2
+    #: Shown whole on light paper, not cropped to the tile.
+    uploader_mark = True
+
+    def __init__(self, *, kind: str, **kwargs):
+        self.kind = kind
+        kwargs.setdefault('required', False)
+        super().__init__(**kwargs)
+
+    def clean(self, data, initial=None):
+        value = super().clean(data, initial)
+        # False is the uploader's X; an unchanged field hands back what it held.
+        if value and value is not initial:
+            from core.brand import BrandImageError, check_upload
+
+            try:
+                check_upload(self.kind, value)
+            except BrandImageError as refused:
+                raise forms.ValidationError(str(refused)) from None
+        return value
+
+
+#: The General form's file fields; each is saved, kept or removed the same way.
+_GENERAL_IMAGES = (
+    'logo',
+    'symbol',
+    'favicon',
+    'product_placeholder_image',
+    'default_social_image',
+)
+
+
 class StoreGeneralForm(DashboardFormMixin, forms.Form):
     """Editable subset of `core.StoreSettings` shown under Settings → General."""
 
@@ -66,6 +105,23 @@ class StoreGeneralForm(DashboardFormMixin, forms.Form):
     timezone = forms.CharField(max_length=50, required=False)
     contact_email = forms.EmailField(required=False)
     support_phone = forms.CharField(max_length=30, required=False)
+    logo = BrandImageField(
+        kind='logo',
+        label='Logo',
+        help_text='Your full logo, wordmark included. It stands where the shop shows its name: '
+        'the header, invoices and emails. PNG or SVG with a transparent background works best.',
+    )
+    symbol = BrandImageField(
+        kind='symbol',
+        label='Symbol',
+        help_text='A square mark, 512×512 px or larger. Shown where the shop draws a small mark '
+        'beside its name, and used as the home-screen and app icon.',
+    )
+    favicon = BrandImageField(
+        kind='favicon',
+        label='Browser icon',
+        help_text='The small icon in the browser tab. Leave it empty to use the symbol.',
+    )
     product_placeholder_image = forms.ImageField(
         required=False,
         help_text='Shown on the storefront when a product has no image of its own.',
@@ -110,8 +166,7 @@ class StoreGeneralForm(DashboardFormMixin, forms.Form):
                     'timezone',
                     'contact_email',
                     'support_phone',
-                    'product_placeholder_image',
-                    'default_social_image',
+                    *_GENERAL_IMAGES,
                     'ai_page_help',
                     'ai_daily_briefing',
                     'gdpr_enabled',
@@ -123,17 +178,26 @@ class StoreGeneralForm(DashboardFormMixin, forms.Form):
         from core.models import StoreSettings
 
         instance = self.instance or StoreSettings.objects.first() or StoreSettings()
-        for field, value in self.cleaned_data.items():
-            # An unchanged file field comes back falsy — don't clobber the
-            # stored image with an empty value when no new file was uploaded.
-            if field in ('product_placeholder_image', 'default_social_image') and not value:
-                continue
+        from django.db.models.fields.files import FieldFile
+
+        for field, cleaned in self.cleaned_data.items():
+            value = cleaned
+            if field in _GENERAL_IMAGES:
+                # A file field left alone comes back as the stored file (or
+                # nothing): keep what is there. False is the uploader's X.
+                # Until v0.202.0 the X was ignored, so an image could be
+                # replaced and never removed. A replaced file stays on disk:
+                # emails already sent show the logo by its address, and a
+                # freed name would be reused by a later upload while every
+                # cache still holds the old picture under it.
+                if cleaned is False:
+                    value = None
+                elif not cleaned or isinstance(cleaned, FieldFile):
+                    continue
             setattr(instance, field, value)
         instance.save()
         # Bust the storefront GDPR-switch cache so the toggle takes effect at
         # once, not after the 60s TTL (Redis survives deploys — see landmine).
-        import contextlib
-
         from django.core.cache import cache
 
         with contextlib.suppress(Exception):

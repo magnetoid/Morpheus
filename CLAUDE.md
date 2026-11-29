@@ -2161,6 +2161,37 @@ Guarded by
 `orders/tests/test_editing.py`, `test_edit_screen.py`, `inventory/tests/test_edit_rebuild.py` and each
 blocker's `test_edit_blocker.py`.
 
+**Convention — a store's logo, symbol and browser icon are its own data, and every surface asks `core/brand.py` (v0.202.0).**
+The merchant uploads them under Settings → General (the dashboard's one uploader; `StoreSettings.logo`,
+`symbol`, `favicon`, plain `FileField`s because a logo is usually an SVG). Until v0.202.0 the two columns
+that existed had no editor on a live store (only Django's admin, which is mounted in DEBUG), two travel
+themes typed a monogram and a wordmark, Irving's drawer and footer drew a square whatever was uploaded,
+every theme linked a tab icon of its own while the PWA block added the bookshop's beside it, and order
+emails were headed "Morpheus". Readers: themes take `STORE_LOGO_URL` (with `STORE_LOGO_WIDTH` / `HEIGHT`)
+and `STORE_SYMBOL_URL` from the context and write their icons with `{% brand_icons %}` alone (a theme
+template never writes `rel="icon"`); the tab icon is the favicon, else the symbol, else the theme's
+`fallback`, else `/favicon.ico`; the home-screen icon and the manifest are the symbol (pwa's own until
+one is set; a phone is never handed an SVG); emails show the logo by its absolute address, never an SVG,
+else the store's name (`{% store_brand as brand %}`). Each image is optional and a store with none looks
+as it did. An SVG is checked, not cleaned (`check_svg`: UTF-8 only, plain drawing elements only, no
+script, event attribute, link, embedded file, processing instruction or DOCTYPE beyond the public SVG
+one; a style may reach nothing outside the file, and a backslash in one is refused because a CSS escape
+spells `@import` past a reader of plain text; refused with the reason), shown only through `<img>`, and
+`core.media` serves every uploaded SVG under `Content-Security-Policy: sandbox`. A replaced or removed
+file stays on disk: emails already sent show it by its address, and a freed name would be reused while
+every cache still held the old picture. Linda reads with `store.brand` and sets one from the store's own
+media with `store.set_brand_image` (approval; a full address's host is ignored, never fetched). **A
+logo written into a theme's templates, or set on a live store by hand, is gone at the next deploy:**
+Montenegro's approved logo was applied that way on 2026-11-26 and the typed monogram was back three
+days later. A theme drawn for one store ships that store's artwork in its folder and names it in
+`MorpheusTheme.brand_images`; `core.brand.adopt_theme_images` (core's `post_migrate`, never under tests)
+copies each into the store's settings once, while that image is empty or holds a file the theme names in
+`brand_replaces`, and writes down what it took by digest in the theme's config, so an image the merchant
+removed or replaced is never put back. It changes nothing on a store with no settings row (creating one
+would name the store "Morpheus Store"). Guarded by `core/tests/test_brand.py`,
+`themes/test_brand_images.py`, `admin_dashboard/tests/test_brand_settings.py`,
+`pwa/tests/test_brand_icons.py` and `core/assistant/tests/test_brand_tools.py`.
+
 **Convention — a withdrawal from the contract is one rule, and a guest learns nothing from it (v0.181.0).**
 EU CRD Art. 11a (in force since 19 June 2026): a "Withdraw from contract here" function for the whole
 period, two steps ("Confirm withdrawal" submits) and an acknowledgement on a durable medium with the date

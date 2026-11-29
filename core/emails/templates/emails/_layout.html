@@ -47,7 +47,10 @@ keep working even when the recipient client strips <style> blocks.
       <tr>
         <td>
           <div class="hd">
-            <h1>{% block storename %}Morpheus{% endblock %}</h1>
+            {% comment %}The store's own name, or its logo once one is uploaded (Settings → General). Until v0.202.0 every order email was headed "Morpheus". An SVG logo is left out: the large mail clients do not draw one.{% endcomment %}
+            {% load morph %}{% store_brand as brand %}
+            {% if brand.email_logo_url %}<img src="{{ brand.email_logo_url }}" alt="{{ brand.name }}" height="40" style="height:40px;width:auto;max-width:260px;border:0;display:block;">
+            {% else %}<h1>{% block storename %}{{ brand.name|default:"Morpheus" }}{% endblock %}</h1>{% endif %}
             <div class="rule"></div>
           </div>
           <div class="body">{% block body %}{% endblock %}</div>

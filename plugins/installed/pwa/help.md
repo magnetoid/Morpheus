@@ -9,4 +9,4 @@ This app lets a shopper install your storefront like an app on their phone or co
 In [](settings:pwa) you can turn the offline page on or off with [](field:pwa.offline_enabled), and set the colour shown in the browser's own bar when your store is installed with [](field:pwa.theme_color).
 
 ## Good to know
-Signing in, your cart, checkout, a customer's account and the dashboard are never kept for offline use, so nobody ever sees stale cart or order information. Your store's name and icon come from what you've already set elsewhere.
+Signing in, your cart, checkout, a customer's account and the dashboard are never kept for offline use, so nobody ever sees stale cart or order information. The app carries your store's name, and its icon is the symbol you upload under Settings, General; until you add one it shows this app's own icon.

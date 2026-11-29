@@ -31,11 +31,24 @@ def _store_identity() -> dict:
         except Exception:  # noqa: BLE001 — a missing file must not 500 a page
             return ''
 
+    from core.brand import is_raster, pixel_size
+
+    symbol = _url('symbol')
+    logo_size = pixel_size(getattr(row, 'logo', None)) or ('', '')
     return {
         'STORE_NAME': (row.store_name or '').strip(),
         'STORE_DESCRIPTION': (row.store_description or '').strip(),
+        # The brand images (core/brand.py): each '' until the merchant sets it,
+        # and a theme then draws what it ships.
         'STORE_LOGO_URL': _url('logo'),
-        'STORE_FAVICON_URL': _url('favicon'),
+        # Its pixel size ('' for an SVG), so the <img> holds its place.
+        'STORE_LOGO_WIDTH': logo_size[0],
+        'STORE_LOGO_HEIGHT': logo_size[1],
+        'STORE_SYMBOL_URL': symbol,
+        # The tab icon is the one uploaded for it, else the symbol.
+        'STORE_FAVICON_URL': _url('favicon') or symbol,
+        # A phone's home screen cannot draw an SVG.
+        'STORE_TOUCH_ICON_URL': symbol if is_raster(symbol) else '',
         'STORE_SOCIAL_LINKS': row.social_links if isinstance(row.social_links, dict) else {},
     }
 
@@ -46,7 +59,11 @@ def store_settings(request):
         'STORE_NAME': identity.get('STORE_NAME') or django_settings.STORE_NAME,
         'STORE_DESCRIPTION': identity.get('STORE_DESCRIPTION', ''),
         'STORE_LOGO_URL': identity.get('STORE_LOGO_URL', ''),
+        'STORE_LOGO_WIDTH': identity.get('STORE_LOGO_WIDTH', ''),
+        'STORE_LOGO_HEIGHT': identity.get('STORE_LOGO_HEIGHT', ''),
+        'STORE_SYMBOL_URL': identity.get('STORE_SYMBOL_URL', ''),
         'STORE_FAVICON_URL': identity.get('STORE_FAVICON_URL', ''),
+        'STORE_TOUCH_ICON_URL': identity.get('STORE_TOUCH_ICON_URL', ''),
         'STORE_SOCIAL_LINKS': identity.get('STORE_SOCIAL_LINKS', {}),
         'STORE_CURRENCY': django_settings.STORE_CURRENCY,
         'STORE_COUNTRY': django_settings.STORE_COUNTRY,

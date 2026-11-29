@@ -9,6 +9,7 @@
     template emitted a hardcoded title and nothing else, so a store that had not
     installed a theme was invisible to search engines.{% endcomment %}
     {% block seo %}{% storefront_head title=page_title description=meta_description %}{% endblock %}
+    {% brand_icons %}
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -96,10 +97,17 @@
             <div class="flex justify-between items-center h-20">
                 <div class="flex items-center gap-8">
                     <a href="/" class="font-display font-bold text-2xl tracking-tight text-white flex items-center gap-2 group">
+                        {% comment %}The store's own logo, or its symbol beside its name (Settings → General); the "M" until either is set.{% endcomment %}
+                        {% if STORE_LOGO_URL %}<img src="{{ STORE_LOGO_URL }}" alt="{{ STORE_NAME }}" data-brand="logo" style="height:36px;width:auto;max-width:220px;">
+                        {% else %}
+                        {% if STORE_SYMBOL_URL %}<img src="{{ STORE_SYMBOL_URL }}" alt="" data-brand="symbol" class="rounded-lg" style="width:32px;height:32px;object-fit:contain;">
+                        {% else %}
                         <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-500 to-blue-600 flex items-center justify-center shadow-lg shadow-brand-500/20 group-hover:shadow-brand-500/40 transition-shadow">
                             <span class="text-white text-lg leading-none mt-0.5">M</span>
                         </div>
-                        Morpheus
+                        {% endif %}
+                        {{ STORE_NAME|default:"Morpheus" }}
+                        {% endif %}
                     </a>
                     <div class="hidden md:flex space-x-1">
                         <a href="/products/" class="px-4 py-2 rounded-md text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-colors">Shop</a>
@@ -146,10 +154,16 @@
             <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
                 <div class="col-span-1 md:col-span-2">
                     <a href="/" class="font-display font-bold text-xl text-white flex items-center gap-2 mb-4">
+                        {% if STORE_LOGO_URL %}<img src="{{ STORE_LOGO_URL }}" alt="{{ STORE_NAME }}" data-brand="logo" style="height:28px;width:auto;max-width:200px;">
+                        {% else %}
+                        {% if STORE_SYMBOL_URL %}<img src="{{ STORE_SYMBOL_URL }}" alt="" data-brand="symbol" class="rounded-md" style="width:24px;height:24px;object-fit:contain;">
+                        {% else %}
                         <div class="w-6 h-6 rounded-md bg-gradient-to-br from-brand-500 to-blue-600 flex items-center justify-center">
                             <span class="text-white text-xs mt-0.5">M</span>
                         </div>
-                        Morpheus
+                        {% endif %}
+                        {{ STORE_NAME|default:"Morpheus" }}
+                        {% endif %}
                     </a>
                     <p class="text-sm text-gray-400 max-w-sm">The world's first agentic-native commerce engine. Built for speed, scale, and autonomous operations.</p>
                 </div>

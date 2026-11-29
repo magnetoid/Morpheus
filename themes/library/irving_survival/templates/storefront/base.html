@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#F3F2EE">
-<link rel="icon" href="/favicon.ico" type="image/svg+xml">
+{% brand_icons %}
 {% comment %}The entire SEO head — title, description, canonical, robots, Open Graph,
 Twitter, hreflang, pagination, verification metas and the JSON-LD graph — comes from
 one core tag (ADR 0036). The theme supplies fallback copy for a store that has not
@@ -492,7 +492,7 @@ the theme's own defaults.
 
 <header class="topbar">
   <div class="wrap topbar-row">
-    <a href="/" class="wordmark">{% if STORE_LOGO_URL %}<img src="{{ STORE_LOGO_URL }}" alt="{{ STORE_NAME }}" style="height:1.6rem;width:auto;">{% else %}<span class="wordmark__mark" aria-hidden="true"></span>{{ STORE_NAME|default:"Irving Survival" }}{% endif %}</a>
+    {% include "storefront/_wordmark.html" %}
     <nav class="nav" aria-label="{% translate 'Primary' %}">
       {% comment %}Menu-driven (dashboard → CMS → Menus, key "header"). Falls back to the theme's own five when no header menu is configured: the shop, the bundles collection (/staff-picks/, named in Products → Collections), the two planning tools (CMS pages "calculator" and "readiness", rendered by this theme's cms/page.html) and the guides.{% endcomment %}
       {% if header_menu and header_menu.items %}
@@ -801,7 +801,7 @@ the theme's own defaults.
 <!-- Mobile drawer -->
 <div id="drawer" class="drawer" role="dialog" aria-modal="true" aria-label="Menu" aria-hidden="true">
   <div style="display:flex;justify-content:space-between;align-items:center">
-    <a href="/" class="wordmark"><span class="wordmark__mark" aria-hidden="true"></span>{{ STORE_NAME|default:"Irving Survival" }}</a>
+    {% include "storefront/_wordmark.html" %}
     <button id="drawer-close" class="icon-btn" aria-label="Close">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m18 6-12 12"/><path d="m6 6 12 12"/></svg>
     </button>
@@ -842,7 +842,7 @@ the theme's own defaults.
 <footer>
   <div class="wrap grid">
     <div class="col">
-      <a href="/" class="wordmark"><span class="wordmark__mark" aria-hidden="true"></span>{{ STORE_NAME|default:"Irving Survival" }}</a>
+      {% include "storefront/_wordmark.html" %}
       <p class="tagline">{% if theme_config.tagline %}{{ theme_config.tagline }}{% else %}{% translate "Calm, practical preparedness for households everywhere." %}{% endif %}</p>
       {% plugin_enabled "newsletter" as has_newsletter %}
       {% if has_newsletter %}

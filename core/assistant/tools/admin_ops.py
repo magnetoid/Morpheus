@@ -298,6 +298,91 @@ def theme_activate_tool(
     return ToolResult(output={'active_theme': theme}, display=f'Activated theme {theme}.')
 
 
+#: Where each brand image shows, as Linda tells it.
+_BRAND_USES = {
+    'logo': "the shop header, invoices, emails and the page's structured data",
+    'symbol': 'where the theme draws a small mark, the home-screen icon and the installed app',
+    'favicon': 'the browser tab (the symbol stands in while it is empty)',
+}
+
+
+@tool(
+    name='store.brand',
+    description=(
+        "The store's brand images (read-only): its logo, its square symbol and its "
+        'browser icon, with the address of each one that is set and where it shows. '
+        'store.set_brand_image changes one.'
+    ),
+    scopes=['system.read'],
+    schema={'type': 'object', 'properties': {}},
+)
+def store_brand_tool() -> ToolResult:
+    from core import brand as brand_images  # noqa: PLC0415
+
+    current = brand_images.brand()
+    urls = {'logo': current.logo_url, 'symbol': current.symbol_url}
+    images = []
+    for kind, label in brand_images.KINDS.items():
+        if kind == 'favicon':
+            # The tab icon reads as the symbol while no icon of its own is set.
+            own = current.icon_url if current.icon_url != current.symbol_url else ''
+            images.append({'kind': kind, 'label': label, 'url': own, 'shows': _BRAND_USES[kind]})
+            continue
+        images.append({'kind': kind, 'label': label, 'url': urls[kind], 'shows': _BRAND_USES[kind]})
+    have = [i['label'] for i in images if i['url']]
+    return ToolResult(
+        output={'store': current.name, 'images': images},
+        display=('Set: ' + ', '.join(have))
+        if have
+        else 'No brand image is set; the theme shows its own.',
+    )
+
+
+@tool(
+    name='store.set_brand_image',
+    description=(
+        "Set or remove one of the store's brand images. `kind` is logo, symbol or favicon. "
+        "`source` is the address of an image already in this store's media (for example "
+        'one in the media library, /media/…); it is copied, and a file from another site '
+        'is never fetched. Pass remove=true to take the image off instead. An SVG must be '
+        'a plain drawing. confirmed=True after the user approves.'
+    ),
+    scopes=['system.write'],
+    schema={
+        'type': 'object',
+        'properties': {
+            'kind': {'type': 'string', 'enum': ['logo', 'symbol', 'favicon']},
+            'source': {'type': 'string'},
+            'remove': {'type': 'boolean', 'default': False},
+            'confirmed': {'type': 'boolean', 'default': False},
+        },
+        'required': ['kind'],
+    },
+    requires_approval=True,
+)
+def store_set_brand_image_tool(
+    *, kind: str, source: str = '', remove: bool = False, confirmed: bool = False
+) -> ToolResult:
+    _require_confirmed(confirmed)
+    from core import brand as brand_images  # noqa: PLC0415
+
+    label = brand_images.KINDS.get(kind, kind)
+    try:
+        if remove:
+            had = brand_images.clear(kind)
+            said = f'Removed the {label.lower()}.' if had else f'No {label.lower()} was set.'
+            return ToolResult(output={'kind': kind, 'url': '', 'removed': had}, display=said)
+        if not (source or '').strip():
+            raise ToolError('Pass `source`, or remove=true. Nothing was changed.')
+        url = brand_images.set_from_media(kind, source)
+    except brand_images.BrandImageError as refused:
+        raise ToolError(f'{refused} Nothing was changed.') from refused
+    return ToolResult(
+        output={'kind': kind, 'url': url, 'removed': False},
+        display=f'Set the {label.lower()}: it now shows in {_BRAND_USES[kind]}.',
+    )
+
+
 def _theme_properties(theme) -> dict:
     return (theme.get_config_schema() or {}).get('properties') or {}
 

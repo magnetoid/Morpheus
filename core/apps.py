@@ -15,3 +15,11 @@ class CoreConfig(AppConfig):
         from core.emails import register_handlers
 
         register_handlers()
+
+        # A theme drawn for one store ships that store's logo; the store's
+        # settings take it once, after the deploy's migrations (core/brand.py).
+        from django.db.models.signals import post_migrate
+
+        from core.brand import after_migrate
+
+        post_migrate.connect(after_migrate, sender=self, dispatch_uid='core.adopt_brand')

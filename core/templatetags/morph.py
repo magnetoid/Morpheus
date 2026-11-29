@@ -486,6 +486,51 @@ def error_capture_attrs():
 
 
 @register.simple_tag(takes_context=True)
+def brand_icons(context, fallback: str = '') -> str:
+    """The page's icon links, written once inside ``<head>``::
+
+        {% brand_icons %}
+        {% brand_icons fallback="mytheme/favicon.ico" %}
+
+    The browser tab's icon is the one the merchant uploaded (Settings →
+    General), else the store's symbol, else the theme's own (``fallback``, a
+    static path), else ``/favicon.ico``. A symbol a phone can draw is also the
+    home-screen icon. A theme writes no ``rel="icon"`` of its own: two of them
+    compete, and the one a browser picks is not the one the merchant set.
+    """
+    from django.templatetags.static import static
+
+    from core.brand import brand, mime
+
+    if 'STORE_FAVICON_URL' in context:
+        icon = context.get('STORE_FAVICON_URL') or ''
+        touch = context.get('STORE_TOUCH_ICON_URL') or ''
+    else:  # rendered without the store's context processor
+        current = brand()
+        icon, touch = current.icon_url, current.touch_icon_url
+    if icon:
+        kind = mime(icon)
+    elif fallback:
+        icon, kind = static(fallback), mime(fallback)
+    else:
+        # The built-in mark the storefront serves there when nothing is uploaded.
+        icon, kind = '/favicon.ico', 'image/svg+xml'
+    links = [f'<link rel="icon" href="{escape(icon)}"' + (f' type="{kind}"' if kind else '') + '>']
+    if touch:
+        links.append(f'<link rel="apple-touch-icon" href="{escape(touch)}">')
+    return mark_safe('\n'.join(links))  # noqa: S308 — every value is escaped above
+
+
+@register.simple_tag
+def store_brand():
+    """The store's brand images (``core.brand.Brand``) for a template rendered
+    without a request, such as an email: ``{% store_brand as brand %}``."""
+    from core.brand import brand
+
+    return brand()
+
+
+@register.simple_tag(takes_context=True)
 def bot_check(context, form: str) -> str:
     """The bot-check widget for a public form of kind `form`, inside its <form>.
     Empty unless an app protects that kind (core/bot_check.py); the view checks

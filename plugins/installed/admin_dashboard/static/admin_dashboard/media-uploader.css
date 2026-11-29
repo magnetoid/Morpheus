@@ -276,6 +276,16 @@
 }
 .muploader--field .muploader-tile { cursor: default; }
 .muploader--field .muploader-tile[hidden] { display: none; }
+/* In a half-width column (a settings page) the current image and the tile that
+   replaces it sit side by side instead of one under the other. */
+.muploader--compact .muploader-grid {
+  grid-template-columns: repeat(auto-fill, minmax(130px, 160px));
+}
+/* A logo or a symbol: shown whole, on the light paper it was drawn for. Cropped
+   to the tile, a wide logo was a bar, and a dark one could not be seen on the
+   dashboard's dark tile. */
+.muploader--mark { --img-fit: contain; }
+.muploader--mark .muploader-tile__media { background: #f4f4f5; padding: .75rem; }
 .muploader-field__note {
   margin: .5rem 0 0;
   font-size: .75rem;

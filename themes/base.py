@@ -95,6 +95,18 @@ class MorpheusTheme:
     # SEO regressions in a theme are invisible until traffic disappears.
     head_contract: int = 0
 
+    # Brand images this theme ships for the store it was drawn for: which of
+    # the store's images (`logo`, `symbol`, `favicon`; core/brand.py) → a file
+    # under this theme's folder. The store takes each into its own settings
+    # once, after a deploy, while that image is still empty there
+    # (`core.brand.adopt_theme_images`); from then on it is the merchant's, to
+    # replace or remove under Settings → General. A theme sold to many stores
+    # ships none: its templates draw their own mark until a logo is uploaded.
+    brand_images: dict[str, str] = {}
+    # sha256 of files an earlier hand-made setup may have left in one of those
+    # images, which this theme's own file replaces (an opaque draft of the logo).
+    brand_replaces: dict[str, tuple[str, ...]] = {}
+
     # Topic for the demo_data random product generator. Built-ins:
     # 'bookstore' | 'apparel' | 'general'. Empty falls back to 'general'.
     demo_topic: str = ''

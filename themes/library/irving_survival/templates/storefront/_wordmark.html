@@ -1,0 +1,4 @@
+{% comment %}The store's brand in the top bar, the menu drawer and the footer: its uploaded
+logo alone (Settings → General → Logo and icons), else its symbol or this theme's
+square mark beside its name. The drawer and the footer drew the square whatever
+was uploaded, until v0.202.0.{% endcomment %}<a href="/" class="wordmark">{% if STORE_LOGO_URL %}<img src="{{ STORE_LOGO_URL }}" alt="{{ STORE_NAME }}" data-brand="logo" style="height:1.6rem;width:auto;">{% else %}{% if STORE_SYMBOL_URL %}<img src="{{ STORE_SYMBOL_URL }}" alt="" data-brand="symbol" style="width:22px;height:22px;object-fit:contain;flex:none;">{% else %}<span class="wordmark__mark" aria-hidden="true"></span>{% endif %}{{ STORE_NAME|default:"Irving Survival" }}{% endif %}</a>

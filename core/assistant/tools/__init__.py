@@ -51,6 +51,8 @@ def get_default_tools() -> list:
     from core.assistant.tools.admin_ops import (
         plugins_toggle_tool,
         settings_set_tool,
+        store_brand_tool,
+        store_set_brand_image_tool,
         theme_activate_tool,
         theme_describe_tool,
         theme_set_tool,
@@ -109,6 +111,9 @@ def get_default_tools() -> list:
         theme_activate_tool,
         theme_describe_tool,
         theme_set_tool,
+        # The store's logo, symbol and browser icon (core/brand.py).
+        store_brand_tool,
+        store_set_brand_image_tool,
         # Delegate — fan out N parallel Workers, then collect their results.
         # spawn_workers_tool is the primary path; invoke_agent_tool is a
         # back-compat shim that wraps spawn + wait_for.

@@ -47,6 +47,64 @@ def _theme_color() -> str:
     return (_config().get('theme_color') or '#f6f1e7').strip() or '#f6f1e7'
 
 
+def _icons() -> list[dict]:
+    """The installed app's icons: the store's symbol (Settings → General) when
+    it has one, else the icons this app ships.
+
+    A symbol is listed as the file it is, with its real size (an SVG fits any),
+    so nothing here is resized: the merchant is asked for a square of 512 px or
+    more, which is what an install prompt and a splash screen need.
+    """
+    from core.brand import brand, extension, mime
+
+    symbol = brand().symbol_url
+    if symbol:
+        sizes = 'any' if extension(symbol) == '.svg' else _pixel_size()
+        if sizes:
+            return [{'src': symbol, 'sizes': sizes, 'type': mime(symbol), 'purpose': 'any'}]
+    return [
+        {
+            'src': static('pwa/icon-192.png'),
+            'sizes': '192x192',
+            'type': 'image/png',
+            'purpose': 'any',
+        },
+        {
+            'src': static('pwa/icon-512.png'),
+            'sizes': '512x512',
+            'type': 'image/png',
+            'purpose': 'any',
+        },
+        {
+            'src': static('pwa/icon-maskable-512.png'),
+            'sizes': '512x512',
+            'type': 'image/png',
+            'purpose': 'maskable',
+        },
+        {
+            'src': static('pwa/icon.svg'),
+            'sizes': 'any',
+            'type': 'image/svg+xml',
+            'purpose': 'any',
+        },
+    ]
+
+
+def _pixel_size() -> str:
+    """``'512x512'`` for the store's symbol, read from the file; '' when it
+    cannot be read (the manifest then keeps the shipped icons)."""
+    try:
+        from PIL import Image
+
+        from core.models import StoreSettings
+
+        stored = StoreSettings.objects.first().symbol
+        with stored.open('rb') as handle, Image.open(handle) as image:
+            return f'{image.width}x{image.height}'
+    except Exception:  # noqa: BLE001 — an unreadable symbol is no reason to fail the manifest
+        return ''
+
+
 @require_http_methods(['GET'])
 def manifest(request: HttpRequest) -> JsonResponse:
     """Web App Manifest. Served at /manifest.webmanifest with the
@@ -64,32 +122,7 @@ def manifest(request: HttpRequest) -> JsonResponse:
             'orientation': 'portrait',
             'theme_color': _theme_color(),
             'background_color': '#f6f1e7',
-            'icons': [
-                {
-                    'src': static('pwa/icon-192.png'),
-                    'sizes': '192x192',
-                    'type': 'image/png',
-                    'purpose': 'any',
-                },
-                {
-                    'src': static('pwa/icon-512.png'),
-                    'sizes': '512x512',
-                    'type': 'image/png',
-                    'purpose': 'any',
-                },
-                {
-                    'src': static('pwa/icon-maskable-512.png'),
-                    'sizes': '512x512',
-                    'type': 'image/png',
-                    'purpose': 'maskable',
-                },
-                {
-                    'src': static('pwa/icon.svg'),
-                    'sizes': 'any',
-                    'type': 'image/svg+xml',
-                    'purpose': 'any',
-                },
-            ],
+            'icons': _icons(),
         }
     )
     resp['Content-Type'] = 'application/manifest+json'

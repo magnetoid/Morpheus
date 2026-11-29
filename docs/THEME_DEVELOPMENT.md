@@ -684,6 +684,45 @@ via a context processor or inline `<style>` block:
 {% endwith %}
 ```
 
+### Show the store's logo, symbol and icons
+
+The merchant uploads three brand images under **Settings → General → Logo and
+icons** (`core/brand.py`), and a theme reads them from the page context. Each is
+`''` until it is set, and the theme then draws what it ships:
+
+| In the context | What it is | Where a theme uses it |
+|---|---|---|
+| `STORE_LOGO_URL` (+ `STORE_LOGO_WIDTH`, `STORE_LOGO_HEIGHT`) | The full logo, wordmark included | In place of the typed store name |
+| `STORE_SYMBOL_URL` | A square mark | In place of a monogram beside the name |
+| `STORE_FAVICON_URL`, `STORE_TOUCH_ICON_URL` | The tab icon (else the symbol) and the home-screen icon | Never directly: call `{% brand_icons %}` |
+
+```django
+<head>
+  {% storefront_head %}
+  {% brand_icons %}                              {# or: {% brand_icons fallback="mytheme/favicon.ico" %} #}
+</head>
+...
+<a href="/" class="wordmark">
+  {% if STORE_LOGO_URL %}<img src="{{ STORE_LOGO_URL }}" alt="{{ STORE_NAME }}"
+       {% if STORE_LOGO_WIDTH %}width="{{ STORE_LOGO_WIDTH }}" height="{{ STORE_LOGO_HEIGHT }}"{% endif %}
+       style="height:2rem;width:auto">
+  {% else %}{{ STORE_NAME }}{% endif %}
+</a>
+```
+
+Rules, each guarded by `themes/test_brand_images.py`:
+
+- A theme writes **no** `<link rel="icon">` of its own. Two of them compete, and the
+  one a browser picks is not the one the merchant set.
+- Give the logo's box a fixed height and a capped width (`object-fit: contain`), so a
+  logo of any shape fits and nothing moves when it loads.
+- An uploaded image may be an SVG. Show it through `<img>`, never inline.
+- A theme drawn for **one** store may ship that store's approved artwork in its
+  folder and name it in `brand_images = {'logo': 'brand/logo.png', …}`. The store's
+  settings take each file once, after a deploy, while that image is still empty;
+  from then on it is the merchant's to replace or remove. A theme meant for many
+  stores ships none.
+
 ### Use the dot books theme as a starting point
 
 ```bash

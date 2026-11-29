@@ -49,12 +49,22 @@
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         {% for field in core_card.form %}
+        {% if field.name == 'logo' %}
+        <div class="md:col-span-2 pt-2 border-t border-[color:var(--border)]" id="brand-images">
+          <h3 class="text-sm font-semibold">Logo and icons</h3>
+          <p class="text-xs text-[color:var(--text-muted)] mt-0.5">Your shop's own marks. Every theme, the invoices, the emails and the installed app use them; until you add one, the theme shows its own.</p>
+        </div>
+        {% endif %}
         {% if field.name == 'product_placeholder_image' %}
         <div class="md:col-span-2 pt-2 border-t border-[color:var(--border)]">
           <h3 class="text-sm font-semibold">Default images</h3>
           <p class="text-xs text-[color:var(--text-muted)] mt-0.5">Fallbacks used across the storefront when a product or page has no image of its own.</p>
         </div>
         {% endif %}
+        {% if field.field.widget.input_type == 'file' %}
+        {% comment %}The dashboard's one uploader, form-bound: the file rides with Save and the X removes it.{% endcomment %}
+        <div>{% include "admin_dashboard/_media_field.html" with field=field current=field.initial label=field.label help=field.help_text note=field.field.uploader_note max_mb=field.field.max_mb mark=field.field.uploader_mark compact=True bare=True %}</div>
+        {% else %}
         <div class="space-y-1 {% if field.field.widget.input_type == 'textarea' or field.name == 'store_description' %}md:col-span-2{% endif %}">
           <label for="{{ field.id_for_label }}" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] flex items-center">
             {{ field.label }}
@@ -68,6 +78,7 @@
           {{ field }}
           {% if field.errors %}<p class="field-error">{{ field.errors.0 }}</p>{% endif %}
         </div>
+        {% endif %}
         {% endfor %}
       </div>
 
