@@ -54,6 +54,7 @@ class OrdersPlugin(Plugin):
             events.ORDER_PLACED,
             events.ORDER_PAID,
             events.PAYMENT_REFUNDED,
+            events.ORDER_EDITED,
         ):
             self.register_hook(event, customer_totals.on_order_changed, priority=90)
         # A cancellation fires before its caller saves the order, so it waits
@@ -102,6 +103,16 @@ class OrdersPlugin(Plugin):
             events.CUSTOMER_EMAIL_VERIFIED, self.on_customer_email_verified, priority=30
         )
         self.register_hook(events.PAYMENT_FAILED, self.on_payment_failed, priority=30)
+        # Editing a placed order's goods (editing.py): its own screen, reached
+        # from a panel on the order page.
+        from plugins.installed.orders import views_dashboard  # noqa: PLC0415
+
+        self.register_hook(events.ORDER_DETAIL_PANELS, views_dashboard.order_panel, priority=15)
+        self.register_urls(
+            'plugins.installed.orders.urls_dashboard',
+            prefix='dashboard/order-items/',
+            namespace='orders_dashboard',
+        )
         # The checkout's note, gift message and terms tick (core/checkout_fields.py).
         from plugins.installed.orders.checkout_fields import on_checkout_fields  # noqa: PLC0415
 
@@ -213,6 +224,18 @@ class OrdersPlugin(Plugin):
                         "adds it to the customer's store credit (guests get 'later'), "
                         "'external' records it as already paid back. The refund form "
                         'can choose otherwise each time.'
+                    ),
+                },
+                'order_edit_email': {
+                    'type': 'boolean',
+                    'default': True,
+                    'title': 'Email the customer when their order is edited',
+                    'description': (
+                        'When you change the items of an order nobody has paid yet (Edit '
+                        'items on the order page, or Linda), the customer gets an email '
+                        'with what changed and the new total. The edit form can choose '
+                        'otherwise each time; this is what it starts with, and what Linda '
+                        'does unless told.'
                     ),
                 },
                 'staff_cancel_refund': {
@@ -577,6 +600,7 @@ class OrdersPlugin(Plugin):
             orders_add_note_tool,
             orders_cancel_tool,
             orders_documents_tool,
+            orders_edit_lines_tool,
             orders_fulfill_lines_tool,
             orders_get_tool,
             orders_search_tool,
@@ -595,6 +619,7 @@ class OrdersPlugin(Plugin):
             orders_get_tool,
             orders_documents_tool,
             orders_fulfill_lines_tool,
+            orders_edit_lines_tool,
             analytics_summary_tool,
             analytics_top_products_tool,
         ]

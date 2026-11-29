@@ -1,0 +1,23 @@
+Hi{% if order.customer.first_name %} {{ order.customer.first_name }}{% endif %},
+
+We changed order #{{ order.order_number }} as agreed. Here is what it holds now.
+{% if note %}
+{% autoescape off %}{{ note }}{% endautoescape %}
+{% endif %}
+What changed:
+{% for change in changes %}- {{ change.name }}: {{ change.before }} -> {{ change.after }}
+{% endfor %}
+Items:
+{% for it in order.items.all %}- {{ it.quantity }}x {{ it.product_name }}{% if it.variant_name %} ({{ it.variant_name }}){% endif %}: {{ it.total_price }}
+{% endfor %}
+Total: {{ order.total }} (it was {{ previous_total }} before the change)
+{% if track_url %}
+View your order:
+{{ track_url }}
+{% endif %}{% autoescape off %}{% for link in order_links %}
+{{ link.label }}:
+{{ link.url }}
+{% endfor %}{% endautoescape %}
+If this is not what you asked for, reply to this email.
+
+— The team

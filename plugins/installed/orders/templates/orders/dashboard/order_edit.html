@@ -1,0 +1,117 @@
+{% extends "admin_dashboard/base.html" %}
+{% block title %}Edit order #{{ order.order_number }} · Morpheus{% endblock %}
+
+{% block content %}
+<div class="mx-auto space-y-4">
+
+  <div class="flex items-center gap-2 text-sm text-[color:var(--text-muted)]">
+    <a href="/dashboard/orders/" class="hover:underline">Orders</a>
+    <i data-lucide="chevron-right" class="h-3.5 w-3.5"></i>
+    <a href="{{ back_url }}" class="hover:underline">#{{ order.order_number }}</a>
+    <i data-lucide="chevron-right" class="h-3.5 w-3.5"></i>
+    <span class="font-medium text-[color:var(--text)]">Edit items</span>
+  </div>
+
+  {% if error %}
+  <div class="card card-padded text-sm" role="alert" data-edit-error>{{ error }}</div>
+  {% endif %}
+
+  {% if reason %}
+  <div class="card card-padded space-y-3">
+    <h1 class="font-semibold">This order cannot be edited</h1>
+    <p class="text-sm text-[color:var(--text-muted)]" data-edit-reason>{{ reason }}</p>
+    <a href="{{ back_url }}" class="btn btn-ghost">Back to the order</a>
+  </div>
+  {% else %}
+  <form method="post" class="space-y-4" data-order-edit-form>
+    {% csrf_token %}
+
+    <div class="card overflow-hidden">
+      <div class="card-padded border-b border-[color:var(--border)]">
+        <h1 class="font-semibold">Edit order #{{ order.order_number }}</h1>
+        <p class="text-xs text-[color:var(--text-muted)] mt-0.5">
+          Change how many of each item the order holds; 0 takes the item off. An item keeps the price it was
+          ordered at, and the order keeps its discount in proportion to the goods that stay.
+        </p>
+      </div>
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-[color:var(--text-muted)]">
+            <th class="card-padded">Item</th>
+            <th>SKU</th>
+            <th class="text-right">Unit price</th>
+            <th class="text-right card-padded">Quantity</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for line in lines %}
+          <tr class="border-t border-[color:var(--border)]">
+            <td class="card-padded">
+              <div class="font-medium">{{ line.product_name }}</div>
+              {% if line.variant_name %}<div class="text-xs text-[color:var(--text-muted)]">{{ line.variant_name }}</div>{% endif %}
+            </td>
+            <td class="text-[color:var(--text-muted)]"><code>{{ line.sku|default:"—" }}</code></td>
+            <td class="text-right text-[color:var(--text-muted)]">{{ line.unit_price }}</td>
+            <td class="text-right card-padded">
+              <label class="sr-only" for="qty-{{ line.pk }}">Quantity of {{ line.product_name }}</label>
+              <input type="number" min="0" step="1" id="qty-{{ line.pk }}" name="qty_{{ line.pk }}" value="{{ line.quantity }}" class="input">
+            </td>
+          </tr>
+          {% endfor %}
+          {% for line in fixed_lines %}
+          <tr class="border-t border-[color:var(--border)] text-[color:var(--text-muted)]">
+            <td class="card-padded">
+              <div>{{ line.product_name }}</div>
+              <div class="text-xs">Not sent in a parcel, or a gift: it stays as it is.</div>
+            </td>
+            <td><code>{{ line.sku|default:"—" }}</code></td>
+            <td class="text-right">{{ line.unit_price }}</td>
+            <td class="text-right card-padded">{{ line.quantity }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card card-padded space-y-3">
+      <h2 class="font-semibold text-sm">Add items</h2>
+      <p class="text-xs text-[color:var(--text-muted)]">By SKU, at today's price. Only goods that are sent in a parcel.</p>
+      {% for row in add_rows %}
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div class="md:col-span-2">
+          <label class="block text-sm font-medium mb-1" for="add-sku-{{ row }}">SKU</label>
+          <input type="text" id="add-sku-{{ row }}" name="add_sku_{{ row }}" class="input" autocomplete="off">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1" for="add-qty-{{ row }}">Quantity</label>
+          <input type="number" min="1" step="1" id="add-qty-{{ row }}" name="add_qty_{{ row }}" value="1" class="input">
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="card card-padded space-y-3">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div>
+          <label class="block text-sm font-medium mb-1" for="edit-shipping">Shipping ({{ order.total.currency }})</label>
+          <input type="number" min="0" step="0.01" id="edit-shipping" name="shipping" value="{{ order.shipping_total.amount|stringformat:'.2f' }}" class="input">
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-sm font-medium mb-1" for="edit-note">Note</label>
+          <input type="text" id="edit-note" name="note" maxlength="500" class="input">
+          <p class="text-xs text-[color:var(--text-muted)] mt-1">Kept on the order's timeline and shown in the email.</p>
+        </div>
+      </div>
+      <label class="flex items-start gap-3 text-sm">
+        <input type="checkbox" name="notify" {% if notify %}checked{% endif %} class="mt-0.5 shrink-0">
+        <span>Email the customer what changed and the new total</span>
+      </label>
+      <div class="flex items-center justify-end gap-2">
+        <a href="{{ back_url }}" class="btn btn-ghost">Cancel</a>
+        <button class="btn btn-primary" type="submit"><i data-lucide="save" class="h-4 w-4"></i> Save changes</button>
+      </div>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

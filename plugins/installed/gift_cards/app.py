@@ -38,6 +38,8 @@ class GiftCardsPlugin(Plugin):
         # (This used to live in promotions@10 and under-applied by tax+shipping
         # — the customer overpaid and balance was stranded; deep-debug #7.)
         self.register_hook(events.CART_CALCULATE_BREAKDOWN, self.on_cart_breakdown, priority=50)
+        # An order partly paid with a card keeps its lines (orders/editing.py).
+        self.register_hook(events.ORDER_EDIT_BLOCKERS, self.on_order_edit_blockers, priority=50)
         # Contribute the customer's gift-card count + total into the account
         # summary. ACCOUNT_SUMMARY_FIELDS is a filter that only fires while this
         # plugin is enabled, so disabling gift_cards removes the tile — instead
@@ -132,6 +134,21 @@ class GiftCardsPlugin(Plugin):
                 exc,
                 exc_info=True,
             )
+
+    def on_order_edit_blockers(self, value, order=None, **kwargs):
+        """ORDER_EDIT_BLOCKERS: the card's spend was sized to the order as placed,
+        and a refund gives it back in proportion to that total."""
+        from plugins.installed.gift_cards.models import GiftCardLedger  # noqa: PLC0415
+
+        spent = order is not None and (
+            GiftCardLedger.objects.filter(kind='redeem', reference=order.order_number).exists()
+        )
+        if not spent:
+            return value
+        return [
+            *(value or []),
+            'Part of this order was paid with a gift card, so its lines stay as they are.',
+        ]
 
     def on_cart_breakdown(self, value, cart=None, **kwargs):
         """Apply the cart's gift card as a tender against the FINAL total.

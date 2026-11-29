@@ -30,6 +30,8 @@ class TaxPlugin(Plugin):
         # base it taxes; before the tenders (points 45, store credit 46, gift
         # card 50), which pay the total and must not lower it.
         self.register_hook(events.CART_CALCULATE_BREAKDOWN, self.on_cart_breakdown, priority=42)
+        # An edited order's lines, taxed as checkout would tax them today.
+        self.register_hook(events.ORDER_TAX_QUOTE, self.on_order_tax_quote, priority=42)
         # The product form's "Tax category" card.
         self.register_hook(events.PRODUCT_FORM_CARDS, self.on_product_form_cards, priority=50)
         self.register_hook(events.PRODUCT_FORM_SAVED, self.on_product_form_saved, priority=50)
@@ -121,6 +123,29 @@ class TaxPlugin(Plugin):
         except Exception as e:  # noqa: BLE001
             logger.warning('tax: on_cart_breakdown failed: %s', e, exc_info=True)
             return value
+
+    def on_order_tax_quote(
+        self, value, lines=None, address=None, discount=None, shipping=None, **kwargs
+    ):
+        """ORDER_TAX_QUOTE: the tax checkout would charge these lines today, for
+        an order whose lines were edited (orders/editing.py). Same answer shape
+        as the cart's: ``tax`` beside the prices, or ``tax_included`` inside them."""
+        from plugins.installed.tax.services import compute_tax_for_lines  # noqa: PLC0415
+
+        result = compute_tax_for_lines(
+            lines or [],
+            country=(address or {}).get('country', ''),
+            region=(address or {}).get('region') or (address or {}).get('state') or '',
+            discount=discount,
+            shipping=shipping,
+        )
+        named = [
+            {'label': line['rate_name'], 'amount': str(line['amount'].amount)}
+            for line in result.get('lines') or []
+        ]
+        if result.get('included'):
+            return {'tax': None, 'tax_lines': [], 'tax_included': named}
+        return {'tax': result.get('total'), 'tax_lines': named, 'tax_included': []}
 
     def on_product_form_cards(self, value, product=None, **kwargs):
         """The "Tax category" card, shown once the store has a category."""

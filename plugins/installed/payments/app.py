@@ -49,6 +49,10 @@ class PaymentsPlugin(Plugin):
         self.register_hook(events.FULFILLMENT_CREATED, self.on_fulfillment_created, priority=20)
         self.register_hook(events.ORDER_FULFILLED, self.on_order_fulfilled, priority=20)
         self.register_hook(events.ORDER_CANCELLED, self.on_order_cancelled, priority=20)
+        # An order a card payment was started for keeps its lines, and the email
+        # about an edit carries the payment link (orders/editing.py).
+        self.register_hook(events.ORDER_EDIT_BLOCKERS, self.on_order_edit_blockers, priority=40)
+        self.register_hook(events.ORDER_EMAIL_LINKS, self.on_order_email_links, priority=40)
         from plugins.installed.payments import order_panel
 
         self.register_hook(events.ORDER_DETAIL_PANELS, order_panel.order_panel, priority=20)
@@ -176,6 +180,49 @@ class PaymentsPlugin(Plugin):
         if order.fulfillments.exists():
             return
         schedule_capture(order)
+
+    def on_order_edit_blockers(self, value, order=None, **kwargs):
+        """ORDER_EDIT_BLOCKERS: a card payment was started for the amount the
+        order had. Its intent can still be confirmed for that amount (a declined
+        card leaves it open for another try), so the lines stay as they are."""
+        from plugins.installed.payments.models import PaymentTransaction  # noqa: PLC0415
+        from plugins.installed.payments.services import routing  # noqa: PLC0415
+
+        if order is None:
+            return value
+        if routing.payment_starting(order):
+            # The gateway is being asked for the amount right now, and the
+            # payment's own row is written only when it answers.
+            return [
+                *(value or []),
+                'The customer is starting to pay for this order right now. Look again in a '
+                'couple of minutes.',
+            ]
+        status = PaymentTransaction.Status
+        started = PaymentTransaction.objects.filter(
+            order=order, status__in=[status.PENDING, status.AUTHORIZED, status.FAILED]
+        ).exists()
+        if not started:
+            return value
+        return [
+            *(value or []),
+            'A card payment was started for this order as it was placed, so its lines stay '
+            'as they are. Cancel it and send a new payment link instead.',
+        ]
+
+    def on_order_email_links(self, value, order=None, key='', **kwargs):
+        """ORDER_EMAIL_LINKS: "your order was updated" carries the payment link
+        while the order is one a link can pay."""
+        if order is None or key != 'order_edited':
+            return value
+        from plugins.installed.orders.tasks import OFFLINE_GATEWAYS  # noqa: PLC0415
+        from plugins.installed.payments import pay_link  # noqa: PLC0415
+
+        # Cash on delivery and bank transfer are paid their own way.
+        offline = (order.payment_gateway or '') in OFFLINE_GATEWAYS
+        if offline or pay_link.state(order) != 'payable':
+            return value
+        return [*(value or []), {'label': 'Pay for your order', 'url': pay_link.pay_url(order)}]
 
     def on_order_cancelled(self, order=None, **kwargs):
         """ORDER_CANCELLED: a cancelled order's hold is always given back."""
