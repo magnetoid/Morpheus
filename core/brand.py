@@ -185,7 +185,9 @@ def check_svg(data: bytes) -> str:
     if '<!doctype' in lowered or '<!entity' in lowered or instructions:
         return _SVG_REFUSED
     try:
-        root = ElementTree.fromstring(text.encode('utf-8'))  # noqa: S314 — no DOCTYPE, no entities
+        # The stdlib parser is unsafe on a file that declares entities; every
+        # DOCTYPE but the plain public one, and every entity, was refused above.
+        root = ElementTree.fromstring(text.encode('utf-8'))  # noqa: S314  # nosec B314
     except ElementTree.ParseError:
         root = None
     if root is None or _local(root.tag) != 'svg':
