@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from django.utils.functional import SimpleLazyObject
+
 from api.client import internal_graphql
 from morpheus.app.views import render
 from morpheus.core import MorpheusEvents, hook_registry
@@ -92,6 +94,30 @@ def _hero_with_covers(picks: list, pool: list, limit: int = 4) -> list:
     return kept or picks
 
 
+def _newest_products(limit: int = 12) -> list[dict]:
+    """The products added last, newest first, in the shape the home cards
+    render: a theme's "Newest added" rail. Only what the shop sells as goods."""
+    try:
+        from django.db.models import Prefetch  # noqa: PLC0415
+
+        from plugins.installed.catalog.models import Product, ProductImage  # noqa: PLC0415
+
+        newest = (
+            Product.objects.shoppable()
+            .select_related('category')
+            # Images for the cover; variants because a card asks whether the
+            # book is free or for sale, which reads them.
+            .prefetch_related(
+                Prefetch('images', queryset=ProductImage.objects.order_by('sort_order')),
+                'variants',
+            )
+            .order_by('-created_at')[:limit]
+        )
+        return [_serialize_product(p) for p in newest]
+    except Exception:  # noqa: BLE001 — a rail must never break home
+        return []
+
+
 def _surface_products(request, surface: str, *, value=None, limit: int = 8):
     """Fire the merchandising-takeover hook for one placeholder (fail-soft)."""
     try:
@@ -163,6 +189,9 @@ def home(request):
         data['hero_products'], data.get('featured_products') or []
     )
     data.setdefault('seasonal_products', data.get('featured_products', []))
+    # Read only by a theme that shows the rail (dot_books), so other stores'
+    # home pages run no query for it.
+    data['newest_products'] = SimpleLazyObject(_newest_products)
 
     # Staff picks rail — same fallback chain as the dedicated /staff-picks/ page.
     try:
