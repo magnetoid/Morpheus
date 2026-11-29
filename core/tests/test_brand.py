@@ -496,6 +496,44 @@ class AdoptThemeImagesTests(TestCase):
         store()
         self.assertEqual(self._adopt(_Theme(brand_images={})), [])
 
+    def _saved_as_active(self, name):
+        from themes.models import ThemeConfig
+        from themes.registry import theme_registry
+
+        ThemeConfig.objects.create(theme_name=name, is_active=True)
+        # The real theme keeps its config in memory; the row rolls back with the test.
+        self.addCleanup(theme_registry.get(name).invalidate_config_cache)
+
+    def test_the_theme_saved_as_active_is_asked_not_the_environments(self):
+        # A deploy's migrate serves no request, so the registry still holds the
+        # environment's theme. This store chose Montenegro in the dashboard.
+        from themes.models import ThemeConfig
+
+        store()
+        self._saved_as_active('montenegro')
+
+        taken = self._adopt(_Theme(name='dot_books', brand_images={}))
+
+        self.assertEqual(taken, ['logo', 'symbol', 'favicon'])
+        row = ThemeConfig.objects.get(theme_name='montenegro')
+        self.assertTrue(row.is_active)
+        self.assertEqual(set(row.config[brand.ADOPTED_KEY]), {'logo', 'symbol', 'favicon'})
+
+    def test_a_store_on_another_theme_is_not_handed_the_environments_artwork(self):
+        store()
+        self._saved_as_active('dot_books')
+
+        self.assertEqual(self._adopt(_Theme()), [])
+        self.assertFalse(StoreSettings.objects.first().logo)
+
+    def test_a_saved_theme_that_is_gone_falls_back_to_the_environments(self):
+        from themes.models import ThemeConfig
+
+        store()
+        ThemeConfig.objects.create(theme_name='no_longer_shipped', is_active=True)
+
+        self.assertEqual(self._adopt(_Theme()), ['logo', 'symbol', 'favicon'])
+
     def test_a_test_run_never_adopts_on_its_own(self):
         from themes.registry import theme_registry
 

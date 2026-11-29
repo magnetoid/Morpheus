@@ -2185,7 +2185,8 @@ logo written into a theme's templates, or set on a live store by hand, is gone a
 Montenegro's approved logo was applied that way on 2026-11-26 and the typed monogram was back three
 days later. A theme drawn for one store ships that store's artwork in its folder and names it in
 `MorpheusTheme.brand_images`; `core.brand.adopt_theme_images` (core's `post_migrate`, never under tests)
-copies each into the store's settings once, while that image is empty or holds a file the theme names in
+asks the theme saved as active (`ThemeConfig`), since a migrate serves no request and the registry
+learns the saved theme only from the request middleware, and copies each into the store's settings once, while that image is empty or holds a file the theme names in
 `brand_replaces`, and writes down what it took by digest in the theme's config, so an image the merchant
 removed or replaced is never put back. It changes nothing on a store with no settings row (creating one
 would name the store "Morpheus Store"). Guarded by `core/tests/test_brand.py`,

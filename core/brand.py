@@ -392,8 +392,33 @@ def _digest(stored) -> str:
         return ''
 
 
+def _store_theme():
+    """The theme this store runs: the one saved as active (the theme page,
+    Linda's ``theme.activate``), else the environment's.
+
+    A deploy's migrate serves no request, and the registry learns the saved
+    theme only from the request middleware: until then it holds the
+    environment's. Asked there, a store that chose its theme in the dashboard
+    would be handed another theme's artwork, or none of its own.
+    """
+    from django.db import DatabaseError  # noqa: PLC0415
+
+    from themes.registry import theme_registry  # noqa: PLC0415
+
+    saved = None
+    try:
+        from themes.models import ThemeConfig  # noqa: PLC0415
+
+        saved = (
+            ThemeConfig.objects.filter(is_active=True).values_list('theme_name', flat=True).first()
+        )
+    except (DatabaseError, ImportError, LookupError):
+        saved = None
+    return (theme_registry.get(saved) if saved else None) or theme_registry.active
+
+
 def adopt_theme_images() -> list[str]:
-    """Take the active theme's shipped brand images into the store's settings,
+    """Take the brand images the store's theme ships into the store's settings,
     and return the kinds taken.
 
     A theme drawn for one store ships that store's approved logo, symbol and
@@ -412,9 +437,8 @@ def adopt_theme_images() -> list[str]:
     from django.core.files.base import ContentFile  # noqa: PLC0415
 
     from core.models import StoreSettings  # noqa: PLC0415
-    from themes.registry import theme_registry  # noqa: PLC0415
 
-    theme = theme_registry.active
+    theme = _store_theme()
     shipped = dict(getattr(theme, 'brand_images', None) or {})
     row = StoreSettings.objects.first() if shipped else None
     if row is None:
