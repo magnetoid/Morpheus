@@ -37,6 +37,7 @@ def register_handlers() -> None:
         events.FULFILLMENT_TRACKING_ADDED, on_fulfillment_tracking_added, priority=70
     )
     hook_registry.register(events.ORDER_CANCELLED, on_order_cancelled, priority=70)
+    hook_registry.register(events.ORDER_EDITED, on_order_edited, priority=70)
     hook_registry.register(events.PAYMENT_REFUNDED, on_payment_refunded, priority=70)
     hook_registry.register(events.CUSTOMER_REGISTERED, on_customer_registered, priority=70)
     # NOTE: cart-recovery email is owned solely by the cart_abandonment plugin's
@@ -173,6 +174,43 @@ def on_order_cancelled(order: Any, **kwargs: Any) -> None:
         subject=f'Order #{order.order_number} cancelled',
         to=_order_recipient(order),
         ctx={'order': order},
+    )
+
+
+def on_order_edited(
+    order: Any = None,
+    changes: Any = None,
+    previous_total: Any = None,
+    notify: bool = False,
+    note: str = '',
+    **kwargs: Any,
+) -> None:
+    """ "Your order was updated": the lines and total as they are now, after the
+    merchant or Linda changed them (orders/editing.py). Sent only when the person
+    editing asked for it. The link to pay, when one is due, comes from payments
+    through ORDER_EMAIL_LINKS, so this module knows no payment route."""
+    if order is None or not notify:
+        return
+    from core.utils.site import site_base_url  # noqa: PLC0415 — avoid import cycle at app load
+
+    track_url = ''
+    token = getattr(order, 'public_token', '')
+    if token:
+        track_url = (
+            f'{site_base_url().rstrip("/")}/order/confirmation/{order.order_number}/?token={token}'
+        )
+    _send(
+        template_base='emails/order_edited',
+        subject=f'Order #{order.order_number} updated',
+        to=_order_recipient(order),
+        ctx={
+            'order': order,
+            'changes': list(changes or []),
+            'previous_total': previous_total,
+            'note': note,
+            'track_url': track_url,
+            'order_links': _order_links(order, 'order_edited'),
+        },
     )
 
 

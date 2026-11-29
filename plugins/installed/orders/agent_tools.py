@@ -927,3 +927,123 @@ def orders_fulfill_lines_tool(  # noqa: PLR0913
         display=f'#{order.order_number}: parcel of {sum(s["quantity"] for s in shipped)} units, '
         f'order {order.get_status_display().lower()}',
     )
+
+
+@tool(
+    name='orders.edit_lines',
+    description=(
+        'Change the goods of an order nobody has paid yet and nothing was sent from '
+        '(cash on delivery, bank transfer, or a payment link not yet paid): set how '
+        'many units a line holds (0 takes it off) and add goods by SKU. A line keeps '
+        'the price it was ordered at, the order keeps its discount in proportion to '
+        "the goods that stay, and what is added costs today's price. A paid order, "
+        'one with a parcel, a download and a gift line cannot be changed here; the '
+        'refusal says why.'
+    ),
+    scopes=['orders.write'],
+    schema={
+        'type': 'object',
+        'properties': {
+            'order_number': {'type': 'string'},
+            'lines': {
+                'type': 'array',
+                'description': 'New units per line already on the order, e.g. '
+                '[{"sku": "MUG-1", "quantity": 1}]; quantity 0 removes the line.',
+                'items': {
+                    'type': 'object',
+                    'properties': {
+                        'sku': {'type': 'string'},
+                        'quantity': {'type': 'integer', 'minimum': 0},
+                    },
+                    'required': ['sku', 'quantity'],
+                },
+            },
+            'add': {
+                'type': 'array',
+                'description': 'Goods to add, by SKU: [{"sku": "CAP-2", "quantity": 1}].',
+                'items': {
+                    'type': 'object',
+                    'properties': {
+                        'sku': {'type': 'string'},
+                        'quantity': {'type': 'integer', 'minimum': 1},
+                    },
+                    'required': ['sku', 'quantity'],
+                },
+            },
+            'shipping': {
+                'type': 'number',
+                'minimum': 0,
+                'description': 'A new shipping amount; leave it out to keep the one placed.',
+            },
+            'note': {'type': 'string', 'description': 'Why, for the timeline and the email.'},
+            'notify': {
+                'type': 'boolean',
+                'description': "Email the customer. Leave it out for the store's setting.",
+            },
+        },
+        'required': ['order_number'],
+    },
+    requires_approval=True,
+)
+def orders_edit_lines_tool(  # noqa: PLR0913
+    *,
+    order_number: str,
+    lines: list | None = None,
+    add: list | None = None,
+    shipping: float | None = None,
+    note: str = '',
+    notify: bool | None = None,
+    agent=None,
+    context=None,
+) -> ToolResult:
+    from plugins.installed.orders.editing import EditError, edit_order, editable_lines
+    from plugins.installed.orders.models import Order
+
+    order = Order.objects.filter(order_number=order_number).first()
+    if order is None:
+        raise ToolError(f'order not found: {order_number}')
+    by_sku: dict[str, list] = {}
+    for item in editable_lines(order):
+        by_sku.setdefault((item.sku or '').strip().lower(), []).append(item)
+    quantities: dict[str, int] = {}
+    for line in lines or []:
+        sku = str((line or {}).get('sku') or '').strip().lower()
+        matches = by_sku.get(sku) or []
+        if not sku or not matches:
+            raise ToolError(f'no line that can be changed has the SKU {sku!r} on #{order_number}')
+        if len(matches) > 1:
+            raise ToolError(f'SKU {sku!r} names more than one line on this order')
+        quantities[str(matches[0].pk)] = (line or {}).get('quantity')
+    actor = (context or {}).get('user') if isinstance(context, dict) else None
+    try:
+        done = edit_order(
+            order,
+            quantities=quantities,
+            add=[
+                {'sku': (entry or {}).get('sku', ''), 'quantity': (entry or {}).get('quantity')}
+                for entry in add or []
+            ],
+            shipping=shipping,
+            note=note,
+            actor=actor,
+            notify=notify,
+        )
+    except EditError as e:
+        raise ToolError(str(e)) from e
+    return ToolResult(
+        output={
+            'order_number': order.order_number,
+            'changes': done.changes,
+            'previous_total': _money_str(done.previous_total),
+            'total': _money_str(order.total),
+            'customer_emailed': done.notified,
+            'lines': [
+                {'sku': i.sku, 'name': i.product_name, 'quantity': i.quantity}
+                for i in order.items.all()
+            ],
+        },
+        display=(
+            f'Order #{order.order_number} updated: {_money_str(done.previous_total)} → '
+            f'{_money_str(order.total)}.'
+        ),
+    )

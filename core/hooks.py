@@ -482,6 +482,30 @@ class MorpheusEvents:
     #   No subscriber (inventory disabled) → value passes through, order proceeds.
     ORDER_RESERVE_STOCK = 'order.reserve_stock'
 
+    # ── Editing a placed order (orders/editing.py, v0.201.0) ───────────────
+    # ORDER_EDIT_BLOCKERS — filter, value=list of str, kwargs: order=Order. An
+    #   app appends why this order's lines must stay as they are, in words for
+    #   the merchant: gift_cards and loyalty_points (part of it was paid with a
+    #   card or points), marketplace (it is split between vendors), payments (a
+    #   card payment was started for its amount). Any reason refuses the edit.
+    ORDER_EDIT_BLOCKERS = 'order.edit_blockers'  # filter
+    # ORDER_REBUILD_STOCK — filter, value=int, kwargs: order=Order. Fired with
+    #   `raise_errors=True` inside the edit's transaction, after the lines were
+    #   rewritten: inventory gives back what the order held and holds its new
+    #   lines, raising InsufficientStockError on a short, which rolls the edit back.
+    ORDER_REBUILD_STOCK = 'order.rebuild_stock'  # filter
+    # ORDER_TAX_QUOTE — filter, value=None, kwargs: lines (objects with
+    #   unit_price, quantity, product, variant), address (dict), discount and
+    #   shipping (Money). The tax app answers {'tax': Money, 'tax_lines': [...],
+    #   'tax_included': [...]} as checkout would charge those lines today; left
+    #   None (no tax app) the edited order carries no tax.
+    ORDER_TAX_QUOTE = 'order.tax_quote'  # filter
+    # ORDER_EDITED — fire, after commit. kwargs: order=Order, changes=list of
+    #   {'sku', 'name', 'before', 'after'} (units), previous_total=Money,
+    #   notify=bool (email the customer), note=str, actor. core.emails sends
+    #   "your order was updated" when `notify`; orders refreshes the customer's totals.
+    ORDER_EDITED = 'order.edited'  # fire
+
     # ── Payments (fire) ────────────────────────────────────────────────────
     # PAYMENT_CAPTURED  — kwargs: payment=PaymentTransaction, order=Order. The
     #                     money was taken (at checkout, or later from a held

@@ -28,6 +28,8 @@ class MarketplacePlugin(Plugin):
             namespace='marketplace_dashboard',
         )
         self.register_hook(events.ORDER_PLACED, self.on_order_placed, priority=80)
+        # An order split between vendors keeps its lines (orders/editing.py).
+        self.register_hook(events.ORDER_EDIT_BLOCKERS, self.on_order_edit_blockers, priority=50)
         # Contribute the Vendor on/off panel to the dashboard customer-detail
         # page. Only registered while marketplace is enabled, so disabling the
         # plugin removes the toggle (modular-os contract).
@@ -66,6 +68,17 @@ class MarketplacePlugin(Plugin):
                 priority=30,
                 context_keys=['request'],
             ),
+        ]
+
+    def on_order_edit_blockers(self, value, order=None, **kwargs):
+        """ORDER_EDIT_BLOCKERS: each vendor's share was made from the lines as placed."""
+        from plugins.installed.marketplace.models import VendorOrder  # noqa: PLC0415
+
+        if order is None or not VendorOrder.objects.filter(parent_order=order).exists():
+            return value
+        return [
+            *(value or []),
+            'This order is split between vendors, so its lines stay as they are.',
         ]
 
     def on_order_placed(self, order, **kwargs):

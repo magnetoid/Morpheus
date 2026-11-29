@@ -171,9 +171,29 @@ def compute_tax_for_cart(
 ) -> dict:
     """Tax for a cart: each line less its share of ``discount``, plus
     ``shipping`` when the store taxes shipping."""
+    return compute_tax_for_lines(
+        list(cart.items.select_related('product', 'variant').all()),
+        country=country,
+        region=region,
+        discount=discount,
+        shipping=shipping,
+    )
+
+
+def compute_tax_for_lines(
+    items,
+    *,
+    country: str = '',
+    region: str = '',
+    discount: Decimal | Money | None = None,
+    shipping: Decimal | Money | None = None,
+) -> dict:
+    """Tax for lines that each have ``unit_price``, ``quantity``, ``product``
+    and ``variant``: a cart's, or an order's when its lines are edited. A line
+    whose product is gone is taxed like any other product."""
     from plugins.installed.tax.models import TaxConfiguration
 
-    items = list(cart.items.select_related('product', 'variant').all())
+    items = list(items)
     if not items:
         return compute_tax(line_items=[], country=country, region=region)
     currency = str(items[0].unit_price.currency)
@@ -192,7 +212,7 @@ def compute_tax_for_cart(
                 'amount': amount - share,
                 'currency': currency,
                 'category_code': codes.get(item.product_id, ''),
-                'taxable': bool(item.product.is_taxable)
+                'taxable': bool(getattr(item.product, 'is_taxable', True))
                 and (variant is None or bool(variant.is_taxable)),
             }
         )

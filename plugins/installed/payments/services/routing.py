@@ -26,8 +26,19 @@ reconciliation route back through the same gateway.
 from __future__ import annotations
 
 import logging
+from decimal import Decimal
+
+from django.core.cache import cache
+from django.db import transaction
 
 logger = logging.getLogger('morpheus.payments.routing')
+
+#: How long an online payment that is being started keeps the order's lines as
+#: they are (``payment_starting``, read by the order-editing blocker). Longer
+#: than a gateway call can last; after it the payment's own row says so, or the
+#: attempt failed. Never taken back early: two attempts can be in flight.
+STARTING_S = 120
+_CENT = Decimal('0.01')
 
 
 def picker_gateways(user=None, ships: bool = True) -> list[dict]:
@@ -131,11 +142,61 @@ def create_payment_intent_for(order, selected_slug: str | None = None) -> dict:
 
     _record_gateway_slug(order, gateway.slug)
 
+    if _amount_moved_while_starting(order, gateway.slug):
+        return {
+            'success': False,
+            'error': 'This order was changed a moment ago. Reload the page to see what it '
+            'comes to now.',
+        }
+
     try:
         return gateway.create_payment_intent(order=order)
     except Exception as e:  # noqa: BLE001 — surface as a retryable failure, don't 500
         logger.warning('routing: %s.create_payment_intent failed: %s', gateway.slug, e)
         return {'success': False, 'error': str(e)[:300]}
+
+
+def _starting_key(order) -> str:
+    return f'payments:starting:{order.pk}'
+
+
+def payment_starting(order) -> bool:
+    """Whether an online payment for this order is being started right now: the
+    gateway is being asked for the order's amount and has not answered yet."""
+    return bool(cache.get(_starting_key(order)))
+
+
+def _amount_moved_while_starting(order, slug: str) -> bool:
+    """Say that a payment is starting, then check the amount it will ask for.
+
+    The gateway is told ``order.total`` from the copy the caller loaded, and the
+    payment's row is written only once it answers. An edit of the order's lines
+    (orders/editing.py) that committed in between would leave the customer
+    paying the old amount for the new order. So: the claim first, which that
+    edit's blocker reads, then the total read under the order's row lock, which
+    waits for an edit already running. True when the two differ.
+
+    An offline method asks nobody for an amount, and an unsaved order has no row.
+    """
+    from plugins.installed.orders.models import Order
+    from plugins.installed.orders.tasks import OFFLINE_GATEWAYS
+
+    if slug in OFFLINE_GATEWAYS or getattr(order, 'pk', None) is None:
+        return False
+    try:
+        cache.set(_starting_key(order), 1, STARTING_S)
+    except Exception:  # noqa: BLE001 — a cache that is down must not stop a payment
+        logger.warning('routing: could not mark the payment as starting', exc_info=True)
+    with transaction.atomic():
+        stored = (
+            Order.objects.select_for_update()
+            .filter(pk=order.pk)
+            .values_list('total', flat=True)
+            .first()
+        )
+    # A cent or more: a copy fresh from checkout may still carry a total the
+    # database rounded when it stored it, and that is not an edit.
+    return stored is not None and abs(Decimal(str(stored)) - order.total.amount) >= _CENT
 
 
 def order_ships(order) -> bool:

@@ -15,6 +15,19 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.201.0 — 2026-11-29
+
+**An unpaid order's items can be edited**
+
+- An order nobody has paid and nothing was sent from (cash on delivery, bank transfer, a payment link not yet used) can have its items changed. Edit items on the order's page changes quantities, takes lines off and adds goods by SKU, with an optional new shipping amount and a note for the timeline. Linda does the same with orders.edit_lines, after your yes.
+- What the customer agreed stays agreed: a line keeps its price, also for more units of it, and the order keeps its discount in proportion to the goods that stay. Goods added now cost today's price, shipping stays unless you type another amount, and tax is worked out again for the new lines. Promotions and coupons are not run again.
+- Stock follows the edit: the order's holds are given back and made again for its new lines. An edit that asks for more than is free is refused and changes nothing.
+- Some orders keep their items, and the page says why: a paid order or one whose card is held, one with a parcel, a refund or an exchange, one partly paid with a gift card, points or store credit, one split between vendors, and one a card payment was started for. Only goods sent in a parcel can be changed or added; a download and a promotion's gift stay as they are.
+- The customer can be emailed what changed and the new total, with the payment link when the order is paid by link. The orders setting 'Email the customer when their order is edited' (on by default) sets the form's tick.
+- Starting an online payment now reads the order's amount again under its lock, so a payment can never be started for an amount an edit has just changed.
+- Fixed: an order that was cancelled and then paid late no longer takes its units off the shelf or out of other orders' holds.
+- For app authors: new events ORDER_EDIT_BLOCKERS, ORDER_REBUILD_STOCK, ORDER_TAX_QUOTE and ORDER_EDITED, and an edited order files its stock under its number plus #e and the count of its edits. See MIGRATING.md.
+
 ## v0.200.1 — 2026-11-29
 
 **dot_books home page: a Newest added rail, and the featured rail is Notable**

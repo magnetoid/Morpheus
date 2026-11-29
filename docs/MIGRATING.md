@@ -6,6 +6,21 @@ first. If a version isn't listed, it shipped no breaking change to a surface in
 
 ---
 
+## v0.201.0 — an order's lines can be edited
+
+Nothing breaks; three things are new for an app that keeps data about a placed order.
+
+- **`ORDER_EDIT_BLOCKERS`** (filter, a list of reasons). An app whose records were sized to the
+  order as it was placed (a tender spent, a share credited, a job sent to a supplier) appends a
+  sentence for the merchant, and the order's lines then stay as they are. Without it your records
+  can disagree with an order that was edited (`orders/editing.py`). Only an order nobody has paid
+  and nothing was sent from can be edited at all.
+- **`ORDER_EDITED`** (fire, after commit): `order`, `changes`, `previous_total`, `notify`, `note`,
+  `actor`. Subscribe to it to follow an edit; `ORDER_PLACED` does not fire again.
+- **An edited order's stock rows carry `<number>#e<n>`** in `StockMovement.reference`, not the bare
+  order number. Code that finds an order's reservation by `reference=order.order_number` misses an
+  edited order; ask `inventory.services._stock_reference(order)`.
+
 ## v0.200.0 — tokens lose `run_python`, and an update needs its backup
 
 - **An API token is no longer offered `run_python`.** Its script could call every read tool in

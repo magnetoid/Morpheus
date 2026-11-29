@@ -30,6 +30,8 @@ class InventoryPlugin(Plugin):
         # (the plain order.placed bus swallows the InsufficientStockError → the
         # old subscription could never block an oversell).
         self.register_hook(events.ORDER_RESERVE_STOCK, self.reserve_stock_filter, priority=5)
+        # An edited order: its holds are given back and made again for its new lines.
+        self.register_hook(events.ORDER_REBUILD_STOCK, self.rebuild_stock_filter, priority=5)
         # Dashboard-home low-stock tile.
         self.register_hook(events.DASHBOARD_HOME_PANELS, self.on_dashboard_panels, priority=50)
         # Stock for surfaces that show it without owning it (the vendor portal).
@@ -199,6 +201,15 @@ class InventoryPlugin(Plugin):
         if order is None:
             return value
         return InventoryService.reserve_for_order(order)
+
+    def rebuild_stock_filter(self, value=0, order=None, **kwargs):
+        # An order's lines were edited: give its holds back and hold the new
+        # lines. Fired with raise_errors=True, so a short undoes the edit.
+        from plugins.installed.inventory.services import InventoryService  # noqa: PLC0415
+
+        if order is None:
+            return value
+        return InventoryService.rebuild_reservation(order)
 
     def on_order_paid(self, order, **kwargs):
         # Convert reservations into permanent decrements once payment lands.

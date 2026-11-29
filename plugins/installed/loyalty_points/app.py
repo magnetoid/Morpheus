@@ -58,6 +58,8 @@ class LoyaltyPointsPlugin(Plugin):
         # against the true order total, and BEFORE the gift-card tender(50) so
         # the card covers whatever the points don't (deep-debug #7).
         self.register_hook(events.CART_CALCULATE_BREAKDOWN, self.on_cart_breakdown, priority=45)
+        # An order partly paid with points keeps its lines (orders/editing.py).
+        self.register_hook(events.ORDER_EDIT_BLOCKERS, self.on_order_edit_blockers, priority=50)
         # Earn on a paid order. Registered here, tagged with the app, so it
         # stops with the app: wired from AppConfig.ready it carried no owner and
         # points were still earned while the app was switched off.
@@ -217,6 +219,22 @@ class LoyaltyPointsPlugin(Plugin):
         from plugins.installed.loyalty_points.services_redeem import max_redeemable
 
         return max(0, min(requested, max_redeemable(cust, order_total=value.get('total'))))
+
+    def on_order_edit_blockers(self, value, order=None, **kwargs):
+        """ORDER_EDIT_BLOCKERS: the points spent were sized to the order as placed."""
+        from plugins.installed.loyalty_points.models import PointsTransaction  # noqa: PLC0415
+
+        spent = order is not None and (
+            PointsTransaction.objects.filter(
+                reason='spend_order', order_number=order.order_number
+            ).exists()
+        )
+        if not spent:
+            return value
+        return [
+            *(value or []),
+            'Part of this order was paid with loyalty points, so its lines stay as they are.',
+        ]
 
     def on_cart_breakdown(self, value, cart=None, customer=None, **kwargs):
         """Turn ``cart.metadata['loyalty_points_redeem']`` into a discount.

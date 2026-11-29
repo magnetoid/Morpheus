@@ -2126,6 +2126,35 @@ other orders' holds. Never call `order.cancel()` from a door. Guarded by
 `orders/tests/test_cancel_refunds.py`, `admin_dashboard/tests/test_order_cancel.py`,
 `storefront/tests/test_order_cancel.py` and `inventory/tests/test_release_idempotent.py`.
 
+**Convention — an order's lines are edited through one function, and only while nobody has paid (v0.201.0).**
+`orders/editing.py:edit_order` serves the order page's Edit items screen (orders' own view, reached from
+an `ORDER_DETAIL_PANELS` panel) and Linda's `orders.edit_lines` (approval). It refuses a paid or held
+order, one with a parcel, a refund or an exchange, and whatever an app vetoes through
+`ORDER_EDIT_BLOCKERS` (gift_cards, loyalty_points and store credit: the tender was sized to the placed
+total; marketplace: the vendor shares; payments: a card intent exists for the placed amount, and a
+declined one stays confirmable, or one is being asked for right now: `routing.create_payment_intent_for`
+says so in the cache first, then reads the total again under the order's row lock, because the
+payment's row is written only when the gateway answers). A paid order is out on purpose: the payment apps know one amount per
+order (`routing` charges `order.total`, `/pay/` refuses a paid order, a second succeeded payment fires
+`ORDER_PAID` again), and lowering `total` beside a recorded refund would count the difference twice in
+every `total − refunds` (reports, `cancellation.refundable`, the refund ceiling). Pricing keeps what was
+agreed and never re-runs promotions: a line keeps its unit price (more units too), the discount stays
+in proportion to the goods that stay (`_compute_refund`'s rule), added goods cost today's price,
+shipping stays unless the merchant types another amount, tax comes from `ORDER_TAX_QUOTE` (the tax
+app, `raise_errors=True`), and whatever the placed total held on top of its four parts stays. Only
+goods that ship can be changed or added, judged by kind as well as by the "ships" switch (a download
+left as shipping is still delivered by its own app); a download and a gift line stay. A SKU is taken
+as typed before its case is forgiven, and one that could mean two things is refused. Stock: each of
+`reserve_for_order` / `commit_for_order` / `release_reservation` runs once per reference, so an edit
+calls `ORDER_REBUILD_STOCK`, where inventory releases the order's holds and makes them again under
+`<number>#e<n>` (`_stock_reference`), which a later payment or cancel reads; a short, or a hold that
+could not be given back, raises and rolls the whole edit back. An edit that leaves nothing to hold
+makes no new reference, so `commit_for_order` never sells a reference that was released (a cancelled
+order paid late sells nothing either). Never write `OrderItem` rows of a placed order any other way.
+Guarded by
+`orders/tests/test_editing.py`, `test_edit_screen.py`, `inventory/tests/test_edit_rebuild.py` and each
+blocker's `test_edit_blocker.py`.
+
 **Convention — a withdrawal from the contract is one rule, and a guest learns nothing from it (v0.181.0).**
 EU CRD Art. 11a (in force since 19 June 2026): a "Withdraw from contract here" function for the whole
 period, two steps ("Confirm withdrawal" submits) and an acknowledgement on a durable medium with the date

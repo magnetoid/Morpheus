@@ -34,6 +34,11 @@ class InsufficientStockError(RuntimeError):
     """Raised when a reservation would exceed available_quantity."""
 
 
+class StockNotReleasedError(RuntimeError):
+    """An edited order's holds could not all be given back, so nothing may be
+    held in their place (``rebuild_reservation``)."""
+
+
 class InventoryService:
     @classmethod
     def available(cls, variant) -> int:
@@ -49,11 +54,12 @@ class InventoryService:
         return cls.available(variant) >= qty
 
     @classmethod
-    def reserve_for_order(cls, order) -> int:
+    def reserve_for_order(cls, order, *, reference: str | None = None) -> int:
         """
         Reserve stock for every order item that points at a tracked variant.
         Idempotent: reservations are tagged in StockMovement.reference with
-        the order's number, so re-running on the same order is a no-op.
+        the order's stock reference (its number, or `<number>#e<n>` once its
+        lines were edited), so re-running on the same order is a no-op.
 
         A line counts the stock of its variant, or, when it names none, of its
         product's one stock variant (``catalog.variants.stock_variant``). A
@@ -66,10 +72,11 @@ class InventoryService:
         """
         if not order.items.exists():
             return 0
+        ref = reference or _stock_reference(order)
         # Idempotency check.
         if StockMovement.objects.filter(
             movement_type='reserve',
-            reference=order.order_number,
+            reference=ref,
         ).exists():
             return 0
 
@@ -123,7 +130,7 @@ class InventoryService:
                             quantity_change=0,
                             quantity_before=sl.quantity,
                             quantity_after=sl.quantity,
-                            reference=order.order_number,
+                            reference=ref,
                             notes=f'Reserved {alloc.qty}× for {order.order_number}',
                         )
                         _announce(sl.pk, before, sl.available_quantity)
@@ -273,15 +280,16 @@ class InventoryService:
         `reserved_quantity` a second time, which released other orders' holds,
         and never restocked the sold ones.
         """
+        ref = _stock_reference(order)
         if StockMovement.objects.filter(
             movement_type='unreserve',
-            reference=order.order_number,
+            reference=ref,
         ).exists():
             return 0
         movements = 0
         reservations = StockMovement.objects.filter(
             movement_type='reserve',
-            reference=order.order_number,
+            reference=ref,
         )
         if not reservations.exists():
             return 0
@@ -292,7 +300,7 @@ class InventoryService:
         sold = {
             str(level_id)
             for level_id in StockMovement.objects.filter(
-                movement_type='sale', reference=order.order_number
+                movement_type='sale', reference=ref
             ).values_list('stock_level_id', flat=True)
         }
         for level_id, qty in by_level.items():
@@ -316,7 +324,7 @@ class InventoryService:
                         quantity_change=sl.quantity - before,
                         quantity_before=before,
                         quantity_after=sl.quantity,
-                        reference=order.order_number,
+                        reference=ref,
                         notes=note,
                     )
                     movements += 1
@@ -331,25 +339,65 @@ class InventoryService:
         return movements
 
     @classmethod
+    def rebuild_reservation(cls, order) -> int:
+        """Hold stock for an order whose lines were just edited.
+
+        Reserving, selling and releasing are each done once per stock reference,
+        so an edited order cannot add to the holds it made when it was placed.
+        It gives them all back and holds its new lines under the next reference,
+        `<number>#e<n>`, which every later step (payment, cancel) then reads. An
+        order that was already paid has its new lines sold again at once.
+
+        Raises ``InsufficientStockError`` when the new lines cannot be held; the
+        caller's transaction then undoes the release too.
+        """
+        current = _stock_reference(order)
+        was_sold = StockMovement.objects.filter(movement_type='sale', reference=current).exists()
+        with transaction.atomic():
+            cls.release_reservation(order)
+            # The release logs a level it could not write and goes on (a cancel
+            # must not fail on one row). Here that level would stay held under
+            # the old reference with the new lines held on top of it, for good.
+            stuck = _levels(current, 'reserve') - _levels(current, 'unreserve')
+            if stuck:
+                raise StockNotReleasedError(
+                    f'{len(stuck)} stock row(s) of {order.order_number} could not be released'
+                )
+            number = order.order_number
+            generation = int(current.rpartition(_EDIT_MARK)[2]) if _EDIT_MARK in current else 0
+            written = cls.reserve_for_order(
+                order, reference=f'{number}{_EDIT_MARK}{generation + 1}'
+            )
+            if was_sold:
+                cls.commit_for_order(order)
+        return written
+
+    @classmethod
     def commit_for_order(cls, order) -> int:
         """
         Convert reservations into actual stock decrements (after payment).
         Idempotent: a `sale` movement keyed on the order number is only
         written once.
         """
+        ref = _stock_reference(order)
         if StockMovement.objects.filter(
             movement_type='sale',
-            reference=order.order_number,
+            reference=ref,
         ).exists():
+            return 0
+        # A hold that was given back is not there to sell. An edit that leaves
+        # the order with nothing to hold (its counted lines taken off) makes no
+        # new reference, so this one still names the placed lines: selling them
+        # took their units off the shelf and out of other orders' holds when the
+        # order was paid. The same goes for a cancelled order paid late.
+        if StockMovement.objects.filter(movement_type='unreserve', reference=ref).exists():
             return 0
         # Sum what this order reserved on each level, as release does: two lines
         # can hold the same level (a line that names no variant and one that
         # names the product's only variant), and counting only the first
         # reservation sold too little and left the rest held forever.
         by_level: dict[str, int] = defaultdict(int)
-        for mv in StockMovement.objects.filter(
-            movement_type='reserve', reference=order.order_number
-        ):
+        for mv in StockMovement.objects.filter(movement_type='reserve', reference=ref):
             by_level[str(mv.stock_level_id)] += _qty_from_note(mv.notes)
         movements = 0
         for level_id, qty in by_level.items():
@@ -367,7 +415,7 @@ class InventoryService:
                         quantity_change=-qty,
                         quantity_before=sl.quantity + qty,
                         quantity_after=sl.quantity,
-                        reference=order.order_number,
+                        reference=ref,
                         notes=f'Sold {qty}× via {order.order_number}',
                     )
                     movements += 1
@@ -460,6 +508,33 @@ def _qty_from_note(note: str) -> int:
         elif digits:
             break
     return int(digits) if digits else 0
+
+
+#: What separates an order's number from the count of its edits in a stock reference.
+_EDIT_MARK = '#e'
+
+
+def _stock_reference(order) -> str:
+    """The reference this order's stock rows are filed under: its number, or
+    `<number>#e<n>` after its n-th edit (`InventoryService.rebuild_reservation`)."""
+    number = order.order_number
+    latest = 0
+    for reference in StockMovement.objects.filter(
+        movement_type='reserve', reference__startswith=f'{number}{_EDIT_MARK}'
+    ).values_list('reference', flat=True):
+        count = reference.rpartition(_EDIT_MARK)[2]
+        if count.isdigit():
+            latest = max(latest, int(count))
+    return f'{number}{_EDIT_MARK}{latest}' if latest else number
+
+
+def _levels(reference: str, movement_type: str) -> set:
+    """The stock rows that have a movement of this kind under a reference."""
+    return set(
+        StockMovement.objects.filter(movement_type=movement_type, reference=reference).values_list(
+            'stock_level_id', flat=True
+        )
+    )
 
 
 def _line_variant(item):
