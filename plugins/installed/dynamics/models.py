@@ -49,7 +49,7 @@ SLOT_CHOICES = [
 # view's default list (paginated slices keep their filter semantics).
 SURFACE_CHOICES = [
     ('home_hero', 'Home — hero carousel (free pick)'),
-    ('home_featured', 'Home — “New & notable” grid (free pick)'),
+    ('home_featured', 'Home — “Notable” grid (free pick)'),
     ('home_staff_picks', 'Home — staff picks grid (reorder)'),
     ('plp_default', 'Shop — default product list (reorder, per page)'),
     ('category_list', 'Category pages (reorder, per page)'),

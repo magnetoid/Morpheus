@@ -15,6 +15,14 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.200.1 — 2026-11-29
+
+**dot_books home page: a Newest added rail, and the featured rail is Notable**
+
+- The dot_books home page has a new rail, Newest added: the twelve books added to the shop last, newest first, with a link to the whole list by date. It shows only while the shop has books.
+- The rail that was New & notable is now Notable, on the home page, in the mobile menu's built-in list and in the footer.
+- The bookshop menu a new store is seeded with, and the name of that rail under merchandising in the dashboard, say Notable too. A store whose menu was made earlier keeps the label it has: rename it under Content, Menus.
+
 ## v0.200.0 — 2026-11-28
 
 **An API token cannot script past its scopes, and an update needs its backup**

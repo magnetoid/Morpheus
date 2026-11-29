@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from django.utils.functional import SimpleLazyObject
+
 from api.client import internal_graphql
 from morpheus.app.views import render
 from morpheus.core import MorpheusEvents, hook_registry
@@ -92,6 +94,36 @@ def _hero_with_covers(picks: list, pool: list, limit: int = 4) -> list:
     return kept or picks
 
 
+def _newest_products(limit: int = 12) -> list:
+    """The products added last, newest first: a theme's "Newest added" rail.
+    Only what the shop sells as goods.
+
+    The products themselves, never ``_serialize_product``'s dicts: a card asks a
+    product for its own display price, which for a book sold in several
+    editions is the cheapest edition ("From $8"), while the dict carries the
+    parent's price, and a book's parent price is 0.
+    """
+    try:
+        from django.db.models import Prefetch  # noqa: PLC0415
+
+        from plugins.installed.catalog.models import Product, ProductImage  # noqa: PLC0415
+
+        return list(
+            Product.objects.shoppable()
+            .select_related('category')
+            # Images for the cover; variants for the price and for whether the
+            # book is free or for sale. Prefetched, so a rail costs three
+            # queries however many books it holds.
+            .prefetch_related(
+                Prefetch('images', queryset=ProductImage.objects.order_by('sort_order')),
+                'variants',
+            )
+            .order_by('-created_at')[:limit]
+        )
+    except Exception:  # noqa: BLE001 — a rail must never break home
+        return []
+
+
 def _surface_products(request, surface: str, *, value=None, limit: int = 8):
     """Fire the merchandising-takeover hook for one placeholder (fail-soft)."""
     try:
@@ -163,6 +195,9 @@ def home(request):
         data['hero_products'], data.get('featured_products') or []
     )
     data.setdefault('seasonal_products', data.get('featured_products', []))
+    # Read only by a theme that shows the rail (dot_books), so other stores'
+    # home pages run no query for it.
+    data['newest_products'] = SimpleLazyObject(_newest_products)
 
     # Staff picks rail — same fallback chain as the dedicated /staff-picks/ page.
     try:

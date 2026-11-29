@@ -482,13 +482,37 @@ geometry, so the dots and cover never move between books.
 
 <hr class="rule">
 
+{# The books that reached the shop last, newest first (the storefront's newest_products). #}
+{% if newest_products %}
+<section>
+  <div class="wrap">
+    <div style="display:flex; align-items:end; justify-content:space-between; margin-bottom: 2.5rem; gap: 1rem;" data-reveal>
+      <div>
+        <p class="eyebrow">Just in</p>
+        <h2 class="display display-m" style="margin-top: 0.6rem;">Newest added<span class="text-accent">.</span></h2>
+      </div>
+      <a href="/products/?sort=newest" class="btn-link">See all</a>
+    </div>
+    <div class="book-rail-wrap" data-reveal>
+      <button class="book-rail-nav book-rail-nav--prev" type="button" aria-label="Scroll left" data-rail-prev>&larr;</button>
+      <div class="grid-books grid-books--rail" data-book-rail data-newest-rail>
+        {% for product in newest_products %}
+        {% include "storefront/_product_card.html" with product=product in_rail=True %}
+        {% endfor %}
+      </div>
+      <button class="book-rail-nav book-rail-nav--next" type="button" aria-label="Scroll right" data-rail-next>&rarr;</button>
+    </div>
+  </div>
+</section>
+{% endif %}
+
 <!-- Curated row 1 -->
 <section>
   <div class="wrap">
     <div style="display:flex; align-items:end; justify-content:space-between; margin-bottom: 2.5rem; gap: 1rem;" data-reveal>
       <div>
         <p class="eyebrow">Now on the shelf</p>
-        <h2 class="display display-m" style="margin-top: 0.6rem;">New &amp; notable<span class="text-accent">.</span></h2>
+        <h2 class="display display-m" style="margin-top: 0.6rem;">Notable<span class="text-accent">.</span></h2>
       </div>
       <a href="/products/?featured=true" class="btn-link">See all</a>
     </div>

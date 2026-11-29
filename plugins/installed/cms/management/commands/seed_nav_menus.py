@@ -25,7 +25,7 @@ _HEADER = [
 ]
 _MOBILE = [
     ('All books', '/products/', MenuItem.KIND_LINK),
-    ('New & notable', '/products/?featured=true', MenuItem.KIND_LINK),
+    ('Notable', '/products/?featured=true', MenuItem.KIND_LINK),
     ('Genres', '/genres/', MenuItem.KIND_MEGA_CATEGORIES),
     ('Topics', '/topics/', MenuItem.KIND_MEGA_TOPICS),
     ('Staff picks', '/staff-picks/', MenuItem.KIND_LINK),
