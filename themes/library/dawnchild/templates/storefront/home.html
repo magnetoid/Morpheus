@@ -118,7 +118,7 @@ hang in them.
       instead of restating them.{% endcomment %}
       <ul>
         <li>{% translate "Delivery choices and their prices are shown in the basket before you pay." %}</li>
-        <li>{% blocktranslate trimmed %}Booksellers and librarians can <a href="/p/trade/">enquire about ordering direct from us</a>.{% endblocktranslate %}</li>
+        {% plugin_enabled "cms" as home_cms_on %}{% if home_cms_on %}{% include "storefront/_trade_link.html" with trade_place="buying" %}{% endif %}
       </ul>
       <p class="hby-more"><a href="/shipping/">{% translate "Shipping" %}</a><span> · </span><a href="/returns/">{% translate "Returns" %}</a><span> · </span><a href="/contact/">{% translate "Questions before you buy" %}</a></p>
     </div>

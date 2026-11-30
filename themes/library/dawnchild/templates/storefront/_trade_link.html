@@ -1,0 +1,7 @@
+{% load cms i18n %}{% comment %}
+The trade page is the merchant's own CMS page (slug "trade"), so every link to it
+waits until it is published: until v0.203.1 the header, the home page and the
+about page linked /p/trade/ on a store that had none, and each answered 404.
+Included only while the cms app is on, so {% load cms %} always resolves.
+`trade_place` is "nav", "buying" (the home page's list) or "about".
+{% endcomment %}{% cms_page_url "trade" as trade_url %}{% if trade_url %}{% if trade_place == "nav" %}<a href="{{ trade_url }}">{% translate "Trade" %}</a>{% elif trade_place == "buying" %}<li>{% blocktranslate trimmed with url=trade_url %}Booksellers and librarians can <a href="{{ url }}">enquire about ordering direct from us</a>.{% endblocktranslate %}</li>{% else %} {% blocktranslate trimmed with url=trade_url %}Booksellers and librarians will find what they need on the <a href="{{ url }}">trade page</a>.{% endblocktranslate %}{% endif %}{% endif %}

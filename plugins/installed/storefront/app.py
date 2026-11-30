@@ -169,6 +169,13 @@ class StorefrontPlugin(Plugin):
                 template='storefront/blocks/csrf_refresh.html',
                 priority=5,
             ),
+            # A journal article's images: a little wider than the text, and
+            # full size on a click. Renders only on the article page.
+            StorefrontBlock(
+                slot='global_head',
+                template='storefront/blocks/journal_images.html',
+                priority=6,
+            ),
         ]
 
     def contribute_hardcoded_pages(self):

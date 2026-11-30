@@ -1,5 +1,5 @@
 {% extends "storefront/base.html" %}
-{% load morph %}{% load i18n %}
+{% load morph seo %}{% load i18n %}
 
 {% block content %}
 <section style="padding: 4rem 0 2rem;">
@@ -21,6 +21,7 @@
     <div style="display: grid; gap: 2rem;">
       {% for entry in entries %}
       <article style="border-top: 1px solid var(--rule); padding-top: 1.25rem;">
+        {% if entry.image %}<a href="/journal/{{ entry.slug }}/" tabindex="-1" aria-hidden="true" style="display: block; margin-bottom: 1rem;">{% seo_responsive_image entry.image_path widths="400,800,1200" sizes="(min-width: 760px) 720px, 100vw" priority=forloop.first style="display: block; width: 100%; height: auto; max-height: 25rem; object-fit: cover;" %}</a>{% endif %}
         <p class="meta">{% if entry.published_at %}<time datetime="{{ entry.published_at|date:'c' }}">{{ entry.date_label }}</time>{% else %}{{ entry.date_label }}{% endif %}</p>
         <h2 style="font-family: var(--serif); font-size: 1.6rem; font-weight: 500; line-height: 1.2; margin: 0.6rem 0;">
           <a href="/journal/{{ entry.slug }}/">{{ entry.title }}</a>

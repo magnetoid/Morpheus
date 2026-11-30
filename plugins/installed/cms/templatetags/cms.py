@@ -45,6 +45,24 @@ def cms_menu(context, key: str):
     return _render(context, 'cms/_menu.html', {'menu': menu})
 
 
+@register.simple_tag
+def cms_page_url(slug: str) -> str:
+    """The public path of the published page ``slug``, or '' while there is none.
+
+    A theme that links a page it expects the merchant to write (Dawnchild's trade
+    page) asks here, so the link appears once the page is published and never
+    points at a 404 before (v0.203.1).
+    """
+    from plugins.installed.cms.services import get_live_page
+    from plugins.installed.cms.translations import page_path
+
+    try:
+        page = get_live_page(slug)
+        return page_path(page) if page is not None else ''
+    except Exception:  # noqa: BLE001 — a missing link must never fail the page
+        return ''
+
+
 @register.simple_tag(takes_context=True)
 def cms_form(context, key: str):
     from plugins.installed.cms.models import Form

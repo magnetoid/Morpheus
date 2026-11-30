@@ -853,11 +853,30 @@ class DawnchildContentTests(_Dawnchild):
         links = set(re.findall(r'href="(/[^"#]*)"', nav + foot))
         self.assertIn('/products/', links)
         self.assertIn('/journal/', links)
-        for href in sorted(links - {'/p/trade/', '/account/', '/account/orders/'}):
+        for href in sorted(links - {'/account/', '/account/orders/'}):
             with self.subTest(href=href):
                 self.assertEqual(self.client.get(href, follow=True).status_code, 200)
         # Account links send a visitor to sign in rather than failing.
         self.assertIn(self.client.get('/account/').status_code, (301, 302))
+
+    def test_the_trade_page_is_linked_only_once_it_is_published(self):
+        """The trade page is the merchant's own CMS page. Live, Dawnchild had none,
+        and the header, the home page and the about page all linked a 404."""
+        from plugins.installed.cms.models import Page
+
+        pages = {'/': self._get('/'), '/about/': self._get('/about/')}
+        for path, body in pages.items():
+            with self.subTest(path=path):
+                self.assertNotIn('/p/trade/', body)
+        Page.objects.create(title='Books for your shop', slug='trade', state='draft')
+        self.assertNotIn('/p/trade/', self._get('/about/'))  # a draft is not a page yet
+        Page.objects.filter(slug='trade').update(state='published')
+        home, about = self._get('/'), self._get('/about/')
+        nav = about.split('<nav class="nav"', 1)[1].split('</nav>', 1)[0]
+        self.assertIn('<a href="/p/trade/">Trade</a>', nav)
+        self.assertIn('href="/p/trade/">enquire about ordering direct from us</a>', home)
+        self.assertIn('href="/p/trade/">trade page</a>', about)
+        self.assertEqual(self.client.get('/p/trade/').status_code, 200)
 
     def test_about_is_the_designs_page_on_cream_paper(self):
         body = self._get('/about/')
