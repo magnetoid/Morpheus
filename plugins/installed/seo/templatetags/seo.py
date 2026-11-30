@@ -285,7 +285,21 @@ def seo_responsive_image(
     if not _seo_active():
         return _plain_image(url, alt, _loading_for(priority), priority, css_class, style, img_id)
 
-    # Strip absolute prefix; we only resize images under MEDIA_ROOT.
+    # Strip absolute prefix; we only resize images under MEDIA_ROOT. A full address
+    # on the store's own host is one of its files: Supernatural's journal covers
+    # are stored that way, and its list served each original PNG (v0.203.2).
+    if url.startswith('http://') or url.startswith('https://'):
+        from urllib.parse import urlsplit
+
+        from plugins.installed.seo.services.canonicals import own_hosts
+
+        parts = urlsplit(url)
+        if (
+            parts.netloc.lower() in own_hosts()
+            and parts.path.startswith('/media/')
+            and not parts.query
+        ):
+            url = parts.path
     if url.startswith('http://') or url.startswith('https://'):
         # Best-effort: keep the original URL; skip resize for off-site.
         loading = _loading_for(priority)

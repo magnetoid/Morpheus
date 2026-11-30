@@ -61,6 +61,56 @@ class JournalImageTests(TestCase):
             with self.subTest(path=path):
                 self.assertNotIn('journal-images', self.client.get(path).content.decode())
 
+    def test_a_large_picture_is_marked_to_be_wider_whatever_sizes_it(self):
+        # Live, the posts' pictures carry a width and often an inline width:100%
+        # (dotbooks), and the travel themes set width:100%: the rule must reach a
+        # large picture over both, and never stretch a small one (v0.203.2).
+        page = Page.objects.create(
+            slug='sized-post',
+            title='Sized post',
+            state='published',
+            body='<p>Text.</p>',
+            metadata={'category': 'journal'},
+        )
+        # Written as dotbooks' editorial posts are stored: a save through the
+        # model would drop the inline style, which the live posts carry.
+        Page.objects.filter(pk=page.pk).update(
+            body=(
+                '<p>Text.</p>'
+                '<p><img src="/media/journal/big.jpg" alt="Big" width="1600" height="900" '
+                'style="display:block;width:100%;max-width:100%;height:auto"></p>'
+                '<p><img src="/media/journal/small.jpg" alt="Small" width="300" height="200"></p>'
+                '<p><img src="/media/journal/unsized.jpg" alt="Unsized"></p>'
+            )
+        )
+        for name in _contract_themes():
+            with self.subTest(theme=name):
+                _activate_theme(self, name)
+                cache.clear()
+                body = self.client.get('/journal/sized-post/').content.decode()
+                head = body.split('</head>', 1)[0]
+                self.assertIn('img[data-journal-wide]{width:calc(100% + 6rem)!important', head)
+                self.assertRegex(body, r'<img data-journal-wide src="/media/journal/big\.jpg"')
+                self.assertIn('style="display:block;width:100%;max-width:100%;height:auto"', body)
+                self.assertRegex(body, r'<img src="/media/journal/small\.jpg"')
+                self.assertRegex(body, r'<img src="/media/journal/unsized\.jpg"')
+
+    def test_the_mark_reads_only_the_width_attribute(self):
+        from plugins.installed.storefront.views.content import mark_wide_images
+
+        self.assertEqual(
+            mark_wide_images('<IMG SRC="a.jpg" WIDTH=1200>'),
+            '<img data-journal-wide SRC="a.jpg" WIDTH=1200>',
+        )
+        for html in (
+            '<img src="a.jpg" data-width="1600">',
+            '<img src="a.jpg" style="width:1600px">',
+            '<img src="a.jpg" width="799">',
+            '<img data-journal-wide src="a.jpg" width="900">',
+        ):
+            with self.subTest(html=html):
+                self.assertEqual(mark_wide_images(html), html)
+
 
 class JournalListImageTests(TestCase):
     """The journal list shows each post's picture (owner, 2026-11-30): the one

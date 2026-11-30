@@ -211,6 +211,8 @@ def journal_detail(request, slug):
         entry = journal_dict(seo_object) if seo_object else None
     if entry is None:
         raise Http404
+    if entry.get('is_html'):
+        entry['body'] = mark_wide_images(entry.get('body', ''))
     breadcrumb_items = [
         {'name': gettext('Home'), 'url': request.build_absolute_uri('/')},
         {'name': gettext('Journal'), 'url': request.build_absolute_uri('/journal/')},
@@ -237,6 +239,32 @@ def journal_detail(request, slug):
             'journal_article': True,
         },
     )
+
+
+#: A journal picture at least this wide (its own width attribute) is shown a
+#: little wider than the text; a smaller one keeps its size (v0.203.2).
+JOURNAL_WIDE_FROM = 800
+_IMG_OPEN = re.compile(r'<img\b[^>]*>', re.IGNORECASE)
+_WIDTH_ATTR = re.compile(r'\swidth\s*=\s*["\']?(\d+)', re.IGNORECASE)
+
+
+def mark_wide_images(html: str) -> str:
+    """Mark an article's large pictures for storefront/blocks/journal_images.html.
+
+    The posts size their own pictures (one store's carry an inline ``width:100%``)
+    and the travel themes set ``.mx-prose img {width: 100%}``, so a rule that only
+    allows a wider picture showed none live. The block widens a marked picture over
+    both; only a picture whose own width covers the wider box is marked, so none is
+    stretched."""
+
+    def mark(match):
+        tag = match.group(0)
+        width = _WIDTH_ATTR.search(tag)
+        if not width or int(width.group(1)) < JOURNAL_WIDE_FROM or 'data-journal-wide' in tag:
+            return tag
+        return '<img data-journal-wide' + tag[4:]
+
+    return _IMG_OPEN.sub(mark, html or '')
 
 
 _IMG_TAG = re.compile(r'<img\b([^>]*?)/?>', re.IGNORECASE)

@@ -5,7 +5,9 @@ with journal_article.
 
 - An image is a little wider than the text (3rem each side, never closer than 1rem
   to the screen's edge) and centred on it. An image is never enlarged past its own
-  size, and one with a width written on it keeps that width.
+  size. One the view marks data-journal-wide (its own width is at least
+  JOURNAL_WIDE_FROM, views/content.py) takes the full wider box over the post's
+  inline width and the theme's width:100%, hence the !important (v0.203.2).
 - Clicking it, or Enter on it, opens it full size over the page; a click or Escape
   closes it. An image that is a link keeps its link.
 
@@ -13,6 +15,7 @@ The rules are in <head>, so the layout is the same before and after the script r
 {% endcomment %}{% if journal_article %}<style>
 article [itemprop="articleBody"] img{display:block;height:auto;max-width:min(calc(100% + 6rem),calc(100vw - 2rem));position:relative;left:50%;transform:translateX(-50%)}
 article [itemprop="articleBody"] img:not([width]){width:auto}
+article [itemprop="articleBody"] img[data-journal-wide]{width:calc(100% + 6rem)!important;max-width:calc(100vw - 2rem)!important;height:auto!important}
 article [itemprop="articleBody"] img.journal-zoomable{cursor:zoom-in}
 dialog.journal-lightbox{padding:0;border:0;background:transparent;max-width:96vw;max-height:96vh;overflow:visible}
 dialog.journal-lightbox::backdrop{background:rgba(0,0,0,.86)}

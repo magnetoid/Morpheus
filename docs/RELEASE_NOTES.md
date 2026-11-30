@@ -15,6 +15,13 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.203.2 — 2026-11-30
+
+**Journal pictures are wider than the text on every store**
+
+- A large picture in a journal article now shows a little wider than the text on every store. The width a post's own text gave its pictures (dotbooks) and the themes' own picture rule (Montenegro, Croatia) kept them at the text's width, so v0.203.1 widened almost none. A picture narrower than the wider box keeps its size.
+- The journal list serves smaller copies of a post's picture also when the post names it by the store's full address, as Supernatural's posts do. It served the original file, and the list moved as each one loaded.
+
 ## v0.203.1 — 2026-11-30
 
 **Journal pictures open larger, and the journal list shows them**
