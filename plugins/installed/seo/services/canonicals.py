@@ -68,10 +68,31 @@ def fetch(path: str, host: str) -> tuple[int, str]:
             try:
                 return response.status_code, response.get('Location', '') or ''
             finally:
-                response.close()
+                _close(response)
     except Exception:  # noqa: BLE001 — a page that raises is a page that does not work
         logger.warning('seo: opening %s for a canonical check raised', path, exc_info=True)
         return 0, ''
+
+
+def _close(response) -> None:
+    """Close a response the way the test client closes one.
+
+    The client has already closed a plain response. It did so with Django's
+    connection clean-up unhooked from ``request_finished``, because inside a
+    transaction that clean-up closes the connection and rolls the save back.
+    A second ``close()`` would fire it. Only a streamed response is still open,
+    and it is closed the same guarded way.
+    """
+    if not getattr(response, 'streaming', False):
+        return
+    from django.core import signals
+    from django.db import close_old_connections
+
+    signals.request_finished.disconnect(close_old_connections)
+    try:
+        response.close()
+    finally:
+        signals.request_finished.connect(close_old_connections)
 
 
 def problem(url: str) -> str:

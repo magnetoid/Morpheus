@@ -98,6 +98,20 @@ class ProblemTests(_Case):
         with patch.object(canonicals, 'fetch', return_value=(0, '')):
             self.assertIn('could not be opened', canonicals.problem(f'{BASE}/raises/'))
 
+    def test_the_check_leaves_the_callers_transaction_open(self):
+        """It runs inside the save that asked for it. Django's connection clean-up
+        on request_finished closes a connection in a transaction (on Postgres that
+        rolls the save back), so the check must never fire it."""
+        from django.db import connection, transaction
+
+        with (
+            transaction.atomic(),
+            patch.object(connection, 'close_if_unusable_or_obsolete') as cleanup,
+        ):
+            self.assertEqual(canonicals.problem(f'{BASE}/products/canonical-probe/'), '')
+            self.assertIn('404', canonicals.problem(f'{BASE}/p/canonical-probe/'))
+        cleanup.assert_not_called()
+
     def test_the_check_neither_logs_a_404_nor_counts_a_redirect_hit(self):
         from plugins.installed.seo.models import NotFoundLog
 
