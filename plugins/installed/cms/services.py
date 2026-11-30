@@ -177,6 +177,9 @@ def journal_dict(page) -> dict:
         image = first_markdown_image(page.body)
     from morpheus.core import absolutize
 
+    # The picture as the page names it, for the journal list's
+    # {% seo_responsive_image %}, which resizes only a /media/ path (v0.203.1).
+    image_path = image
     image = absolutize(image)
     author = (meta.get('author') or '').strip()
     if not author and getattr(page, 'author', None):
@@ -207,6 +210,7 @@ def journal_dict(page) -> dict:
         'published_at': pub,
         'updated_at': page.updated_at,
         'image': image,
+        'image_path': image_path,
         'author': author or _default_author(),
         'author_same_as': author_same_as,
         'citations': citations,

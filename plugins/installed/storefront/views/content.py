@@ -233,6 +233,8 @@ def journal_detail(request, slug):
             'seo_og_type': 'article',
             'active_edit_url': active_edit_url,
             'active_edit_label': 'Edit this journal',
+            # storefront/blocks/journal_images.html: wider images, full size on a click.
+            'journal_article': True,
         },
     )
 

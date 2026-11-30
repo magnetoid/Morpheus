@@ -6641,3 +6641,7 @@ msgstr "Od %(low)s do %(high)s"
 #: themes/library/montenegro/templates/storefront/home.html
 msgid "From %(low)s"
 msgstr "Od %(low)s"
+
+#: plugins/installed/storefront/templates/storefront/blocks/journal_images.html
+msgid "Enlarge image"
+msgstr "Uvećaj sliku"

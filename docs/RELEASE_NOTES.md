@@ -15,6 +15,14 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.203.1 — 2026-11-30
+
+**Journal pictures open larger, and the journal list shows them**
+
+- A picture in a journal article is now a little wider than the text and centred on it, in every theme. Clicking it, or pressing Enter on it, opens it full size over the page; a click or Escape closes it. A picture that is a link keeps its link.
+- The journal list shows each post's picture above its title, linked to the post: the cover set on the post, else the first picture in its text. A post without one looks as before. The list serves smaller copies of each picture, keeps its shape (a panorama stays a panorama) and crops only a tall one at the height of the card.
+- Dawnchild: the Trade links in the header, on the home page and on the about page appear only once a published page with the address trade exists. They pointed at a page the store did not have, which answered 404.
+
 ## v0.203.0 — 2026-11-30
 
 **The SEO app finds broken links and canonicals, and shows Google quick wins**

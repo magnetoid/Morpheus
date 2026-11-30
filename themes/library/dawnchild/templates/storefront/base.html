@@ -117,7 +117,7 @@ the theme's own defaults.
       {% if books_on %}<a href="/authors/">{% translate "Authors" %}</a>{% endif %}
       {% if cms_on %}<a href="/journal/">{% translate "Notes" %}</a>{% endif %}
       <a href="/about/">{% translate "About" %}</a>
-      {% if cms_on %}<a href="/p/trade/">{% translate "Trade" %}</a>{% endif %}
+      {% if cms_on %}{% include "storefront/_trade_link.html" with trade_place="nav" %}{% endif %}
     {% endif %}
     {% storefront_blocks "nav_primary_extra" %}
   </nav>
