@@ -18,6 +18,12 @@ updates:
       python-dependencies:
         patterns:
           - "*"
+    ignore:
+      # Held back on purpose; requirements.txt says why for each.
+      - dependency-name: "django-fsm"
+        versions: [">=4"]
+      - dependency-name: "anthropic"
+        versions: [">=2"]
 
   - package-ecosystem: "github-actions"
     directory: "/"

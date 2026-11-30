@@ -15,6 +15,15 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.203.3 — 2026-11-30
+
+**Libraries brought up to date**
+
+- Forty-nine of the libraries the stores run on move to their current releases, among them Django 6.1.3, Celery 5.7, Stripe's library 17, Sentry's 3, gunicorn 27 and pypdf 7. The three open Dependabot requests are folded into this one: their own lock files could not be installed.
+- Error reporting keeps working on Sentry's new library, which refuses three of the options Morpheus passed: a store with Sentry switched on would have booted with reporting silently off. It still sends no personal data, request bodies, cookies, query text or GraphQL variables, and log lines go as breadcrumbs, never as Sentry logs.
+- Two libraries stay where they are, each with its reason beside it in requirements.txt and Dependabot told to leave them: django-fsm 5 changed licence (AGPL) and now sets an order's new status before its transition runs, so order history would record the wrong previous status; Anthropic's library 2 no longer takes a temperature and sends its key another way, so both Claude calls would fail.
+- The new babel renames two currencies (the Kyrgyz som and CNX), so the money fields of sixteen apps get a migration that changes only the names in their choice lists; on Postgres it runs no SQL. django-taggit 7 adds one of its own that changes no table either.
+
 ## v0.203.2 — 2026-11-30
 
 **Journal pictures are wider than the text on every store**
