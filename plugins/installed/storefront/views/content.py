@@ -242,10 +242,12 @@ def journal_detail(request, slug):
 
 
 #: A journal picture at least this wide (its own width attribute) is shown a
-#: little wider than the text; a smaller one keeps its size (v0.203.2).
+#: little wider than the text; a smaller one keeps the theme's size (v0.203.2).
 JOURNAL_WIDE_FROM = 800
 _IMG_OPEN = re.compile(r'<img\b[^>]*>', re.IGNORECASE)
 _WIDTH_ATTR = re.compile(r'\swidth\s*=\s*["\']?(\d+)', re.IGNORECASE)
+_STYLE_ATTR = re.compile(r'(\sstyle\s*=\s*)(["\'])', re.IGNORECASE)
+_ANY_STYLE = re.compile(r'\sstyle\s*=', re.IGNORECASE)
 
 
 def mark_wide_images(html: str) -> str:
@@ -254,14 +256,22 @@ def mark_wide_images(html: str) -> str:
     The posts size their own pictures (one store's carry an inline ``width:100%``)
     and the travel themes set ``.mx-prose img {width: 100%}``, so a rule that only
     allows a wider picture showed none live. The block widens a marked picture over
-    both; only a picture whose own width covers the wider box is marked, so none is
-    stretched."""
+    both, never past the width it names, which the mark writes on the picture as
+    ``--journal-w`` (an 800 px picture in a 736 px column would otherwise be
+    stretched to 832)."""
 
     def mark(match):
         tag = match.group(0)
         width = _WIDTH_ATTR.search(tag)
         if not width or int(width.group(1)) < JOURNAL_WIDE_FROM or 'data-journal-wide' in tag:
             return tag
+        own = f'--journal-w:{int(width.group(1))}px;'
+        if _STYLE_ATTR.search(tag):
+            tag = _STYLE_ATTR.sub(lambda m: m.group(1) + m.group(2) + own, tag, count=1)
+        elif _ANY_STYLE.search(tag):
+            return tag  # an unquoted style: a second one would be ignored, so no cap
+        else:
+            tag = f'{tag[:4]} style="{own}"{tag[4:]}'
         return '<img data-journal-wide' + tag[4:]
 
     return _IMG_OPEN.sub(mark, html or '')

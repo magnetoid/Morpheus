@@ -90,23 +90,37 @@ class JournalImageTests(TestCase):
                 body = self.client.get('/journal/sized-post/').content.decode()
                 head = body.split('</head>', 1)[0]
                 self.assertIn('img[data-journal-wide]{width:calc(100% + 6rem)!important', head)
+                # Never past the picture's own width (Codex P2 on #230).
+                self.assertIn('var(--journal-w,', head)
                 self.assertRegex(body, r'<img data-journal-wide src="/media/journal/big\.jpg"')
-                self.assertIn('style="display:block;width:100%;max-width:100%;height:auto"', body)
+                self.assertIn(
+                    'style="--journal-w:1600px;display:block;width:100%;max-width:100%;height:auto"',
+                    body,
+                )
                 self.assertRegex(body, r'<img src="/media/journal/small\.jpg"')
                 self.assertRegex(body, r'<img src="/media/journal/unsized\.jpg"')
 
     def test_the_mark_reads_only_the_width_attribute(self):
         from plugins.installed.storefront.views.content import mark_wide_images
 
-        self.assertEqual(
-            mark_wide_images('<IMG SRC="a.jpg" WIDTH=1200>'),
-            '<img data-journal-wide SRC="a.jpg" WIDTH=1200>',
-        )
+        for html, marked in (
+            (
+                '<IMG SRC="a.jpg" WIDTH=1200>',
+                '<img data-journal-wide style="--journal-w:1200px;" SRC="a.jpg" WIDTH=1200>',
+            ),
+            (
+                '<img src="a.jpg" width="800" style=\'margin:0\'>',
+                '<img data-journal-wide src="a.jpg" width="800" style=\'--journal-w:800px;margin:0\'>',
+            ),
+        ):
+            with self.subTest(html=html):
+                self.assertEqual(mark_wide_images(html), marked)
         for html in (
             '<img src="a.jpg" data-width="1600">',
             '<img src="a.jpg" style="width:1600px">',
             '<img src="a.jpg" width="799">',
             '<img data-journal-wide src="a.jpg" width="900">',
+            '<img src="a.jpg" width="1600" style=width:100%>',
         ):
             with self.subTest(html=html):
                 self.assertEqual(mark_wide_images(html), html)
