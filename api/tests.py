@@ -194,6 +194,37 @@ class SentryScrubberTests(TestCase):
         self.assertEqual(out['request']['cookies'], '[scrubbed]')
         self.assertEqual(out['extra']['api_key'], '[scrubbed]')
 
+    def test_the_sdk_accepts_every_option_we_pass(self):
+        # sentry-sdk 3 refuses options 2.x took; init_sentry catches the error
+        # so the store still boots, and reporting is off without a word.
+        import os
+        from unittest import mock
+
+        import sentry_sdk
+        from sentry_sdk.client import _get_options
+
+        from core import sentry
+
+        dsn = 'https://' + 'public' + '@sentry.example.invalid/1'
+        with (
+            mock.patch.dict(os.environ, {'SENTRY_DSN': dsn}),
+            mock.patch.object(sentry_sdk, 'init', side_effect=_get_options) as init,
+            self.assertNoLogs('morpheus.sentry', level='ERROR'),
+        ):
+            sentry.init_sentry()
+        self.assertEqual(init.call_count, 1)
+        options = _get_options(**init.call_args.kwargs)
+        collected = options['data_collection']
+        self.assertFalse(collected['user_info'])
+        self.assertEqual(collected['http_bodies'], [])
+        self.assertEqual(collected['cookies']['mode'], 'off')
+        self.assertFalse(collected['graphql']['variables'])
+        logging_integration = next(
+            i for i in options['integrations'] if type(i).__name__ == 'LoggingIntegration'
+        )
+        # Log records go as breadcrumbs and error events, never as Sentry logs.
+        self.assertIsNone(logging_integration._logs_handler)
+
 
 class DRFExceptionHandlerTests(TestCase):
     def test_unhandled_drf_exception_returns_envelope(self):

@@ -73,6 +73,22 @@ def _before_send(event: dict, hint: dict) -> dict | None:
     return event
 
 
+# What the SDK may collect on its own (sentry-sdk 3 replaced `send_default_pii`,
+# and its defaults collect user identity, request bodies and query data): no
+# person, body, cookie, query, GraphQL, model or queue content leaves the store.
+DATA_COLLECTION = {
+    'user_info': False,
+    'cookies': {'mode': 'off'},
+    'http_bodies': [],
+    'url_query_params': {'mode': 'off'},
+    'graphql': {'document': False, 'variables': False},
+    'gen_ai': {'inputs': False, 'outputs': False},
+    'mcp': {'inputs': False, 'outputs': False},
+    'database_query_data': False,
+    'queues': False,
+}
+
+
 def init_sentry() -> None:
     dsn = os.getenv('SENTRY_DSN')
     if not dsn:
@@ -91,13 +107,16 @@ def init_sentry() -> None:
             environment=os.getenv('SENTRY_ENVIRONMENT', os.getenv('DJANGO_ENV', 'production')),
             release=os.getenv('SENTRY_RELEASE', os.getenv('GIT_SHA', '')),
             integrations=[
-                DjangoIntegration(transaction_style='url'),
+                DjangoIntegration(),
                 CeleryIntegration(monitor_beat_tasks=True),
-                LoggingIntegration(level=logging.INFO, event_level=logging.ERROR),
+                # INFO and above as breadcrumbs, ERROR and above as events; none
+                # sent as Sentry logs (sentry-sdk 3 gave `level` that meaning).
+                LoggingIntegration(
+                    level=None, breadcrumb_level=logging.INFO, event_level=logging.ERROR
+                ),
             ],
             traces_sample_rate=float(os.getenv('SENTRY_TRACES_SAMPLE_RATE', '0.0')),
-            profiles_sample_rate=float(os.getenv('SENTRY_PROFILES_SAMPLE_RATE', '0.0')),
-            send_default_pii=False,
+            data_collection=DATA_COLLECTION,
             before_send=_before_send,
         )
         logger.info('Sentry initialized for env=%s', os.getenv('SENTRY_ENVIRONMENT', '?'))
