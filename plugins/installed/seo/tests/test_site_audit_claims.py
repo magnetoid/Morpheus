@@ -14,6 +14,7 @@ sees on its own.
 from __future__ import annotations
 
 import json
+import re
 import secrets
 import shutil
 from decimal import Decimal
@@ -421,7 +422,16 @@ class EveryThemeIsQuietTests(_AuditCase):
                     'markup_availability_wrong',
                     'markup_image_broken',
                     'og_image_size_wrong',
+                    'canonical_broken',
                 ):
                     self.assertIsNone(_finding(report, code), f'{name}: {_finding(report, code)}')
+                # A theme's own links all work; what it links to that the test
+                # store lacks is the merchant's content (a CMS page, a category).
+                broken = (_finding(report, 'broken_link') or {}).get('examples', [])
+                self.assertEqual(
+                    [e for e in broken if not re.search(r' links to /(p|category)/[\w-]+/ ', e)],
+                    [],
+                    name,
+                )
                 self.assertGreaterEqual(report['checks']['products'], 2, name)
                 self.assertEqual(report['checks']['products_without_owner'], 0, name)

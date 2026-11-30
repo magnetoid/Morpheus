@@ -2103,6 +2103,27 @@ with the list; it used to render empty. And `core.authz.enforce()` returns the 4
 call denies nothing (feedback's ticket status until v0.164.0). Guarded by
 `seo/tests/test_site_audit_claims.py`, `test_audit_tools.py`, `core/tests/test_enforce_return_used.py`
 and `feedback/tests/test_feedback.py::TicketStatusPermissionTests`.
+Since v0.203.0:
+- A link whose target, or the end of its redirects, answers 404, 410, 5xx or raises is `broken_link`.
+- A page whose canonical names another of the store's pages that is not there is `canonical_broken`;
+  one that redirects is `canonical_redirects`.
+- A canonical a person writes (the SEO card, GraphQL `upsertSeoMeta`) goes through
+  `services/canonicals.problem`. It fetches the store's own page in process, never another site's,
+  and refuses only a 3xx, 404, 410, 5xx or a raise. Any other answer (a firewall's 403) is not the
+  store's to judge. The card saves the rest and shows why; it checks only a value that changed.
+- A dotbooks product's canonical named a route with no page, and the product left the index with its
+  structured data. It lived in `Product.canonical_url`, which the card shows when its row is empty,
+  so clearing the box did nothing. Clearing a box the form posted empty now clears the object's own
+  column too (`panel._clear_native`); a box the form never sent clears nothing.
+- The store's own fetches carry `INTERNAL_REQUEST_ENVIRON_KEY`, so seo's middleware neither logs
+  their 404s nor counts their redirect hits: the audit used to fill the 404 log the merchant reads.
+- `search_console.opportunities` (the page's Quick wins, Linda's `seo.opportunities`) judges against
+  the store's own rows: queries at positions 8–20, pages on page one under half the click-through
+  rate of the store's other pages in the same position band (skipped while those have under 300
+  impressions), and pages that lost clicks against the period before (only when that period has data).
+
+Guarded by `seo/tests/test_canonical_checks.py`, `test_broken_links.py` and
+`test_search_opportunities.py`.
 
 **Convention — an order is cancelled through one rule, and only before any of it leaves (v0.180.0).**
 Every door cancels through `orders/cancellation.py:cancel_with_refund`: the customer's account, the

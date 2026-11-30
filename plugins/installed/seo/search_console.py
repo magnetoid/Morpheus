@@ -495,6 +495,129 @@ def report(*, days: int = 28, by: str = 'query', limit: int = 50) -> dict:
     return out
 
 
+#: A query Google shows the store for at the bottom of page one or on page two.
+NEAR_TOP_FROM, NEAR_TOP_TO = 8.0, 20.0
+#: Fewer impressions than this over the period is too little to act on.
+MIN_QUERY_IMPRESSIONS = 30
+MIN_PAGE_IMPRESSIONS = 100
+#: A page on page one is "rarely clicked" below half the click-through rate the
+#: store's other pages get at the same positions, judged only when those pages
+#: had at least this many impressions there.
+LOW_CTR_SHARE = 0.5
+MIN_BUCKET_IMPRESSIONS = 300
+_BUCKETS = ((1.0, 3.5), (3.5, 6.5), (6.5, 10.5))
+#: A page "losing clicks" lost at least this many and this share of them.
+MIN_LOST_CLICKS = 10
+MIN_LOST_SHARE = 0.3
+
+
+def _grouped(kind: str, start: date, end: date) -> dict:
+    from django.db.models import Sum  # noqa: PLC0415
+
+    from plugins.installed.seo.models import SearchConsoleRow  # noqa: PLC0415
+
+    rows = (
+        SearchConsoleRow.objects.filter(kind=kind, day__gte=start, day__lte=end)
+        .values('key')
+        .annotate(c=Sum('clicks'), i=Sum('impressions'), w=Sum(_weighted()))
+    )
+    return {r['key']: _figures(r['c'], r['i'], r['w']) for r in rows if r['i']}
+
+
+def _bucket(position: float | None) -> int | None:
+    if position is None:
+        return None
+    return next((n for n, (low, high) in enumerate(_BUCKETS) if low <= position < high), None)
+
+
+def _low_ctr(pages: dict, limit: int) -> list:
+    """Pages on page one whose click-through rate is well below the store's other
+    pages at the same positions, with the clicks that gap costs."""
+    sums: dict[int, list] = {}
+    for figures in pages.values():
+        n = _bucket(figures['position'])
+        if n is not None:
+            acc = sums.setdefault(n, [0, 0])
+            acc[0] += figures['clicks']
+            acc[1] += figures['impressions']
+    out = []
+    for key, figures in pages.items():
+        n = _bucket(figures['position'])
+        if n is None or figures['impressions'] < MIN_PAGE_IMPRESSIONS:
+            continue
+        # The other pages only: a big page would otherwise set its own bar.
+        clicks = sums[n][0] - figures['clicks']
+        impressions = sums[n][1] - figures['impressions']
+        if impressions < MIN_BUCKET_IMPRESSIONS or not clicks:
+            continue
+        expected = clicks / impressions
+        if figures['clicks'] >= figures['impressions'] * expected * LOW_CTR_SHARE:
+            continue
+        missed = round(figures['impressions'] * expected - figures['clicks'])
+        out.append(
+            {'key': key, **figures, 'expected_ctr': round(expected * 100, 1), 'missed': missed}
+        )
+    out.sort(key=lambda r: (-r['missed'], r['key']))
+    return out[:limit]
+
+
+def opportunities(*, days: int = 28, limit: int = 10) -> dict:
+    """Where a little work could bring more clicks from Google, over the last
+    ``days`` days it has settled (v0.203.0):
+
+    - ``near_top``: queries the store ranks for just below the top results
+      (position 8 to 20) with enough impressions to matter;
+    - ``low_ctr``: pages on page one clicked far less than the store's other
+      pages at the same positions, usually a title or description to rewrite;
+    - ``losing``: pages that got clearly fewer clicks than in the period before.
+
+    Each list is empty while the store's own data is too thin to say.
+    """
+    from django.db.models import Max  # noqa: PLC0415
+
+    from plugins.installed.seo.models import SearchConsoleRow  # noqa: PLC0415
+
+    days = max(1, min(int(days or 28), KEEP_DAYS // 2))
+    limit = max(1, min(int(limit or 10), 100))
+    end = SearchConsoleRow.objects.filter(kind='total').aggregate(d=Max('day'))['d']
+    out = {'days': days, 'has_data': end is not None, 'near_top': [], 'low_ctr': [], 'losing': []}
+    if end is None:
+        return out
+    start = end - timedelta(days=days - 1)
+    before_end = start - timedelta(days=1)
+    before_start = before_end - timedelta(days=days - 1)
+    out.update(start=start, end=end)
+
+    queries = _grouped('query', start, end)
+    near = [
+        {'key': key, **f}
+        for key, f in queries.items()
+        if f['position'] is not None
+        and NEAR_TOP_FROM < f['position'] <= NEAR_TOP_TO
+        and f['impressions'] >= MIN_QUERY_IMPRESSIONS
+    ]
+    near.sort(key=lambda r: (-r['impressions'], r['position'], r['key']))
+    out['near_top'] = near[:limit]
+
+    pages = _grouped('page', start, end)
+    out['low_ctr'] = _low_ctr(pages, limit)
+
+    has_before = SearchConsoleRow.objects.filter(
+        kind='total', day__gte=before_start, day__lte=before_end
+    ).exists()
+    out['compared'] = has_before
+    if has_before:
+        losing = []
+        for key, was in _grouped('page', before_start, before_end).items():
+            now = pages.get(key, {}).get('clicks', 0)
+            lost = was['clicks'] - now
+            if lost >= MIN_LOST_CLICKS and lost >= was['clicks'] * MIN_LOST_SHARE:
+                losing.append({'key': key, 'clicks': now, 'before': was['clicks'], 'lost': lost})
+        losing.sort(key=lambda r: (-r['lost'], r['key']))
+        out['losing'] = losing[:limit]
+    return out
+
+
 def inspect_url(url: str) -> dict:
     """How Google sees one of the store's pages (Search Console's URL inspection)."""
     from core.utils.site import site_base_url  # noqa: PLC0415

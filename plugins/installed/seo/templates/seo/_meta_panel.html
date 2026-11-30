@@ -71,6 +71,7 @@
       <div>
         <label class="block text-xs font-medium mb-1" for="seo-canonical">Canonical URL <span class="text-[color:var(--text-muted)]">(blank = this page's URL)</span></label>
         <input type="text" id="seo-canonical" name="seo_canonical" maxlength="600" class="input" value="{{ seo.canonical_url }}" placeholder="https://…">
+        {% if seo_canonical_refused %}<p class="field-error">Not saved: {{ seo_canonical_refused.value }}. {{ seo_canonical_refused.reason }}</p>{% endif %}
       </div>
       <div class="flex items-center gap-5">
         <label class="inline-flex items-center gap-2 text-sm">

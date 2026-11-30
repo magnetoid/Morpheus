@@ -415,6 +415,7 @@ class SeoPlugin(Plugin):
             index_rules_tool,
             inspect_url_tool,
             list_404s_tool,
+            opportunities_tool,
             run_site_audit_tool,
             schema_blocks_tool,
             search_performance_tool,
@@ -440,6 +441,7 @@ class SeoPlugin(Plugin):
             apply_external_links_tool,
             seo_regenerate_sitemap_tool,
             search_performance_tool,
+            opportunities_tool,
             inspect_url_tool,
             schema_blocks_tool,
             set_schema_block_tool,
@@ -473,6 +475,7 @@ class SeoPlugin(Plugin):
             index_rules_tool,
             inspect_url_tool,
             list_404s_tool,
+            opportunities_tool,
             run_site_audit_tool,
             search_performance_tool,
             set_index_rule_tool,
@@ -499,6 +502,7 @@ class SeoPlugin(Plugin):
                     apply_internal_links_tool,
                     apply_external_links_tool,
                     search_performance_tool,
+                    opportunities_tool,
                     inspect_url_tool,
                     audit_results_tool,
                     run_site_audit_tool,
@@ -511,7 +515,8 @@ class SeoPlugin(Plugin):
                     'You are working on SEO for this store. Standard workflow:\n'
                     '  1. Audit first — call seo.audit_product or seo.audit_all to '
                     'find what is broken, and seo.audit_results for what the last '
-                    'site-wide scan found between pages. Never assume.\n'
+                    'site-wide scan found between pages. Never assume. Asked what '
+                    'to work on next, start from seo.opportunities (Google quick wins).\n'
                     '  2. Propose specific edits with before/after values.\n'
                     '  3. Apply with confirmed=true only after the merchant agrees.\n'
                     'Avoid keyword stuffing; favour natural prose that matches the '

@@ -505,6 +505,39 @@ def search_performance_tool(*, days: int = 28, by: str = 'query', limit: int = 2
 
 
 @tool(
+    name='seo.opportunities',
+    description=(
+        'Quick wins in Google search, from Search Console over the last N days Google has '
+        'settled: near_top (queries the store ranks for at positions 8 to 20 with enough '
+        "impressions; a better page or more links can lift them), low_ctr (this store's "
+        'pages on page one clicked far less than its other pages at the same positions, '
+        'with the clicks that costs; usually the title or description), and losing (pages '
+        'with clearly fewer clicks than the period before). A list is empty while the data '
+        'is too thin. Says when Search Console is not connected.'
+    ),
+    scopes=['seo.read'],
+    schema={
+        'type': 'object',
+        'properties': {
+            'days': {'type': 'integer', 'minimum': 7, 'maximum': 243, 'default': 28},
+            'limit': {'type': 'integer', 'minimum': 1, 'maximum': 50, 'default': 10},
+        },
+    },
+)
+def opportunities_tool(*, days: int = 28, limit: int = 10) -> ToolResult:
+    from plugins.installed.seo import search_console
+
+    out = _plain(search_console.opportunities(days=days, limit=min(int(limit or 10), 50)))
+    out['connected'] = search_console.key_state() == 'ok'
+    if not out['connected']:
+        out['note'] = (
+            'Search Console is not connected: paste a service account key on Settings → SEO '
+            'and add its email as a user of the property in Search Console.'
+        )
+    return ToolResult(output=out)
+
+
+@tool(
     name='seo.inspect_url',
     description=(
         "Ask Google how it sees one of the store's pages (Search Console URL inspection): "

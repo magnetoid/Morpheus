@@ -61,6 +61,12 @@ class SeoMutationExtension:
         except ContentType.DoesNotExist:
             return SeoMutationResult(success=False, message='Unknown target_app/target_model.')
 
+        from plugins.installed.seo.services.canonicals import problem
+
+        canonical = input.canonical_url[:600].strip()
+        if canonical and (reason := problem(canonical)):
+            return SeoMutationResult(success=False, message=f'canonical_url: {reason}')
+
         meta, _ = SeoMeta.objects.update_or_create(
             content_type=ct,
             object_id=str(input.target_id),
@@ -68,7 +74,7 @@ class SeoMutationExtension:
                 'title': input.title[:200],
                 'description': input.description[:320],
                 'og_image': input.og_image[:600],
-                'canonical_url': input.canonical_url[:600],
+                'canonical_url': canonical,
                 'robots': input.robots[:40],
                 'auto_filled': False,
             },
