@@ -15,6 +15,16 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.203.0 — 2026-11-30
+
+**The SEO app finds broken links and canonicals, and shows Google quick wins**
+
+- The site scan on SEO, Overview now reports links to pages that are not there, also when the link goes through a redirect first, and pages whose canonical names a page of the shop that is missing or redirects. A canonical that leads nowhere takes the page out of Google, with its rich results.
+- The SEO card on a product or page no longer saves a canonical that names a missing page of your shop, or one that redirects. It saves everything else and says why. GraphQL upsertSeoMeta refuses such a canonical the same way. A canonical on another site is yours to choose and is never checked.
+- Clearing a box in the SEO card now removes the value. A value stored on the product itself, such as an older canonical, used to come back after the save, so it could not be removed from the dashboard.
+- Search performance has a Quick wins card: searches you rank for just below the top results, pages on Google's first page that are clicked far less than your other pages at the same positions, and pages losing clicks against the period before. Each is judged against your own numbers, and a list stays empty while there is too little to compare. Linda reads the same lists with seo.opportunities.
+- The shop's own checks no longer fill the 404 list or count redirect hits, so both show only what visitors and crawlers reached.
+
 ## v0.202.1 — 2026-11-29
 
 **A phone's home screen shows your symbol on a clean background**

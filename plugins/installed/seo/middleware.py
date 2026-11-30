@@ -81,7 +81,8 @@ class SeoRedirectMiddleware:
             return None
 
         to_path, status = match
-        _count_hit(bare_path)
+        if not _internal(request):
+            _count_hit(bare_path)
         if status == 410:
             return HttpResponseGone(
                 'This page has been permanently removed.', content_type='text/plain'
@@ -104,6 +105,7 @@ class SeoRedirectMiddleware:
                 return moved
         if (
             response.status_code == 404
+            and not _internal(request)
             and not _is_pagination_404(request)
             and not _slash_would_fix(request)
         ):
@@ -114,6 +116,15 @@ class SeoRedirectMiddleware:
             except Exception:  # noqa: BLE001, S110 — logging a 404 can't cost the 404
                 pass
         return response
+
+
+def _internal(request) -> bool:
+    """The store fetching its own page (the site audit, a canonical check): not
+    a visitor, so its 404s are not the 404 log's and its redirects count no hit.
+    The mark is a WSGI environ key, which no HTTP header can produce."""
+    from core.ratelimit import INTERNAL_REQUEST_ENVIRON_KEY
+
+    return bool(request.META.get(INTERNAL_REQUEST_ENVIRON_KEY))
 
 
 def _is_pagination_404(request) -> bool:

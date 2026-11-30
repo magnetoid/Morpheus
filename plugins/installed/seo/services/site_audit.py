@@ -90,6 +90,7 @@ _ATTR_RE = re.compile(r'([^\s=/>"\']+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>
 _HTML_LANG_RE = re.compile(r'<html\b[^>]*\blang=["\']([^"\']+)', re.I)
 _INVISIBLE_RE = re.compile(r'<(script|style|template)\b.*?</\1\s*>', re.I | re.S)
 _COMMENT_RE = re.compile(r'<!--.*?-->', re.S)
+_SCRIPT_RE = re.compile(r'<script\b.*?</script\s*>', re.I | re.S)
 
 TITLE_MIN, TITLE_MAX = 30, 60
 DESC_MIN, DESC_MAX = 70, 160
@@ -102,6 +103,8 @@ MAX_HOPS = 5
 #: Fetches beyond the sitemap crawl. Each link target not in the sitemap costs a
 #: render, so they are capped and the report says when a cap was reached.
 MAX_LINK_FETCHES = 400
+#: Canonicals that name another page of the store, fetched to see that it answers.
+MAX_CANONICAL_FETCHES = 400
 MAX_PAGINATION_FETCHES = 600
 MAX_IMAGE_FETCHES = 2000
 # Translated copies read for environmental claims (the sitemap lists one language).
@@ -321,10 +324,11 @@ def _links(body: str, page_path: str, host: str, hosts: set[str]) -> list[str]:
 
     A language switcher (an anchor carrying hreflang or lang), a download and a
     nofollow link are not followed; the query is dropped, so a listing's filter
-    and sort links count as links to the listing.
+    and sort links count as links to the listing. A script's markup strings
+    (``'<a href="' + escapeHTML(href) + '">'``) and comments are not links.
     """
     out: list[str] = []
-    for raw in _ANCHOR_RE.findall(body):
+    for raw in _ANCHOR_RE.findall(_SCRIPT_RE.sub(' ', _COMMENT_RE.sub(' ', body))):
         attrs = _attrs(raw)
         if 'hreflang' in attrs or 'lang' in attrs or 'download' in attrs:
             continue
@@ -679,6 +683,7 @@ def collect(*, limit: int | None = None) -> dict:  # noqa: PLR0915 — one run, 
             measured['pagination_s'] = round(time.monotonic() - phase, 1)
             phase = time.monotonic()
             extra_findings += _link_findings(extra, pages, link_sources)
+            extra_findings += _canonical_findings(extra, pages)
             measured['links_s'] = round(time.monotonic() - phase, 1)
             if limit and len(paths) < len(all_paths):
                 extra.note(
@@ -734,6 +739,7 @@ class _Extra:
             'images_off_host': 0,
             'link_targets': 0,
             'link_fetches': 0,
+            'canonical_fetches': 0,
             'pagination_fetches': 0,
             'translation_fetches': 0,
         }
@@ -1104,19 +1110,27 @@ def _link_findings(
     extra: _Extra, pages: list[PageFacts], sources: dict[str, list[str]]
 ) -> list[Finding]:
     known = {p.path: (p.status, p.redirect_to) for p in pages}
-    one_hop, chains = [], []
+    one_hop, chains, broken = [], [], []
     try:
         for target in sorted(sources):
             hops = _hops(extra, target, known)
-            if not hops:
-                continue
-            extra.finals[target] = hops[-1]
-            if any(h.startswith('/') and _skipped_path(h) for h in hops):
+            if hops and any(h.startswith('/') and _skipped_path(h) for h in hops):
                 # A page that needs an account sends a visitor to sign in (the
                 # affiliate and vendor sign-ups do): that is the door, not a
                 # detour, and linking to the sign-in page instead would lose the
                 # page they came for.
                 continue
+            final = hops[-1] if hops else target
+            status = _status(extra, final, known) if final.startswith('/') else 200
+            if _broken(status):
+                way = f' → {final}' if hops else ''
+                broken += [
+                    f'{source} links to {target}{way} ({_status_label(status)})'
+                    for source in sorted(set(sources[target]))
+                ]
+            if not hops:
+                continue
+            extra.finals[target] = hops[-1]
             for source in sorted(set(sources[target])):
                 if len(hops) == 1:
                     one_hop.append(f'{source} links to {target} → {hops[0]}')
@@ -1134,6 +1148,17 @@ def _link_findings(
     return [
         f
         for f in (
+            _finding(
+                'broken_link',
+                CRITICAL,
+                'Pages link to addresses that do not work',
+                'A visitor who follows the link lands on an error page, and a crawler '
+                'spends its visit on a page that is not there. Fix the link, or redirect '
+                'the old address to the page that replaced it.',
+                broken,
+                'Add a redirect',
+                '/dashboard/seo/redirects/',
+            ),
             _finding(
                 'redirect_chain',
                 CRITICAL,
@@ -1153,6 +1178,79 @@ def _link_findings(
                 one_hop,
                 'Review redirects',
                 '/dashboard/seo/redirects/',
+            ),
+        )
+        if f
+    ]
+
+
+def _status(extra: _Extra, path: str, known: dict[str, tuple[int, str]]) -> int:
+    """How one of the store's paths answers: the crawl's answer, else a fetch."""
+    if path in known:
+        return known[path][0]
+    return extra.fetch(path, counter='link_fetches', cap=MAX_LINK_FETCHES)[0]
+
+
+def _broken(status: int) -> bool:
+    """A page that is not there (404, 410), fails (5xx) or raised (0)."""
+    return status in (0, 404, 410) or status >= 500
+
+
+def _status_label(status: int) -> str:
+    return {0: 'it failed to open', 404: 'not found', 410: 'removed'}.get(
+        status, f'answers {status}'
+    )
+
+
+def _canonical_findings(extra: _Extra, pages: list[PageFacts]) -> list[Finding]:
+    """Canonicals that name another page of the store which is not a working page.
+
+    ``sitemap_canonical_elsewhere`` says a page hands its place to another; this
+    says the other one is not there. A dotbooks product named ``/p/<slug>/``, a
+    route with no such page, and so was neither indexed itself nor described in
+    its structured data (v0.203.0).
+    """
+    known = {p.path: (p.status, p.redirect_to) for p in pages}
+    broken, redirected = [], []
+    try:
+        for page in pages:
+            if page.status != 200 or not page.canonical:
+                continue
+            target = extra.local(page.canonical)
+            if not target or (urlsplit(target).path or '/') == (urlsplit(page.path).path or '/'):
+                continue
+            if target in known:
+                status, location = known[target]
+            else:
+                status, location, _kind = extra.fetch(
+                    target, counter='canonical_fetches', cap=MAX_CANONICAL_FETCHES
+                )
+            if 300 <= status < 400:
+                redirected.append(f'{page.path} names {target}, which redirects to {location}')
+            elif _broken(status):
+                broken.append(f'{page.path} names {target} ({_status_label(status)})')
+    except _Capped:
+        pass  # the report's `capped` names canonical_fetches
+    return [
+        f
+        for f in (
+            _finding(
+                'canonical_broken',
+                CRITICAL,
+                'Pages name a canonical that is not a working page',
+                'The canonical tells Google to index that address instead of this one. '
+                'When it is not there, neither page is indexed and the structured data '
+                "goes with it. Clear the canonical in the page's SEO card, or name a "
+                'page that exists.',
+                broken,
+            ),
+            _finding(
+                'canonical_redirects',
+                WARNING,
+                'Pages name a canonical that redirects',
+                'Google may follow the redirect or ignore the canonical. Name the page the '
+                'redirect leads to.',
+                redirected,
             ),
         )
         if f

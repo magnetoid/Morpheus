@@ -842,6 +842,7 @@ def search_performance_page(request):
         'seo/search_performance.html',
         {
             'report': search_console.report(days=days, by=by, limit=50),
+            'wins': search_console.opportunities(days=days, limit=8),
             'days': days,
             'by': by,
             'periods': _SEARCH_PERIODS,

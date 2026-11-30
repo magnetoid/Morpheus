@@ -261,6 +261,9 @@ def panel_context(obj, request=None) -> dict:
         'seo_ai_answer': ai_answer,
         'seo_robots_extra': robots_extra,
         'seo_provenance': provenance,
+        'seo_canonical_refused': provenance.get(REFUSED_CANONICAL)
+        if isinstance(provenance.get(REFUSED_CANONICAL), dict)
+        else None,
         'seo_noindex': 'noindex' in robots,
         'seo_nofollow': 'nofollow' in robots,
         'seo_title_max': title_max,
@@ -453,6 +456,7 @@ def save_object_seo(obj, post, user=None) -> None:
             merged, _refused = merge_editor_blocks(entries, stored)
             if merged != stored and _may_change_schema(user, obj):
                 fields['schema_blocks'] = merged
+        refused = _check_canonical(obj, qs.first(), fields)
         text_set = any(fields[k] for k in _text_fields)
         if not (
             text_set
@@ -466,10 +470,71 @@ def save_object_seo(obj, post, user=None) -> None:
         # Whatever the merchant just typed is theirs — record that, so a later
         # bulk template or AI pass can leave hand-written values alone.
         fields['provenance'] = {k: 'merchant' for k in _text_fields if fields[k]}
+        if refused:
+            fields['provenance'][REFUSED_CANONICAL] = refused
         SeoMeta.objects.update_or_create(content_type=ct, object_id=str(obj.pk), defaults=fields)
+        _clear_native(obj, fields, post)
     except Exception:  # noqa: BLE001 — seo plugin optional
         pass
     _purge_object_url(obj)
+
+
+#: Where a canonical the panel would not save is noted, so the panel can say why
+#: (the save hooks carry no request to send a message through).
+REFUSED_CANONICAL = 'canonical_refused'
+
+
+def _check_canonical(obj, meta, fields: dict) -> dict | None:
+    """Keep a canonical that names no page out of the row (v0.203.0).
+
+    Checked only when it changed, so an unrelated save never waits on a fetch or
+    trips over a value saved before the check existed. A refused one leaves the
+    row's previous value, and the returned note is what the panel shows.
+    """
+    from plugins.installed.seo.services.canonicals import problem
+
+    posted = fields['canonical_url']
+    before = (getattr(meta, 'canonical_url', '') or '') if meta else ''
+    if not posted or posted in (before, _native(obj, 'canonical_url')):
+        return None
+    reason = problem(posted)
+    if not reason:
+        return None
+    fields['canonical_url'] = before
+    return {'value': posted, 'reason': reason}
+
+
+def _clear_native(obj, fields: dict, post) -> None:
+    """A field cleared in the panel is cleared in the object's own column too.
+
+    The panel shows the object's own column (a product's ``meta_title``,
+    ``canonical_url``…) when its row holds nothing, and the storefront reads it
+    the same way. Clearing the box therefore has to clear that column, or the
+    value comes back on the next render: a dotbooks product's broken canonical
+    lived in ``Product.canonical_url`` and could not be removed from the
+    dashboard. Only a box the form posted empty counts; one it never sent
+    clears nothing.
+    """
+    from django.core.exceptions import FieldDoesNotExist
+    from django.db import models
+
+    cleared = {}
+    for field, column in _NATIVE_FALLBACKS.items():
+        key = 'seo_canonical' if field == 'canonical_url' else f'seo_{field}'
+        posted = post.get(key)
+        if posted is None or posted.strip() or fields.get(field) or not _native(obj, column):
+            continue
+        try:
+            model_field = obj._meta.get_field(column)
+        except FieldDoesNotExist:
+            model_field = None
+        if isinstance(model_field, (models.CharField, models.TextField)):
+            cleared[column] = ''
+    if not cleared:
+        return
+    type(obj)._default_manager.filter(pk=obj.pk).update(**cleared)
+    for column, value in cleared.items():
+        setattr(obj, column, value)
 
 
 def _purge_object_url(obj) -> None:

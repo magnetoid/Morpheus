@@ -77,6 +77,49 @@
     </div>
   </div>
 
+  {% if wins.near_top or wins.low_ctr or wins.losing %}
+  <div class="card card-padded" data-search-quick-wins>
+    <h3 class="font-semibold mb-1">Quick wins</h3>
+    <p class="text-xs text-[color:var(--text-muted)] mb-3">Where a little work could bring more clicks from Google. Linda reads the same list.</p>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div>
+        <h4 class="text-sm font-medium mb-2">Almost on top</h4>
+        {% if wins.near_top %}
+        <ul class="text-sm space-y-1">
+          {% for r in wins.near_top %}
+          <li>{{ r.key }} <span class="text-xs text-[color:var(--text-muted)]">position {{ r.position }}, {{ r.impressions }} impressions</span></li>
+          {% endfor %}
+        </ul>
+        <p class="text-xs text-[color:var(--text-muted)] mt-1">Searches the store shows up for just below the top results. A fuller page or links from related pages can lift them.</p>
+        {% else %}<p class="text-xs text-[color:var(--text-muted)]">None in this period.</p>{% endif %}
+      </div>
+      <div>
+        <h4 class="text-sm font-medium mb-2">Seen, rarely clicked</h4>
+        {% if wins.low_ctr %}
+        <ul class="text-sm space-y-1">
+          {% for r in wins.low_ctr %}
+          <li><code style="font-size:.85rem;">{{ r.key }}</code> <span class="text-xs text-[color:var(--text-muted)]">{{ r.ctr }}% of {{ r.impressions }} at position {{ r.position }}; the store's other pages get {{ r.expected_ctr }}% there, about {{ r.missed }} clicks more</span></li>
+          {% endfor %}
+        </ul>
+        <p class="text-xs text-[color:var(--text-muted)] mt-1">Usually the title or description in Google's results. Rewrite them in the page's SEO card.</p>
+        {% else %}<p class="text-xs text-[color:var(--text-muted)]">None, or too few impressions to compare.</p>{% endif %}
+      </div>
+      <div>
+        <h4 class="text-sm font-medium mb-2">Losing clicks</h4>
+        {% if wins.losing %}
+        <ul class="text-sm space-y-1">
+          {% for r in wins.losing %}
+          <li><code style="font-size:.85rem;">{{ r.key }}</code> <span class="text-xs text-[color:var(--text-muted)]">{{ r.clicks }} clicks, {{ r.before }} the {{ days }} days before</span></li>
+          {% endfor %}
+        </ul>
+        <p class="text-xs text-[color:var(--text-muted)] mt-1">Inspect the page below to see whether Google still indexes it.</p>
+        {% elif wins.compared %}<p class="text-xs text-[color:var(--text-muted)]">None.</p>
+        {% else %}<p class="text-xs text-[color:var(--text-muted)]">Not enough history to compare yet.</p>{% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
   <div class="card card-padded" data-search-performance-rows>
     <nav class="flex flex-wrap gap-2 mb-4" aria-label="Show">
       <a href="?days={{ days }}&amp;by=query" class="btn text-xs {% if by == 'query' %}btn-primary{% else %}btn-ghost{% endif %}"
