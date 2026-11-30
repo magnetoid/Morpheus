@@ -22,6 +22,7 @@ surfaced in **Dashboard → Settings → Version & updates**.
 - A picture in a journal article is now a little wider than the text and centred on it, in every theme. Clicking it, or pressing Enter on it, opens it full size over the page; a click or Escape closes it. A picture that is a link keeps its link.
 - The journal list shows each post's picture above its title, linked to the post: the cover set on the post, else the first picture in its text. A post without one looks as before. The list serves smaller copies of each picture, keeps its shape (a panorama stays a panorama) and crops only a tall one at the height of the card.
 - Dawnchild: the Trade links in the header, on the home page and on the about page appear only once a published page with the address trade exists. They pointed at a page the store did not have, which answered 404.
+- With the SEO app switched off, pictures the shop serves as resized copies (product cards, menus, the journal list) show their original file. The copies are the SEO app's, so those pictures used to show nothing.
 
 ## v0.203.0 — 2026-11-30
 

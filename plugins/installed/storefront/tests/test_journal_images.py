@@ -106,6 +106,25 @@ class JournalListImageTests(TestCase):
                 )
                 self.assertNotIn('<img', self._entry(body, 'plain-post'))
 
+    def test_with_seo_off_the_list_shows_the_picture_itself(self):
+        # The resized copies are the seo app's route; switched off, the list
+        # names the picture's own file instead of a copy that is not served.
+        from plugins.registry import app_registry
+
+        self.assertTrue(app_registry.is_active('seo'))
+        app_registry.deactivate('seo')
+        self.addCleanup(cache.clear)
+        self.addCleanup(app_registry.activate, 'seo')
+        for name in sorted(set(_contract_themes()) - {'dawnchild'}):
+            with self.subTest(theme=name):
+                _activate_theme(self, name)
+                cache.clear()
+                response = self.client.get('/journal/')
+                self.assertEqual(response.status_code, 200)
+                pictured = self._entry(response.content.decode(), 'pictures-post')
+                self.assertIn('src="/media/journal/view.jpg"', pictured)
+                self.assertNotIn('/img/', pictured)
+
     def test_the_list_serves_smaller_copies_in_their_own_shape(self):
         # Dawnchild drew its own list before v0.203.1. The others serve resized
         # copies, and keep each picture's shape (Montenegro's are panoramas, which

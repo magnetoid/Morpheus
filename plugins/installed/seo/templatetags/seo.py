@@ -180,6 +180,34 @@ def seo_meta_panel(context, obj):
     return panel_context(obj, context.get('request'))
 
 
+def _seo_active() -> bool:
+    try:
+        from plugins.registry import app_registry
+
+        return bool(app_registry.is_active('seo'))
+    except Exception:  # noqa: BLE001 — a registry that cannot answer keeps the copies
+        return True
+
+
+def _plain_image(url, alt, loading, priority, css_class, style, img_id) -> str:
+    """The picture at its own address, with the caller's attributes."""
+    attrs = [
+        f'src="{escape(url)}"',
+        f'alt="{conditional_escape(alt)}"',
+        f'loading="{loading}"',
+        'decoding="async"',
+    ]
+    if priority:
+        attrs.append('fetchpriority="high"')
+    if css_class:
+        attrs.append(f'class="{escape(css_class)}"')
+    if style:
+        attrs.append(f'style="{escape(style)}"')
+    if img_id:
+        attrs.append(f'id="{escape(img_id)}"')
+    return mark_safe('<img ' + ' '.join(attrs) + '>')
+
+
 @register.simple_tag
 def seo_responsive_image(
     src,
@@ -250,6 +278,12 @@ def seo_responsive_image(
         if is_priority:
             return 'eager'
         return 'lazy' if lazy_enabled else 'eager'
+
+    # While this app is off its /img/ route is not mounted (the registry mounts an
+    # active app's URLs only), so the picture keeps its own address: every caller's
+    # /img/ copies answered 404 once a merchant switched SEO off (v0.203.1).
+    if not _seo_active():
+        return _plain_image(url, alt, _loading_for(priority), priority, css_class, style, img_id)
 
     # Strip absolute prefix; we only resize images under MEDIA_ROOT.
     if url.startswith('http://') or url.startswith('https://'):

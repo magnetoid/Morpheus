@@ -27,3 +27,19 @@ class ResponsiveImageTagTests(SimpleTestCase):
         # No attribute value may start with a bare storage path.
         self.assertNotIn('data-src-rel', html)
         self.assertEqual(re.findall(r'="products/', html), [])
+
+    def test_with_the_app_off_the_picture_keeps_its_own_address(self):
+        # The /img/ route is the app's, mounted only while it is on (v0.203.1).
+        from unittest import mock
+
+        from plugins.registry import app_registry
+
+        with mock.patch.object(app_registry, 'is_active', side_effect=lambda name: name != 'seo'):
+            html = Template(
+                '{% load seo %}{% seo_responsive_image src alt="Cover" priority=True style="width: 100%" %}'
+            ).render(Context({'src': '/media/products/cover.jpg'}))
+        self.assertNotIn('/img/', html)
+        self.assertIn('src="/media/products/cover.jpg"', html)
+        self.assertIn('alt="Cover"', html)
+        self.assertIn('fetchpriority="high"', html)
+        self.assertIn('style="width: 100%"', html)
