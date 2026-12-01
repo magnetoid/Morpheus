@@ -15,8 +15,8 @@ events:
   partial update);
 * ``{type: 'say', id, text}`` — what she wrote before her next tool calls
   ("Checking stock first."), from Janus's ``post_api_request``;
-* ``{type: 'usage', tokens, calls}`` — tokens used so far this turn, after each
-  model call;
+* ``{type: 'usage', tokens, cached, calls}`` — tokens used so far this turn,
+  after each model call, and how many of them the provider read from its cache;
 * ``{type: 'retry', status, retrying}`` — a model call failed (HTTP status only)
   and whether Janus may try again, from ``api_request_error``.
 
@@ -147,6 +147,7 @@ class ProgressReader:
         self._open: list[dict] = []
         self._store: dict[str, Any] | None = None
         self._tokens = 0
+        self._cached = 0
         self._calls = 0
 
     def reset(self) -> None:
@@ -228,8 +229,12 @@ class ProgressReader:
             events.append({'type': 'say', 'id': f's{self._seq}', 'text': text[:600]})
         tokens = rec.get('tokens')
         self._tokens += tokens if isinstance(tokens, int) and tokens > 0 else 0
+        cached = rec.get('cached')
+        self._cached += cached if isinstance(cached, int) and cached > 0 else 0
         self._calls += 1
-        events.append({'type': 'usage', 'tokens': self._tokens, 'calls': self._calls})
+        events.append(
+            {'type': 'usage', 'tokens': self._tokens, 'cached': self._cached, 'calls': self._calls}
+        )
         return events
 
     def _close(self, tool: str, call: str) -> dict | None:

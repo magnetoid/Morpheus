@@ -1722,7 +1722,7 @@ in `_PRICES` — so an unpriced model's dollar cap **never trips**, leaving the
 model-independent `max_agent_runs_daily` run-count cap as the only backstop.
 The prod model (`deepseek-v4-pro`) was unpriced for exactly this reason until
 v0.36; **any model a deployment can actually reach must be added to `_PRICES`
-in the same change that makes it reachable** (`is_priced()` reports the gap). (3) The key names (`agents_paused`,
+in the same change that makes it reachable** (`is_priced()` reports the gap). A prompt token the provider served from its cache is priced at the model's cache rate, the third figure in `_PRICES` (v0.203.4): Linda's replies and runs carry `cached_tokens` from Janus's `cache_read_tokens`, and the chat shows them apart. Until then one dotbooks chat priced 86k of its 132k tokens as fresh input, and Settings → AI counted every Linda turn twice (her reply and her run). A Worker run's provider answer reports no cache share yet, so its tokens are priced as fresh. (3) The key names (`agents_paused`,
 `max_agent_runs_daily`, `spend_cap_daily`, `max_price_change_pct`,
 `max_refund_value`) are coupled by **string match** across three places — the
 panel schema + `get_config_schema` in `agent_core/app.py`, the accessors in

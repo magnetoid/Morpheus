@@ -15,6 +15,14 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.203.4 — 2026-12-01
+
+**Linda's chat shows cached tokens and DeepSeek's real prices**
+
+- The chat says how many of a turn's and a conversation's tokens came from the AI provider's cache, for example "132.3k tokens (85.9k from cache)". They count in the total but cost far less. Janus reports them for each model call (`cache_read_tokens`), and Linda's replies and runs keep them in a new `cached_tokens` column.
+- Cost estimates price fresh input, cached input and output apart. `deepseek-v4-pro` now carries DeepSeek's published peak price per million tokens: $1.32 fresh, $0.044 cached, $3.96 output. Off-peak is half, and the estimate keeps the peak price. It was a guessed flat $0.55 in and $2.19 out. The daily spend cap, Observability and Settings → AI use the same figures.
+- Settings → AI's usage card counted every Linda turn twice, once for her reply and once for her run. It counts each turn once.
+
 ## v0.203.3 — 2026-11-30
 
 **Libraries brought up to date**

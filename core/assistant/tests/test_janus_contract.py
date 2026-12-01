@@ -162,6 +162,7 @@ def _fake_janus(
         'TOOL_CALL_NAME = "tool_call"',
         'stamp = home / ".install_method"',
         'if detect_install_method() == "docker": return None',
+        'cache_read_tokens: int = 0',
     ]
     body = '\n'.join(f'# {n}' for n in needles)
     if drop:

@@ -4,7 +4,8 @@
      step               one tool call, sent when it starts and again when it ends
      plan               her plan after each update (the todo tool's full list)
      say                what she wrote before her next tool calls
-     usage              tokens used so far this turn
+     usage              tokens used so far this turn, and how many came from the
+                        provider's cache
      retry              a model call failed (HTTP status) and whether she tries again
      tool_call_started  what a store tool was asked   } from the rows the MCP
      tool_call_finished what it answered              } edge records
@@ -22,6 +23,9 @@
 (function () {
   'use strict';
   if (window.LindaActivity) return;
+
+  var CACHED_NOTE = 'Cached tokens are ones the AI provider already read earlier in '
+    + 'this chat. They are counted in the total and cost far less.';
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -156,8 +160,11 @@
     function onUsage(ev) {
       tokenTotal = ev.tokens || 0;
       if (!tokenTotal) return;
+      var cached = ev.cached || 0;
       tokens.hidden = false;
-      tokens.textContent = compact(tokenTotal) + ' tokens';
+      tokens.textContent = compact(tokenTotal) + ' tokens'
+        + (cached ? ' · ' + compact(cached) + ' cached' : '');
+      tokens.title = cached ? CACHED_NOTE : '';
     }
 
     function onRetry(ev) {

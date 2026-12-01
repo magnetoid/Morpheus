@@ -714,12 +714,12 @@ def _ai_usage_summary(days: int = 30) -> dict:
     total_cost = 0.0
     calls = 0
 
-    def _add(model: str, pt: int, ct: int, n: int = 1):
+    def _add(model: str, pt: int, ct: int, cached: int = 0, n: int = 1):
         nonlocal total_tokens, total_cost, calls
         model = (model or 'unknown').strip() or 'unknown'
         pt = int(pt or 0)
         ct = int(ct or 0)
-        cost = estimate_cost(model, pt, ct)
+        cost = estimate_cost(model, pt, ct, int(cached or 0))
         row = by_model.setdefault(model, {'model': model, 'tokens': 0, 'cost': 0.0, 'calls': 0})
         row['tokens'] += pt + ct
         row['cost'] += cost
@@ -731,10 +731,14 @@ def _ai_usage_summary(days: int = 30) -> dict:
     try:
         from plugins.installed.agent_core.models import AgentRun
 
-        for r in AgentRun.objects.filter(started_at__gte=since).only(
-            'model', 'prompt_tokens', 'completion_tokens'
+        # Linda's turns are runs too (v0.88.0), and her tokens are on her
+        # replies below: count them once.
+        for r in (
+            AgentRun.objects.filter(started_at__gte=since)
+            .exclude(agent_name='linda')
+            .only('model', 'prompt_tokens', 'completion_tokens', 'cached_tokens')
         ):
-            _add(r.model, r.prompt_tokens, r.completion_tokens)
+            _add(r.model, r.prompt_tokens, r.completion_tokens, r.cached_tokens)
     except Exception:  # noqa: BLE001 — plugin/table may be absent
         pass
     try:
@@ -743,9 +747,9 @@ def _ai_usage_summary(days: int = 30) -> dict:
         for m in (
             AssistantMessage.objects.filter(created_at__gte=since)
             .exclude(prompt_tokens=0, completion_tokens=0)
-            .only('model', 'prompt_tokens', 'completion_tokens')
+            .only('model', 'prompt_tokens', 'completion_tokens', 'cached_tokens')
         ):
-            _add(m.model, m.prompt_tokens, m.completion_tokens)
+            _add(m.model, m.prompt_tokens, m.completion_tokens, m.cached_tokens)
     except Exception:  # noqa: BLE001
         pass
 

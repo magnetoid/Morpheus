@@ -132,6 +132,8 @@ SOFT_NAMES = {
     'a docker install skips the update check': (
         r'detect_install_method\(\)\s*==\s*["\']docker["\']'
     ),
+    # The progress hook shows how much of a turn's prompt came from the cache.
+    'hook usage cache_read_tokens': r'cache_read_tokens:\s*int\s*=\s*0',
 }
 
 _SOURCE_PACKAGES = ('agent', 'tools', 'janus_cli')

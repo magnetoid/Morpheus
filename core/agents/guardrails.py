@@ -138,7 +138,10 @@ def daily_spend_usd(exclude_id=None) -> float:
     rows += _assistant_usage_today()
     rows += _app_usage_today()
     rows += _outside_run_usage_today()
-    return sum(estimate_cost(r['model'] or '', r['pt'] or 0, r['ct'] or 0) for r in rows)
+    return sum(
+        estimate_cost(r['model'] or '', r['pt'] or 0, r['ct'] or 0, r.get('cached') or 0)
+        for r in rows
+    )
 
 
 def _run_usage_today(exclude_id=None) -> list[dict]:
@@ -155,7 +158,7 @@ def _run_usage_today(exclude_id=None) -> list[dict]:
     rows = list(
         runs.exclude(pk__in=[pk for pk, _md in split])
         .values('model')
-        .annotate(pt=Sum('prompt_tokens'), ct=Sum('completion_tokens'))
+        .annotate(pt=Sum('prompt_tokens'), ct=Sum('completion_tokens'), cached=Sum('cached_tokens'))
     )
     for _pk, metadata in split:
         shares = metadata.get(USAGE_KEY) if isinstance(metadata, dict) else None
@@ -200,7 +203,9 @@ def _assistant_usage_today() -> list[dict]:
             AssistantMessage.objects.filter(role='assistant', created_at__gte=today_start())
             .exclude(model='')
             .values('model')
-            .annotate(pt=Sum('prompt_tokens'), ct=Sum('completion_tokens'))
+            .annotate(
+                pt=Sum('prompt_tokens'), ct=Sum('completion_tokens'), cached=Sum('cached_tokens')
+            )
         )
     except Exception:  # noqa: BLE001 — a missing table must not lift the Worker's cap
         return []
