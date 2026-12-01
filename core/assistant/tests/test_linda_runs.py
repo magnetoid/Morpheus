@@ -123,3 +123,31 @@ class LindaRunTests(TestCase):
             daily_spend_usd(), estimate_cost('deepseek-chat', 1_000_000, 0), places=6
         )
         self.assertEqual(daily_run_count(), 0)
+
+    def test_tokens_from_the_cache_are_recorded_and_priced_lower(self):
+        from core.agents.guardrails import daily_spend_usd
+        from core.agents.pricing import estimate_cost
+        from core.assistant.models import AssistantMessage
+
+        self._turn(
+            {
+                'text': 'ok',
+                'error': '',
+                'duration_ms': 5,
+                'provider': 'deepseek',
+                'usage': {
+                    'model': 'deepseek-v4-pro',
+                    'input_tokens': 3_583,
+                    'cache_read_tokens': 85_888,
+                    'output_tokens': 289,
+                },
+            }
+        )
+        reply = AssistantMessage.objects.get(role='assistant')
+        run = AgentRun.objects.get()
+        for row in (reply, run):
+            self.assertEqual((row.prompt_tokens, row.cached_tokens), (89_471, 85_888))
+        expected = estimate_cost('deepseek-v4-pro', 89_471, 289, 85_888)
+        self.assertAlmostEqual(run.estimated_cost_usd, expected, places=9)
+        self.assertAlmostEqual(daily_spend_usd(), expected, places=9)
+        self.assertLess(expected, estimate_cost('deepseek-v4-pro', 89_471, 289) / 5)

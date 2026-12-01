@@ -64,6 +64,9 @@ class AgentRun(models.Model):
     model = models.CharField(max_length=100, blank=True)
     prompt_tokens = models.PositiveIntegerField(default=0)
     completion_tokens = models.PositiveIntegerField(default=0)
+    # Of prompt_tokens, those the provider served from its prompt cache (cheaper).
+    # Known where the engine reports it: Linda's turns.
+    cached_tokens = models.PositiveIntegerField(default=0, db_default=0)
     tool_call_count = models.PositiveIntegerField(default=0)
     duration_ms = models.PositiveIntegerField(default=0)
 
@@ -92,7 +95,9 @@ class AgentRun(models.Model):
         """Approximate USD cost of this run (dashboard display, not billing)."""
         from core.agents.pricing import estimate_cost
 
-        return estimate_cost(self.model, self.prompt_tokens, self.completion_tokens)
+        return estimate_cost(
+            self.model, self.prompt_tokens, self.completion_tokens, self.cached_tokens
+        )
 
 
 class AgentStep(models.Model):

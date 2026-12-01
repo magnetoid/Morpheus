@@ -604,9 +604,9 @@ def observability_view(request):
     cost_by_agent: dict[str, float] = {}
     total_cost = 0.0
     for r in runs.values('agent_name', 'model').annotate(
-        p=Sum('prompt_tokens'), c=Sum('completion_tokens')
+        p=Sum('prompt_tokens'), c=Sum('completion_tokens'), k=Sum('cached_tokens')
     ):
-        c = estimate_cost(r['model'], r['p'] or 0, r['c'] or 0)
+        c = estimate_cost(r['model'], r['p'] or 0, r['c'] or 0, r['k'] or 0)
         cost_by_agent[r['agent_name']] = cost_by_agent.get(r['agent_name'], 0.0) + c
         total_cost += c
     for row in by_agent:

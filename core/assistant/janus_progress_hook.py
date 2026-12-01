@@ -66,6 +66,8 @@ def _model_call(extra: dict) -> dict:
         'text': text,
         'tools': tools,
         'tokens': tokens,
+        # Of those, the prompt tokens the provider read from its cache.
+        'cached': _int(usage.get('cache_read_tokens')) or 0,
     }
 
 

@@ -1,14 +1,16 @@
 """Approximate token → USD cost estimation for dashboard display (NOT billing).
 
 Prices are per 1,000,000 tokens as ``(input, output)`` USD, from each provider's
-public pricing. Model names vary by suffix/date, so matching is longest-prefix /
+public pricing, with a third figure where the provider charges less for a prompt
+token it served from its cache. Model names vary by suffix/date, so matching is longest-prefix /
 substring. Unknown models estimate 0.0 (the UI shows "—"). Update as prices move.
 """
 
 from __future__ import annotations
 
-# (input_per_1M, output_per_1M) in USD.
-_PRICES: dict[str, tuple[float, float]] = {
+# (input_per_1M, output_per_1M[, cache_read_per_1M]) in USD. A model without the
+# third figure prices a cached prompt token as fresh input.
+_PRICES: dict[str, tuple[float, ...]] = {
     'gpt-4o-mini': (0.15, 0.60),
     'gpt-4o': (2.50, 10.00),
     'gpt-4.1-mini': (0.40, 1.60),
@@ -26,16 +28,17 @@ _PRICES: dict[str, tuple[float, float]] = {
     'grok-2': (2.00, 10.00),
     'deepseek-chat': (0.27, 1.10),
     'deepseek-reasoner': (0.55, 2.19),
-    # The production model. APPROXIMATE — pinned to the deepseek-reasoner tier
-    # rather than a published figure; correct it when the real price is known.
-    # An approximation is deliberately better than the alternative here: an
-    # UNPRICED model estimates $0.00, which silently neuters the merchant's
-    # daily `spend_cap_daily` guardrail (it can never trip, leaving only the
-    # model-independent run-count cap). Any model this deployment can actually
-    # reach belongs in this table — `is_priced()` reports the gap.
-    'deepseek-v4-pro': (0.55, 2.19),
+    # The production model, at DeepSeek's peak-hour price (api-docs.deepseek.com,
+    # 2026-12-01): a fresh input token, an output token, an input token from its
+    # cache. Off-peak is half; the estimate keeps the peak price, so the spend cap
+    # trips early rather than late. An UNPRICED model estimates $0.00, which
+    # silently neuters the merchant's daily `spend_cap_daily` guardrail (it can
+    # never trip, leaving only the model-independent run-count cap). Any model
+    # this deployment can actually reach belongs in this table — `is_priced()`
+    # reports the gap.
+    'deepseek-v4-pro': (1.32, 3.96, 0.044),
     # Defaults of the hermes and moonshot providers (core/agents/provider_registry.py).
-    # APPROXIMATE, like deepseek-v4-pro above: an unpriced default drops the
+    # APPROXIMATE: an unpriced default drops the
     # provider from Linda's model picker and backup list without a word, and
     # the spend cap sees $0 for it. Correct when the real price is known.
     'hermes-3-llama-3-1-405b': (0.80, 0.80),
@@ -58,10 +61,10 @@ def _norm(name: str) -> str:
     return (name or '').strip().lower().rsplit('/', 1)[-1].replace('.', '-')
 
 
-_NORMALISED: dict[str, tuple[float, float]] = {_norm(k): v for k, v in _PRICES.items()}
+_NORMALISED: dict[str, tuple[float, ...]] = {_norm(k): v for k, v in _PRICES.items()}
 
 
-def _match(model: str) -> tuple[float, float] | None:
+def _match(model: str) -> tuple[float, ...] | None:
     m = _norm(model)
     if not m:
         return None
@@ -75,15 +78,23 @@ def _match(model: str) -> tuple[float, float] | None:
     return _NORMALISED[best_key] if best_key else None
 
 
-def estimate_cost(model: str, prompt_tokens: int, completion_tokens: int) -> float:
-    """USD estimate for a (model, token-counts) pair. 0.0 for unknown models."""
+def estimate_cost(
+    model: str, prompt_tokens: int, completion_tokens: int, cached_tokens: int = 0
+) -> float:
+    """USD estimate for a (model, token-counts) pair. 0.0 for unknown models.
+
+    ``cached_tokens`` is the part of ``prompt_tokens`` the provider served from
+    its prompt cache, priced at the model's cache price where it has one.
+    """
     price = _match(model)
     if price is None:
         return 0.0
-    inp, outp = price
-    return (max(0, prompt_tokens) / 1_000_000) * inp + (
-        max(0, completion_tokens) / 1_000_000
-    ) * outp
+    inp, outp = price[0], price[1]
+    cache = price[2] if len(price) > 2 else inp
+    prompt = max(0, prompt_tokens or 0)
+    cached = min(max(0, cached_tokens or 0), prompt)
+    output = max(0, completion_tokens or 0)
+    return ((prompt - cached) * inp + cached * cache + output * outp) / 1_000_000
 
 
 def is_priced(model: str) -> bool:

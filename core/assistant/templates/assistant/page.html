@@ -327,8 +327,12 @@ chat would cover them.{% endcomment %}
         var s = d && d.summary;
         var el = document.getElementById('linda-cost');
         if (!el || !s || !s.total_tokens) return;
-        var k = s.total_tokens >= 1000 ? (s.total_tokens / 1000).toFixed(1) + 'k' : s.total_tokens;
-        el.textContent = 'This conversation: $' + (s.cost_usd || 0).toFixed(4) + ' · ' + k + ' tokens';
+        function k(n) { return n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n); }
+        var cached = s.cached_tokens || 0;
+        el.textContent = 'This conversation: $' + (s.cost_usd || 0).toFixed(4) + ' · '
+          + k(s.total_tokens) + ' tokens' + (cached ? ' (' + k(cached) + ' from cache)' : '');
+        el.title = cached ? 'Tokens from cache are ones the AI provider already read earlier '
+          + 'in this chat. They are counted in the total and cost far less.' : '';
         el.hidden = false;
       }).catch(function () {});
   }

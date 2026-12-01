@@ -78,6 +78,17 @@ class HookNarrationTests(_HookCase):
         # The conversation the request carried never lands in the file.
         self.assertNotIn('conversation', json.dumps(line))
 
+    def test_the_cached_share_of_the_prompt_is_kept(self):
+        # Janus's usage buckets: the prompt it sent counts the tokens the
+        # provider read from its cache too, which cost far less.
+        self._run(_api_call('', tool_calls=0, total=46255, cache_read_tokens=42672))
+        (line,) = self._lines()
+        self.assertEqual((line['tokens'], line['cached']), (46255, 42672))
+
+    def test_a_provider_that_reports_no_cache_shows_none(self):
+        self._run(_api_call('', tool_calls=0))
+        self.assertEqual(self._lines()[0]['cached'], 0)
+
     def test_the_final_answer_is_not_narration(self):
         # The answer reaches the chat the normal way; only its tokens count here.
         self._run(_api_call('Here is your report…', tool_calls=0))
@@ -123,6 +134,16 @@ class ReaderNarrationTests(SimpleTestCase):
         usage = [e for e in events if e['type'] == 'usage']
         self.assertEqual([s['text'] for s in says], ['Checking stock first.'])
         self.assertEqual([(u['tokens'], u['calls']) for u in usage], [(1200, 1), (2000, 2)])
+
+    def test_the_cached_tokens_add_up_beside_the_total(self):
+        self._write(
+            {'t': 1, 'ev': 'call', 'text': '', 'tools': 1, 'tokens': 43505, 'cached': 43216},
+            {'t': 2, 'ev': 'call', 'text': '', 'tools': 0, 'tokens': 46255, 'cached': 42672},
+        )
+        usage = [e for e in self.reader.read() if e['type'] == 'usage']
+        self.assertEqual(
+            [(u['tokens'], u['cached']) for u in usage], [(43505, 43216), (89760, 85888)]
+        )
 
     def test_a_retry_says_whether_another_try_follows(self):
         self._write({'t': 1, 'ev': 'retry', 'status': 429, 'retry': True})

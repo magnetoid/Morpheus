@@ -414,6 +414,8 @@ class Assistant:
             for k in ('input_tokens', 'cache_read_tokens', 'cache_write_tokens')
         )
         completion_tokens = int(usage.get('output_tokens') or 0)
+        # Prompt tokens the provider read from its cache: counted above, priced lower.
+        cached_tokens = int(usage.get('cache_read_tokens') or 0)
         model = str(usage.get('model') or '')[:100]
         self.store.append(
             conversation_key=conversation_key,
@@ -422,6 +424,7 @@ class Assistant:
                 content=text[:50_000],
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
+                cached_tokens=cached_tokens,
                 model=model,
             ),
         )
@@ -444,6 +447,7 @@ class Assistant:
                 model=model,
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
+                cached_tokens=cached_tokens,
                 tool_calls=tool_calls,
                 duration_ms=duration_ms,
                 usage=usage,
@@ -463,6 +467,7 @@ class Assistant:
         tool_calls: int,
         duration_ms: int,
         usage: dict,
+        cached_tokens: int = 0,
     ) -> None:
         """One ``AgentRun`` per Janus turn, ``agent_name='linda'``.
 
@@ -493,6 +498,7 @@ class Assistant:
                 model=model,
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
+                cached_tokens=cached_tokens,
                 tool_call_count=tool_calls,
                 duration_ms=duration_ms,
                 ended_at=timezone.now(),
