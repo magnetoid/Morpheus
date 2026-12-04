@@ -53,6 +53,17 @@ class OneMenuControllerTests(SimpleTestCase):
         reinit = js[js.index('Morph.reinit = function') :]
         self.assertIn('Morph.menus.upgrade(document);', reinit[: reinit.index('\n  };\n')])
 
+    def test_a_menu_restored_by_the_back_button_is_bound_again(self):
+        # htmx keeps each page's markup for Back. A bound mark kept in an attribute
+        # came back with it, without the listeners, and the restored menus never
+        # opened; a property is not in the markup.
+        js = _JS.read_text(encoding='utf-8')
+        body = js[js.index('function bind(box)') :]
+        body = body[: body.index('\n    }\n')]
+        self.assertIn('if (box._morphMenu) return;', body)
+        self.assertNotIn('dataset.', body)
+        self.assertNotIn("setAttribute('data-", body)
+
     def test_a_closed_menu_stays_hidden_whatever_its_own_display(self):
         # The date range panel carries an inline display: flex, which beats the
         # browser's rule that hides a closed popover.

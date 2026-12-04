@@ -552,11 +552,13 @@
     }
 
     function bind(box) {
-      if (box.dataset.menuBound === '1') return;
+      // The bound mark is a property, never an attribute: htmx keeps the page's
+      // markup for the Back button, and a restored menu carries no listeners.
+      if (box._morphMenu) return;
       var toggle = box.querySelector('[data-dropdown-toggle]');
       var menu = box.querySelector('.dropdown-menu');
       if (!toggle || !menu) return;
-      box.dataset.menuBound = '1';
+      box._morphMenu = true;
       menu._morphToggle = toggle;
       if (supported) {
         menu.setAttribute('popover', 'auto');
