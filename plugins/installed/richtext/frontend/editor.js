@@ -261,9 +261,21 @@ function mountOne(wrap) {
   return handle;
 }
 
+/* The wrappers this page has mounted. The dashboard's Back button (htmx) puts
+   back a copy of the page's markup: its wrappers carry the ready mark with no
+   editor behind them, and they are new elements, so they are not in this set
+   and are mounted again from a clean box. */
+const mounted = new WeakSet();
+
 export function scan(root) {
   const scope = root || document;
-  scope.querySelectorAll('[data-richtext]:not([data-richtext-ready])').forEach((wrap) => {
+  scope.querySelectorAll('[data-richtext]').forEach((wrap) => {
+    if (mounted.has(wrap)) return;
+    mounted.add(wrap);
+    if (wrap.hasAttribute('data-richtext-ready')) {
+      const box = wrap.querySelector('[data-rte-mount]');
+      if (box) box.replaceChildren();
+    }
     wrap.setAttribute('data-richtext-ready', '1');
     try { mountOne(wrap); } catch (e) { console.error('richtext mount failed:', e); }
   });

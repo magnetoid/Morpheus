@@ -55,6 +55,9 @@ def resolve_market(request) -> Market | None:  # noqa: F821
     return Market.objects.filter(is_active=True, is_default=True).first()
 
 
+_UNRESOLVED = object()
+
+
 def market_context(request) -> dict:
     """Used as a Django context processor — adds `active_market` and a
     light-weight `market_currency` to every storefront template.
@@ -63,11 +66,14 @@ def market_context(request) -> dict:
     transient DB issue can't take the entire storefront down via a
     failing context processor. Returns blank values on error.
     """
-    try:
-        m = resolve_market(request)
-    except Exception as e:  # noqa: BLE001
-        logger.debug('market_context: resolve_market failed: %s', e)
-        m = None
+    # MarketMiddleware has resolved this request's market already.
+    m = getattr(request, 'market', _UNRESOLVED)
+    if m is _UNRESOLVED:
+        try:
+            m = resolve_market(request)
+        except Exception as e:  # noqa: BLE001
+            logger.debug('market_context: resolve_market failed: %s', e)
+            m = None
     return {
         'active_market': m,
         'market_currency': m.currency if m is not None else '',

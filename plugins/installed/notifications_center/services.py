@@ -286,8 +286,12 @@ def unread_counts(user) -> dict[str, int]:
     if user is None or not getattr(user, 'pk', None):
         return {'unread': 0, 'urgent': 0}
     try:
-        unread = inbox(user).filter(read_at__isnull=True)
-        return {'unread': unread.count(), 'urgent': unread.filter(level='urgent').count()}
+        agg = (
+            inbox(user)
+            .filter(read_at__isnull=True)
+            .aggregate(unread=Count('id'), urgent=Count('id', filter=Q(level='urgent')))
+        )
+        return {'unread': agg['unread'], 'urgent': agg['urgent']}
     except Exception as e:  # noqa: BLE001
         logger.debug('unread count failed: %s', e)
         return {'unread': 0, 'urgent': 0}

@@ -113,16 +113,55 @@ class StoreSettings(models.Model):
     def __str__(self):
         return self.store_name
 
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        _forget_current_settings()
+
+    def delete(self, *args, **kwargs):
+        result = super().delete(*args, **kwargs)
+        _forget_current_settings()
+        return result
+
+    @classmethod
+    def current(cls):
+        """The settings row (or None), read once for the request being served.
+
+        Each reader used to ask the database, and a dashboard page read the row
+        up to eight times. The copy lives on the request, so a save in another
+        process shows on the next request, and a save or delete here drops it.
+        Outside a request (a task, a shell) every call reads the row.
+        """
+        from core.errors.context import current_request
+
+        request = current_request.get()
+        row = getattr(request, '_morph_store_settings', _UNREAD)
+        if row is _UNREAD:
+            row = cls.objects.first()
+            if request is not None:
+                request._morph_store_settings = row
+        return row
+
     @classmethod
     def get(cls, key: str, default=None):
         from django.db import DatabaseError
 
         try:
-            obj = cls.objects.first()
+            obj = cls.current()
         except DatabaseError:
             # DB unavailable (e.g. migrations not yet applied) — degrade gracefully.
             return default
         return getattr(obj, key, default) if obj else default
+
+
+_UNREAD = object()
+
+
+def _forget_current_settings() -> None:
+    from core.errors.context import current_request
+
+    request = current_request.get()
+    if request is not None:
+        request.__dict__.pop('_morph_store_settings', None)
 
 
 class StoreChannel(models.Model):

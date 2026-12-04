@@ -27,3 +27,15 @@ class BundleCurrentTests(SimpleTestCase):
         marker = 'SECTION|ARTICLE'  # the block-tag pattern survives minification
         self.assertIn(marker, source)
         self.assertIn(marker, bundle, 'rebuild the bundle: cd frontend && npm run build')
+
+    def test_the_bundle_mounts_a_copy_the_back_button_restored(self):
+        # The dashboard's Back button (htmx) puts back a copy of the page's
+        # markup, ready mark and all, with no editor behind it (v0.204.2).
+        source = (_APP / 'frontend' / 'editor.js').read_text(encoding='utf-8')
+        bundle = (_APP / 'static' / 'richtext' / 'lexical-editor.bundle.js').read_text(
+            encoding='utf-8'
+        )
+        self.assertIn('const mounted = new WeakSet();', source)
+        self.assertNotIn(':not([data-richtext-ready])', source)
+        self.assertIn('new WeakSet', bundle, 'rebuild the bundle: cd frontend && npm run build')
+        self.assertNotIn(':not([data-richtext-ready])', bundle)

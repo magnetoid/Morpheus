@@ -1623,8 +1623,14 @@ the bottom) and it sits in the top layer above Linda's button. A script that nee
 `Morph.menus.isOpen(menu)` / `close(menu)`. Never add a second binder, a `<details>` menu or a toggle of
 `style.display`: five menus had four openers, each toggle stopped the click, and notifications, the
 account menu and Columns stayed open on top of one another (owner, 2026-12-04). After a boosted click
-htmx hands `Morph.reinit` the old, detached `#main-content`, so anything that binds new content
-searches `document`. Tailwind's utilities load last and win a tie with the shell's own sheet: the
+htmx hands its swap events the old, detached `#main-content`: anything that binds new content takes
+`Morph.liveRoot(e.detail.target)` (the element of that id now in the page) or searches `document`.
+Until v0.204.2 every other initialiser searched the detached copy, so a page opened from the menu had
+no rich text editor, bulk-action bar, unsaved-changes bar or AJAX save until it was reloaded. A
+run-once mark is a JS property (`form._morphDirty`), never an attribute: htmx keeps each page's markup
+for the Back button, and a restored copy carries an attribute mark without the listeners it stood for
+(the richtext app's `scan()` remembers the wrappers it mounted, so a restored copy is mounted again).
+Guarded by `admin_dashboard/tests/test_swapped_pages.py`. Tailwind's utilities load last and win a tie with the shell's own sheet: the
 phone drawer's `w-56 z-50` made it narrower than its close button and put it under its own backdrop,
 so a tap on a link closed it; the shell's rule for it is `#sidebar.sidebar`. Guarded by
 `admin_dashboard/tests/test_dashboard_menus.py`.
@@ -1693,9 +1699,25 @@ and 80% of its 0.6 s server time was that tag (v0.77.0). The parent template's
 `context.flatten()` already carries `request` and the processors' output, so
 render fragments from it and pass no request (`core/tests/test_storefront_blocks_context.py`
 counts the runs); cms's sections, menus, blocks and forms render the same way since
-v0.109.1 (`cms/tests/test_sections_context.py`).
+v0.109.1 (`cms/tests/test_sections_context.py`). A view that renders contributed cards before its
+page renders them with `admin_dashboard.views_split._shared.processor_context(request)` beneath each
+card's context, computed once: the product editor ran every processor once per card, six times a page,
+until v0.204.2 (`admin_dashboard/tests/test_dashboard_speed.py`). A value several readers need in one
+request is kept on the request: `StoreSettings.current()` reads the settings row once (a save or delete
+in that request drops it; a task outside a request reads every time), `current_channel()` the channel,
+and the markets context takes the market `MarketMiddleware` resolved.
 Profile a slow page before guessing: `CaptureQueriesContext` + `cProfile` on the
 test client inside the container found this in one run.
+
+**Landmine — naming the template loaders in settings turns Django's template cache off.** Django
+wraps its loaders in the cached loader only when `TEMPLATES` names none; ours names the theme loader,
+so until v0.204.2 every page read and compiled each of its templates from disk on every request, on
+every store: about 40% of a dashboard page's server time. `themes.loaders.CachedLoader` wraps them now,
+keyed by the active theme's name, so a theme switched while a process runs never gets another theme's
+compiled templates. The cache holds each compiled template for the life of the process, so a template
+tag must keep no per-render state on its node (none in the tree does: every tag is a `simple_tag`,
+`inclusion_tag` or filter); a new `template.Node` keeps its state in `context.render_context`. Guarded
+by `admin_dashboard/tests/test_dashboard_speed.py::TemplateCacheTests`.
 
 **Landmine — an order that skips a state skips that state's event.** Order events
 fire from `orders/signals.py` on the FSM transition a call reaches, and

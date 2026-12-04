@@ -178,7 +178,10 @@ fail at import, not at runtime.
 Themes override **named templates** of the running plugins. The
 [ThemeLoader](../themes/loaders.py) resolves templates from the active
 theme's `templates/` directory **first**, falling back to the plugin's own
-template only if nothing matches.
+template only if nothing matches. Compiled templates are kept for the life of
+the process, one set per active theme (`themes.loaders.CachedLoader`), so an
+edited template shows after a restart in production; `runserver` reloads them
+as it does any change.
 
 ### Storefront templates
 

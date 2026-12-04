@@ -420,6 +420,23 @@ _ENTITY_EVENTS = {
 }
 
 
+def processor_context(request) -> dict:
+    """What the context processors give one request, computed once.
+
+    `render_to_string(..., request=request)` runs every context processor, so a
+    page that rendered each contributed card that way ran them once per card:
+    the product editor ran them six times, each reading the store settings,
+    the markets and the staff member's own cart. Render the cards with this
+    dict below their own context instead, as a RequestContext would.
+    """
+    from django.template import engines
+
+    out: dict = {}
+    for processor in engines['django'].engine.template_context_processors:
+        out.update(processor(request))
+    return out
+
+
 def entity_form_cards(kind: str, obj, request) -> list[str]:
     """Rendered cards for one entity form. Fail-soft per card — a broken
     contribution must cost its own card, not the merchant's edit screen."""
@@ -430,14 +447,13 @@ def entity_form_cards(kind: str, obj, request) -> list[str]:
     event = getattr(MorpheusEvents, _ENTITY_EVENTS[kind][0])
     out: list[str] = []
     cards = hook_registry.filter(event, value=[], request=request, **{kind: obj})
+    base = processor_context(request) if cards else {}
     for card in sorted(cards or [], key=lambda c: c.get('order', 100)):
         tpl = card.get('template')
         if not tpl:
             continue
         try:
-            out.append(
-                render_to_string(tpl, {**card.get('context', {}), kind: obj}, request=request)
-            )
+            out.append(render_to_string(tpl, {**base, **card.get('context', {}), kind: obj}))
         except Exception as e:  # noqa: BLE001
             logger.warning('%s_form_card render failed (%s): %s', kind, tpl, e, exc_info=True)
     return out
