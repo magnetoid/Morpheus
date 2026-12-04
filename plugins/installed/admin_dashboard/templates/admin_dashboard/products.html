@@ -38,14 +38,14 @@
     <button class="btn btn-primary">Search</button>
     {% if products %}
     {% comment %}Which columns this browser shows (data-col cells); remembered in this browser only.{% endcomment %}
-    <details class="relative" data-column-chooser>
-      <summary class="btn"><i data-lucide="sliders-horizontal" class="h-4 w-4"></i> Columns</summary>
-      <div class="card card-padded absolute right-0 z-20 mt-1 w-56 space-y-1 text-sm">
+    <div class="dropdown" data-dropdown data-column-chooser>
+      <button type="button" class="btn" data-dropdown-toggle aria-haspopup="true" aria-expanded="false"><i data-lucide="sliders-horizontal" class="h-4 w-4"></i> Columns</button>
+      <div class="dropdown-menu w-56 space-y-1 text-sm" hidden style="padding: .6rem .75rem;">
         {% for key, label in list_columns %}
         <label class="flex items-center gap-2"><input type="checkbox" value="{{ key }}" checked class="rounded border-[color:var(--border)]"> {{ label }}</label>
         {% endfor %}
       </div>
-    </details>
+    </div>
     {% endif %}
   </form>
 

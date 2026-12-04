@@ -1615,6 +1615,20 @@ capped somewhere between 672 and 1280 px, so some screens were narrow and others
 2026-10-20). A paragraph, a table cell or an input may still cap itself, for its own sake. Guarded
 by `admin_dashboard/tests/test_page_width.py`.
 
+**Convention — every dashboard menu is a `data-dropdown`, opened by `Morph.menus` (v0.204.1).** A
+menu is `[data-dropdown]` holding a `[data-dropdown-toggle]` button and a `.dropdown-menu` panel
+(`hidden` in the markup); `dashboard.js` makes the panel a popover, so one menu is open at a time, an
+outside click, Escape or an in-app navigation closes it, it is placed inside the window (upward near
+the bottom) and it sits in the top layer above Linda's button. A script that needs a menu's state asks
+`Morph.menus.isOpen(menu)` / `close(menu)`. Never add a second binder, a `<details>` menu or a toggle of
+`style.display`: five menus had four openers, each toggle stopped the click, and notifications, the
+account menu and Columns stayed open on top of one another (owner, 2026-12-04). After a boosted click
+htmx hands `Morph.reinit` the old, detached `#main-content`, so anything that binds new content
+searches `document`. Tailwind's utilities load last and win a tie with the shell's own sheet: the
+phone drawer's `w-56 z-50` made it narrower than its close button and put it under its own backdrop,
+so a tap on a link closed it; the shell's rule for it is `#sidebar.sidebar`. Guarded by
+`admin_dashboard/tests/test_dashboard_menus.py`.
+
 **Convention — the dashboard's Tailwind is built ahead of time (v0.136.0).** `admin_dashboard/frontend`
 builds `static/admin_dashboard/tailwind.css` from every app's templates, Python and scripts (Tailwind
 3.4.17, default theme, the version the Play CDN served), and the file is committed because the image

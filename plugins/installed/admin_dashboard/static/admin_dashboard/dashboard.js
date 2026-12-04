@@ -487,8 +487,150 @@
     if (opener) opener.addEventListener('click', function () { Morph.palette.open(); });
   }
 
+  // ── Menus ─────────────────────────────────────────────────────────────
+  // Every dropdown in the dashboard is a `[data-dropdown]` holding a
+  // `[data-dropdown-toggle]` button and a `.dropdown-menu` panel, and this is
+  // the one piece of code that opens them (docs/plans/dashboard-menus-2026-12.md).
+  // The panel becomes a browser popover: one is open at a time, an outside click
+  // or Escape closes it, and it is drawn above everything (a table card's
+  // overflow clipped the row menus, and Linda's button covered the rest). Five
+  // menus had four handlers before, none closing the others, so they stacked.
+  Morph.menus = (function () {
+    var EDGE = 8;   // px kept free at the window's edges
+    var GAP = 6;    // px between the button and its menu
+    var supported = typeof HTMLElement !== 'undefined' &&
+      Object.prototype.hasOwnProperty.call(HTMLElement.prototype, 'popover');
+
+    function isOpen(menu) {
+      if (!supported) return !menu.hidden;
+      try { return menu.matches(':popover-open'); } catch (_) { return false; }
+    }
+
+    function openMenus() {
+      return Array.prototype.filter.call(document.querySelectorAll('.dropdown-menu'), isOpen);
+    }
+
+    function close(menu) {
+      if (!menu || !isOpen(menu)) return;
+      if (supported) { try { menu.hidePopover(); } catch (_) { /* already closed */ } return; }
+      menu.hidden = true;
+      if (menu._morphToggle) menu._morphToggle.setAttribute('aria-expanded', 'false');
+    }
+
+    function closeAll() { openMenus().forEach(close); }
+
+    // Below the button and right-aligned with it, as every menu was drawn
+    // before; above it when there is more room there, shifted in from an edge
+    // it would cross, and scrolling when it is taller than the room it has.
+    function place(menu) {
+      var toggle = menu._morphToggle;
+      if (!toggle || !supported) return;
+      var r = toggle.getBoundingClientRect();
+      var vw = document.documentElement.clientWidth;
+      var vh = window.innerHeight;
+      menu.style.maxHeight = '';
+      // A menu's own inline right/top (the bell's) would stretch it.
+      menu.style.right = 'auto';
+      menu.style.bottom = 'auto';
+      var w = menu.offsetWidth;
+      var h = menu.offsetHeight;
+      var below = vh - r.bottom - GAP - EDGE;
+      var above = r.top - GAP - EDGE;
+      var top;
+      if (h <= below || below >= above) {
+        top = r.bottom + GAP;
+        if (h > below) menu.style.maxHeight = Math.max(below, 120) + 'px';
+      } else {
+        if (h > above) { menu.style.maxHeight = above + 'px'; h = above; }
+        top = r.top - GAP - h;
+      }
+      var left = menu.dataset.menuAlign === 'start' ? r.left : r.right - w;
+      left = Math.min(Math.max(left, EDGE), vw - w - EDGE);
+      menu.style.top = Math.round(Math.max(top, EDGE)) + 'px';
+      menu.style.left = Math.round(Math.max(left, EDGE)) + 'px';
+      menu.setAttribute('data-placed', '');
+    }
+
+    function bind(box) {
+      // The bound mark is a property, never an attribute: htmx keeps the page's
+      // markup for the Back button, and a restored menu carries no listeners.
+      if (box._morphMenu) return;
+      var toggle = box.querySelector('[data-dropdown-toggle]');
+      var menu = box.querySelector('.dropdown-menu');
+      if (!toggle || !menu) return;
+      box._morphMenu = true;
+      menu._morphToggle = toggle;
+      if (supported) {
+        menu.setAttribute('popover', 'auto');
+        menu.hidden = false;
+        // The button is the menu's invoker, so clicking it again closes the
+        // menu instead of the outside-click closing and the click reopening it.
+        toggle.popoverTargetElement = menu;
+        menu.addEventListener('beforetoggle', function (e) {
+          if (e.newState === 'closed') menu.removeAttribute('data-placed');
+        });
+        menu.addEventListener('toggle', function (e) {
+          var open = e.newState === 'open';
+          toggle.setAttribute('aria-expanded', String(open));
+          if (open) place(menu);
+        });
+        return;
+      }
+      toggle.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var wasOpen = isOpen(menu);
+        closeAll();
+        menu.hidden = wasOpen;
+        toggle.setAttribute('aria-expanded', String(!wasOpen));
+      });
+    }
+
+    function upgrade(root) {
+      (root || document).querySelectorAll('[data-dropdown]').forEach(bind);
+    }
+
+    // Wired once for the page's life; the menus come and go with htmx swaps.
+    function wire() {
+      // Choosing something in a menu closes it: a link, a submit button or a
+      // menu item. A control that only changes the menu (a checkbox, the theme
+      // buttons) leaves it open.
+      document.addEventListener('click', function (e) {
+        var item = e.target.closest && e.target.closest(
+          '.dropdown-menu a[href], .dropdown-menu button:not([type=button]), .dropdown-menu .dropdown-item');
+        if (item) close(item.closest('.dropdown-menu'));
+      });
+      if (!supported) {
+        document.addEventListener('click', function (e) {
+          openMenus().forEach(function (menu) {
+            var box = menu.closest('[data-dropdown]');
+            if (!box || !box.contains(e.target)) close(menu);
+          });
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key !== 'Escape') return;
+          openMenus().forEach(function (menu) {
+            close(menu);
+            if (menu._morphToggle) menu._morphToggle.focus();
+          });
+        });
+      }
+      var replace = function () { openMenus().forEach(place); };
+      window.addEventListener('resize', replace);
+      window.addEventListener('scroll', replace, { capture: true, passive: true });
+      // A page change takes the open menu with it, the topbar's too; a poll
+      // in the page (data-poll-when-visible) leaves it alone.
+      document.body.addEventListener('htmx:beforeRequest', function (e) {
+        if (e.detail && e.detail.boosted) closeAll();
+      });
+    }
+
+    return { upgrade: upgrade, close: close, closeAll: closeAll, isOpen: isOpen, wire: wire };
+  })();
+
   // ── Bootstrap on DOMContentLoaded ─────────────────────────────────────
   function boot() {
+    Morph.menus.wire();
+    Morph.menus.upgrade(document);
     attachConfirmDelegation();
     Morph.bulk.init();
     drainToasts();
@@ -563,25 +705,10 @@
     scope.querySelectorAll('[data-morph-bulk]').forEach(function (el) {
       try { Morph.bulk.init(el); } catch (_) { /* swallow */ }
     });
-    // Re-bind dropdown toggles for any newly-rendered [data-dropdown].
-    scope.querySelectorAll('[data-dropdown]').forEach(function (root) {
-      if (root.dataset._morphBound === '1') return;
-      var toggle = root.querySelector('[data-dropdown-toggle]');
-      var menu = root.querySelector('.dropdown-menu');
-      if (!toggle || !menu) return;
-      toggle.addEventListener('click', function (e) {
-        e.stopPropagation();
-        menu.hidden = !menu.hidden;
-        toggle.setAttribute('aria-expanded', String(!menu.hidden));
-      });
-      document.addEventListener('click', function (e) {
-        if (!root.contains(e.target)) {
-          menu.hidden = true;
-          toggle.setAttribute('aria-expanded', 'false');
-        }
-      });
-      root.dataset._morphBound = '1';
-    });
+    // Menus in the freshly-swapped content (Morph.menus). The whole document,
+    // not `scope`: a boosted click swaps #main-content outerHTML, and htmx then
+    // hands over the old, detached element. A bound menu is skipped.
+    Morph.menus.upgrade(document);
     // A boosted navigation swaps #main-content, so any form that was dirty is
     // now gone — clear stale save-bar state, then wire the save bar to any
     // dirty-tracked form in the freshly-swapped content (otherwise the save

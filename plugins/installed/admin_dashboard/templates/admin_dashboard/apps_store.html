@@ -72,11 +72,11 @@
             <i data-lucide="github" class="h-3.5 w-3.5"></i> Repo
           </a>
           {% if not a.is_installed and a.status != 'planned' %}
-          <details style="position: relative;">
-            <summary class="btn btn-primary text-xs" style="cursor:pointer; list-style:none;">
+          <div class="dropdown" data-dropdown>
+            <button type="button" class="btn btn-primary text-xs" data-dropdown-toggle aria-haspopup="true" aria-expanded="false">
               <i data-lucide="download" class="h-3.5 w-3.5"></i> Install
-            </summary>
-            <div class="dropdown-menu" style="display:block; position:absolute; right:0; top:calc(100% + .35rem); min-width: 320px; max-width: 380px; padding: .6rem .75rem;">
+            </button>
+            <div class="dropdown-menu" hidden style="min-width: 320px; max-width: 380px; padding: .6rem .75rem;">
               <strong style="display:block; font-size:.8rem; margin-bottom:.4rem;">Install command</strong>
               <code style="display:block; padding: .5rem .65rem; background:var(--surface-2); border-radius:6px; font-size:.72rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-all;">{{ a.install }}</code>
               <p class="meta" style="font-size:.7rem; margin: .5rem 0 0;">
@@ -85,7 +85,7 @@
                 and redeploy.
               </p>
             </div>
-          </details>
+          </div>
           {% endif %}
         </div>
       </div>
