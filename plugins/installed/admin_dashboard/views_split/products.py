@@ -43,6 +43,7 @@ from plugins.installed.admin_dashboard.views_split._shared import (
     _trend,
     logger,
     paginate_and_sort,
+    processor_context,
 )
 
 PRODUCT_STATUS_CHOICES = (
@@ -335,15 +336,15 @@ def _collect_product_form_cards(product, request) -> list:
     cards = hook_registry.filter(
         MorpheusEvents.PRODUCT_FORM_CARDS, value=[], product=product, request=request
     )
+    # The context processors once for every card, not once per card.
+    base = processor_context(request) if cards else {}
     for card in sorted(cards or [], key=lambda c: c.get('order', 100)):
         tpl = card.get('template')
         if not tpl:
             continue
         try:
             out.append(
-                render_to_string(
-                    tpl, {**card.get('context', {}), 'product': product}, request=request
-                )
+                render_to_string(tpl, {**base, **card.get('context', {}), 'product': product})
             )
         except Exception as e:  # noqa: BLE001 — one bad card can't break the form
             logger.warning('product_form_card render failed (%s): %s', tpl, e, exc_info=True)

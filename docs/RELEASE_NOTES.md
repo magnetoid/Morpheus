@@ -15,6 +15,15 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.204.2 — 2026-12-04
+
+**The dashboard answers faster, and a page opened from the menu works without a reload**
+
+- Pages are built faster on the server: on a test store, dashboard pages took a quarter to a half less time (the product editor 86 ms instead of 199 ms) and shop pages a third to three fifths less. The templates pages are made from are now kept ready in memory; before, each visit read and compiled them from disk again.
+- The product editor and the category and collection editors set up their side cards once, not once per card. Every dashboard page reads the store settings, the market and the notification count once, not several times.
+- A page opened from the menu or a link now works without a reload: the text editor (it did not load), the bulk-action bar on the order, product and customer lists, the unsaved-changes bar and the forms that save in place.
+- The same parts work on a page the Back button brings back, and so do its image uploads and the unsaved-changes bar's Discard and Save buttons.
+
 ## v0.204.1 — 2026-12-04
 
 **Dashboard menus no longer cover one another, and a tidier sidebar**

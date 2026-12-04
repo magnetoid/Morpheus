@@ -1381,8 +1381,18 @@ over the pinned chat box.
   document.body.addEventListener('htmx:afterSwap', function (e) {
     try {
       if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
-      if (window.Morph && typeof window.Morph.reinit === 'function') window.Morph.reinit(e.detail.target);
-      if (window.MorphRichText && typeof window.MorphRichText.scan === 'function') window.MorphRichText.scan(e.detail.target);
+      // The swapped-in content as it is in the page (Morph.liveRoot): htmx
+      // hands a boosted swap's events the old, detached #main-content.
+      var root = (window.Morph && window.Morph.liveRoot) ? window.Morph.liveRoot(e.detail.target) : document;
+      if (window.Morph && typeof window.Morph.reinit === 'function') window.Morph.reinit(root);
+      // A page the Back button puts back is a copy of its markup: its editors
+      // carry the ready mark with no editor behind them (Lexical keeps a live
+      // one on its mount element), so mount them again from a clean box.
+      root.querySelectorAll('[data-richtext][data-richtext-ready]').forEach(function (w) {
+        var m = w.querySelector('[data-rte-mount]');
+        if (m && !m.__lexicalEditor) { w.removeAttribute('data-richtext-ready'); m.replaceChildren(); }
+      });
+      if (window.MorphRichText && typeof window.MorphRichText.scan === 'function') window.MorphRichText.scan(root);
       // Sidebar is boosted: re-read the mode and the active entry from the
       // new #main-content (the sidebar DOM persists across the swap).
       if (window.Morph && typeof window.Morph.syncSidebarMode === 'function') window.Morph.syncSidebarMode();

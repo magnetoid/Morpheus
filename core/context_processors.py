@@ -18,7 +18,7 @@ def _store_identity() -> dict:
     try:
         from core.models import StoreSettings
 
-        row = StoreSettings.objects.first()
+        row = StoreSettings.current()
     except Exception:  # noqa: BLE001 — DB unavailable must not break rendering
         row = None
     if row is None:

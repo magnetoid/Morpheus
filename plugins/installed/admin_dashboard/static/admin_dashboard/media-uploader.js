@@ -156,8 +156,10 @@
   }
 
   function init(root) {
-    if (root.dataset._mediaUploaderBound === '1') return;
-    root.dataset._mediaUploaderBound = '1';
+    // A property, never an attribute: htmx keeps each page's markup for the
+    // Back button, and a restored uploader carries no listeners.
+    if (root._mediaUploaderBound) return;
+    root._mediaUploaderBound = true;
     if (root.dataset.mode === 'field') {
       initField(root);
       return;

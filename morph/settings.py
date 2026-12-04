@@ -43,7 +43,7 @@ MORPHEUS_THEMES_DIR = BASE_DIR / 'themes' / 'library'
 MORPHEUS_ACTIVE_THEME = config('MORPHEUS_ACTIVE_THEME', default='dot_books')
 
 # Display version next to the logo in the admin sidebar.
-MORPHEUS_VERSION = config('MORPHEUS_VERSION', default='v0.204.1')
+MORPHEUS_VERSION = config('MORPHEUS_VERSION', default='v0.204.2')
 
 # The release stage shown beside the version (the dashboard, the README badge, the
 # GitHub Release title) while Morpheus is not finalized; '' once it is. The version
@@ -445,10 +445,18 @@ TEMPLATES = [
                 'plugins.context_processors.plugin_context',
                 'plugins.installed.markets.services.market_context',
             ],
+            # Compiled templates are kept per process, one set per active theme
+            # (themes.loaders.CachedLoader); naming loaders here turns off the
+            # cache Django would otherwise add.
             'loaders': [
-                'themes.loaders.ThemeLoader',
-                'django.template.loaders.filesystem.Loader',
-                'django.template.loaders.app_directories.Loader',
+                (
+                    'themes.loaders.CachedLoader',
+                    [
+                        'themes.loaders.ThemeLoader',
+                        'django.template.loaders.filesystem.Loader',
+                        'django.template.loaders.app_directories.Loader',
+                    ],
+                ),
             ],
         },
     },

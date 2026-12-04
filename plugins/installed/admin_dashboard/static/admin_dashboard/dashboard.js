@@ -116,7 +116,10 @@
     init: function (root) {
       root = root || document;
       const bar = root.querySelector('[data-bulk-bar]');
-      if (!bar) return;
+      // Bound once; the mark is a property, so a page the Back button puts
+      // back (a copy of its markup, without listeners) is bound again.
+      if (!bar || bar._morphBulk) return;
+      bar._morphBulk = true;
       const all = root.querySelector('[data-bulk-all]');
       const rows = Array.from(root.querySelectorAll('[data-bulk-row]'));
       const counter = bar.querySelector('[data-bulk-count]');
@@ -188,11 +191,14 @@
     _snapshot: null,
     _bar: null,
     attach: function (form, opts) {
-      if (!form || form.dataset.morphDirtyInit === '1') return;
-      form.dataset.morphDirtyInit = '1';
+      if (!form || form._morphDirty) return;
+      form._morphDirty = true;
       opts = opts || {};
       const self = this;
-      const bar = self._bar = self._bar || document.querySelector('[data-save-bar]');
+      // The bar in the page now: the Back button puts back a new copy of the
+      // whole page, and the one kept from before has left it.
+      const bar = self._bar = (self._bar && self._bar.isConnected)
+        ? self._bar : document.querySelector('[data-save-bar]');
       if (!bar) return;
 
       function snapshot() {
@@ -284,8 +290,9 @@
 
   function attachSaveBarHandlers() {
     const bar = document.querySelector('[data-save-bar]');
-    if (!bar || bar.dataset.morphSaveBarInit === '1') return;
-    bar.dataset.morphSaveBarInit = '1';
+    // A property, so the copy the Back button puts back is bound again.
+    if (!bar || bar._morphSaveBar) return;
+    bar._morphSaveBar = true;
     bar.querySelector('[data-save-bar-discard]').addEventListener('click', function () {
       Morph.confirm({
         title: 'Discard changes?',
@@ -694,17 +701,26 @@
   // boot (e.g. an htmx partial-reload of #main-content). Idempotent:
   // safe to call multiple times because each init scopes itself to a
   // root element and uses element-bound listeners.
+  // The content a swap brought in, as it is in the page now. A boosted click
+  // swaps #main-content outerHTML, and htmx hands its events the old element,
+  // which is no longer in the page: every initialiser that searched it found
+  // nothing, so a page opened from the menu had no rich text editor, bulk
+  // bar, unsaved-changes bar or AJAX save until it was reloaded.
+  Morph.liveRoot = function (root) {
+    if (!root || root === document) return document;
+    if (root.isConnected) return root;
+    return (root.id && document.getElementById(root.id)) || document;
+  };
+
   Morph.reinit = function (root) {
-    var scope = root || document;
+    var scope = Morph.liveRoot(root);
     // Drain any toasts buffered by the just-swapped fragment. Django's
     // messages framework pushes onto Morph._toastQueue from a server-rendered
     // inline <script>; htmx executes that script during swap so the queue
     // grows, but without this drain the toasts never reach the screen and
     // every form action looks like a silent no-op to the merchant.
     drainToasts();
-    scope.querySelectorAll('[data-morph-bulk]').forEach(function (el) {
-      try { Morph.bulk.init(el); } catch (_) { /* swallow */ }
-    });
+    try { Morph.bulk.init(scope); } catch (_) { /* swallow */ }
     // Menus in the freshly-swapped content (Morph.menus). The whole document,
     // not `scope`: a boosted click swaps #main-content outerHTML, and htmx then
     // hands over the old, detached element. A bound menu is skipped.
@@ -719,6 +735,7 @@
     scope.querySelectorAll('form[data-morph-dirty]').forEach(function (f) {
       try { Morph.dirty.attach(f); } catch (_) { /* swallow */ }
     });
+    attachSaveBarHandlers();
     // Bind data-ajax forms in the freshly-swapped content too — otherwise an
     // AJAX save form (e.g. a settings panel) only worked on a full page load,
     // not after boosted in-app navigation. init() is idempotent (the
@@ -836,8 +853,8 @@
   Morph.ajaxForm.init = function (root) {
     root = root || document;
     root.querySelectorAll('form[data-ajax]').forEach(function (form) {
-      if (form.dataset._morphAjaxBound === '1') return;
-      form.dataset._morphAjaxBound = '1';
+      if (form._morphAjaxBound) return;
+      form._morphAjaxBound = true;
       form.addEventListener('submit', function (ev) {
         ev.preventDefault();
         // The button that submitted, as the browser reports it. Focus is not a
