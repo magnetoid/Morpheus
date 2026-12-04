@@ -17,7 +17,12 @@ from __future__ import annotations
 from collections.abc import Callable
 
 # (query, k) -> [{'source': str, 'ref': str, 'title': str, 'text': str}, ...]
+# A chunk may also say ``'audience': 'developer'``: Linda gets it with a message
+# only in Developer mode (``runtime._format_knowledge``).
 Retriever = Callable[[str, int], list[dict]]
+
+#: The ``audience`` of a chunk written for people who build on Morpheus.
+DEVELOPER = 'developer'
 
 # Single-slot registry (a dict avoids the discouraged ``global`` rebind).
 _STATE: dict[str, Retriever | None] = {'retriever': None}

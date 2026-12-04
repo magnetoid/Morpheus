@@ -93,7 +93,9 @@ def web_search_enabled() -> bool:
 #: ``auto`` is not one: it sizes the model's context from OpenRouter's catalogue,
 #: so the tool list a turn got changed with whether openrouter.ai answered.
 TOOL_SEARCH_MODES = ('off', 'on')
-DEFAULT_TOOL_SEARCH = 'off'
+#: 'on' since v0.204.0. Sent with every model call, the store tools' descriptions
+#: were about 33,000 tokens of a 42,000-token call on Montenegro (2026-12-04).
+DEFAULT_TOOL_SEARCH = 'on'
 
 
 def tool_search_enabled() -> bool:

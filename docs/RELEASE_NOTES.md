@@ -15,6 +15,13 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.204.0 — 2026-12-04
+
+**Linda sends far fewer tokens with each message**
+
+- Linda looks up the store tool she needs by default (Settings → AI → Janus, "How Linda gets her store tools"). Sent with every step, the tools' descriptions were most of each model call: a "hi" on Montenegro took 42,003 tokens with them and 8,522 without. A store that chose "All at once" keeps it; dotbooks and Montenegro had already switched to looking up.
+- Morpheus's architecture notes, app guide, API reference and old release notes go with a message only in Developer mode. Every message in every mode carried four passages from them, a "hi" too: about 1,100 tokens, kept in the chat and sent again with each later step.
+
 ## v0.203.4 — 2026-12-01
 
 **Linda's chat shows cached tokens and DeepSeek's real prices**

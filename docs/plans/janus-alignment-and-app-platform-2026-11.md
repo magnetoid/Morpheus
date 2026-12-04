@@ -295,4 +295,4 @@ Superseded on 2026-11-18. Commerce no longer waits for this plan: the merged ord
 - **Two Morpheus/Linda comments in the Janus repo** break the "Janus stays general" rule.
 - **GitHub setting** "Allow GitHub Actions to create and approve pull requests" must be on for P3.
 - The Janus repo has 13 open PRs and no version bump since the pin; item 6 of the upstream track is what makes future bumps readable.
-- **P4's live effect is unmeasured.** Input tokens per turn before and after tool search need a read of live `AgentRun` rows, which waits for your yes. Until then `tool_search` stays each store's choice, off by default.
+- **P4's live effect, measured 2026-12-04 on Montenegro:** "hi" took 42,003 tokens with tool search off and 8,522 with it on. `tool_search` is on by default since v0.204.0; a store can still switch it off.

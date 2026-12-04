@@ -124,15 +124,32 @@ class ConfigTests(SimpleTestCase):
             self.assertEqual(first, cfg2.read_text(encoding='utf-8'))
             self.assertEqual(cfg.stat().st_mode & 0o777, 0o600)
 
-    def test_tool_search_is_always_written_and_off_unless_the_merchant_turns_it_on(self):
+    def test_tool_search_is_always_written_and_on_unless_the_merchant_turns_it_off(self):
         # Janus's own default, auto, sized the context from OpenRouter's catalogue,
         # so a turn sent every store tool or only the bridge depending on whether
-        # openrouter.ai answered.
-        body = eng._config_text('https://s/mcp/')
-        self.assertIn('tools:\n  tool_search:\n    enabled: "off"', body)
-        with mock.patch.object(eng.janus_settings, 'tool_search_enabled', return_value=True):
-            body = eng._config_text('https://s/mcp/')
-        self.assertIn('tools:\n  tool_search:\n    enabled: "on"', body)
+        # openrouter.ai answered. Since v0.204.0 a store that never chose looks
+        # tools up: sent with every call, their descriptions were most of it.
+        settings = eng.janus_settings
+
+        def stored(value):
+            # What the store saved; None is a store that never chose (the reader's default).
+            def read(key, default):
+                return value if key == 'tool_search' and value is not None else default
+
+            return mock.patch.object(settings, '_read', side_effect=read)
+
+        with stored(None):
+            self.assertTrue(settings.tool_search_enabled())
+            self.assertIn(
+                'tools:\n  tool_search:\n    enabled: "on"', eng._config_text('https://s/mcp/')
+            )
+        with stored('off'):
+            self.assertFalse(settings.tool_search_enabled())
+            self.assertIn(
+                'tools:\n  tool_search:\n    enabled: "off"', eng._config_text('https://s/mcp/')
+            )
+        with stored('on'):
+            self.assertTrue(settings.tool_search_enabled())
 
     def test_terminal_scanner_is_off(self):
         # tirith only scans terminal commands, which a turn cannot run. Left on,

@@ -132,20 +132,28 @@ def _format_recent_memories(query: str = '') -> str:
     return '\n'.join(lines)
 
 
-def _format_knowledge(query: str = '') -> str:
+def _format_knowledge(query: str = '', *, developer: bool = False) -> str:
     """Compact list of retrieved knowledge chunks, injected each turn.
 
     Complements the structured tools + remembered facts with *unstructured*
     knowledge (docs, policies, product long-copy) surfaced by the RAG retriever
     a plugin registered in ``core.assistant.knowledge``. Empty string when no
     retriever is registered or nothing matches — RAG is strictly additive.
+
+    A chunk written for developers goes only with a Developer-mode message. The
+    index held nothing else (the platform docs), and in every other mode each
+    message carried four of them, a "hi" or a "yes" too: about 1,100 tokens of
+    architecture notes and old release notes, kept in the chat's history and
+    sent again with every later model call.
     """
     try:
-        from core.assistant.knowledge import retrieve
+        from core.assistant.knowledge import DEVELOPER, retrieve
 
         chunks = retrieve(query, k=4)
     except Exception:  # noqa: BLE001
         return ''
+    if not developer:
+        chunks = [c for c in chunks if c.get('audience') != DEVELOPER]
     if not chunks:
         return ''
     lines = ['RETRIEVED KNOWLEDGE — cite only if relevant, never invent:']
@@ -385,7 +393,11 @@ class Assistant:
         from core.assistant.gates import is_external_key
 
         memories = '' if is_external_key(conversation_key) else _format_recent_memories(message)
-        for part in (memories, _format_knowledge(message)):
+        try:
+            developer = self._mode(context).slug == 'dev'
+        except Exception:  # noqa: BLE001 — no mode, no developer material
+            developer = False
+        for part in (memories, _format_knowledge(message, developer=developer)):
             if part:
                 bits.append(part)
         return '\n\n'.join(bits)
