@@ -1629,7 +1629,7 @@ Until v0.204.2 every other initialiser searched the detached copy, so a page ope
 no rich text editor, bulk-action bar, unsaved-changes bar or AJAX save until it was reloaded. A
 run-once mark is a JS property (`form._morphDirty`), never an attribute: htmx keeps each page's markup
 for the Back button, and a restored copy carries an attribute mark without the listeners it stood for
-(Lexical keeps a live editor on its mount as `__lexicalEditor`, so a restored one is mounted again).
+(the richtext app's `scan()` remembers the wrappers it mounted, so a restored copy is mounted again).
 Guarded by `admin_dashboard/tests/test_swapped_pages.py`. Tailwind's utilities load last and win a tie with the shell's own sheet: the
 phone drawer's `w-56 z-50` made it narrower than its close button and put it under its own backdrop,
 so a tap on a link closed it; the shell's rule for it is `#sidebar.sidebar`. Guarded by

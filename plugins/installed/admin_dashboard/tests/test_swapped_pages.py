@@ -47,8 +47,10 @@ class SwappedPageTests(SimpleTestCase):
         self.assertIn('window.Morph.liveRoot(e.detail.target)', handler)
         self.assertIn('MorphRichText.scan(root)', handler)
         self.assertNotIn('scan(e.detail.target)', handler)
-        # A restored editor is mounted again unless Lexical holds it.
-        self.assertIn('!m.__lexicalEditor', handler)
+        # The editor's own scan mounts a restored copy again; the shell knows
+        # nothing of how (richtext/tests/test_bundle_current.py).
+        self.assertNotIn('__lexicalEditor', handler)
+        self.assertNotIn('data-rte-mount', handler)
 
     def test_no_initialiser_marks_itself_with_an_attribute(self):
         # htmx keeps each page's markup for the Back button: an attribute mark
