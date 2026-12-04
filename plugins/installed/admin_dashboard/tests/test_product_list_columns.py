@@ -119,9 +119,8 @@ class ProductListColumnTests(TestCase):
 
         header = re.search(r'<thead>.*?</thead>', body, flags=re.S).group(0)
         drawn = re.findall(r'data-col="([^"]+)"', header)
-        menu = re.search(r'<details[^>]*data-column-chooser.*?</details>', body, flags=re.S).group(
-            0
-        )
+        # The menu sits at the end of the search form.
+        menu = re.search(r'data-column-chooser.*?</form>', body, flags=re.S).group(0)
         offered = re.findall(r'type="checkbox" value="([^"]+)"', menu)
 
         self.assertEqual(offered, drawn)

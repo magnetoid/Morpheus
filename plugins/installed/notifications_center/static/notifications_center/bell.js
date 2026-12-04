@@ -32,6 +32,9 @@
     unread: parseInt(bell.dataset.unread || '0', 10) || 0,
     urgent: parseInt(bell.dataset.urgent || '0', 10) || 0,
   };
+  // The shell's menu code opens the bell (Morph.menus in dashboard.js): its panel
+  // is a popover, so `hidden` no longer says whether it is open.
+  const isOpen = () => (window.Morph && window.Morph.menus ? window.Morph.menus.isOpen(menu) : !menu.hidden);
   let rev = null;
   let items = [];
 
@@ -82,7 +85,7 @@
       void toggle.offsetWidth; // restart the animation
       toggle.classList.add('notif-ring');
     }
-    if ((changed || counts.unread !== before) && reload !== false && !menu.hidden) load();
+    if ((changed || counts.unread !== before) && reload !== false && isOpen()) load();
   }
 
   function poll() {
@@ -212,7 +215,7 @@
 
   toggle.addEventListener('click', () => {
     // Read the state once every click handler ran, the shell's toggle included.
-    window.setTimeout(() => { if (!menu.hidden) load(); }, 0);
+    window.setTimeout(() => { if (isOpen()) load(); }, 0);
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
   // An action on the list page swaps the page under the topbar: recount at once.

@@ -8,11 +8,11 @@ This is the dashboard you work in every day: a sidebar down the left, a search b
 
 The sidebar is organised into sections: [Home](section:home), [Linda](section:ai), [Orders](section:orders), [Products](section:products), [Customers](section:customers), [CRM](section:crm), [Vendors](section:vendors), [Affiliates](section:affiliates), [Marketing](section:marketing), [Channels](section:channels), [Content](section:content), [Analytics](section:analytics) and [SEO](section:seo). Home, Linda, Orders, Products, Customers and Analytics are always there; the rest appear only once an app that uses them is switched on. Open a section and its own pages show as tabs along the top — a section with only one page shows no tabs at all.
 
-Settings, near the bottom of the sidebar, is where every app's configuration lives, grouped into categories such as Payments & checkout, Shipping & tax, Storefront, Marketing, AI, Team & security and Developer — a category shows once something is in it. The Apps catalogue, reached from the bottom of the Settings sidebar, lists every installed app, what it adds, and whether it is switched on, plus a Browse tab listing apps you have not installed yet with the command to install them.
+Settings, near the bottom of the sidebar, is where every app's configuration lives, grouped into categories such as Payments & checkout, Shipping & tax, Storefront, Marketing, AI, Team & security and Developer — a category shows once something is in it. The Apps catalogue, reached from the bottom of the Settings sidebar, lists every installed app, what it adds, and whether it is switched on, plus a Browse tab of apps not yet installed, with the command to install each.
 
 ## Common tasks
 
-- Open a section from the sidebar, then its pages from the tabs at the top.
+- Narrow the sidebar to icons (the button top left, or Cmd+\); point at one to see its name.
 - Press Cmd+K (or click the search box) to find any page, app, setting, email, guide, order, product, customer or coupon.
 - Open Settings and pick a category to change how an app behaves.
 - Upload your logo, a square symbol and a browser icon under Settings, General: the shop, invoices and emails then show them.

@@ -113,9 +113,7 @@ Params (all read from the surrounding view context):
   toInput?.addEventListener('change', () => { clampMax(); refreshSummary(); });
 
   cancelBtn?.addEventListener('click', () => {
-    if (menu) menu.hidden = true;
-    const t = root.querySelector('[data-dropdown-toggle]');
-    if (t) t.setAttribute('aria-expanded', 'false');
+    if (menu && window.Morph && window.Morph.menus) window.Morph.menus.close(menu);
   });
 
   refreshSummary();

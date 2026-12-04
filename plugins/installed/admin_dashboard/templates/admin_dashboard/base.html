@@ -245,7 +245,6 @@
        needs no changes. */
     @keyframes overlay-in { from { opacity: 0; transform: translateY(4px) scale(.98); } to { opacity: 1; transform: none; } }
     .dropdown-menu:not([hidden]),
-    #user-menu-panel,
     #morph-palette:not([hidden]) .card,
     #morph-confirm-modal:not([hidden]) .card,
     dialog.morph-modal[open] { animation: overlay-in var(--motion-fast, .14s) var(--ease-out, cubic-bezier(.2,.8,.2,1)); }
@@ -527,17 +526,43 @@
   .nav-chev-btn:hover { background: var(--nav-hover-bg); color: var(--text); }
   .nav-chev-btn > i, .nav-chev-btn > svg { transition: transform var(--motion-fast) var(--ease-out); }
   .nav-group.is-open > .nav-chev-btn > i, .nav-group.is-open > .nav-chev-btn > svg { transform: rotate(180deg); }
-  .nav-children { display: none; margin: 2px 0 6px; padding-left: 1.55rem; }
+  /* A section's pages hang off a thin line under its icon (the icon's centre:
+     the row's .55rem padding plus half the 1rem icon), and the current page
+     is marked on that line. */
+  .nav-children {
+    display: none; margin: 2px 0 8px 1.05rem; padding-left: .5rem;
+    border-left: 1px solid var(--border-strong);
+  }
   .nav-group.is-open > .nav-children { display: block; }
   .nav-sublink {
-    display: flex; align-items: center; gap: .4rem;
-    padding: .22rem .55rem; border-radius: var(--radius-sm);
+    display: flex; align-items: center; gap: .4rem; position: relative;
+    padding: .3rem .55rem; border-radius: var(--radius-sm);
     color: var(--text-muted); font-size: .78rem; font-weight: 500; line-height: 1.25;
   }
+  .nav-sublink + .nav-sublink { margin-top: 1px; }
+  .nav-sublink > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nav-sublink:hover { background: var(--nav-hover-bg); color: var(--text); }
   .nav-sublink.active { background: var(--nav-active-bg); color: var(--text); font-weight: 600; }
-  .nav-subheader { padding: .45rem .55rem .15rem; font-size: .7rem; font-weight: 600; color: var(--text-muted); }
-  .nav-subdivider { height: 1px; margin: .35rem .55rem; background: var(--border); }
+  .nav-sublink.active::before {
+    content: ''; position: absolute; left: calc(-.5rem - 1px); top: .3rem; bottom: .3rem;
+    width: 2px; border-radius: 2px; background: var(--text);
+  }
+  .nav-subheader { padding: .55rem .55rem .2rem; font-size: .68rem; font-weight: 600; letter-spacing: .02em; color: var(--text-subtle, var(--text-muted)); }
+  .nav-subdivider { height: 1px; margin: .4rem .55rem; background: var(--border); }
+  /* The brand row: the name gives way before the close button does. */
+  #sidebar > .h-12 > a { min-width: 0; }
+  #sidebar > .h-12 > a > span:not(.pill) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* The name of an icon in the collapsed sidebar, shown on hover and focus
+     (base.html's sidebar script places it). */
+  #nav-tip {
+    position: fixed; z-index: 9500; pointer-events: none;
+    padding: .3rem .55rem; border-radius: var(--radius-sm);
+    background: var(--text); color: var(--bg); font-size: .75rem; font-weight: 500;
+    box-shadow: var(--shadow-pop); white-space: nowrap;
+  }
+  /* Linda's button floats over the bottom right corner; the page keeps room
+     under its last row so the button never covers it. */
+  body:has(#morph-assistant) #main-content { padding-bottom: 4.5rem; }
   .sidebar-nav { transition: transform .25s ease, opacity .15s ease; }
   .sidebar-nav.slide-out-left { transform: translateX(-12px); opacity: 0; pointer-events: none; }
   .input { width:100%; height:2rem; padding:0 .65rem; font-size:.8125rem; border-radius: var(--radius-sm); border:1px solid var(--border); background: var(--surface); color: var(--text); transition: border-color var(--motion-fast), box-shadow var(--motion-fast); }
@@ -552,13 +577,29 @@
      static/richtext/editor.css, loaded below when the plugin is active.) */
   /* (Backdrop visuals live on #sidebar-backdrop in the drawer media query —
      the old display:none/.open toggle here skipped the opacity fade.) */
-  /* Dropdown menus — used for action overflow on detail pages. */
+  /* Dropdown menus. Morph.menus (dashboard.js) makes each panel a popover:
+     the browser draws it above everything (Linda's button, a table card that
+     clips) and the script places it next to its button, inside the window.
+     The absolute placement is only for a browser without popovers. */
   .dropdown { position: relative; display: inline-block; }
   .dropdown-menu {
     position: absolute; right: 0; top: calc(100% + .35rem); z-index: 30;
     min-width: 200px; background: var(--surface); border: 1px solid var(--border);
     border-radius: var(--radius-sm); box-shadow: var(--shadow-pop); padding: .25rem;
   }
+  .dropdown-menu[popover] {
+    position: fixed; inset: auto; margin: 0; color: var(--text);
+    overflow-y: auto; overscroll-behavior: contain;
+  }
+  /* Hidden for the moment between opening and being placed, so it never shows
+     where the browser puts a popover by default (the middle of the window). */
+  .dropdown-menu[popover]:popover-open:not([data-placed]) { visibility: hidden; }
+  /* A panel's own inline display (the date range's flex) would beat the
+     browser's rule that hides a closed popover. */
+  .dropdown-menu[popover]:not(:popover-open) { display: none !important; }
+  /* The account menu: wide enough that no entry wraps. */
+  #user-menu-panel { min-width: 15rem; padding: .35rem; border-radius: 8px; }
+  #user-menu-panel .nav-link { white-space: nowrap; }
   .dropdown-item, button.dropdown-item, a.dropdown-item {
     display: flex; align-items: center; gap: .55rem;
     width: 100%; text-align: left;
@@ -626,6 +667,13 @@
       box-shadow: var(--shadow-drawer);
     }
     .sidebar.sidebar-open { transform: translateX(0); }
+    /* Tailwind's w-56 and z-50 on the aside load after this sheet and won the
+       tie: the drawer was 14rem, so its close button spilled past its edge and
+       showed at the left of the screen while the drawer was shut, and it sat
+       under its own backdrop (z-index 99), so a tap on a link closed it. */
+    #sidebar.sidebar { width: 18rem; z-index: 100; }
+    /* Linda's floating button sits over the open drawer's last rows. */
+    body:has(#sidebar.sidebar-open) #morph-assistant { display: none; }
     #sidebar-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,.4);
       z-index: 99; opacity: 0; pointer-events: none;
@@ -951,7 +999,6 @@
     <a href="{% url 'admin_dashboard:home' %}" class="flex items-center gap-2 font-semibold tracking-tight">
       <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
       <span>Morpheus</span>
-      <span style="font-size:.65rem; font-weight:500; color:var(--text-muted); margin-left:.15rem; padding:.05rem .35rem; border:1px solid var(--border); border-radius:4px;">{{ MORPHEUS_VERSION|default:"v0.1.0" }}</span>
       {% if MORPHEUS_RELEASE_STAGE %}<span class="pill pill-warn" data-release-stage style="font-size:.6rem; padding:.05rem .35rem;">{{ MORPHEUS_RELEASE_STAGE|capfirst }}</span>{% endif %}
     </a>
     <button id="sidebar-close" class="lg:hidden btn btn-ghost p-1.5"><i data-lucide="x" class="h-4 w-4"></i></button>
@@ -966,7 +1013,7 @@
   <nav id="nav-main" class="sidebar-nav flex-1 overflow-y-auto px-1.5 py-2" aria-label="Dashboard"{% if dashboard_nav.mode == 'settings' %} style="display:none;"{% endif %}>
     {% for s in dashboard_nav.sections %}
     <div class="nav-group{% if s.children %} has-children{% endif %}{% if s.children and s.active %} is-open{% endif %}" data-group="{{ s.key }}">
-      <a href="{{ s.url }}" data-section="{{ s.key }}" title="{{ s.label }}" class="nav-link{% if s.active %} active{% endif %}"{% if s.active %} aria-current="page"{% endif %}>
+      <a href="{{ s.url }}" data-section="{{ s.key }}" class="nav-link{% if s.active %} active{% endif %}"{% if s.active %} aria-current="page"{% endif %}>
         {% if s.avatar %}<img src="{% static s.avatar %}" alt="" class="h-4 w-4" style="border-radius:50%;object-fit:cover;flex-shrink:0;">{% else %}<i data-lucide="{{ s.icon }}" class="h-4 w-4"></i>{% endif %}
         <span>{{ s.label }}</span>
         {% if s.badge %}<span class="pill pill-warn" style="margin-left:auto;">{{ s.badge|badge_count }}</span>{% endif %}
@@ -985,7 +1032,7 @@
       {% endif %}
     </div>
     {% endfor %}
-    <a href="{% url 'admin_dashboard:settings' %}" id="settings-link" data-section="settings" title="Settings" class="nav-link" style="margin-top: .5rem;">
+    <a href="{% url 'admin_dashboard:settings' %}" id="settings-link" data-section="settings" class="nav-link" style="margin-top: .5rem;">
       <i data-lucide="settings" class="h-4 w-4"></i> <span>Settings</span>
     </a>
   </nav>
@@ -993,15 +1040,15 @@
   {% comment %}Settings mode: the categories. An app's own settings page is a
   tool card on its category page, never a link here.{% endcomment %}
   <nav id="nav-settings" class="sidebar-nav flex-1 overflow-y-auto px-1.5 py-2" aria-label="Settings"{% if dashboard_nav.mode != 'settings' %} style="display:none;"{% endif %}>
-    <a href="{% url 'admin_dashboard:settings' %}" data-category="" title="Settings overview" class="nav-link{% if dashboard_nav.mode == 'settings' and not dashboard_nav.category %} active{% endif %}">
+    <a href="{% url 'admin_dashboard:settings' %}" data-category="" class="nav-link{% if dashboard_nav.mode == 'settings' and not dashboard_nav.category %} active{% endif %}">
       <i data-lucide="settings" class="h-4 w-4"></i> <span>Settings overview</span>
     </a>
     {% for cat in dashboard_nav.categories %}
-    <a href="{% url 'admin_dashboard:settings_category' category=cat.slug %}" data-category="{{ cat.slug }}" title="{{ cat.label }}" class="nav-link{% if cat.active %} active{% endif %}">
+    <a href="{% url 'admin_dashboard:settings_category' category=cat.slug %}" data-category="{{ cat.slug }}" class="nav-link{% if cat.active %} active{% endif %}">
       <i data-lucide="{{ cat.icon }}" class="h-4 w-4"></i> <span>{{ cat.label }}</span>
     </a>
     {% endfor %}
-    <a href="{% url 'admin_dashboard:apps' %}" data-category="apps-catalogue" title="Apps" class="nav-link{% if dashboard_nav.category == 'apps-catalogue' %} active{% endif %}" style="margin-top: .5rem;">
+    <a href="{% url 'admin_dashboard:apps' %}" data-category="apps-catalogue" class="nav-link{% if dashboard_nav.category == 'apps-catalogue' %} active{% endif %}" style="margin-top: .5rem;">
       <i data-lucide="grid-3x3" class="h-4 w-4"></i> <span>Apps</span>
     </a>
   </nav>
@@ -1070,8 +1117,8 @@
     </div>
     {% endif %}
     {# User menu — top-right. Click to open dropdown. #}
-    <div id="user-menu" style="position: relative;">
-      <button id="user-menu-toggle" type="button" aria-label="Account" style="
+    <div id="user-menu" data-dropdown style="position: relative;">
+      <button id="user-menu-toggle" type="button" data-dropdown-toggle aria-haspopup="menu" aria-expanded="false" aria-label="Account" style="
           display: inline-flex; align-items: center; gap: .5rem; padding: .25rem .5rem .25rem .25rem;
           border: 1px solid var(--border); border-radius: 999px; background: var(--surface); cursor: pointer;">
         <span class="h-7 w-7 rounded-full bg-[color:var(--primary)] text-[color:var(--primary-fg)] flex items-center justify-center text-xs font-bold">
@@ -1080,7 +1127,7 @@
         <span class="text-sm hidden md:inline" style="max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ request.user.get_full_name|default:request.user.email|default:"Staff" }}</span>
         <i data-lucide="chevron-down" class="h-3 w-3 hidden md:inline text-[color:var(--text-muted)]"></i>
       </button>
-      <div id="user-menu-panel" style="display:none; position:absolute; right:0; top: calc(100% + .35rem); min-width: 220px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow-pop); z-index: 50; padding: .35rem;">
+      <div id="user-menu-panel" class="dropdown-menu" hidden>
         <p style="padding:.5rem .65rem; font-size:.75rem; color: var(--text-muted); border-bottom: 1px solid var(--border); margin-bottom:.25rem;">
           Signed in as<br><strong style="color:var(--text);">{{ request.user.get_full_name|default:request.user.email|default:"Staff" }}</strong>{% if request.user.get_full_name and request.user.email %}<br><span style="font-size:.7rem;">{{ request.user.email }}</span>{% endif %}
         </p>
@@ -1215,36 +1262,34 @@
     document.addEventListener('keydown', (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key === '\\') { e.preventDefault(); tgl?.click(); }
     });
-    // User menu dropdown
-    const utoggle = document.getElementById('user-menu-toggle');
-    const upanel = document.getElementById('user-menu-panel');
-    utoggle?.addEventListener('click', e => { e.stopPropagation(); upanel.style.display = upanel.style.display === 'block' ? 'none' : 'block'; });
-    document.addEventListener('click', e => { if (upanel && !document.getElementById('user-menu')?.contains(e.target)) upanel.style.display = 'none'; });
-
-    // Generic dropdown menus — any [data-dropdown] container with a
-    // [data-dropdown-toggle] button and a .dropdown-menu sibling.
-    document.querySelectorAll('[data-dropdown]').forEach(d => {
-      const toggle = d.querySelector('[data-dropdown-toggle]');
-      const menu = d.querySelector('.dropdown-menu');
-      if (!toggle || !menu) return;
-      toggle.addEventListener('click', e => {
-        e.stopPropagation();
-        const open = !menu.hidden;
-        document.querySelectorAll('.dropdown-menu').forEach(m => m.hidden = true);
-        menu.hidden = open;
-        toggle.setAttribute('aria-expanded', String(!open));
-      });
-    });
-    document.addEventListener('click', e => {
-      document.querySelectorAll('[data-dropdown]').forEach(d => {
-        if (!d.contains(e.target)) {
-          const m = d.querySelector('.dropdown-menu');
-          if (m) m.hidden = true;
-          const t = d.querySelector('[data-dropdown-toggle]');
-          if (t) t.setAttribute('aria-expanded', 'false');
-        }
-      });
-    });
+    // Collapsed, the sidebar is icons only: hovering or focusing one shows its
+    // name beside it. One label for the page, placed in the window, because the
+    // nav scrolls and would clip anything drawn inside it.
+    const sidebarEl = document.getElementById('sidebar');
+    const tip = document.createElement('div');
+    tip.id = 'nav-tip';
+    tip.hidden = true;
+    tip.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(tip);
+    const hideTip = () => { tip.hidden = true; };
+    const showTip = (link) => {
+      if (!document.body.classList.contains('sidebar-collapsed') || window.innerWidth < 1024) return hideTip();
+      const label = (link.querySelector('span')?.textContent || '').trim();
+      if (!label) return hideTip();
+      tip.textContent = label;
+      tip.hidden = false;
+      const r = link.getBoundingClientRect();
+      tip.style.left = Math.round(r.right + 8) + 'px';
+      tip.style.top = Math.round(r.top + r.height / 2 - tip.offsetHeight / 2) + 'px';
+    };
+    sidebarEl?.addEventListener('mouseover', (e) => { const a = e.target.closest('.nav-link'); if (a) showTip(a); else hideTip(); });
+    sidebarEl?.addEventListener('mouseleave', hideTip);
+    sidebarEl?.addEventListener('focusin', (e) => { const a = e.target.closest('.nav-link'); if (a) showTip(a); });
+    sidebarEl?.addEventListener('focusout', hideTip);
+    sidebarEl?.addEventListener('scroll', hideTip, { capture: true, passive: true });
+    tgl?.addEventListener('click', hideTip);
+    // Menus (the account menu, the bell, row and page actions, the date range,
+    // Columns) are opened by one piece of code, Morph.menus in dashboard.js.
 
 
     // Sidebar mode (sections vs settings categories) and its active entry come

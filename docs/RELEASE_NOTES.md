@@ -15,6 +15,16 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.204.1 — 2026-12-04
+
+**Dashboard menus no longer cover one another, and a tidier sidebar**
+
+- One menu opens at a time: opening notifications, your account menu, a row's actions, the date range or Columns closes whichever was open, and a click outside or Escape closes it. Before, each opened over the others and Columns never closed on its own.
+- A menu near the bottom of the window opens upward and stays inside the window, and every menu sits above Linda's button. A list's last rows leave room for that button.
+- Menus on a page reached through the sidebar work at once; before, a row's actions only opened after a reload.
+- On a phone, the menu drawer sat under its own dimmed backdrop, so tapping a link in it only closed it. It now sits on top, its close button no longer peeks in at the left edge while it is shut, and Linda's button steps aside while it is open.
+- The sidebar: a section's pages hang off a thin line with the current page marked on it, narrowed to icons it names the icon you point at, and the version moved out of the sidebar's header into your account menu, where it fits on one line.
+
 ## v0.204.0 — 2026-12-04
 
 **Linda sends far fewer tokens with each message**
