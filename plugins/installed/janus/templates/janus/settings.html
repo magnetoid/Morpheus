@@ -150,7 +150,7 @@
           <option value="{{ value }}" {% if form.tool_search.value == value %}selected{% endif %}>{{ label }}</option>
           {% endfor %}
         </select>
-        <p class="text-xs text-[color:var(--text-muted)]">The descriptions of her store tools are most of what the model reads at every step. Looked up when needed, each step is much smaller, but finding a tool takes extra steps and her lookups run one after another, so answers can take longer. Worth trying with a model that charges a lot for input or has a small context.</p>
+        <p class="text-xs text-[color:var(--text-muted)]">The descriptions of her store tools are most of what the model reads at every step. Looked up when needed (the default), each step is much smaller; finding a tool takes an extra step, and her lookups run one after another. All at once sends about 30,000 more tokens with every step, which can answer a job that uses many tools sooner.</p>
         {{ form.tool_search.errors }}
       </div>
       <div class="space-y-1.5">

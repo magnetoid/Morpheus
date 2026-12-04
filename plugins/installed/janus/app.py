@@ -58,8 +58,9 @@ class JanusPlugin(Plugin):
                 'bundled_skills': {'type': 'boolean', 'default': True},
                 'learning': {'type': 'boolean', 'default': True},
                 'web_search': {'type': 'boolean', 'default': True},
-                # 'on': store tools load on request (Janus's tool search).
-                'tool_search': {'type': 'string', 'enum': ['off', 'on'], 'default': 'off'},
+                # 'on': store tools load on request (Janus's tool search); the
+                # default since v0.204.0, as janus_settings.DEFAULT_TOOL_SEARCH.
+                'tool_search': {'type': 'string', 'enum': ['off', 'on'], 'default': 'on'},
                 'fallback_providers': {
                     'type': 'array',
                     'items': {'type': 'string'},

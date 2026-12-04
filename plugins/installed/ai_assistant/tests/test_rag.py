@@ -58,6 +58,24 @@ class IngestRetrieveTests(TestCase):
         rag.rebuild()
         self.assertFalse(KnowledgeChunk.objects.filter(source='stale').exists())
 
+    def test_a_platform_doc_is_marked_for_developers(self):
+        # Architecture notes and old release notes: Linda gets them only in
+        # Developer mode (core.assistant.runtime._format_knowledge).
+        rag.ingest(
+            [
+                {
+                    'source': 'platform_docs',
+                    'ref': 'A.md#0',
+                    'title': 'A',
+                    'text': 'hook bus notes',
+                },
+                {'source': 'policies', 'ref': 'p', 'title': 'P', 'text': 'hook bus notes too'},
+            ]
+        )
+        found = {c['source']: c for c in rag.retrieve('hook bus notes', k=4)}
+        self.assertEqual(found['platform_docs'].get('audience'), knowledge.DEVELOPER)
+        self.assertNotIn('audience', found['policies'])
+
 
 class CoreSeamTests(TestCase):
     def test_plugin_registered_retriever_into_core_seam(self):

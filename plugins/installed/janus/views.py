@@ -96,7 +96,7 @@ def _initial(config: dict) -> dict:
         'web_search': config.get('web_search', True),
         'fallback_providers': list(config.get('fallback_providers') or []),
         'reasoning_effort': config.get('reasoning_effort', 'low'),
-        'tool_search': config.get('tool_search', 'off'),
+        'tool_search': config.get('tool_search', janus_settings.DEFAULT_TOOL_SEARCH),
     }
 
 

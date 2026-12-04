@@ -91,6 +91,9 @@ class JanusConformanceTests(LiveServerTestCase):
             base_url=self.model.base_url,
             web_search=False,
             turn_timeout_s=120,
+            # Every store tool with each call: the scenarios below call store tools
+            # by name. The tool-search scenarios switch it on themselves.
+            tool_search='off',
         )
         self.user = get_user_model().objects.create_superuser(
             username='conformance', email='conformance@example.test', password='pw'

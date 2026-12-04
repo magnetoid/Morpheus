@@ -802,7 +802,8 @@ a setting**: Linda can write settings through her tools, and a setting that name
 code to install is remote code execution. When Morpheus starts relying on a new Janus
 surface, add it to the contract in the same change (`test_janus_contract.py` fails until
 you do). **Every turn writes `tools.tool_search.enabled`** (v0.176.0, the janus setting
-`tool_search`, `off` by default): Janus's own default, `auto`, sizes the context from
+`tool_search`, `on` by default since v0.204.0: off, the store tools' descriptions were
+about 33,000 tokens of a 42,000-token call on Montenegro): Janus's own default, `auto`, sizes the context from
 OpenRouter's catalogue (a fetch of up to 10 s every turn), so a turn sent all 250 tool
 schemas (~140 KB) or only the search bridge depending on whether openrouter.ai answered.
 `on` sends 14 (~18 KB): store tools load through `tool_search` / `tool_describe` /

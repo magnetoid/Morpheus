@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import re
 
+from core.assistant.knowledge import DEVELOPER
 from core.embeddings import cosine_similarity, embed_comparable
 
 # Platform docs worth indexing so Linda can answer "how does X work / what
@@ -28,6 +29,9 @@ _PLATFORM_DOCS = [
 ]
 
 _MAX_CHUNK_CHARS = 1500
+
+#: The ``source`` of every chunk cut from those docs.
+_PLATFORM_SOURCE = 'platform_docs'
 
 
 def _hash(text: str) -> str:
@@ -78,7 +82,7 @@ def _platform_doc_items() -> list[dict]:
         for idx, (heading, body) in enumerate(_chunk_markdown(md)):
             items.append(
                 {
-                    'source': 'platform_docs',
+                    'source': _PLATFORM_SOURCE,
                     'ref': f'{name}#{idx}',
                     'title': f'{name} — {heading}' if heading else name,
                     'text': body,
@@ -189,5 +193,10 @@ def retrieve(query: str, k: int = 4) -> list[dict]:
     for score, row in scored[: max(1, k)]:
         if score < 0.15:  # relevance floor
             continue
-        out.append({'source': row.source, 'ref': row.ref, 'title': row.title, 'text': row.text})
+        chunk = {'source': row.source, 'ref': row.ref, 'title': row.title, 'text': row.text}
+        if row.source == _PLATFORM_SOURCE:
+            # Architecture, the app guide, the API and old release notes: material
+            # for people who build on Morpheus, never for a merchant's message.
+            chunk['audience'] = DEVELOPER
+        out.append(chunk)
     return out

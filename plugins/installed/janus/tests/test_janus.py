@@ -116,13 +116,15 @@ class JanusPageSaveTests(TestCase):
         self.assertFalse(stored['bundled_skills'])
 
     def test_tool_search_is_saved_and_shown(self):
-        self.assertIn('value="off" selected', self.client.get(URL).content.decode())
-        self.assertEqual(self._post(tool_search='on').status_code, 302)
-        self.assertEqual(_stored()['tool_search'], 'on')
+        # Looked up when needed by default (v0.204.0): every tool with each step
+        # was about 33,000 tokens of a 42,000-token call.
         self.assertIn('value="on" selected', self.client.get(URL).content.decode())
+        self.assertEqual(self._post(tool_search='off').status_code, 302)
+        self.assertEqual(_stored()['tool_search'], 'off')
+        self.assertIn('value="off" selected', self.client.get(URL).content.decode())
         # Janus's auto is not offered: it changed with whether openrouter.ai answered.
         self.assertEqual(self._post(tool_search='auto').status_code, 200)
-        self.assertEqual(_stored()['tool_search'], 'on')
+        self.assertEqual(_stored()['tool_search'], 'off')
 
     def test_limits_are_enforced(self):
         self.assertEqual(self._post(turn_timeout_s='301').status_code, 200)
@@ -309,11 +311,11 @@ class JanusSettingConsumerTests(TestCase):
     def test_tool_search_reaches_the_engine_and_the_prompt(self):
         from core.assistant import prompts
 
-        self.assertIn('enabled: "off"', eng._config_text('https://s/mcp/'))
-        self.assertIn(prompts.TOOLS_LISTED, Assistant()._system_prompt(context={}))
-        _set(tool_search='on')
         self.assertIn('enabled: "on"', eng._config_text('https://s/mcp/'))
         self.assertIn(prompts.TOOLS_ON_REQUEST, Assistant()._system_prompt(context={}))
+        _set(tool_search='off')
+        self.assertIn('enabled: "off"', eng._config_text('https://s/mcp/'))
+        self.assertIn(prompts.TOOLS_LISTED, Assistant()._system_prompt(context={}))
         # A stored value Morpheus never offered reads as off.
         _set(tool_search='auto')
         self.assertIn('enabled: "off"', eng._config_text('https://s/mcp/'))
