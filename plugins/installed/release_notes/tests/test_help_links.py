@@ -15,7 +15,8 @@ from django.utils.html import escape
 from plugins import app_help
 from plugins.installed.admin_dashboard import navigation
 
-_LINK = re.compile(r'<p class="page-help"><a href="([^"]+)"')
+# The top bar's Help (v0.204.3; a line of its own above the page until then).
+_LINK = re.compile(r'<a id="page-help-link"[^>]* href="([^"]+)"')
 
 
 class PageHelpLinkTests(TestCase):

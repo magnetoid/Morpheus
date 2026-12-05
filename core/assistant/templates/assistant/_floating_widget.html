@@ -1,6 +1,7 @@
 {# Floating Linda chat widget — included by admin_dashboard/base.html. #}
 {% load static %}
-<div id="morph-assistant" style="position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 9000; font-family: 'Inter', system-ui, sans-serif;">
+{# --linda-bottom lets the page lift the button over a bar of its own (the dashboard's unsaved-changes bar). #}
+<div id="morph-assistant" style="position: fixed; right: 1.25rem; bottom: var(--linda-bottom, 1.25rem); transition: bottom .2s ease; z-index: 9000; font-family: 'Inter', system-ui, sans-serif;">
   <button id="morph-assistant-toggle" type="button" aria-label="Open Linda" style="
       border: none; background: var(--primary, #1a1a1a); color: var(--primary-fg, #fff);
       border-radius: 999px; padding: .75rem 1.1rem; font-size: .85rem; font-weight: 500;
@@ -10,7 +11,7 @@
   </button>
   <div id="morph-assistant-panel" style="
       display: none; position: absolute; right: 0; bottom: 3.5rem;
-      width: 380px; max-width: calc(100vw - 2.5rem); height: 540px; max-height: calc(100vh - 5rem);
+      width: 380px; max-width: calc(100vw - 2.5rem); height: 540px; max-height: calc(100vh - 3.75rem - var(--linda-bottom, 1.25rem));
       background: var(--surface, #fff); border: 1px solid var(--border, #e3e3e3);
       border-radius: 12px; box-shadow: 0 24px 48px rgba(0,0,0,.18);
       flex-direction: column; overflow: hidden;">

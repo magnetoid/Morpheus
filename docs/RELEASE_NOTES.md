@@ -15,6 +15,15 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.204.3 — 2026-12-05
+
+**Nothing on the right of a dashboard page covers a button**
+
+- Linda's button rises above the unsaved-changes bar. It sat on the bar's Save button, on a computer and on a phone, so a click in the middle of Save opened Linda.
+- On a phone, a page's buttons drop below its title. Fifty apps' title rows could not wrap, and the product editor squeezed a product's name into a column one word wide.
+- A page's help is a question mark in the top bar, where a Settings gear was. It took a line of its own above every page; Settings is still in the sidebar and the account menu.
+- The account button shows the name part of your email when your account has no name, instead of the address cut off.
+
 ## v0.204.2 — 2026-12-04
 
 **The dashboard answers faster, and a page opened from the menu works without a reload**

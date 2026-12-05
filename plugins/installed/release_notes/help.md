@@ -11,7 +11,7 @@ It also holds [About Morpheus OS](page:about), on the platform and its licence, 
 ## Common tasks
 
 - Find an app by typing into the search box at the top of the Help page.
-- Open the help for the page you are on with the Help link at the top right of any dashboard page.
+- Open the help for the page you are on with the question mark at the top right of any dashboard page.
 - Ask Linda how to do something in the dashboard; Linda reads this help first.
 - Restore a backup: a superuser opens [Version & updates](page:version), picks one under Backups, reads what it will replace, and types the store's name.
 

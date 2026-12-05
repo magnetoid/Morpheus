@@ -40,7 +40,8 @@ class HelpDisableTests(TestCase):
         for url in ('/dashboard/', '/dashboard/reviews/', '/dashboard/orders/', '/dashboard/apps/'):
             with self.subTest(url=url):
                 html = self.client.get(url).content.decode()
-                self.assertNotIn('class="page-help"', html)
+                self.assertRegex(html, r'<a id="page-help-link"[^>]* hidden>')
+                self.assertNotRegex(html, r'<a id="page-help-link"[^>]* href=')
                 self.assertNotIn('href="/dashboard/help/', html)
 
     def test_linda_loses_the_tools_and_the_line(self):
