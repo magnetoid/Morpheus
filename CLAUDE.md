@@ -1630,7 +1630,7 @@ no rich text editor, bulk-action bar, unsaved-changes bar or AJAX save until it 
 run-once mark is a JS property (`form._morphDirty`), never an attribute: htmx keeps each page's markup
 for the Back button, and a restored copy carries an attribute mark without the listeners it stood for
 (the richtext app's `scan()` remembers the wrappers it mounted, so a restored copy is mounted again).
-Guarded by `admin_dashboard/tests/test_swapped_pages.py`. Tailwind's utilities load last and win a tie with the shell's own sheet: the
+Guarded by `admin_dashboard/tests/test_swapped_pages.py`. The top bar holds the page's Help (`#page-help-link`, from `DASHBOARD_PAGE_HELP`; it stays put across a swap, so `Morph.syncSidebarMode` re-reads it from `#main-content`'s `data-help-*`); Linda's button rises above the unsaved-changes bar (`--linda-bottom`, set under `body.has-save-bar`: it covered the bar's Save until v0.204.3); and below 768px a page's title row wraps (fifty apps' rows crushed the heading into one word per line on a phone). Guarded by `admin_dashboard/tests/test_dashboard_right_side.py`. Tailwind's utilities load last and win a tie with the shell's own sheet: the
 phone drawer's `w-56 z-50` made it narrower than its close button and put it under its own backdrop,
 so a tap on a link closed it; the shell's rule for it is `#sidebar.sidebar`. Guarded by
 `admin_dashboard/tests/test_dashboard_menus.py`.

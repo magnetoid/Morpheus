@@ -389,6 +389,14 @@ def event_label(value) -> str:
 
 
 @register.filter
+def email_name(value) -> str:
+    """An address's name part, for a staff member with no name: the account button
+    showed "dashadmin@example...." cut off. Anything else is returned as it is."""
+    text = str(value or '')
+    return text.split('@', 1)[0] if '@' in text else text
+
+
+@register.filter
 def badge_count(value) -> str:
     """A nav badge number, capped: 1145 unread reads as "99+", not a wall of digits."""
     try:
