@@ -5,11 +5,18 @@ from __future__ import annotations
 from django.urls import path
 
 from plugins.installed.book_product import dashboard_taxonomies as views
+from plugins.installed.book_product import sale_admin
 
 app_name = 'book_product_dashboard'
 
 urlpatterns = [
     path('', views.taxonomies_list, name='taxonomies'),
+    path(
+        'sale-suggestion/<uuid:product_id>/',
+        sale_admin.suggestion_json,
+        name='sale_suggestion',
+    ),
+    path('sale/apply/', sale_admin.apply_view, name='apply_sale_suggestions'),
     # Curated taxonomies (Genre, Topic) — add/edit/delete (prefixed to avoid
     # clashing with the auto-discovered <taxonomy>/<slug>/ routes below).
     path('curated/<slug:kind>/new/', views.curated_add, name='curated_add'),
