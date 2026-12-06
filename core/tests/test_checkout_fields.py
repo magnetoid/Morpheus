@@ -160,3 +160,56 @@ class RenderTests(_Isolated):
         hook_registry.register(MorpheusEvents.CHECKOUT_FIELDS, broken)
         self.assertEqual(checkout_fields.fields(), [])
         self.assertEqual(self._render(RequestFactory().get('/checkout/quick/')), '')
+
+
+COUNTRY = {
+    'key': 'buyer_country',
+    'label': 'Your country',
+    'kind': 'country',
+    'required': True,
+    'default': 'DE',
+    'order': 5,
+}
+
+
+class CountryKindTests(_Isolated):
+    """A ``country`` field (v0.205.0): a list of countries, answered with a code."""
+
+    def test_country_kind_renders_select_with_default(self):
+        self.answer(COUNTRY)
+        request = RequestFactory().get('/checkout/')
+        html = checkout_fields.render({'request': request})
+        self.assertIn('<select name="cf_buyer_country"', html)
+        self.assertIn('<option value="DE" selected>', html)
+        self.assertIn('<option value="US">', html)
+
+    def test_posted_country_wins_over_the_default(self):
+        self.answer(COUNTRY)
+        request = RequestFactory().post('/checkout/', {'cf_buyer_country': 'US'})
+        html = checkout_fields.render({'request': request})
+        self.assertIn('<option value="US" selected>', html)
+        self.assertNotIn('<option value="DE" selected>', html)
+
+    def test_country_kind_rejects_a_non_code(self):
+        self.answer(COUNTRY)
+        self.assertEqual(
+            checkout_fields.clean({'buyer_country': 'de'}), ({'buyer_country': 'DE'}, [])
+        )
+        kept, errors = checkout_fields.clean({'buyer_country': 'Narnia'})
+        self.assertEqual(kept, {})
+        self.assertEqual(len(errors), 1)
+
+    def test_the_filter_hears_the_cart_and_the_request(self):
+        heard = {}
+
+        def handler(value, **kwargs):
+            heard.update(kwargs)
+            return value
+
+        hook_registry.register(MorpheusEvents.CHECKOUT_FIELDS, handler)
+        request = RequestFactory().get('/checkout/')
+        checkout_fields.render({'request': request})
+        self.assertIs(heard['request'], request)
+        checkout_fields.clean({}, cart='the cart')
+        self.assertEqual(heard['cart'], 'the cart')
+        self.assertFalse(checkout_fields.has_required(cart='the cart'))

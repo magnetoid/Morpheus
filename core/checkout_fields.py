@@ -21,11 +21,12 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
 
 from core.hooks import MorpheusEvents, hook_registry
+from core.utils.countries import country_choices, normalise_country
 
 logger = logging.getLogger(__name__)
 
 PREFIX = 'cf_'
-KINDS = ('checkbox', 'text', 'textarea')
+KINDS = ('checkbox', 'text', 'textarea', 'country')
 DEFAULT_MAX_LENGTH = 500
 MAX_LENGTH = 2000
 _KEY = re.compile(r'^[a-z][a-z0-9_]{0,39}$')
@@ -71,13 +72,17 @@ def _normalise(raw) -> dict | None:
         'link_text': str(raw.get('link_text') or '').strip() if link_url else '',
         'max_length': max(1, min(max_length, MAX_LENGTH)),
         'order': order,
+        'default': str(raw.get('default') or '').strip(),
     }
 
 
-def fields(*, user=None) -> list[dict]:
-    """The fields the apps ask for this shopper, in order; [] when none answer."""
+def fields(*, user=None, cart=None, request=None) -> list[dict]:
+    """The fields the apps ask for this shopper and cart, in order; [] when none answer.
+    An app finds the cart from ``request`` when the caller has none at hand."""
     try:
-        raw = hook_registry.filter(MorpheusEvents.CHECKOUT_FIELDS, [], user=user)
+        raw = hook_registry.filter(
+            MorpheusEvents.CHECKOUT_FIELDS, [], user=user, cart=cart, request=request
+        )
     except Exception:  # noqa: BLE001 — a broken app never breaks the checkout
         logger.exception('checkout fields: could not collect them')
         return []
@@ -93,9 +98,9 @@ def fields(*, user=None) -> list[dict]:
     return out
 
 
-def has_required(*, user=None) -> bool:
+def has_required(*, user=None, cart=None) -> bool:
     """Whether the checkout asks for an answer a wallet sheet cannot give."""
-    return any(f['required'] for f in fields(user=user))
+    return any(f['required'] for f in fields(user=user, cart=cart))
 
 
 def from_post(post) -> dict:
@@ -106,15 +111,17 @@ def from_post(post) -> dict:
 def _answer(field: dict, raw):
     if field['kind'] == 'checkbox':
         return raw is True or str(raw or '').strip().lower() in _TICKED
+    if field['kind'] == 'country':
+        return normalise_country(raw) if isinstance(raw, str) else ''
     return raw.strip()[: field['max_length']] if isinstance(raw, str) else ''
 
 
-def clean(values, *, user=None) -> tuple[dict, list[str]]:
+def clean(values, *, user=None, cart=None) -> tuple[dict, list[str]]:
     """The answers to keep, and why the order cannot be placed (empty when it can)."""
     values = values if isinstance(values, dict) else {}
     cleaned: dict = {}
     errors: list[str] = []
-    for field in fields(user=user):
+    for field in fields(user=user, cart=cart):
         answer = _answer(field, values.get(field['key']))
         if answer:
             cleaned[field['key']] = answer
@@ -162,7 +169,26 @@ def _render_field(field: dict, value) -> str:
         else format_html(' <span style="opacity:.7;">{}</span>', _('(optional)'))
     )
     text = value if isinstance(value, str) else ''
-    if field['kind'] == 'textarea':
+    if field['kind'] == 'country':
+        chosen = normalise_country(text) or field['default']
+        options = [format_html('<option value="">{}</option>', _('Choose…'))]
+        options += [
+            format_html(
+                '<option value="{}"{}>{}</option>',
+                code,
+                mark_safe(' selected') if code == chosen else '',  # noqa: S308
+                name,
+            )
+            for code, name in country_choices()
+        ]
+        control = format_html(
+            '<select name="{}"{} style="width:100%; padding:.75rem; {}">{}</select>',
+            name,
+            mark_safe(' required') if field['required'] else '',  # noqa: S308
+            mark_safe(_BORDER),  # noqa: S308
+            mark_safe(''.join(options)),  # noqa: S308 — each option is escaped
+        )
+    elif field['kind'] == 'textarea':
         control = format_html(
             '<textarea name="{}" rows="3" maxlength="{}"{} style="width:100%; padding:.75rem; {}">'
             '{}</textarea>',
@@ -198,7 +224,7 @@ def render(context) -> str:
     """The checkout form's extra fields, with what the shopper typed on a re-render."""
     request = context.get('request')
     user = getattr(request, 'user', None)
-    found = fields(user=user)
+    found = fields(user=user, request=request)
     if not found:
         return ''
     posted = from_post(request.POST) if request is not None and request.method == 'POST' else {}

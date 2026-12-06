@@ -15,6 +15,7 @@ from django.contrib.sessions.backends.db import SessionStore
 from django.test import RequestFactory, TestCase
 from djmoney.money import Money
 
+from core import checkout_fields
 from core.hooks import MorpheusEvents, hook_registry
 from core.sale_countries import CountryNeeded, NotSoldInCountry, SaleRule
 from plugins.installed.catalog.models import Product, ProductVariant
@@ -26,6 +27,7 @@ from plugins.installed.orders.graphql.mutations import (
     OrdersMutationExtension,
 )
 from plugins.installed.orders.models import Cart, CartItem, Order
+from plugins.installed.orders.sale_countries import needs_stated_country
 from plugins.installed.orders.services import CartService, OrderService
 
 EVENT = MorpheusEvents.PRODUCT_SALE_COUNTRIES
@@ -181,7 +183,7 @@ class NowhereTests(_Restricted):
 
 
 class CompleteOrderTests(_Restricted):
-    def place(self, cart, *, address, **headers):
+    def place(self, cart, *, address, stated='', **headers):
         session = SessionStore()
         session.create()
         cart.session_key = session.session_key
@@ -195,12 +197,15 @@ class CompleteOrderTests(_Restricted):
             cart_id=str(cart.pk),
             email='buyer@example.com',
             shipping_address=AddressInput(**address),
+            checkout_fields={'buyer_country': stated} if stated else None,
         )
         with mock.patch(ROUTER, return_value={'success': True, 'client_secret': 'cs_x'}):
             return OrdersMutationExtension().complete_order(info, inp)
 
     def test_complete_order_returns_not_sold_in_country(self):
-        payload = self.place(self.cart((self.book, self.pdf)), address=US, HTTP_CF_IPCOUNTRY='DE')
+        payload = self.place(
+            self.cart((self.book, self.pdf)), address=US, stated='US', HTTP_CF_IPCOUNTRY='DE'
+        )
         self.assertEqual(payload.errors[0].code, 'NOT_SOLD_IN_COUNTRY')
         self.assertEqual(payload.errors[0].message, '“Styles” is not sold in Germany.')
         self.assertFalse(Order.objects.exists())
@@ -210,6 +215,7 @@ class CompleteOrderTests(_Restricted):
         payload = self.place(
             self.cart((self.book, self.pdf)),
             address=US,
+            stated='US',
             HTTP_CF_IPCOUNTRY='DE',
             HTTP_AUTHORIZATION='Bearer abc',
         )
@@ -229,3 +235,80 @@ class EditOrderTests(_Restricted):
         order = OrderService.create_from_cart(self.cart((self.mug, None)), 'b@example.com', US, US)
         edit_order(order, add=[{'sku': 'STY-PB', 'quantity': 1}])
         self.assertEqual(order.items.count(), 2)
+
+
+class StatedCountryTests(_Restricted):
+    """A download-only cart with a restricted book asks where the buyer lives."""
+
+    def keys(self, cart):
+        return [f['key'] for f in checkout_fields.fields(cart=cart)]
+
+    def test_buyer_country_only_for_restricted_downloads(self):
+        paperback = self.cart((self.book, self.paperback), key='pb')
+        self.assertFalse(needs_stated_country(paperback))
+        self.assertNotIn('buyer_country', self.keys(paperback))
+
+        free_pdf = Product.objects.create(
+            name='Free PDF', slug='free-pdf', sku='FREE', status='active', price=usd(3),
+            requires_shipping=False,
+        )  # fmt: skip
+        unrestricted = self.cart((free_pdf, None), key='free')
+        self.assertFalse(needs_stated_country(unrestricted))
+
+        restricted = self.cart((self.book, self.pdf), key='pdf')
+        self.assertTrue(needs_stated_country(restricted))
+        (field,) = [
+            f for f in checkout_fields.fields(cart=restricted) if f['key'] == 'buyer_country'
+        ]
+        self.assertTrue(field['required'])
+        self.assertEqual(field['kind'], 'country')
+
+        mixed = self.cart((self.book, self.pdf), (self.book, self.paperback), key='mixed')
+        self.assertFalse(needs_stated_country(mixed))
+
+    def test_the_field_defaults_to_the_connection(self):
+        restricted = self.cart((self.book, self.pdf), key='pdf')
+        request = RequestFactory().get('/checkout/', HTTP_CF_IPCOUNTRY='US')
+        (field,) = [
+            f
+            for f in checkout_fields.fields(cart=restricted, request=request)
+            if f['key'] == 'buyer_country'
+        ]
+        self.assertEqual(field['default'], 'US')
+
+    def test_the_field_finds_the_cart_from_the_session(self):
+        restricted = self.cart((self.book, self.pdf), key='pdf')
+        request = RequestFactory().get('/checkout/')
+        request.session = {'cart_id': str(restricted.pk)}
+        self.assertIn('buyer_country', [f['key'] for f in checkout_fields.fields(request=request)])
+
+
+class StatedCountryOrderTests(_Restricted):
+    def order(self, stated, connection):
+        session = SessionStore()
+        session.create()
+        cart = self.cart((self.book, self.pdf), key=session.session_key)
+        request = RequestFactory().post('/graphql/', HTTP_CF_IPCOUNTRY=connection)
+        request.session = session
+        request.user = AnonymousUser()
+        info = mock.Mock()
+        info.context = {'request': request}
+        inp = CompleteOrderInput(
+            cart_id=str(cart.pk),
+            email='buyer@example.com',
+            shipping_address=AddressInput(first_name='Ana'),
+            checkout_fields={'buyer_country': stated} if stated else None,
+        )
+        with mock.patch(ROUTER, return_value={'success': True, 'client_secret': 'cs_x'}):
+            return OrdersMutationExtension().complete_order(info, inp)
+
+    def test_order_uses_stated_country(self):
+        self.assertEqual(self.order('US', 'US').errors, [])
+        refused = self.order('DE', 'US')
+        self.assertEqual(refused.errors[0].code, 'NOT_SOLD_IN_COUNTRY')
+        self.assertIn('Germany', refused.errors[0].message)
+
+    def test_a_missing_stated_country_is_a_missing_answer(self):
+        payload = self.order('', 'US')
+        self.assertEqual(payload.errors[0].code, 'CHECKOUT_FIELDS')
+        self.assertEqual(Order.objects.count(), 0)

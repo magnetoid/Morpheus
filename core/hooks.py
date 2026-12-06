@@ -719,9 +719,11 @@ class MorpheusEvents:
     CHECKOUT_GATEWAYS = 'checkout.gateways'  # filter
     # CHECKOUT_FIELDS — filter, value=list. The extra fields a checkout form asks
     #   for (core/checkout_fields.py): each app appends dicts {'key', 'label',
-    #   'kind' ('checkbox'|'text'|'textarea'), 'required', 'help', 'link_url',
-    #   'link_text', 'max_length', 'order'} for the settings it has switched on
-    #   (orders: note, gift message, terms; newsletter: opt-in). kwargs: user.
+    #   'kind' ('checkbox'|'text'|'textarea'|'country'), 'required', 'help',
+    #   'link_url', 'link_text', 'max_length', 'order', 'default'} for the settings
+    #   it has switched on (orders: note, gift message, terms, the buyer's country
+    #   for a restricted download; newsletter: opt-in). kwargs: user, cart (may be
+    #   None), request (may be None; the cart can be found from its session).
     #   completeOrder keeps only declared keys, refuses a missing required one,
     #   and stores the answers in order.metadata['checkout_fields'], where each
     #   owner acts on them (ORDER_PLACED).

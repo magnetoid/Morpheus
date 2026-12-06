@@ -323,7 +323,7 @@ class OrdersMutationExtension:
             if isinstance(info.context, dict)
             else getattr(info.context, 'request', None)
         )
-        answers, refusal = _shopper_answers(request, input)
+        answers, refusal = _shopper_answers(request, input, cart)
         if refusal is not None:
             return OrderPayload(errors=[refusal])
 
@@ -415,7 +415,9 @@ class OrdersMutationExtension:
             return OrderPayload(errors=[ErrorType(code='CHECKOUT_FAILED', message=str(e)[:300])])
 
 
-def _shopper_answers(request, input: CompleteOrderInput) -> tuple[dict, ErrorType | None]:
+def _shopper_answers(
+    request, input: CompleteOrderInput, cart=None
+) -> tuple[dict, ErrorType | None]:
     """The checkout-field answers to keep (core/checkout_fields.py), or why this
     shopper cannot place the order: no valid email, a guest while the store takes
     none (orders' ``allow_guest_checkout``), or a required answer missing."""
@@ -427,7 +429,7 @@ def _shopper_answers(request, input: CompleteOrderInput) -> tuple[dict, ErrorTyp
     user = getattr(request, 'user', None)
     if not guest_checkout_allowed() and not getattr(user, 'is_authenticated', False):
         return {}, ErrorType(code='SIGN_IN_REQUIRED', message='Please sign in to check out.')
-    answers, problems = checkout_fields.clean(input.checkout_fields or {}, user=user)
+    answers, problems = checkout_fields.clean(input.checkout_fields or {}, user=user, cart=cart)
     if problems:
         return {}, ErrorType(code='CHECKOUT_FIELDS', message=' '.join(problems))
     return answers, None
