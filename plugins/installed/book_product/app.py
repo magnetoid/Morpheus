@@ -317,9 +317,17 @@ class BookProductPlugin(Plugin):
         )
 
     def contribute_agent_tools(self) -> list:
-        from plugins.installed.book_product.agent_tools import render_social_card_tool
+        from plugins.installed.book_product import agent_tools as tools
 
-        return [render_social_card_tool]
+        return [
+            tools.render_social_card_tool,
+            tools.sale_countries_tool,
+            tools.set_sale_countries_tool,
+            tools.authors_without_death_year_tool,
+            tools.set_author_death_years_tool,
+            tools.apply_sale_suggestions_tool,
+            tools.sale_rules_to_review_tool,
+        ]
 
     def contribute_dashboard_pages(self) -> list:
         from morpheus.app import DashboardPage  # noqa: PLC0415
