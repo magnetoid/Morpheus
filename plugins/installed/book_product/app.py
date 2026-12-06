@@ -46,6 +46,10 @@ class BookProductPlugin(Plugin):
         self.register_hook(events.PRODUCT_LIST_COLUMNS, self.on_product_list_columns, priority=40)
         # A book's brand is its publisher (catalog/brand.py: structured data, feeds).
         self.register_hook(events.PRODUCT_BRAND, self.on_product_brand, priority=40)
+        # Where a book may be sold (core/sale_countries.py applies it).
+        from plugins.installed.book_product.sale_rules import on_product_sale_countries
+
+        self.register_hook(events.PRODUCT_SALE_COUNTRIES, on_product_sale_countries, priority=40)
         # Genres and authors in the storefront's search dropdown (search_suggestions.py).
         self.register_hook(events.SEARCH_SUGGESTIONS, self.on_search_suggestions, priority=40)
         # A book's genre page as its product page's parent crumb (breadcrumbs.py).

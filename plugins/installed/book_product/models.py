@@ -82,6 +82,14 @@ class Topic(_CuratedTaxonomy):
     that intersects Genre to cover the long-tail without nested sub-genres."""
 
 
+SALE_RULE_CHOICES = [
+    ('', 'Not set'),
+    ('everywhere', 'Everywhere'),
+    ('only', 'Only in these countries'),
+    ('except', 'Everywhere except these countries'),
+]
+
+
 class BookProduct(models.Model):
     """Book-specific attributes for a catalog Product (one-to-one)."""
 
@@ -117,6 +125,20 @@ class BookProduct(models.Model):
     series = models.CharField(max_length=200, blank=True)
     series_position = models.CharField(max_length=40, blank=True)
     synopsis = models.TextField(blank=True)
+
+    # ── Where it may be sold (v0.205.0) ───────────────────────────────────
+    # Public domain is decided country by country; '' = not set (sold everywhere,
+    # as before). Answered on PRODUCT_SALE_COUNTRIES (sale_rules.py) and applied by
+    # core/sale_countries.py at the cart, the order and the product page.
+    sale_rule = models.CharField(
+        max_length=10, blank=True, default='', db_default='', choices=SALE_RULE_CHOICES
+    )
+    sale_countries = models.JSONField(default=list, blank=True, db_default=[])
+    sale_rule_note = models.CharField(max_length=300, blank=True, default='', db_default='')
+    # The years the suggestion reads (sale_suggestion.py); negative = BCE.
+    first_published_year = models.SmallIntegerField(null=True, blank=True)
+    # Overrides the author term's death_year; normally left empty.
+    author_death_year = models.SmallIntegerField(null=True, blank=True)
 
     # ── Physical ───────────────────────────────────────────────────────────
     print_type = models.CharField(
@@ -230,6 +252,9 @@ class BookTaxonomyTerm(models.Model):
     meta_title = models.CharField(max_length=200, blank=True)
     meta_description = models.TextField(blank=True)
     image = models.ImageField(upload_to='book_taxonomies/', null=True, blank=True)
+    # Authors only: the year the last of the people this author page names died
+    # (negative = BCE). Every book by the author reads it (sale_rules.author_death_year).
+    death_year = models.SmallIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
