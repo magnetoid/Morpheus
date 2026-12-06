@@ -66,13 +66,23 @@ def sold_in(rule: SaleRule | None, country: str) -> bool:
     return country not in rule.countries
 
 
+def _verified_api_client(request) -> bool:
+    """Set only once a token was checked: the header alone is anyone's to send, and
+    would let a shopper hide the country they connect from."""
+    return bool(
+        getattr(request, '_morph_token_valid', False)  # agent_mcp.auth.apply_bearer_user
+        or getattr(request, '_morpheus_api_key', None)  # core.authentication
+        or getattr(request, 'agent_capabilities', None)  # api.permissions
+    )
+
+
 def connection_country(request) -> str:
     """The country Cloudflare says the visitor connects from; '' when it said none, or
-    when the caller is an API client (a bearer token: its server is not the shopper)."""
+    when the caller is a verified API client (its server is not the shopper)."""
     if request is None:
         return ''
     meta = getattr(request, 'META', {}) or {}
-    if str(meta.get('HTTP_AUTHORIZATION', '')).lower().startswith('bearer '):
+    if _verified_api_client(request):
         return ''
     code = str(meta.get('HTTP_CF_IPCOUNTRY', '') or '').strip().upper()
     if not code or code in _NO_COUNTRY:

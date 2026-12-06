@@ -290,8 +290,8 @@ A product may be sold only in some countries (the book app: public domain differ
 country). `addToCart` refuses a download from a connection in a country its rule forbids,
 and `completeOrder` refuses a line the buyer's country forbids: a line that ships by its
 shipping country, a download by the address country (else `checkoutFields.buyer_country`)
-and by the connection's country (Cloudflare's `CF-IPCountry`; never read for a Bearer
-request, whose server is not the shopper). Both answer the error code
+and by the connection's country (Cloudflare's `CF-IPCountry`; never read for a request
+with a valid API token, whose server is not the shopper). Both answer the error code
 `NOT_SOLD_IN_COUNTRY` with a message naming the product and the country. A cart of
 downloads holding such a product asks for `buyer_country` (a required `country` checkout
 field), so a headless client sends it in `checkoutFields` even when it sends an address.

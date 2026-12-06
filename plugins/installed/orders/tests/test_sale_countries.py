@@ -183,12 +183,13 @@ class NowhereTests(_Restricted):
 
 
 class CompleteOrderTests(_Restricted):
-    def place(self, cart, *, address, stated='', **headers):
+    def place(self, cart, *, address, stated='', verified=False, **headers):
         session = SessionStore()
         session.create()
         cart.session_key = session.session_key
         cart.save(update_fields=['session_key'])
         request = RequestFactory().post('/graphql/', **headers)
+        request._morph_token_valid = verified
         request.session = session
         request.user = AnonymousUser()
         info = mock.Mock()
@@ -211,15 +212,18 @@ class CompleteOrderTests(_Restricted):
         self.assertFalse(Order.objects.exists())
 
     def test_bearer_order_ignores_connection(self):
-        # An API client's server is not the shopper: its connection decides nothing.
-        payload = self.place(
-            self.cart((self.book, self.pdf)),
+        # An API client's server is not the shopper; a token nobody verified is no client.
+        headers = {'HTTP_CF_IPCOUNTRY': 'DE', 'HTTP_AUTHORIZATION': 'Bearer abc'}
+        fake = self.place(self.cart((self.book, self.pdf)), address=US, stated='US', **headers)
+        self.assertEqual(fake.errors[0].code, 'NOT_SOLD_IN_COUNTRY')
+        real = self.place(
+            self.cart((self.book, self.pdf), key='real'),
             address=US,
             stated='US',
-            HTTP_CF_IPCOUNTRY='DE',
-            HTTP_AUTHORIZATION='Bearer abc',
+            verified=True,
+            **headers,
         )
-        self.assertEqual(payload.errors, [])
+        self.assertEqual(real.errors, [])
         self.assertTrue(Order.objects.exists())
 
 

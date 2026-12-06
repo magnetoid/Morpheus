@@ -113,6 +113,7 @@ def apply_bearer_user(request: HttpRequest) -> bool:
       request._morph_token_scopes_mcp     : set[str]
       request._morph_token_scopes_graphql : set[str]
       request._morph_token_label          : str (for audit logs)
+      request._morph_token_valid          : bool (True only for a token that resolved)
 
     Legacy raw-string tokens get the wildcard set on both surfaces —
     fully backward-compatible.
@@ -127,6 +128,7 @@ def apply_bearer_user(request: HttpRequest) -> bool:
     # sets before any fallible work, so a half-completed resolution (an invalid
     # token, a raised _service_user, a DB blip) can never fall through to a
     # WILDCARD default downstream. Only a fully successful resolution widens.
+    request._morph_token_valid = False
     request._morph_token_scopes_mcp = set()
     request._morph_token_scopes_graphql = set()
     request._morph_token_approved_tools = set()
@@ -165,5 +167,6 @@ def apply_bearer_user(request: HttpRequest) -> bool:
     else:
         request._morph_token_approved_tools = set()
         request._morph_token_rate_limit = None
+    request._morph_token_valid = True
     _touch_last_used(token)
     return True

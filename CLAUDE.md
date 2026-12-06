@@ -1125,7 +1125,7 @@ line), a draft's `convert_to_order` and `edit_order`. A line that ships is judge
 country; a download by the address country, else the stated `buyer_country` (orders declares it on
 `CHECKOUT_FIELDS` as a required `country` field when a cart of downloads holds a restricted
 product, so the wallet buttons step aside), and by the connection country (`CF-IPCountry`; `XX`,
-`T1`, a missing header and any Bearer request give none, and a missing country never refuses).
+`T1`, a missing header and a verified API client give none; a Bearer header alone proves nothing, and a missing country never refuses).
 Dawnchild is not behind Cloudflare, so there only the buyer's word counts. The page stays the same for
 every visitor (`pdp_below_price` block, "Sold in: …"); its script asks `/books/sale-check/<id>/`
 (`private, no-store`) and disables the cart button for a blocked download. Offers carry

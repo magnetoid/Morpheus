@@ -124,9 +124,20 @@ class ConnectionCountryTests(SimpleTestCase):
             self.assertEqual(sc.connection_country(self.rf.get('/', HTTP_CF_IPCOUNTRY=code)), '')
         self.assertEqual(sc.connection_country(self.rf.get('/', HTTP_CF_IPCOUNTRY='de')), 'DE')
 
-    def test_bearer_request_has_no_connection_country(self):
+    def test_a_verified_api_client_has_no_connection_country(self):
+        for attr, value in (
+            ('_morph_token_valid', True),
+            ('_morpheus_api_key', object()),
+            ('agent_capabilities', {'is_agent': True}),
+        ):
+            request = self.rf.get('/', HTTP_CF_IPCOUNTRY='DE', HTTP_AUTHORIZATION='Bearer abc')
+            setattr(request, attr, value)
+            self.assertEqual(sc.connection_country(request), '', attr)
+
+    def test_a_made_up_token_changes_nothing(self):
         request = self.rf.get('/', HTTP_CF_IPCOUNTRY='DE', HTTP_AUTHORIZATION='Bearer abc')
-        self.assertEqual(sc.connection_country(request), '')
+        request._morph_token_valid = False
+        self.assertEqual(sc.connection_country(request), 'DE')
 
     def test_country_name(self):
         self.assertEqual(sc.country_name('DE'), 'Germany')
