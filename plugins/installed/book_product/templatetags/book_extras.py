@@ -107,3 +107,11 @@ def book_for_product(product):
     except Exception:  # noqa: BLE001 — never break a storefront render
         return None
     return None
+
+
+@register.simple_tag
+def book_sale_countries(product):
+    """Where the book on this page may be sold, for its block; None when everywhere."""
+    from plugins.installed.book_product.sale_storefront import block_context  # noqa: PLC0415
+
+    return block_context(product)

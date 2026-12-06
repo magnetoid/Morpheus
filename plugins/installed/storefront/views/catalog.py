@@ -1000,7 +1000,18 @@ def _book_jsonld_data(product_row, product, product_codes, out_of_stock):
         'edition': ba.get('edition'),
         'price': price.get('amount'),
         'currency': price.get('currency') or 'USD',
+        **_sale_rule_data(product_row.pk),
     }
+
+
+def _sale_rule_data(product_id) -> dict:
+    """Where the book may be sold, for its offer's regions (core/sale_countries.py)."""
+    from core.sale_countries import rule_for  # noqa: PLC0415
+
+    rule = rule_for(product_id)
+    if rule is None:
+        return {}
+    return {'sale_rule': rule.rule, 'sale_countries': sorted(rule.countries)}
 
 
 def _book_specs(slug: str) -> list[dict]:

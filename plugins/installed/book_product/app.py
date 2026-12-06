@@ -358,4 +358,12 @@ class BookProductPlugin(Plugin):
                 priority=40,
                 context_keys=['product'],
             ),
+            # Where the book may be sold (v0.205.0); renders nothing for a book sold
+            # everywhere, and its script stops a download the visitor may not buy.
+            StorefrontBlock(
+                slot='pdp_below_price',
+                template='storefront/blocks/_book_sale_countries.html',
+                priority=30,
+                context_keys=['product'],
+            ),
         ]
