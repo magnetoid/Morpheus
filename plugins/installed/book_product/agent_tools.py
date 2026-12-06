@@ -133,6 +133,8 @@ def set_sale_countries_tool(
     codes, unknown = parse_countries(', '.join(str(c) for c in (countries or [])))
     if unknown:
         raise ToolError(f'Not a country code: {", ".join(unknown)}.')
+    if rule == 'except' and not codes:
+        raise ToolError("'except' needs at least one country.")
     _require_confirmed(confirmed)
     book = _book(slug)
     book.sale_rule = rule

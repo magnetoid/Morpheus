@@ -312,3 +312,38 @@ class StatedCountryOrderTests(_Restricted):
         payload = self.order('', 'US')
         self.assertEqual(payload.errors[0].code, 'CHECKOUT_FIELDS')
         self.assertEqual(Order.objects.count(), 0)
+
+
+class EverywhereTests(_Restricted):
+    """A book the merchant cleared for every country asks for none."""
+
+    rule = SaleRule('everywhere', frozenset())
+
+    def test_everywhere_download_needs_no_country(self):
+        cart = self.cart((self.book, self.pdf))
+        self.assertFalse(needs_stated_country(cart))
+        order = OrderService.create_from_cart(cart, 'b@example.com', {}, {})
+        self.assertEqual(order.items.count(), 1)
+
+
+class OtherDoorTests(_Restricted):
+    def test_a_variant_belongs_to_its_product(self):
+        with self.assertRaises(ValueError):
+            CartService.add_item(
+                Cart.objects.create(session_key='v'), str(self.mug.pk), variant_id=str(self.pdf.pk)
+            )
+
+    def test_a_restricted_gift_is_left_out(self):
+        def gift(value, **_):
+            value.setdefault('meta', {})['gift_lines'] = [
+                {'product_id': str(self.book.pk), 'variant_id': str(self.paperback.pk)}
+            ]
+            return value
+
+        event = MorpheusEvents.CART_CALCULATE_BREAKDOWN
+        hook_registry.register(event, gift, priority=99)
+        self.addCleanup(hook_registry.unregister, event, gift)
+        for address, lines in ((DE, 1), (US, 2)):
+            cart = self.cart((self.mug, None), key=address['country'])
+            order = OrderService.create_from_cart(cart, 'b@example.com', address, address)
+            self.assertEqual(order.items.count(), lines, address['country'])

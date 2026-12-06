@@ -227,7 +227,7 @@ submit with the product form; persisted by on_product_form_saved.{% endcomment %
           <div>
             <label class="block text-sm font-medium mb-1" for="book-sale-countries">Countries</label>
             <input id="book-sale-countries" type="text" name="book_sale_countries" class="input" value="{{ book_widget.sale_countries_text }}" placeholder="US, CA or EU, GB" data-book-sale-field>
-            <p class="text-xs text-[color:var(--text-muted)] mt-1">Two-letter codes, or the groups EU and EEA.</p>
+            <p class="text-xs text-[color:var(--text-muted)] mt-1">Codes or English names, or the groups EU and EEA.</p>
           </div>
           <div>
             <label class="block text-sm font-medium mb-1" for="book-first-year">First published (year)</label>
@@ -241,9 +241,21 @@ submit with the product form; persisted by on_product_form_saved.{% endcomment %
           {% for person in book_widget.sale_people %}
           <div>
             <label class="block text-sm font-medium mb-1" for="book-died-{{ person.index }}">Year {{ person.name|default:person.role }} died ({{ person.role|lower }})</label>
+            <input type="text" name="book_contributor_name_{{ person.index }}" class="input mb-1" value="{{ person.name }}" aria-label="Name of the {{ person.role|lower }}; clear it to remove them">
             <input id="book-died-{{ person.index }}" type="number" name="book_contributor_died_{{ person.index }}" class="input" value="{{ person.died|default_if_none:''|unlocalize }}">
           </div>
           {% endfor %}
+          <div>
+            <label class="block text-sm font-medium mb-1" for="book-person-name">Add a translator or illustrator</label>
+            <input id="book-person-name" type="text" name="book_person_name" class="input mb-1" placeholder="Name">
+            <div class="flex gap-2">
+              <select name="book_person_role" class="input" aria-label="What they did">
+                <option value="translator">Translator</option>
+                <option value="illustrator">Illustrator</option>
+              </select>
+              <input type="number" name="book_person_died" class="input" placeholder="Year they died" aria-label="Year they died">
+            </div>
+          </div>
         </div>
         <p class="text-xs text-[color:var(--text-muted)]" data-book-sale-note>{{ book_widget.book.sale_rule_note|default:'' }}</p>
       </div>
@@ -267,15 +279,22 @@ submit with the product form; persisted by on_product_form_saved.{% endcomment %
             box.querySelectorAll('[name^="book_contributor_died_"]').forEach(function (input) {
               params.set('died_' + input.name.split('_').pop(), input.value);
             });
+            ['name', 'role', 'died'].forEach(function (key) {
+              var input = box.querySelector('[name="book_person_' + key + '"]');
+              if (input) params.set('person_' + key, input.value);
+            });
             fetch(btn.getAttribute('data-book-sale-suggest') + '?' + params.toString(), {credentials: 'same-origin'})
               .then(function (r) { return r.json(); })
               .then(function (data) {
-                box.querySelector('[name="book_sale_rule"]').value = 'only';
-                box.querySelector('[name="book_sale_countries"]').value = (data.countries || []).join(', ');
-                box.querySelector('[data-book-sale-note-input]').value = data.note || '';
+                // Nothing known yet is no reason to take the book off sale everywhere.
+                if (data.complete || (data.countries || []).length) {
+                  box.querySelector('[name="book_sale_rule"]').value = 'only';
+                  box.querySelector('[name="book_sale_countries"]').value = (data.countries || []).join(', ');
+                  box.querySelector('[data-book-sale-note-input]').value = data.note || '';
+                }
                 box.querySelector('[data-book-sale-note]').textContent =
                   (data.complete ? '' : 'Incomplete. ') + (data.note || '') +
-                  ((data.countries || []).length ? '' : ' Sold nowhere yet.');
+                  (data.complete && !(data.countries || []).length ? ' Sold nowhere yet.' : '');
               });
           });
           document.addEventListener('input', function (e) {

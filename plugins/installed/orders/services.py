@@ -12,12 +12,13 @@ from __future__ import annotations
 
 import logging
 from decimal import Decimal
+from types import SimpleNamespace
 
 from django.db import transaction
 from djmoney.money import Money
 
 from core.pricing import apply_price_filter
-from core.sale_countries import check_line
+from core.sale_countries import CountryNeeded, NotSoldInCountry, check_line
 from core.utils.countries import normalise_country
 from morpheus.core import MorpheusEvents, hook_registry
 from plugins.installed.catalog.models import Product, ProductVariant
@@ -135,7 +136,12 @@ class CartService:
             raise ValueError('This is booked on its own page, not added to a cart.')
         if _is_prelaunch_preview(product):
             raise ValueError('This product is not available to buy yet.')
-        variant = ProductVariant.objects.get(id=variant_id) if variant_id else None
+        variant = None
+        if variant_id:
+            # Another product's variant would be sold under this product's rules.
+            variant = ProductVariant.objects.filter(id=variant_id, product=product).first()
+            if variant is None:
+                raise ValueError('Variant is not available.')
         if variant is not None and not getattr(variant, 'is_active', True):
             raise ValueError('Variant is not available.')
         if variant is None and product.is_free:
@@ -364,10 +370,12 @@ def _resolve_unit_price(target, currency: str | None, *, fallback, customer=None
     return apply_price_filter(localized, product=fallback, customer=customer)
 
 
-def _add_gift_lines(order, breakdown: dict, currency: str) -> None:
+def _add_gift_lines(order, breakdown: dict, currency: str, buyer: dict) -> None:
     """The free lines a promotion gave (``meta['gift_lines']``, from the
     promotions app's cart step), added at no charge before the order reserves
-    its stock, so a gift is reserved and shipped like any other line."""
+    its stock, so a gift is reserved and shipped like any other line. A gift that may
+    not be sold to this ``buyer`` (check_sale_countries) is left out: it never costs
+    the shopper their order."""
     from plugins.installed.catalog.models import Product, ProductVariant
 
     for gift in (breakdown.get('meta') or {}).get('gift_lines') or []:
@@ -377,6 +385,11 @@ def _add_gift_lines(order, breakdown: dict, currency: str) -> None:
         variant = None
         if gift.get('variant_id'):
             variant = ProductVariant.objects.filter(pk=gift['variant_id'], product=product).first()
+        try:
+            check_sale_countries([SimpleNamespace(product=product, variant=variant)], **buyer)
+        except (NotSoldInCountry, CountryNeeded) as refused:
+            logger.info('order %s: gift left out: %s', order.order_number, refused)
+            continue
         quantity = max(1, int(gift.get('quantity') or 1))
         OrderItem.objects.create(
             order=order,
@@ -561,13 +574,13 @@ class OrderService:
         previews = [it.product.name for it in items if _is_prelaunch_preview(it.product)]
         if previews:
             raise ValueError(f'Not available to buy yet: {", ".join(previews)}.')
-        check_sale_countries(
-            items,
-            shipping_address=shipping_address,
-            billing_address=billing_address,
-            stated_country=str((checkout_fields or {}).get('buyer_country') or ''),
-            connection=connection_country,
-        )
+        buyer = {
+            'shipping_address': shipping_address,
+            'billing_address': billing_address,
+            'stated_country': str((checkout_fields or {}).get('buyer_country') or ''),
+            'connection': connection_country,
+        }
+        check_sale_countries(items, **buyer)
         currency = str(items[0].unit_price.currency)
         subtotal = Money(
             sum((Decimal(it.unit_price.amount) * it.quantity for it in items), Decimal('0')),
@@ -634,7 +647,7 @@ class OrderService:
                 unit_price=cart_item.unit_price,
                 total_price=cart_item.total_price,
             )
-        _add_gift_lines(order, breakdown, currency)
+        _add_gift_lines(order, breakdown, currency, buyer)
 
         try:
             meta = breakdown.get('meta') or {}

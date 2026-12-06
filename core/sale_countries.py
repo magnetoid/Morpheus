@@ -96,7 +96,7 @@ def check_line(
 ) -> None:
     """Raise NotSoldInCountry or CountryNeeded when this line may not be sold."""
     rule = rule_for(product.pk)
-    if rule is None:
+    if rule is None or rule.rule == 'everywhere':
         return
     name = str(getattr(product, 'name', '') or product.pk)
     own = address_country if ships else (address_country or stated_country)

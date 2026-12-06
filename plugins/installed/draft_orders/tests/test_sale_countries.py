@@ -4,13 +4,20 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from djmoney.money import Money
 
 from core.hooks import MorpheusEvents, hook_registry
 from core.sale_countries import CountryNeeded, NotSoldInCountry, SaleRule
+from morpheus.core import ToolError
 from plugins.installed.catalog.models import Product, ProductVariant
 from plugins.installed.draft_orders import services
+from plugins.installed.draft_orders.agent_tools import (
+    convert_draft_tool,
+    send_payment_link_tool,
+    set_draft_country_tool,
+)
 from plugins.installed.draft_orders.models import DraftOrder, DraftOrderLine
 from plugins.installed.orders.models import Order
 
@@ -63,3 +70,29 @@ class DraftSaleCountryTests(TestCase):
         self._address('US')
         order = services.convert_to_order(self.draft)
         self.assertEqual(order.items.count(), 1)
+
+    def test_staff_set_the_country_and_convert(self):
+        url = f'/dashboard/draft-orders/{self.draft.number}/'
+        self.client.post(f'{url}country/', {'country': 'US'})
+        self.draft.refresh_from_db()
+        self.assertFalse(self.draft.shipping_address.get('country'))  # not staff
+
+        staff = get_user_model().objects.create_superuser(
+            username='s', email='s@example.test', password='x'
+        )
+        self.client.force_login(staff)
+        self.client.post(f'{url}country/', {'country': 'US'})
+        self.assertContains(self.client.get(url), '<option value="US" selected>')
+        self.draft.refresh_from_db()
+        self.assertEqual(services.convert_to_order(self.draft).shipping_address['country'], 'US')
+
+    def test_lindas_tools(self):
+        for tool in (convert_draft_tool, send_payment_link_tool):
+            with self.assertRaises(ToolError):
+                tool.handler(number=self.draft.number)
+        self.assertTrue(set_draft_country_tool.requires_approval)
+        with self.assertRaises(ToolError):
+            set_draft_country_tool.handler(number=self.draft.number, country='Narnia')
+        set_draft_country_tool.handler(number=self.draft.number, country='US')
+        self.draft.refresh_from_db()
+        self.assertEqual(self.draft.shipping_address['country'], 'US')

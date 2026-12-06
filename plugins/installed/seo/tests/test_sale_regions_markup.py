@@ -47,6 +47,11 @@ class BookOfferRegionTests(TestCase):
         self.assertIsInstance(plain['eligibleRegion'], dict)
         self.assertNotIn('ineligibleRegion', plain)
 
+    def test_an_excluded_default_region_is_not_claimed(self):
+        offer = _offer(book_jsonld({**BOOK, 'sale_rule': 'except', 'sale_countries': ['US']}))
+        self.assertEqual(offer['ineligibleRegion'], [{'@type': 'Country', 'name': 'US'}])
+        self.assertNotIn('eligibleRegion', offer)
+
     def test_nowhere_claims_no_region(self):
         offer = _offer(book_jsonld({**BOOK, 'sale_rule': 'only', 'sale_countries': []}))
         self.assertNotIn('eligibleRegion', offer)

@@ -64,7 +64,8 @@ class SuggestionTests(TestCase):
         )
         result = suggest(book, today=TODAY)
         self.assertEqual(result.countries, ())
-        self.assertTrue(result.complete)
+        # The US is the merchant's call, so nothing may be written unattended.
+        self.assertFalse(result.complete)
 
     def test_translator_without_a_year_is_incomplete(self):
         book = make_book(
@@ -105,3 +106,26 @@ class SuggestionTests(TestCase):
     def test_france_is_flagged(self):
         book = make_book(author_death_year=1900, first_published_year=1950)
         self.assertIn('France', suggest(book, today=TODAY).note)
+
+    def test_a_modern_edition_date_says_nothing_about_the_us(self):
+        book = make_book(author_death_year=1817, publication_date=date(2024, 1, 1))
+        result = suggest(book, today=TODAY)
+        self.assertFalse(result.complete)
+        self.assertIn('first published', result.note)
+
+    def test_a_linked_translation_needs_its_translator(self):
+        original = make_book('original', author_death_year=1910, first_published_year=1869)
+        book = make_book(
+            'translated',
+            author_death_year=1910,
+            first_published_year=1869,
+            translation_of=original,
+        )
+        result = suggest(book, today=TODAY)
+        self.assertEqual(result.countries, ())
+        self.assertFalse(result.complete)
+        self.assertIn('translator', result.note)
+
+    def test_the_note_says_when_no_translator_is_recorded(self):
+        book = make_book(author_death_year=1817, first_published_year=1813)
+        self.assertIn('No translator', suggest(book, today=TODAY).note)

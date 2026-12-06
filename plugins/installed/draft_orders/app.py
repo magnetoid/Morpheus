@@ -55,9 +55,15 @@ class DraftOrdersPlugin(Plugin):
             convert_draft_tool,
             list_drafts_tool,
             send_payment_link_tool,
+            set_draft_country_tool,
         )
 
-        return [list_drafts_tool, convert_draft_tool, send_payment_link_tool]
+        return [
+            list_drafts_tool,
+            convert_draft_tool,
+            send_payment_link_tool,
+            set_draft_country_tool,
+        ]
 
     def contribute_dashboard_pages(self) -> list:
         # The Drafts tab of the Orders section. The shell used to hardcode

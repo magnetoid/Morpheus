@@ -98,6 +98,22 @@ def convert_to_order(draft) -> Any:
     return order
 
 
+def set_country(draft, raw) -> str:
+    """Keep where a draft goes: a book sold only in some countries cannot become an
+    order without it. Raises ValueError, changing nothing, when it is no country or
+    the draft is closed."""
+    from core.utils.countries import country_choices, normalise_country
+
+    if draft.status in ('converted', 'cancelled'):
+        raise ValueError('This draft is locked and cannot be edited.')
+    code = normalise_country(raw)
+    if code not in dict(country_choices('en')):
+        raise ValueError('Choose a country.')
+    draft.shipping_address = {**(draft.shipping_address or {}), 'country': code}
+    draft.save(update_fields=['shipping_address', 'updated_at'])
+    return code
+
+
 class PaymentLinkError(Exception):
     """The payment link could not be sent; the message says why, for staff."""
 

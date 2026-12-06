@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from core.sale_countries import CountryNeeded, NotSoldInCountry
 from morpheus.core import ToolError, ToolResult, tool
 
 
@@ -45,7 +46,10 @@ def convert_draft_tool(*, number: str) -> ToolResult:
     except DraftOrder.DoesNotExist as e:
         raise ToolError(f'No draft with number {number}') from e
     services.recalc(draft)
-    order = services.convert_to_order(draft)
+    try:
+        order = services.convert_to_order(draft)
+    except (NotSoldInCountry, CountryNeeded) as e:
+        raise ToolError(f'{e} (draft_orders.set_country sets the country.)') from e
     return ToolResult(
         output={'order_number': order.order_number, 'order_id': str(order.id)},
         display=f'Converted draft {number} → order {order.order_number}',
@@ -73,7 +77,7 @@ def send_payment_link_tool(*, number: str) -> ToolResult:
         raise ToolError(f'No draft with number {number}') from e
     try:
         order = services.send_payment_link(draft)
-    except services.PaymentLinkError as e:
+    except (services.PaymentLinkError, NotSoldInCountry, CountryNeeded) as e:
         raise ToolError(str(e)) from e
     return ToolResult(
         output={
@@ -82,4 +86,34 @@ def send_payment_link_tool(*, number: str) -> ToolResult:
             'pay_url': pay_link.pay_url(order),
         },
         display=f'Payment link for order {order.order_number} sent to {order.email}',
+    )
+
+
+@tool(
+    name='draft_orders.set_country',
+    description=(
+        "Set the customer's country (a two-letter code) on an open draft order. A book sold "
+        'only in some countries needs it before the draft can become an order.'
+    ),
+    scopes=['orders.write'],
+    schema={
+        'type': 'object',
+        'properties': {'number': {'type': 'string'}, 'country': {'type': 'string'}},
+        'required': ['number', 'country'],
+    },
+    requires_approval=True,
+)
+def set_draft_country_tool(*, number: str, country: str) -> ToolResult:
+    from plugins.installed.draft_orders import services
+    from plugins.installed.draft_orders.models import DraftOrder
+
+    draft = DraftOrder.objects.filter(number=number).first()
+    if draft is None:
+        raise ToolError(f'No draft with number {number}')
+    try:
+        code = services.set_country(draft, country)
+    except ValueError as e:
+        raise ToolError(str(e)) from e
+    return ToolResult(
+        output={'number': number, 'country': code}, display=f'Draft {number}: country {code}'
     )

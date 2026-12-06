@@ -93,6 +93,8 @@ class WriteTests(TestCase):
             )  # fmt: skip
         with self.assertRaises(ToolError):
             run(tools.set_sale_countries_tool, slug='styles', rule='sometimes', confirmed=True)
+        with self.assertRaises(ToolError):
+            run(tools.set_sale_countries_tool, slug='styles', rule='except', confirmed=True)
         book.refresh_from_db()
         self.assertEqual(book.sale_rule, '')
 

@@ -46,7 +46,9 @@
       }, true);
     });
     // The edition picker sets the hidden variant_id from its own click handler.
-    document.addEventListener('click', function () { setTimeout(sync, 0); });
+    ['click', 'keyup'].forEach(function (type) {
+      document.addEventListener(type, function () { setTimeout(sync, 0); });
+    });
     fetch('/books/sale-check/' + id + '/', { credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) { answer = data; sync(); })

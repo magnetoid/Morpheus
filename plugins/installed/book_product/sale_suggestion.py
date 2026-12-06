@@ -3,7 +3,8 @@
 Safe in one direction only: it never names a country where the book may still be
 protected. Two rules, nothing else:
 - US: first published at least 96 years before this year (in 2026: 1930 or earlier),
-  unless the book has a translator (a translation has its own publication date).
+  unless the book is a translation (it has its own publication date). An edition's
+  date can prove it, never disprove it.
 - Life plus the term: when everyone whose work is in the book (the author, each
   translator and illustrator) died long enough ago, the countries in
   `territories.LIFE_PLUS` whose term has run out.
@@ -49,7 +50,7 @@ def _year(raw) -> int | None:
         return None
 
 
-def suggest(book, *, today: date | None = None) -> Suggestion:
+def suggest(book, *, today: date | None = None) -> Suggestion:  # noqa: PLR0912
     today = today or date.today()
     countries: set[str] = set()
     missing: list[str] = []
@@ -57,13 +58,20 @@ def suggest(book, *, today: date | None = None) -> Suggestion:
     people = _contributors(book)
 
     first = _first_published(book)
-    if any(str(p.get('role', '')).strip().lower() == 'translator' for p in people):
-        notes.append('US not judged: a translation has its own publication date.')
-    elif first is None:
-        missing.append('the year it was first published')
-    elif first <= today.year - 96:
+    translated = any(str(p.get('role', '')).strip().lower() == 'translator' for p in people)
+    unknown_translator = bool(book.translation_of_id) and not translated
+    if unknown_translator:
+        missing.append('the translator')
+    if translated or unknown_translator:
+        missing.append('the US (a translation has its own publication date: decide by hand)')
+    elif first is not None and first <= today.year - 96:
         countries.add('US')
         notes.append(f'US: first published in {first}.')
+    elif book.first_published_year is None:
+        # A recent edition date says nothing about an old work: never "not in the US".
+        missing.append('the year it was first published')
+    if not people:
+        notes.append('No translator or illustrator is recorded; add them if the book has one.')
 
     deaths = []
     author_year = author_death_year(book)
@@ -78,7 +86,7 @@ def suggest(book, *, today: date | None = None) -> Suggestion:
             missing.append(f"{name}'s death year")
         else:
             deaths.append(year)
-    if deaths and len(deaths) == 1 + len(people):
+    if len(deaths) == 1 + len(people) and not unknown_translator:
         latest = max(deaths)
         free = {
             code

@@ -1260,8 +1260,9 @@ def book_jsonld(data: dict, *, base_url: str = '') -> dict:
         'eligibleRegion': {'@type': 'Country', 'name': region},
     }
     rule = str(data.get('sale_rule') or '')
-    if rule == 'only':
-        # The book is offered only where its rule says (v0.205.0); nowhere yet claims none.
+    if rule == 'only' or (rule == 'except' and region in (data.get('sale_countries') or [])):
+        # The book is offered only where its rule says (v0.205.0); nowhere yet claims none,
+        # and an excluded country is never claimed as the default one.
         offer.pop('eligibleRegion')
     offer.update(sale_regions(rule, data.get('sale_countries')))
     price = data.get('price')

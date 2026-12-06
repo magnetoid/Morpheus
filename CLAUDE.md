@@ -1131,8 +1131,10 @@ every visitor (`pdp_below_price` block, "Sold in: …"); its script asks `/books
 (`private, no-store`) and disables the cart button for a blocked download. Offers carry
 `eligibleRegion` / `ineligibleRegion`; an `only` with no country claims no region. The suggestion
 (`book_product/sale_suggestion.py`) errs only toward "not sold": the US at 96 years from first
-publication and only without a translator, life + 70 in the EEA, the UK and Switzerland, life + 80
-in Spain for authors who died before 1987, every contributor's death year needed. Guarded by
+publication and never for a translation, life + 70 in the EEA, the UK and Switzerland, life + 80
+in Spain for authors who died before 1987, every recorded contributor's death year needed (a translator nobody recorded is
+invisible to it; its note says so). The bulk action writes only a complete suggestion: a recent edition
+date or a translation leaves it incomplete. Guarded by
 `core/tests/test_sale_countries.py`, `orders/tests/test_sale_countries.py`,
 `draft_orders/tests/test_sale_countries.py`, `book_product/tests/test_sale_*.py` and
 `seo/tests/test_sale_regions_markup.py`.

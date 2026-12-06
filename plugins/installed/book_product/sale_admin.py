@@ -16,7 +16,7 @@ from django.http import HttpRequest, HttpResponseRedirect, JsonResponse
 from django.views.decorators.http import require_GET, require_POST
 
 from core.authz import require_capability
-from core.utils.countries import normalise_country
+from core.utils.countries import country_choices, normalise_country
 from plugins.installed.book_product import territories
 
 AGENT_TOOLS = {
@@ -24,31 +24,56 @@ AGENT_TOOLS = {
 }
 
 
+#: The years a card, an author page or Linda may enter (the columns are small integers).
+YEARS = (-3000, 2100)
+
+
 def parse_countries(text: str) -> tuple[list[str], list[str]]:
-    """Codes and group shortcuts typed into the card (``US, CA`` or ``EU GB``):
-    the sorted codes, and the tokens that were neither."""
+    """Countries typed into the card, by code, English name or group (``US, Canada``
+    or ``EU GB``): the sorted codes, and what was none of them."""
+    choices = country_choices('en')
+    known = {code for code, _ in choices}
+    names = {name.casefold(): code for code, name in choices}
+
+    def read(piece: str) -> set[str]:
+        group = territories.GROUPS.get(piece.upper())
+        if group:
+            return set(group)
+        code = names.get(' '.join(piece.casefold().split())) or normalise_country(piece)
+        return {code} if code in known else set()
+
     codes: set[str] = set()
     unknown: list[str] = []
-    for token in re.split(r'[\s,;]+', str(text or '').strip()):
-        if not token:
-            continue
-        group = territories.GROUPS.get(token.upper())
-        if group:
-            codes |= group
-            continue
-        code = normalise_country(token)
-        if code:
-            codes.add(code)
-        else:
-            unknown.append(token)
+    for part in re.split(r'[,;\n]+', str(text or '')):
+        # A whole part may be a name of several words; else it is a list by spaces.
+        whole = read(part.strip()) if part.strip() else set()
+        codes |= whole
+        for token in [] if whole else part.split():
+            found = read(token)
+            codes |= found
+            if not found:
+                unknown.append(token)
     return sorted(codes), unknown
 
 
 def _year(raw) -> int | None:
     try:
-        return int(str(raw).strip())
+        year = int(str(raw).strip())
     except (TypeError, ValueError):
         return None
+    return year if YEARS[0] <= year <= YEARS[1] else None
+
+
+PERSON_ROLES = ('translator', 'illustrator')
+
+
+def read_person(get, prefix: str) -> dict | None:
+    """The translator or illustrator typed into the card's empty row, or None."""
+    name = (get.get(f'{prefix}name') or '').strip()[:200]
+    role = (get.get(f'{prefix}role') or '').strip().lower()
+    if not name or role not in PERSON_ROLES:
+        return None
+    return {'role': role, 'name': name, 'died': _year(get.get(f'{prefix}died'))}
 
 
 def apply_suggestions(products, *, today: date | None = None) -> dict:
@@ -103,7 +128,8 @@ def suggestion_json(request: HttpRequest, product_id) -> JsonResponse:
     for i, person in enumerate(people):
         if isinstance(person, dict) and f'died_{i}' in get:
             person['died'] = _year(get.get(f'died_{i}'))
-    book.contributors = people
+    person = read_person(get, 'person_')
+    book.contributors = [*people, person] if person else people
     result = suggest(book)
     return JsonResponse(
         {'countries': list(result.countries), 'complete': result.complete, 'note': result.note}

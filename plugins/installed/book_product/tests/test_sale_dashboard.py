@@ -13,7 +13,7 @@ from django.urls import reverse
 from plugins.installed.book_product import territories
 from plugins.installed.book_product.dashboard import save_book_fields
 from plugins.installed.book_product.models import BookProduct, BookTaxonomyTerm
-from plugins.installed.book_product.sale_admin import apply_suggestions
+from plugins.installed.book_product.sale_admin import apply_suggestions, parse_countries
 from plugins.installed.book_product.tests.test_sale_rules import make_book
 
 
@@ -189,3 +189,46 @@ class SoldInColumnTests(_Staff):
     def test_not_set(self):
         make_book('plain')
         self.assertIn('Not set', self._body())
+
+
+class CountryEntryTests(TestCase):
+    def test_names_and_codes(self):
+        codes, unknown = parse_countries('Canada, south korea; us de, EU')
+        self.assertLessEqual({'CA', 'KR', 'US', 'DE', 'FR'}, set(codes))
+        self.assertEqual(unknown, [])
+        self.assertEqual(parse_countries('ZZ, EN, Narnia'), ([], ['ZZ', 'EN', 'Narnia']))
+
+    def test_a_mistyped_country_keeps_the_old_rule(self):
+        book = make_book(sale_rule='except', sale_countries=['DE'])
+        for text in ('CA, Narnia', ''):
+            save_book_fields(book.product, _post(book_sale_rule='except', book_sale_countries=text))
+            book.refresh_from_db()
+            self.assertEqual((book.sale_rule, book.sale_countries), ('except', ['DE']), text)
+
+    def test_an_impossible_year_is_left_out(self):
+        book = make_book()
+        save_book_fields(book.product, _post(book_author_death_year='99999'))
+        book.refresh_from_db()
+        self.assertIsNone(book.author_death_year)
+
+
+class ContributorEntryTests(_Staff):
+    def test_the_card_adds_and_removes_a_translator(self):
+        book = make_book()
+        save_book_fields(
+            book.product,
+            _post(book_person_name='Ann', book_person_role='translator', book_person_died='1990'),
+        )
+        book.refresh_from_db()
+        self.assertEqual(book.contributors, [{'role': 'translator', 'name': 'Ann', 'died': 1990}])
+        save_book_fields(
+            book.product, _post(book_contributor_name_0='', book_contributor_died_0='')
+        )
+        book.refresh_from_db()
+        self.assertEqual(book.contributors, [])
+
+    def test_suggest_hears_the_unsaved_person(self):
+        book = make_book(author_death_year=1817, first_published_year=1813)
+        url = reverse('book_product_dashboard:sale_suggestion', args=[book.product_id])
+        data = self.client.get(url, {'person_name': 'Ann', 'person_role': 'translator'}).json()
+        self.assertEqual((data['countries'], data['complete']), ([], False))

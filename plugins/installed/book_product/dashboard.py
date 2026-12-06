@@ -252,26 +252,42 @@ def save_sale_fields(book, post, request=None) -> None:
     (``book_sale_submitted``), so a form without it never clears a rule."""
     from datetime import date  # noqa: PLC0415
 
-    from plugins.installed.book_product.sale_admin import _year, parse_countries  # noqa: PLC0415
+    from plugins.installed.book_product.sale_admin import (  # noqa: PLC0415
+        _year,
+        parse_countries,
+        read_person,
+    )
 
     book.first_published_year = _year(post.get('book_first_published_year'))
     book.author_death_year = _year(post.get('book_author_death_year'))
     people = []
     for i, entry in enumerate(book.contributors or []):
         key = f'book_contributor_died_{i}'
+        if post.get(f'book_contributor_name_{i}') == '':
+            continue  # the name was cleared: not in this book
         if isinstance(entry, dict) and key in post:
-            people.append({**entry, 'died': _year(post.get(key))})
+            name = (post.get(f'book_contributor_name_{i}') or entry.get('name', '')).strip()[:200]
+            people.append({**entry, 'name': name, 'died': _year(post.get(key))})
         else:
             people.append(entry)
-    book.contributors = people
+    person = read_person(post, 'book_person_')
+    book.contributors = [*people, person] if person else people
 
     rule = (post.get('book_sale_rule') or '').strip()
     rule = rule if rule in ('everywhere', 'only', 'except') else ''
     codes, unknown = parse_countries(post.get('book_sale_countries', ''))
-    if unknown and request is not None:
-        from django.contrib import messages  # noqa: PLC0415
+    problem = ''
+    if rule in ('only', 'except') and unknown:
+        problem = f'not a country: {", ".join(unknown)}'
+    elif rule == 'except' and not codes:
+        problem = 'name at least one country it is not sold in'
+    if problem:
+        # Saving the rest would sell the book where the merchant meant to stop it.
+        if request is not None:
+            from django.contrib import messages  # noqa: PLC0415
 
-        messages.warning(request, f'Not a country or group, left out: {", ".join(unknown)}')
+            messages.error(request, f'Where the book may be sold was not changed: {problem}.')
+        return
     if rule == 'everywhere' or not rule:
         codes = []
     changed = (rule, codes) != (book.sale_rule, sorted(book.sale_countries or []))
