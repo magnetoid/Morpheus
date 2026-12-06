@@ -17,6 +17,8 @@ from django.db import transaction
 from djmoney.money import Money
 
 from core.pricing import apply_price_filter
+from core.sale_countries import check_line
+from core.utils.countries import normalise_country
 from morpheus.core import MorpheusEvents, hook_registry
 from plugins.installed.catalog.models import Product, ProductVariant
 from plugins.installed.orders.models import (
@@ -109,6 +111,7 @@ class CartService:
         quantity: int = 1,
         variant_id: str | None = None,
         currency: str | None = None,
+        connection_country: str = '',
     ) -> CartItem:
         """Add a line item, picking the buyer-currency override if available.
 
@@ -143,6 +146,11 @@ class CartService:
                 raise ValueError('Choose a format first.')
             variant = editions[0]
         target = variant or product
+        ships = bool(getattr(target, 'requires_shipping', True))
+        if not ships:
+            # A download is refused here when the shopper connects from a country its
+            # rule forbids; a parcel is judged at checkout, by where it goes.
+            check_line(product=product, ships=False, connection=connection_country)
         unit_price = _resolve_unit_price(
             target, currency, fallback=product, customer=getattr(cart, 'customer', None)
         )
@@ -254,6 +262,42 @@ def line_ships(item) -> bool:
     leave cash on delivery out for a download."""
     target = item.variant if getattr(item, 'variant', None) is not None else item.product
     return bool(getattr(target, 'requires_shipping', True))
+
+
+def address_country(address) -> str:
+    """The two-letter country of an address dict, or ''."""
+    return normalise_country((address or {}).get('country', '')) if address else ''
+
+
+def check_sale_countries(
+    items,
+    *,
+    shipping_address=None,
+    billing_address=None,
+    stated_country: str = '',
+    connection: str = '',
+) -> None:
+    """Refuse lines a product's rule does not sell to this buyer (core/sale_countries.py):
+    a line that ships by its shipping country, a download by the address country (else the
+    stated one) and the connection's. Raises NotSoldInCountry or CountryNeeded."""
+    ship_to = address_country(shipping_address)
+    own = ship_to or address_country(billing_address)
+    stated = normalise_country(stated_country)
+    for item in items:
+        product = getattr(item, 'product', None)
+        if product is None and getattr(item, 'variant', None) is not None:
+            product = item.variant.product
+        if product is None:
+            continue
+        ships = line_ships(item)
+        check_line(
+            product=product,
+            ships=ships,
+            address_country=ship_to if ships else own,
+            stated_country=stated,
+            connection=connection,
+            require_country=True,
+        )
 
 
 def _is_inventoried(product, variant) -> bool:
@@ -505,6 +549,7 @@ class OrderService:
         visitor_id: str = '',
         consent: dict | None = None,
         checkout_fields: dict | None = None,
+        connection_country: str = '',
     ) -> Order:
         """``checkout_fields`` are the answers ``completeOrder`` kept after
         ``core.checkout_fields.clean`` (a note, a gift message, the terms tick)."""
@@ -516,6 +561,13 @@ class OrderService:
         previews = [it.product.name for it in items if _is_prelaunch_preview(it.product)]
         if previews:
             raise ValueError(f'Not available to buy yet: {", ".join(previews)}.')
+        check_sale_countries(
+            items,
+            shipping_address=shipping_address,
+            billing_address=billing_address,
+            stated_country=str((checkout_fields or {}).get('buyer_country') or ''),
+            connection=connection_country,
+        )
         currency = str(items[0].unit_price.currency)
         subtotal = Money(
             sum((Decimal(it.unit_price.amount) * it.quantity for it in items), Decimal('0')),

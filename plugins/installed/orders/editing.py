@@ -339,9 +339,13 @@ def edit_order(  # noqa: PLR0912, PLR0913, PLR0915 — one transaction, read top
     with a message for the merchant, and then nothing was changed.
     """
     from core.hooks import MorpheusEvents, hook_registry  # noqa: PLC0415
+    from core.sale_countries import CountryNeeded, NotSoldInCountry, check_line  # noqa: PLC0415
     from plugins.installed.orders.models import Order, OrderItem  # noqa: PLC0415
     from plugins.installed.orders.payment_deadline import hold_for_payment  # noqa: PLC0415
-    from plugins.installed.orders.services import _resolve_unit_price  # noqa: PLC0415
+    from plugins.installed.orders.services import (  # noqa: PLC0415
+        _resolve_unit_price,
+        address_country,
+    )
     from plugins.installed.orders.tasks import OFFLINE_GATEWAYS  # noqa: PLC0415
 
     notify = notify_default() if notify is None else bool(notify)
@@ -406,6 +410,18 @@ def edit_order(  # noqa: PLR0912, PLR0913, PLR0915 — one transaction, read top
                 if not units:
                     continue
                 product, variant = find_sellable((entry or {}).get('sku', ''))
+                try:
+                    # Added goods ship; the order's address says where.
+                    check_line(
+                        product=product,
+                        ships=True,
+                        address_country=address_country(
+                            order.shipping_address or order.billing_address
+                        ),
+                        require_country=True,
+                    )
+                except (NotSoldInCountry, CountryNeeded) as refused:
+                    raise EditError(str(refused)) from refused
                 match = next(
                     (
                         item

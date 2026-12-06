@@ -1,0 +1,231 @@
+"""The cart and the order refuse a product where its rule forbids it (v0.205.0).
+
+A line that ships is judged by its shipping country. A download is judged by the
+address country, else the country the buyer stated, AND the country of the
+connection (Cloudflare's CF-IPCountry); an API client's connection says nothing.
+"""
+
+from __future__ import annotations
+
+from decimal import Decimal
+from unittest import mock
+
+from django.contrib.auth.models import AnonymousUser
+from django.contrib.sessions.backends.db import SessionStore
+from django.test import RequestFactory, TestCase
+from djmoney.money import Money
+
+from core.hooks import MorpheusEvents, hook_registry
+from core.sale_countries import CountryNeeded, NotSoldInCountry, SaleRule
+from plugins.installed.catalog.models import Product, ProductVariant
+from plugins.installed.orders.editing import EditError, edit_order
+from plugins.installed.orders.graphql.inputs import AddressInput
+from plugins.installed.orders.graphql.mutations import (
+    AddToCartInput,
+    CompleteOrderInput,
+    OrdersMutationExtension,
+)
+from plugins.installed.orders.models import Cart, CartItem, Order
+from plugins.installed.orders.services import CartService, OrderService
+
+EVENT = MorpheusEvents.PRODUCT_SALE_COUNTRIES
+ROUTER = 'plugins.installed.payments.services.routing.create_payment_intent_for'
+US = {'first_name': 'Ana', 'line1': '1 Main St', 'city': 'Austin', 'country': 'US'}
+DE = {'first_name': 'Ana', 'line1': 'Hauptstr. 1', 'city': 'Berlin', 'country': 'DE'}
+
+
+def usd(amount) -> Money:
+    return Money(Decimal(str(amount)), 'USD')
+
+
+class _Restricted(TestCase):
+    """A book sold only in the US, as a PDF and as a paperback, and a mug sold anywhere."""
+
+    rule = SaleRule('only', frozenset({'US'}))
+
+    def setUp(self):
+        self.book = Product.objects.create(
+            name='Styles', slug='styles', sku='STY', status='active', price=usd(9)
+        )
+        self.pdf = ProductVariant.objects.create(
+            product=self.book, name='PDF', sku='STY-PDF', price=usd(5), requires_shipping=False
+        )
+        self.paperback = ProductVariant.objects.create(
+            product=self.book, name='Paperback', sku='STY-PB', price=usd(12)
+        )
+        self.mug = Product.objects.create(
+            name='Mug', slug='mug', sku='MUG', status='active', price=usd(10)
+        )
+        saved = list(hook_registry._handlers.get(EVENT, []))
+        self.addCleanup(lambda: hook_registry._handlers.__setitem__(EVENT, saved))
+        hook_registry._handlers[EVENT] = []
+        restricted, rule = str(self.book.pk), self.rule
+
+        def handler(value, product_id=None, **_):
+            return rule if product_id == restricted else value
+
+        hook_registry.register(EVENT, handler)
+
+    def cart(self, *lines, key='sale-session'):
+        cart = Cart.objects.create(session_key=key)
+        for product, variant in lines:
+            target = variant or product
+            CartItem.objects.create(
+                cart=cart, product=product, variant=variant, quantity=1, unit_price=target.price
+            )
+        return cart
+
+
+class CartTests(_Restricted):
+    def test_cart_refuses_pdf_from_germany(self):
+        cart = Cart.objects.create(session_key='a')
+        with self.assertRaises(NotSoldInCountry) as caught:
+            CartService.add_item(
+                cart, str(self.book.pk), variant_id=str(self.pdf.pk), connection_country='DE'
+            )
+        self.assertIn('Styles', str(caught.exception))
+        self.assertIn('Germany', str(caught.exception))
+        self.assertFalse(cart.items.exists())
+
+    def test_cart_allows_paperback_from_germany(self):
+        cart = Cart.objects.create(session_key='a')
+        CartService.add_item(
+            cart, str(self.book.pk), variant_id=str(self.paperback.pk), connection_country='DE'
+        )
+        self.assertEqual(cart.items.count(), 1)
+
+    def test_cart_allows_pdf_without_cloudflare(self):
+        cart = Cart.objects.create(session_key='a')
+        CartService.add_item(cart, str(self.book.pk), variant_id=str(self.pdf.pk))
+        self.assertEqual(cart.items.count(), 1)
+
+    def test_add_to_cart_mutation_reads_the_connection(self):
+        session = SessionStore()
+        session.create()
+        request = RequestFactory().post('/graphql/', HTTP_CF_IPCOUNTRY='DE')
+        request.session = session
+        request.user = AnonymousUser()
+        info = mock.Mock()
+        info.context = {'request': request}
+        payload = OrdersMutationExtension().add_to_cart(
+            info,
+            AddToCartInput(product_id=str(self.book.pk), variant_id=str(self.pdf.pk), quantity=1),
+        )
+        self.assertEqual(payload.errors[0].code, 'NOT_SOLD_IN_COUNTRY')
+
+
+class OrderTests(_Restricted):
+    def test_order_refuses_pdf_stated_us_connection_de(self):
+        cart = self.cart((self.book, self.pdf))
+        with self.assertRaises(NotSoldInCountry):
+            OrderService.create_from_cart(
+                cart, 'b@example.com', {}, {},
+                checkout_fields={'buyer_country': 'US'}, connection_country='DE',
+            )  # fmt: skip
+        self.assertFalse(Order.objects.exists())
+
+    def test_order_allows_pdf_stated_us_connection_us(self):
+        cart = self.cart((self.book, self.pdf))
+        order = OrderService.create_from_cart(
+            cart, 'b@example.com', {}, {},
+            checkout_fields={'buyer_country': 'US'}, connection_country='US',
+        )  # fmt: skip
+        self.assertEqual(order.items.count(), 1)
+
+    def test_mixed_cart_ships_to_us_from_germany(self):
+        # The paperback goes to the US and may; the PDF is downloaded in Germany and may not.
+        cart = self.cart((self.book, self.paperback), (self.book, self.pdf))
+        with self.assertRaises(NotSoldInCountry) as caught:
+            OrderService.create_from_cart(cart, 'b@example.com', US, US, connection_country='DE')
+        self.assertEqual(caught.exception.country, 'DE')
+
+        paperback_only = self.cart((self.book, self.paperback), key='other')
+        order = OrderService.create_from_cart(
+            paperback_only, 'b@example.com', US, US, connection_country='DE'
+        )
+        self.assertEqual(order.items.count(), 1)
+
+    def test_paperback_shipped_to_germany_is_refused(self):
+        cart = self.cart((self.book, self.paperback))
+        with self.assertRaises(NotSoldInCountry):
+            OrderService.create_from_cart(cart, 'b@example.com', DE, DE)
+
+    def test_order_refuses_restricted_pdf_with_no_country(self):
+        cart = self.cart((self.book, self.pdf))
+        with self.assertRaises(CountryNeeded):
+            OrderService.create_from_cart(cart, 'b@example.com', {}, {})
+
+    def test_unrestricted_book_unchanged(self):
+        cart = self.cart((self.mug, None))
+        order = OrderService.create_from_cart(
+            cart, 'b@example.com', DE, DE, connection_country='DE'
+        )
+        self.assertEqual(order.items.count(), 1)
+
+
+class NowhereTests(_Restricted):
+    rule = SaleRule('only', frozenset())
+
+    def test_only_nowhere_refuses_everything(self):
+        with self.assertRaises(NotSoldInCountry):
+            OrderService.create_from_cart(
+                self.cart((self.book, self.paperback)), 'b@example.com', US, US
+            )
+        with self.assertRaises(NotSoldInCountry):
+            CartService.add_item(
+                Cart.objects.create(session_key='x'),
+                str(self.book.pk),
+                variant_id=str(self.pdf.pk),
+                connection_country='US',
+            )
+
+
+class CompleteOrderTests(_Restricted):
+    def place(self, cart, *, address, **headers):
+        session = SessionStore()
+        session.create()
+        cart.session_key = session.session_key
+        cart.save(update_fields=['session_key'])
+        request = RequestFactory().post('/graphql/', **headers)
+        request.session = session
+        request.user = AnonymousUser()
+        info = mock.Mock()
+        info.context = {'request': request}
+        inp = CompleteOrderInput(
+            cart_id=str(cart.pk),
+            email='buyer@example.com',
+            shipping_address=AddressInput(**address),
+        )
+        with mock.patch(ROUTER, return_value={'success': True, 'client_secret': 'cs_x'}):
+            return OrdersMutationExtension().complete_order(info, inp)
+
+    def test_complete_order_returns_not_sold_in_country(self):
+        payload = self.place(self.cart((self.book, self.pdf)), address=US, HTTP_CF_IPCOUNTRY='DE')
+        self.assertEqual(payload.errors[0].code, 'NOT_SOLD_IN_COUNTRY')
+        self.assertEqual(payload.errors[0].message, '“Styles” is not sold in Germany.')
+        self.assertFalse(Order.objects.exists())
+
+    def test_bearer_order_ignores_connection(self):
+        # An API client's server is not the shopper: its connection decides nothing.
+        payload = self.place(
+            self.cart((self.book, self.pdf)),
+            address=US,
+            HTTP_CF_IPCOUNTRY='DE',
+            HTTP_AUTHORIZATION='Bearer abc',
+        )
+        self.assertEqual(payload.errors, [])
+        self.assertTrue(Order.objects.exists())
+
+
+class EditOrderTests(_Restricted):
+    def test_edit_order_refuses_added_book(self):
+        order = OrderService.create_from_cart(self.cart((self.mug, None)), 'b@example.com', DE, DE)
+        with self.assertRaises(EditError) as caught:
+            edit_order(order, add=[{'sku': 'STY-PB', 'quantity': 1}])
+        self.assertIn('not sold in Germany', str(caught.exception))
+        self.assertEqual(order.items.count(), 1)
+
+    def test_edit_order_adds_book_shipping_to_us(self):
+        order = OrderService.create_from_cart(self.cart((self.mug, None)), 'b@example.com', US, US)
+        edit_order(order, add=[{'sku': 'STY-PB', 'quantity': 1}])
+        self.assertEqual(order.items.count(), 2)

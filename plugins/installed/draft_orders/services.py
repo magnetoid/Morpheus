@@ -46,11 +46,18 @@ def convert_to_order(draft) -> Any:
     from morpheus.core import MorpheusEvents, hook_registry
     from plugins.installed.orders.models import Order, OrderItem
     from plugins.installed.orders.payment_deadline import hold_for_payment
+    from plugins.installed.orders.services import check_sale_countries
 
     # Lock the draft so two clicks on "Convert" can't make two orders.
     draft = type(draft).objects.select_for_update().get(pk=draft.pk)
     if draft.status == 'converted' and draft.converted_order_id:
         return Order.objects.get(pk=draft.converted_order_id)
+    # A book's rule decides where it may be sold; the draft's address is where it goes.
+    check_sale_countries(
+        list(draft.lines.select_related('variant__product')),
+        shipping_address=draft.shipping_address,
+        billing_address=draft.billing_address,
+    )
 
     order = Order.objects.create(
         customer=draft.customer,
