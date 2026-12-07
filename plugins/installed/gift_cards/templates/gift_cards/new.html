@@ -4,7 +4,7 @@
 {% block content %}
 <div class="mx-auto space-y-4">
 
-  <div class="flex items-center gap-2 text-sm text-[color:var(--text-muted)]">
+  <div data-modal-skip class="flex items-center gap-2 text-sm text-[color:var(--text-muted)]">
     <a href="{% url 'gift_cards:list' %}" class="hover:underline">Gift cards</a>
     <i data-lucide="chevron-right" class="h-3.5 w-3.5"></i>
     <span class="font-medium text-[color:var(--text)]">Issue new card</span>

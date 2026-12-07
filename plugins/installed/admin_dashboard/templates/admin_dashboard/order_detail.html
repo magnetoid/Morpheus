@@ -37,7 +37,7 @@
       {% elif nothing_to_ship %}
       <span class="text-sm text-[color:var(--text-muted)]">Nothing to ship: downloads reach the buyer by themselves</span>
       {% elif order.status == 'processing' or order.status == 'partially_fulfilled' %}
-      <a href="{% url 'admin_dashboard:order_fulfill' order_number=order.order_number %}" class="btn btn-primary">
+      <a data-modal href="{% url 'admin_dashboard:order_fulfill' order_number=order.order_number %}" class="btn btn-primary">
         <i data-lucide="package-check" class="h-4 w-4"></i> Create fulfillment
       </a>
       {% elif order.status == 'fulfilled' %}
@@ -65,14 +65,14 @@
           </form>
           {% endif %}
           {% if order.status != 'cancelled' and order.status != 'refunded' and not nothing_to_ship %}
-          <a href="{% url 'admin_dashboard:order_fulfill' order_number=order.order_number %}" class="dropdown-item">
+          <a data-modal href="{% url 'admin_dashboard:order_fulfill' order_number=order.order_number %}" class="dropdown-item">
             <i data-lucide="package-check" class="h-4 w-4"></i> Add fulfillment
           </a>
           {% endif %}
           <a href="{% url 'admin_dashboard:order_packing_slip' order_number=order.order_number %}" target="_blank" rel="noopener" class="dropdown-item">
             <i data-lucide="printer" class="h-4 w-4"></i> Print packing slip
           </a>
-          <a href="{% url 'admin_dashboard:order_refund' order_number=order.order_number %}" class="dropdown-item">
+          <a data-modal href="{% url 'admin_dashboard:order_refund' order_number=order.order_number %}" class="dropdown-item">
             <i data-lucide="refresh-ccw" class="h-4 w-4"></i> Issue refund
           </a>
           {% if cancel_preview.allowed %}

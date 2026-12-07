@@ -4,7 +4,10 @@
 {% block content %}
 <div class="flex items-center justify-between mb-4">
   <h1 class="text-xl font-semibold">Mail accounts</h1>
-  <a href="/dashboard/crm/inbox/" class="text-sm text-[color:var(--text-muted)] hover:underline">&larr; Inbox</a>
+  <span class="flex items-center gap-3">
+    <a href="/dashboard/crm/inbox/" class="text-sm text-[color:var(--text-muted)] hover:underline">&larr; Inbox</a>
+    <a data-modal="#account-form" href="?add=1#account-form" class="btn btn-primary text-sm"><i data-lucide="plus" class="h-4 w-4"></i> Add account</a>
+  </span>
 </div>
 
 {% if accounts %}
@@ -19,7 +22,7 @@
         <td class="whitespace-nowrap text-[color:var(--text-muted)]">{% if a.last_polled_at %}{{ a.last_polled_at|date:"M j, H:i" }}{% else %}—{% endif %}</td>
         <td class="text-xs text-[color:var(--danger)]">{{ a.last_error|truncatechars:80 }}</td>
         <td class="text-right whitespace-nowrap">
-          <a href="?edit={{ a.id }}#account-form" class="btn btn-ghost text-xs">Edit</a>
+          <a data-modal="#account-form" href="?edit={{ a.id }}#account-form" class="btn btn-ghost text-xs">Edit</a>
           <form method="post" class="inline">
             {% csrf_token %}
             <input type="hidden" name="action" value="sync">
@@ -40,7 +43,7 @@
 </div>
 {% endif %}
 
-<div class="card card-padded" id="account-form">
+<div class="card card-padded" id="account-form"{% if accounts and not edit_account and not error and not request.GET.add %} hidden{% endif %}>
   <div class="flex items-center justify-between mb-3">
     <h2 class="font-semibold">{% if edit_account %}Edit “{{ edit_account.label }}”{% else %}Add mail account{% endif %}</h2>
     {% if edit_account %}<a href="/dashboard/crm/inbox/accounts/" class="text-xs text-[color:var(--text-muted)] hover:underline">Cancel</a>{% endif %}

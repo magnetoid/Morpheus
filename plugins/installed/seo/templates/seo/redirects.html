@@ -13,6 +13,8 @@
   <span style="display:flex; gap:.75rem; align-items:center;">
     <a href="?export=csv" class="text-sm text-[color:var(--text-muted)] hover:underline">Export CSV</a>
     <a href="{% url 'seo_dashboard:not_found' %}" class="text-sm text-[color:var(--text-muted)] hover:underline">404 log →</a>
+    <a data-modal="#redirect-import" href="?add=csv#redirect-import" class="btn text-sm">Import CSV</a>
+    <a data-modal="#redirect-form" href="?add=rule#redirect-form" class="btn btn-primary text-sm"><i data-lucide="plus" class="h-4 w-4"></i> Add rule</a>
   </span>
 </div>
 
@@ -47,7 +49,7 @@
           <td class="text-xs text-[color:var(--text-muted)]">{{ r.get_source_display }}</td>
           <td>{% if r.is_active %}<span class="pill pill-success">on</span>{% else %}<span class="pill pill-neutral">off</span>{% endif %}</td>
           <td style="white-space:nowrap;">
-            <a class="btn-link" href="?edit={{ r.id }}#redirect-form">Edit</a>
+            <a data-modal="#redirect-form" class="btn-link" href="?edit={{ r.id }}#redirect-form">Edit</a>
             ·
             <form method="post" style="display:inline;" data-confirm="Delete this redirect?" data-confirm-cta="Delete" data-confirm-danger>
               {% csrf_token %}
@@ -58,13 +60,13 @@
           </td>
         </tr>
       {% empty %}
-        <tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--text-muted);">No rules yet — add one below.</td></tr>
+        <tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--text-muted);">No rules yet — add one with the button above.</td></tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
 
-<div class="card card-padded mb-6" id="redirect-form">
+<div class="card card-padded mb-6" id="redirect-form"{% if not edit_row and request.GET.add != "rule" %} hidden{% endif %}>
   <div class="flex items-center justify-between mb-3">
     <h3 class="font-semibold">{% if edit_row %}Edit rule{% else %}Add rule{% endif %}</h3>
     {% if edit_row %}<a href="{% url 'seo_dashboard:redirects' %}" class="text-xs text-[color:var(--text-muted)] hover:underline">Cancel</a>{% endif %}
@@ -114,7 +116,7 @@
   </form>
 </div>
 
-<div class="card card-padded">
+<div class="card card-padded" id="redirect-import"{% if request.GET.add != "csv" %} hidden{% endif %}>
   <h3 class="font-semibold mb-1">Import from CSV</h3>
   <p class="text-xs text-[color:var(--text-muted)] mb-3">
     Columns: <code>from_path, to_path, status_code, match_type, note</code>. Rows

@@ -50,11 +50,15 @@
 
   {# ───────────────────────── Categories ───────────────────────── #}
   <section class="space-y-3" id="categories">
-    <h2 class="text-base font-semibold flex items-center gap-2">
-      <i data-lucide="tags" class="h-4 w-4"></i> Categories
-    </h2>
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="text-base font-semibold flex items-center gap-2">
+        <i data-lucide="tags" class="h-4 w-4"></i> Categories
+      </h2>
+      <a data-modal="#category-form" data-modal-title="Add a category" href="?add=category#category-form" class="btn btn-primary text-sm"><i data-lucide="plus" class="h-4 w-4"></i> Add category</a>
+    </div>
     <div class="card card-padded">
-      <p class="text-xs text-[color:var(--text-muted)] mb-3">For products taxed at another rate, such as books or food. Give a category a rate in a region below, then pick the category on each product's page. Where a region has no rate for the category, its products pay the standard rates.</p>
+      <p class="text-xs text-[color:var(--text-muted)]">For products taxed at another rate, such as books or food. Give a category a rate in a region below, then pick the category on each product's page. Where a region has no rate for the category, its products pay the standard rates.</p>
+      <div id="category-form"{% if request.GET.add != "category" %} hidden{% endif %}>
       <form method="post" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
         {% csrf_token %}
         <input type="hidden" name="kind" value="category">
@@ -75,6 +79,7 @@
           <button type="submit" class="btn btn-primary">Add category</button>
         </div>
       </form>
+      </div>
     </div>
     {% if categories %}
     <div class="card overflow-hidden">
@@ -105,11 +110,14 @@
 
   {# ───────────────────────── Regions ───────────────────────── #}
   <section class="space-y-3">
-    <h2 class="text-base font-semibold flex items-center gap-2">
-      <i data-lucide="globe" class="h-4 w-4"></i> Regions
-    </h2>
-    <div class="card card-padded">
-      <h3 class="text-sm font-semibold mb-2">{% if edit_region %}Edit region{% else %}+ New region{% endif %}</h3>
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="text-base font-semibold flex items-center gap-2">
+        <i data-lucide="globe" class="h-4 w-4"></i> Regions
+      </h2>
+      <a data-modal="#region-form" href="?add=region#region-form" class="btn btn-primary text-sm"><i data-lucide="plus" class="h-4 w-4"></i> Add region</a>
+    </div>
+    <div class="card card-padded" id="region-form"{% if not edit_region and request.GET.add != "region" %} hidden{% endif %}>
+      <h3 class="text-sm font-semibold mb-2">{% if edit_region %}Edit region{% else %}New region{% endif %}</h3>
       <form method="post" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
         {% csrf_token %}
         <input type="hidden" name="kind" value="region">
@@ -155,7 +163,7 @@
             <td><code class="font-mono text-xs">{{ r.region|default:"—" }}</code></td>
             <td>{% if r.is_default %}<span class="pill pill-success">Default</span>{% else %}<span class="text-xs text-[color:var(--text-muted)]">—</span>{% endif %}</td>
             <td class="text-right whitespace-nowrap">
-              <a href="?edit_kind=region&edit={{ r.id }}" class="btn btn-ghost text-xs">Edit</a>
+              <a data-modal="#region-form" href="?edit_kind=region&edit={{ r.id }}" class="btn btn-ghost text-xs">Edit</a>
               <form method="post" class="inline">{% csrf_token %}
                 <input type="hidden" name="kind" value="region">
                 <input type="hidden" name="action" value="delete">
@@ -168,23 +176,26 @@
         {% endfor %}
         </tbody>
       </table>
-      {% else %}<div class="card-padded text-sm text-[color:var(--text-muted)]">No regions yet — add one above.</div>{% endif %}
+      {% else %}<div class="card-padded text-sm text-[color:var(--text-muted)]">No regions yet — add one with the button above.</div>{% endif %}
     </div>
   </section>
 
   {# ───────────────────────── Rates ───────────────────────── #}
   <section class="space-y-3" id="rates">
-    <h2 class="text-base font-semibold flex items-center gap-2">
-      <i data-lucide="percent" class="h-4 w-4"></i> Rates
-    </h2>
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="text-base font-semibold flex items-center gap-2">
+        <i data-lucide="percent" class="h-4 w-4"></i> Rates
+      </h2>
+      <a data-modal="#rate-form" href="?add=rate#rate-form" class="btn btn-primary text-sm"><i data-lucide="plus" class="h-4 w-4"></i> Add rate</a>
+    </div>
     <div class="flex items-center gap-1.5 text-xs flex-wrap">
       <a href="?" class="btn btn-ghost text-xs {% if not region_filter %}is-active{% endif %}">All regions</a>
       {% for reg in regions %}
         <a href="?region={{ reg.id }}#rates" class="btn btn-ghost text-xs {% if region_filter == reg.id|stringformat:'s' %}is-active{% endif %}">{{ reg.country }}{% if reg.region %}-{{ reg.region }}{% endif %}</a>
       {% endfor %}
     </div>
-    <div class="card card-padded">
-      <h3 class="text-sm font-semibold mb-2">{% if edit_rate %}Edit rate{% else %}+ New rate{% endif %}</h3>
+    <div class="card card-padded" id="rate-form"{% if not edit_rate and request.GET.add != "rate" %} hidden{% endif %}>
+      <h3 class="text-sm font-semibold mb-2">{% if edit_rate %}Edit rate{% else %}New rate{% endif %}</h3>
       <form method="post" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
         {% csrf_token %}
         <input type="hidden" name="kind" value="rate">
@@ -245,7 +256,7 @@
             <td>{% if r.is_compound %}<span class="pill pill-warning">Compound</span>{% else %}<span class="text-xs text-[color:var(--text-muted)]">—</span>{% endif %}</td>
             <td class="text-right font-mono text-xs">{{ r.priority }}</td>
             <td class="text-right whitespace-nowrap">
-              <a href="?{% if region_filter %}region={{ region_filter }}&{% endif %}edit_kind=rate&edit={{ r.id }}#rates" class="btn btn-ghost text-xs">Edit</a>
+              <a data-modal="#rate-form" href="?{% if region_filter %}region={{ region_filter }}&{% endif %}edit_kind=rate&edit={{ r.id }}#rates" class="btn btn-ghost text-xs">Edit</a>
               <form method="post" class="inline">{% csrf_token %}
                 <input type="hidden" name="kind" value="rate">
                 <input type="hidden" name="action" value="delete">
@@ -257,7 +268,7 @@
         {% endfor %}
         </tbody>
       </table>
-      {% else %}<div class="card-padded text-sm text-[color:var(--text-muted)]">No rates yet — add one above.</div>{% endif %}
+      {% else %}<div class="card-padded text-sm text-[color:var(--text-muted)]">No rates yet — add one with the button above.</div>{% endif %}
     </div>
   </section>
 </div>

@@ -1669,6 +1669,15 @@ restores a dead control. A refused AJAX save marks each field from the 400's `er
 bar comes back; a save that stays on its page returns its messages in the JSON (`ajax_or_redirect`), since
 left in the session they showed on the next page. Guarded by `admin_dashboard/tests/test_motion.py`.
 
+**Convention — a small form opens over the list it belongs to (v0.208.0).** A link with `data-modal` shows
+its page's `#main-content` in one dialog (`admin_dashboard/static/admin_dashboard/modal.js`);
+`data-modal="#part"` shows one element of it, and `data-modal-follow` goes to the saved record. The view
+changes nothing: its redirect is the save (dialog closes, the page behind is read again), a re-rendered form
+or an error flash keeps the dialog open. The form keeps its own address. A list page's own add form sits in a
+`hidden` element that `?add=` shows, never open above the list. Long editors (product, CMS page, campaign,
+market, theme) stay pages. In a form page `data-modal-skip` leaves an element out of the dialog and
+`data-modal-foot` puts a heading's buttons at its end. Guarded by `admin_dashboard/tests/test_modals.py`.
+
 **Convention — the dashboard's Tailwind is built ahead of time (v0.136.0).** `admin_dashboard/frontend`
 builds `static/admin_dashboard/tailwind.css` from every app's templates, Python and scripts (Tailwind
 3.4.17, default theme, the version the Play CDN served), and the file is committed because the image

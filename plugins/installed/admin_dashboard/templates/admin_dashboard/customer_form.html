@@ -175,7 +175,7 @@
       <div class="card">
         <div class="card-padded flex items-center justify-between">
           <h3 class="font-semibold text-sm">Addresses</h3>
-          <a href="{% url 'admin_dashboard:address_new' customer_id=customer.id %}" class="btn btn-ghost p-1.5" aria-label="Add address">
+          <a data-modal href="{% url 'admin_dashboard:address_new' customer_id=customer.id %}" class="btn btn-ghost p-1.5" aria-label="Add address">
             <i data-lucide="plus" class="h-4 w-4"></i>
           </a>
         </div>
@@ -183,7 +183,7 @@
         <ul class="divide-y divide-[color:var(--border)]">
           {% for a in addresses %}
           <li class="card-padded">
-            <a href="{% url 'admin_dashboard:address_edit' customer_id=customer.id address_id=a.id %}" class="block hover:underline">
+            <a data-modal href="{% url 'admin_dashboard:address_edit' customer_id=customer.id address_id=a.id %}" class="block hover:underline">
               <div class="flex items-center justify-between">
                 <div class="text-sm font-medium">{{ a.first_name }} {{ a.last_name }}</div>
                 <div class="flex items-center gap-2">

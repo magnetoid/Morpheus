@@ -2,14 +2,18 @@
 {% block title %}Subscriptions · Morpheus admin{% endblock %}
 
 {% block content %}
-<h1 class="text-xl font-semibold mb-3">Subscriptions</h1>
+<div class="flex items-center justify-between gap-3 mb-3">
+  <h1 class="text-xl font-semibold">Subscriptions</h1>
+  <a data-modal="#plan-form" data-modal-title="Add a plan" href="?add=1#plan-form" class="btn btn-primary text-sm"><i data-lucide="plus" class="h-4 w-4"></i> Add plan</a>
+</div>
 <p class="text-sm text-[color:var(--text-muted)] mb-4">
   Membership plans + active subscriptions. Set a <strong>member discount</strong>
   per plan — active subscribers get that percent off at checkout. The storefront
   page lives at <a href="/membership/" class="hover:underline"><code>/membership/</code></a>.
 </p>
 
-<form method="post" class="card card-padded flex items-end gap-2 flex-wrap mb-4">
+<div id="plan-form" class="card card-padded mb-4"{% if not request.GET.add %} hidden{% endif %}>
+<form method="post" class="flex items-end gap-2 flex-wrap">
   {% csrf_token %}
   <input type="hidden" name="action" value="create_plan">
   <div><label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Plan name</label><input class="input mt-1" name="name" required placeholder="Book Club"></div>
@@ -21,6 +25,7 @@
   <div><label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Member discount %</label><input class="input mt-1" type="number" name="member_discount_percent" min="0" max="100" value="10" style="width:7rem;"></div>
   <button class="btn btn-primary" type="submit"><i data-lucide="plus" class="h-4 w-4"></i> Add plan</button>
 </form>
+</div>
 
 <div class="card">
   <div class="card-padded border-b border-[color:var(--border)]">
@@ -47,7 +52,7 @@
         <td></td>
       </tr>
       {% empty %}
-      <tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted);">No plans yet — add one above.</td></tr>
+      <tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted);">No plans yet — add one with the button above.</td></tr>
       {% endfor %}
     </tbody>
   </table>

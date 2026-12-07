@@ -11,7 +11,7 @@
       <p class="text-sm text-[color:var(--text-muted)]">Issue, audit, and disable gift cards. Codes are 16-character A–Z 2–9 (no easily-confused chars).</p>
     </div>
     <div class="flex items-center gap-2">
-      <a href="{% url 'gift_cards:new' %}" class="btn btn-primary">
+      <a data-modal data-modal-follow href="{% url 'gift_cards:new' %}" class="btn btn-primary">
         <i data-lucide="plus" class="h-4 w-4"></i> Issue gift card
       </a>
     </div>

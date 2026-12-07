@@ -11,11 +11,14 @@
 
   {# ───────────────────────── Zones ───────────────────────── #}
   <section class="space-y-3">
-    <h2 class="text-base font-semibold flex items-center gap-2">
-      <i data-lucide="map" class="h-4 w-4"></i> Zones
-    </h2>
-    <div class="card card-padded">
-      <h3 class="text-sm font-semibold mb-2">{% if edit_zone %}Edit zone{% else %}+ New zone{% endif %}</h3>
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="text-base font-semibold flex items-center gap-2">
+        <i data-lucide="map" class="h-4 w-4"></i> Zones
+      </h2>
+      <a data-modal="#zone-form" href="?add=zone#zone-form" class="btn btn-primary text-sm"><i data-lucide="plus" class="h-4 w-4"></i> Add zone</a>
+    </div>
+    <div class="card card-padded" id="zone-form"{% if not edit_zone and request.GET.add != "zone" %} hidden{% endif %}>
+      <h3 class="text-sm font-semibold mb-2">{% if edit_zone %}Edit zone{% else %}New zone{% endif %}</h3>
       <form method="post" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
         {% csrf_token %}
         <input type="hidden" name="kind" value="zone">
@@ -61,7 +64,7 @@
             <td><code class="font-mono text-xs">{{ z.regions|join:", "|default:"—" }}</code></td>
             <td>{% if z.is_default %}<span class="pill pill-success">Default</span>{% else %}<span class="text-xs text-[color:var(--text-muted)]">—</span>{% endif %}</td>
             <td class="text-right whitespace-nowrap">
-              <a href="?edit_kind=zone&edit={{ z.id }}" class="btn btn-ghost text-xs">Edit</a>
+              <a data-modal="#zone-form" href="?edit_kind=zone&edit={{ z.id }}" class="btn btn-ghost text-xs">Edit</a>
               <form method="post" class="inline">{% csrf_token %}
                 <input type="hidden" name="kind" value="zone">
                 <input type="hidden" name="action" value="delete">
@@ -74,23 +77,26 @@
         {% endfor %}
         </tbody>
       </table>
-      {% else %}<div class="card-padded text-sm text-[color:var(--text-muted)]">No zones yet — add one above.</div>{% endif %}
+      {% else %}<div class="card-padded text-sm text-[color:var(--text-muted)]">No zones yet — add one with the button above.</div>{% endif %}
     </div>
   </section>
 
   {# ───────────────────────── Rates ───────────────────────── #}
   <section class="space-y-3" id="rates">
-    <h2 class="text-base font-semibold flex items-center gap-2">
-      <i data-lucide="truck" class="h-4 w-4"></i> Rates
-    </h2>
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="text-base font-semibold flex items-center gap-2">
+        <i data-lucide="truck" class="h-4 w-4"></i> Rates
+      </h2>
+      <a data-modal="#rate-form" href="?add=rate#rate-form" class="btn btn-primary text-sm"><i data-lucide="plus" class="h-4 w-4"></i> Add rate</a>
+    </div>
     <div class="flex items-center gap-1.5 text-xs flex-wrap">
       <a href="?" class="btn btn-ghost text-xs {% if not zone_filter %}is-active{% endif %}">All zones</a>
       {% for z in zones %}
         <a href="?zone={{ z.id }}#rates" class="btn btn-ghost text-xs {% if zone_filter == z.id|stringformat:'s' %}is-active{% endif %}">{{ z.name }}</a>
       {% endfor %}
     </div>
-    <div class="card card-padded">
-      <h3 class="text-sm font-semibold mb-2">{% if edit_rate %}Edit rate{% else %}+ New rate{% endif %}</h3>
+    <div class="card card-padded" id="rate-form"{% if not edit_rate and request.GET.add != "rate" %} hidden{% endif %}>
+      <h3 class="text-sm font-semibold mb-2">{% if edit_rate %}Edit rate{% else %}New rate{% endif %}</h3>
       <form method="post" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
         {% csrf_token %}
         <input type="hidden" name="kind" value="rate">
@@ -192,7 +198,7 @@
             <td>{% if r.is_active %}<span class="pill pill-success">Active</span>{% else %}<span class="pill pill-neutral">Paused</span>{% endif %}</td>
             <td class="text-right font-mono text-xs">{{ r.priority }}</td>
             <td class="text-right whitespace-nowrap">
-              <a href="?{% if zone_filter %}zone={{ zone_filter }}&{% endif %}edit_kind=rate&edit={{ r.id }}#rates" class="btn btn-ghost text-xs">Edit</a>
+              <a data-modal="#rate-form" href="?{% if zone_filter %}zone={{ zone_filter }}&{% endif %}edit_kind=rate&edit={{ r.id }}#rates" class="btn btn-ghost text-xs">Edit</a>
               <form method="post" class="inline">{% csrf_token %}
                 <input type="hidden" name="kind" value="rate">
                 <input type="hidden" name="action" value="delete">
@@ -204,7 +210,7 @@
         {% endfor %}
         </tbody>
       </table>
-      {% else %}<div class="card-padded text-sm text-[color:var(--text-muted)]">No rates yet — add one above.</div>{% endif %}
+      {% else %}<div class="card-padded text-sm text-[color:var(--text-muted)]">No rates yet — add one with the button above.</div>{% endif %}
     </div>
   </section>
 
