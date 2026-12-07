@@ -31,7 +31,7 @@ The style precedes the markup it lays out.
 <div class="tchart" data-traffic-chart tabindex="0" role="img"
      aria-label="{{ chart_label }}. Use the left and right arrow keys to read each point.">
   {% for t in chart.ticks %}<div class="tchart__tick" style="bottom:{{ t.bottom }}%"><span>{{ t.label }}</span></div>{% endfor %}
-  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+  <svg data-draw viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
     <polygon class="tchart__area" points="{{ chart.area }}"></polygon>
     <polyline class="tchart__before" points="{{ chart.before }}"></polyline>
     <polyline class="tchart__line" points="{{ chart.line }}"></polyline>

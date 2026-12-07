@@ -15,6 +15,16 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.207.0 — 2026-12-07
+
+**A dashboard that answers you**
+
+- Pages, buttons and menu links show when they are working: the progress line at the top, which never appeared before, now does.
+- Menu sections and folding panels open and close smoothly, charts draw themselves in, and bars slide into place. All of it stops if your computer is set to reduce motion.
+- When a save is refused, the field is marked in red with the reason, the page goes to it, and your changes stay marked as unsaved. Saving from the bottom of a long page now says it saved.
+- In product, order and customer lists, hold Shift and click to select several rows at once. Selected rows are tinted, and a shade shows when a wide table has more columns.
+- Error messages stay long enough to read; point at any message to keep it.
+
 ## v0.206.0 — 2026-12-07
 
 **Traffic you can see, and stories you control**

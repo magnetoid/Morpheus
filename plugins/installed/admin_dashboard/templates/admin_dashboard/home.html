@@ -68,7 +68,7 @@
       <div style="height: 100%;
                   width: calc({{ setup_done }} / {{ setup_total }} * 100%);
                   background: var(--success);
-                  transition: width .25s ease-out;"></div>
+                  " data-grow></div>
     </div>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
       {% for s in setup_steps %}
@@ -96,7 +96,7 @@
     {% for m in metrics %}
     <div class="card card-padded kpi">
       <div class="flex items-center justify-between">
-        <span class="kpi__label flex items-center">
+        <span class="kpi__label flex items-center gap-1">
           {{ m.label }}
           {% if m.hint %}
           <span class="context-help" aria-label="{{ m.hint }}">

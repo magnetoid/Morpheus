@@ -68,7 +68,7 @@
       </div>
       {% for r in b.rows %}
       <div class="tbar">
-        <span class="tbar__fill" style="width:{{ r.share|stringformat:".1f" }}%"></span>
+        <span class="tbar__fill" data-grow style="width:{{ r.share|stringformat:".1f" }}%"></span>
         <span>{{ r.label }}</span><strong>{{ r.visits }} · {{ r.share }}%</strong>
       </div>
       {% empty %}<p class="text-sm text-[color:var(--text-muted)]">No visits yet.</p>{% endfor %}
@@ -101,11 +101,11 @@
       <h2 class="font-semibold mb-3">Visitors</h2>
       <div class="tbar"><span>New</span><strong>{{ report.people.new }}</strong></div>
       <div class="tbar">
-        <span class="tbar__fill" style="width:{{ report.people.returning_share|stringformat:".1f" }}%"></span>
+        <span class="tbar__fill" data-grow style="width:{{ report.people.returning_share|stringformat:".1f" }}%"></span>
         <span>Returning</span><strong>{{ report.people.returning }} · {{ report.people.returning_share }}%</strong>
       </div>
       <div class="tbar">
-        <span class="tbar__fill" style="width:{{ report.people.one_page|stringformat:".1f" }}%"></span>
+        <span class="tbar__fill" data-grow style="width:{{ report.people.one_page|stringformat:".1f" }}%"></span>
         <span>Visits of one page</span><strong>{{ report.people.one_page }}%</strong>
       </div>
       <p class="text-xs text-[color:var(--text-muted)] mt-3">Returning visitors had been here before this period. Someone counted without cookies always reads as new.</p>
@@ -124,7 +124,7 @@
       <h2 class="font-semibold mb-3">Top products</h2>
       {% for r in top_products %}
       <div class="tbar">
-        <span class="tbar__fill" style="width:{% widthratio r.views top_products.0.views 100 %}%"></span>
+        <span class="tbar__fill" data-grow style="width:{% widthratio r.views top_products.0.views 100 %}%"></span>
         <span>{{ r.name }}</span><strong>{{ r.views }}</strong>
       </div>
       {% empty %}<p class="text-sm text-[color:var(--text-muted)]">No data yet.</p>{% endfor %}

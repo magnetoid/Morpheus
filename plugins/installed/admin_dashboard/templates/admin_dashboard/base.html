@@ -252,6 +252,7 @@
 </style>
 <script src="{% static 'admin_dashboard/dashboard.js' %}" defer></script>
 <link rel="stylesheet" href="{% static 'admin_dashboard/media-uploader.css' %}">
+<link rel="stylesheet" href="{% static 'admin_dashboard/motion.css' %}">
 <script src="{% static 'admin_dashboard/media-uploader.js' %}" defer></script>
 {% comment %}Rich-text editor (Lexical) — self-hosted, guarded so disabling the richtext plugin removes it entirely. Bundle scans [data-richtext]; re-scanned on htmx swaps below.{% endcomment %}
 {% plugin_enabled "richtext" as richtext_on %}
@@ -631,7 +632,9 @@
     transition: width 200ms linear, opacity 200ms var(--ease-out);
     pointer-events: none;
   }
-  .htmx-request #htmx-progress { width: 70%; opacity: 1; }
+  /* The body names this bar as its hx-indicator, so htmx puts the class on the
+     bar itself. Written as a descendant rule until v0.207.0, it never showed. */
+  #htmx-progress.htmx-request { width: 70%; opacity: 1; transition: width 4s cubic-bezier(.1,.7,.3,1), opacity 120ms ease 120ms; }
   #htmx-progress.done {
     width: 100%; opacity: 0;
     transition: width var(--motion-fast) var(--ease-out), opacity var(--motion-med) var(--ease-out) var(--motion-fast);
@@ -1335,6 +1338,7 @@
       e.preventDefault();
       const group = btn.closest('.nav-group');
       const on = !group.classList.contains('is-open');
+      group.classList.add('is-moving');  // motion.css folds it only on a click
       group.classList.toggle('is-open', on);
       btn.setAttribute('aria-expanded', String(on));
       const open = openGroups();

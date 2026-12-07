@@ -57,6 +57,17 @@ def ajax_or_redirect(
             from django.shortcuts import resolve_url
 
             body['redirect'] = resolve_url(*redirect_args, **redirect_kwargs)
+        else:
+            # The page stays, so what the view had to say travels with the answer. Left
+            # in the session, "Product saved." showed on whatever page came next.
+            from django.contrib.messages import get_messages
+
+            said = [
+                {'text': str(m), 'level': 'warn' if m.level_tag == 'warning' else m.level_tag}
+                for m in get_messages(request)
+            ]
+            if said:
+                body['messages'] = said
         if payload:
             body.update(payload)
         return JsonResponse(body)
