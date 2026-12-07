@@ -4,9 +4,13 @@
 <script nonce="{{ csp_nonce }}">
 (function() {
   var TRACK_URL = '/api/analytics/track/';
-  var startTime = Date.now();
+  // How long the page was actually in view: a hidden tab's time is not reading time.
+  var seenMs = 0;
+  var inViewSince = document.visibilityState === 'hidden' ? 0 : Date.now();
+  function timeInView() {
+    return seenMs + (inViewSince ? Date.now() - inViewSince : 0);
+  }
   var maxScrollDepth = 0;
-  var sessionCookie = document.cookie.match(/morph_aid=([^;]+)/);
   // Simple UUID v4 for idempotency
   function uuidv4() {
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
@@ -15,13 +19,15 @@
     });
   }
 
+  var pid = uuidv4();
+
   function send(name, kind, extra, isRealtime) {
     try {
       var payload = Object.assign({
         name: name, 
         kind: kind, 
         url: location.pathname + location.search,
-        duration_ms: Date.now() - startTime,
+        duration_ms: timeInView(),
         scroll_depth: maxScrollDepth,
         is_realtime: !!isRealtime,
         idempotency_key: uuidv4()
@@ -38,7 +44,9 @@
   // Scroll depth tracking
   window.addEventListener('scroll', function() {
     var h = document.documentElement, b = document.body, st = 'scrollTop', sh = 'scrollHeight';
-    var percent = Math.round((h[st]||b[st]) / ((h[sh]||b[sh]) - h.clientHeight) * 100);
+    var room = (h[sh]||b[sh]) - h.clientHeight;
+    if (room <= 0) return;
+    var percent = Math.min(100, Math.round((h[st]||b[st]) / room * 100));
     if (percent > maxScrollDepth) maxScrollDepth = percent;
   }, {passive: true});
 
@@ -56,7 +64,15 @@
   // Time on page and final scroll depth when the visitor leaves the page.
   window.addEventListener('visibilitychange', function(e) {
     if (document.visibilityState === 'hidden') {
-      send('page.leave', 'custom', {}, false);
+      seenMs = timeInView();
+      inViewSince = 0;
+      // A page that fits the screen was seen whole.
+      var h = document.documentElement;
+      var depth = h.scrollHeight <= h.clientHeight ? 100 : maxScrollDepth;
+      // `pid` names this one reading: a page can be left and come back to several times.
+      send('page.leave', 'custom', {pid: pid, scroll_depth: depth}, false);
+    } else {
+      inViewSince = Date.now();
     }
   });
 

@@ -15,6 +15,35 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.207.0 — 2026-12-07
+
+**A dashboard that answers you**
+
+- Pages, buttons and menu links show when they are working: the progress line at the top, which never appeared before, now does.
+- Menu sections and folding panels open and close smoothly, charts draw themselves in, and bars slide into place. All of it stops if your computer is set to reduce motion.
+- When a save is refused, the field is marked in red with the reason, the page goes to it, and your changes stay marked as unsaved. Saving from the bottom of a long page now says it saved.
+- In product, order and customer lists, hold Shift and click to select several rows at once. Selected rows are tinted, and a shade shows when a wide table has more columns.
+- Error messages stay long enough to read; point at any message to keep it.
+
+## v0.206.0 — 2026-12-07
+
+**Traffic you can see, and stories you control**
+
+- The Traffic page now has a chart of visits, visitors, pageviews or sales, day by day (hour by hour for today) against the period before. Point at it, or use the arrow keys, to read a day.
+- It also shows where visits came from, countries and devices as bars, the most viewed pages with how long people stayed and how far they scrolled, and new and returning visitors. Time on page starts counting from this release.
+- Visits are counted more truly: closing a tab an hour later no longer counts as another visit. The Visitors tile now counts each person once in the period.
+- Real-time shows pageviews minute by minute.
+- The product editor has a Web story card: show or hide that product's story, keep it out of search, leave pages out and change their wording. Edit panels opens the product's story panels.
+- Linda can read the traffic report, and switch a product's story and its pages.
+
+## v0.205.1 — 2026-12-07
+
+**Web Stories owns all of its code**
+
+- Everything about the automatic product stories now belongs to the Web Stories app: the card on product and experience pages, the sitemap entries and the stories themselves. Shoppers see no change.
+- Switching Web Stories off now also removes the Stories link from the dot books footer, which used to lead to a missing page.
+- Security: the dashboard's Real-time page now shows visitors' events strictly as text. Before, a crafted event sent to the store could have run a script in the browser of a staff member who had that page open.
+
 ## v0.205.0 — 2026-12-06
 
 **A book is sold only where it may be**

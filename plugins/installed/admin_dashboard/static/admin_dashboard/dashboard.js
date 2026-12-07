@@ -142,6 +142,17 @@
         }
       }
       rows.forEach(function (r) { r.addEventListener('change', update); });
+      // Shift-click ticks (or unticks) every row since the last one clicked.
+      let last = null;
+      rows.forEach(function (r, i) {
+        r.addEventListener('click', function (e) {
+          if (e.shiftKey && last !== null && last !== i) {
+            rows.slice(Math.min(last, i), Math.max(last, i) + 1).forEach(function (x) { x.checked = r.checked; });
+            update();
+          }
+          last = i;
+        });
+      });
       if (all) {
         all.addEventListener('change', function () {
           rows.forEach(function (r) { r.checked = all.checked; });
@@ -226,7 +237,11 @@
       form.addEventListener('change', check);
       // After a successful submit the page reloads; the new snapshot
       // matches the server's authoritative state on the next attach.
-      form.addEventListener('submit', () => { snap = snapshot(); check(); });
+      let before = snap;
+      form.addEventListener('submit', () => { before = snap; snap = snapshot(); check(); });
+      // A save that was refused saved nothing, so the edits are still unsaved:
+      // the bar used to go and leaving the page lost them without a word.
+      form.addEventListener('morph:save-failed', () => { snap = before; check(); });
 
       window.addEventListener('beforeunload', function (e) {
         if (self._activeForm !== form) return;
@@ -339,7 +354,11 @@
       setTimeout(function () { el.remove(); }, 220);
     }
     close.addEventListener('click', dismiss);
-    setTimeout(dismiss, 4200);
+    // An error stays long enough to read; pointing at a toast keeps it.
+    const wait = entry.level === 'error' ? 10000 : 4200;
+    let timer = setTimeout(dismiss, wait);
+    el.addEventListener('mouseenter', function () { clearTimeout(timer); });
+    el.addEventListener('mouseleave', function () { timer = setTimeout(dismiss, 1500); });
   };
 
   // Drain any messages buffered before the renderer was ready.
@@ -681,6 +700,28 @@
       });
     });
 
+    // Show which link or button is at work until its request ends.
+    document.body.addEventListener('htmx:beforeSend', function (e) {
+      const elt = e.detail && e.detail.elt;
+      if (!elt) return;
+      let mark = null;
+      if (elt.tagName === 'FORM') {
+        const cfg = e.detail.requestConfig;
+        mark = cfg && cfg.triggeringEvent && cfg.triggeringEvent.submitter;
+      } else if (elt.matches('.nav-link, .nav-sublink, button')) {
+        mark = elt;
+      }
+      if (!mark) return;
+      mark.classList.add('is-working');
+      e.detail.xhr.addEventListener('loadend', function () { mark.classList.remove('is-working'); });
+    });
+
+    // htmx keeps the page's markup for the Back button; a mark kept with it would
+    // leave that button dead when the page comes back.
+    document.body.addEventListener('htmx:beforeHistorySave', function () {
+      document.querySelectorAll('.is-working').forEach(function (el) { el.classList.remove('is-working'); });
+    });
+
     // A poll that runs only while the tab is visible. htmx's own
     // `every 30s [condition]` filter evaluates a string, which the dashboard's
     // CSP refuses (no 'unsafe-eval'), so mark the poller instead.
@@ -775,13 +816,14 @@
     if (!btn.dataset._origHtml) btn.dataset._origHtml = btn.innerHTML;
     const orig = btn.dataset._origHtml;
     if (state === 'loading') {
+      btn.style.minWidth = btn.offsetWidth + 'px';  // the label changes, the width does not
       btn.disabled = true;
       btn.innerHTML =
         '<svg class="morph-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" stroke-opacity=".25"/><path d="M21 12a9 9 0 0 0-9-9"/></svg>'
         + '<span class="ml-1">Saving</span>';
     } else if (state === 'ok') {
       btn.disabled = false;
-      btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg><span class="ml-1">Saved</span>';
+      btn.innerHTML = '<svg class="morph-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg><span class="ml-1">Saved</span>';
       setTimeout(function () { btn.innerHTML = orig; }, 1500);
     } else if (state === 'fail') {
       btn.disabled = false;
@@ -793,6 +835,47 @@
     }
   }
 
+  // ── A refused save: show each field it was refused for ────────────────
+  function _clearRefusals(form) {
+    document.querySelectorAll('.morph-toast-error').forEach(function (t) { t.remove(); });
+    form.querySelectorAll('.field-refusal').forEach(function (n) { n.remove(); });
+    form.querySelectorAll('.is-refused').forEach(function (el) {
+      el.classList.remove('is-refused');
+      el.removeAttribute('aria-invalid');
+      el.removeAttribute('aria-errormessage');
+    });
+  }
+
+  function _showRefusals(form, errors) {
+    let first = null;
+    Object.entries(errors || {}).forEach(function (pair) {
+      let el = form.elements.namedItem(pair[0]);
+      if (el && !el.tagName) el = el[0];  // several controls of one name
+      if (!el || el.type === 'hidden' || el.closest('dialog:not([open])')) return;
+      const v = Array.isArray(pair[1]) ? pair[1][0] : pair[1];
+      const note = document.createElement('p');
+      note.className = 'field-refusal';
+      note.id = 'refused-' + pair[0];
+      note.textContent = (v && v.message) || String(v || '');
+      el.classList.add('is-refused');
+      el.setAttribute('aria-invalid', 'true');
+      el.setAttribute('aria-errormessage', note.id);
+      (el.closest('label') || el).insertAdjacentElement('afterend', note);
+      for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+      if (!first || (el.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING)) first = el;
+    });
+    if (!first) return false;
+    first.scrollIntoView({ block: 'center' });
+    first.focus({ preventScroll: true });
+    return true;
+  }
+
+  function _onScreen(el) {
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.top >= 0 && r.bottom <= window.innerHeight;
+  }
+
   async function _submit(form, srcBtn) {
     const action = form.getAttribute('action') || window.location.href;
     const method = (form.getAttribute('method') || 'POST').toUpperCase();
@@ -802,6 +885,7 @@
     // posts; nothing else to do here.
     const btn = srcBtn || form.querySelector('button[type="submit"], button:not([type])');
     _setBtnState(btn, 'loading');
+    _clearRefusals(form);
     try {
       const res = await fetch(action, {
         method,
@@ -817,6 +901,10 @@
       try { data = await res.json(); } catch { /* non-JSON */ }
       if (res.ok && (!data || data.ok !== false)) {
         _setBtnState(btn, 'ok');
+        // Saved from the bar or with Cmd+S, the button that says so is off screen.
+        const said = (data && data.messages) || [];
+        said.forEach(function (m) { Morph.toast(m.text, m.level); });
+        if (!said.length && !_onScreen(btn) && !(data && data.redirect)) Morph.toast('Saved', 'success');
         form.dispatchEvent(new CustomEvent('morph:saved', { detail: data, bubbles: true }));
         // Create-style saves send back the record's canonical URL — follow
         // it so the merchant lands on the edit page instead of staying on
@@ -826,7 +914,7 @@
         _setBtnState(btn, 'fail');
         // Surface the server's validation errors so the merchant sees WHY it
         // failed (the view returns {ok:false, errors:{field:[{message}]}}).
-        let msg = 'Save failed — check the highlighted fields.';
+        let msg = (data && data.error) ? String(data.error) : 'Not saved. Please try again.';
         if (data && data.errors) {
           const first = Object.entries(data.errors)[0];
           if (first) {
@@ -835,6 +923,8 @@
             msg = first[0] === '__all__' ? String(detail) : `${first[0]}: ${detail}`;
           }
         }
+        // Each refusal sits under its field; the toast speaks for the rest.
+        if (_showRefusals(form, data && data.errors)) msg = 'Not saved. Check the fields marked in red.';
         if (window.Morph && Morph.toast) { Morph.toast(msg, 'error'); }
         form.dispatchEvent(new CustomEvent('morph:save-failed', {
           detail: { status: res.status, data }, bubbles: true,
@@ -842,6 +932,7 @@
       }
     } catch (e) {
       _setBtnState(btn, 'fail');
+      Morph.toast('Not saved: the store could not be reached.', 'error');
       form.dispatchEvent(new CustomEvent('morph:save-failed', {
         detail: { error: String(e) }, bubbles: true,
       }));

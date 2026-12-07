@@ -13,9 +13,9 @@ triggered the GSC "amp-story canonical error"). Discovery instead comes from:
   * the ``<amp-story-player>`` embed on the PDP (a normal link, not a pairing)
   * Story URLs in the main sitemap
 
-Auto-only — every Product save triggers a fresh build via
-``services.ensure_story`` (plain text, one idea per page, a 3:4 poster).
-Manual per-page editing is a follow-up.
+Every Product save triggers a fresh build via ``services.ensure_story`` (plain text,
+one idea per page, a 3:4 poster). The merchant's choices for one story (the product
+editor's card, ``controls.py``) are applied on top of every build.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from morpheus.app import Plugin, SettingsPanel, StorefrontBlock
 class WebstoriesPlugin(Plugin):
     name = 'webstories'
     label = 'Web Stories'
-    version = '0.2.0'
+    version = '0.3.0'
     description = (
         'Auto-generates Google-indexable AMP Web Stories from product '
         'images and embeds an <amp-story-player> on the product page.'
@@ -40,6 +40,64 @@ class WebstoriesPlugin(Plugin):
             prefix='',
             namespace='webstories',
         )
+        from morpheus.core import MorpheusEvents
+        from plugins.installed.webstories.sitemap import contribute_sitemap_urls
+
+        self.register_hook(MorpheusEvents.SITEMAP_URLS, contribute_sitemap_urls, priority=50)
+        self.register_hook(
+            MorpheusEvents.PRODUCT_FORM_CARDS, self.on_product_form_cards, priority=86
+        )
+        self.register_hook(
+            MorpheusEvents.PRODUCT_FORM_SAVED, self.on_product_form_saved, priority=86
+        )
+
+    def on_product_form_cards(self, value, product=None, **kwargs):
+        """The editor's "Web story" card, once the product exists."""
+        if product is None or product._state.adding:
+            return value
+        from plugins.installed.webstories.controls import editor_pages
+        from plugins.installed.webstories.models import WebStory
+
+        story = WebStory.objects.filter(product=product).first()
+        plays = bool(story and story.is_published and story.panels and product.status == 'active')
+        pages = editor_pages(product, story) if product.images.exists() else []
+        if plays:
+            status = f'On the shop, {story.panel_count} pages' + (
+                ', listed by search engines.' if story.is_indexable else ', not listed by search.'
+            )
+        elif story and not story.is_published:
+            status = 'Hidden.'
+        else:
+            status = 'Built once the product is active and has a photo.'
+        value.append(
+            {
+                'template': 'webstories/_product_form_card.html',
+                'context': {
+                    'webstory': {
+                        'shown': story.is_published if story else True,
+                        'in_search': story.in_search if story else True,
+                        'url': f'/story/{product.slug}/' if plays else '',
+                        'status': status,
+                        'pages': pages,
+                    }
+                },
+                'order': 86,
+            }
+        )
+        return value
+
+    def on_product_form_saved(self, product=None, post=None, **kwargs):
+        from plugins.installed.webstories.controls import save_from_form
+
+        save_from_form(product, post)
+
+    def contribute_agent_tools(self) -> list:
+        from plugins.installed.webstories.agent_tools import (
+            webstories_get_tool,
+            webstories_set_tool,
+        )
+
+        return [webstories_get_tool, webstories_set_tool]
 
     def contribute_storefront_blocks(self) -> list[StorefrontBlock]:
         # Render the story-player thumbnail BELOW the long description, centered.
@@ -53,7 +111,7 @@ class WebstoriesPlugin(Plugin):
                 priority=40,
             ),
             # A booking page (an experience is a catalog Product extended by the booking
-            # app); the page puts its `product` and `web_story` in the context like a PDP.
+            # app); the page puts its `product` in the context like a PDP.
             StorefrontBlock(
                 slot='listing_below_description',
                 template='storefront/blocks/_webstory_embed.html',

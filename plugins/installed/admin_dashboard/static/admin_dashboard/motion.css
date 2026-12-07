@@ -1,0 +1,80 @@
+/* Motion and feedback for the whole dashboard (v0.207.0). Every movement answers something the
+   person did or shows that work is under way; none delays it. base.html's reduced-motion block
+   turns all of it off. Loaded before tailwind.css, like the shell's other sheets. */
+
+/* ── A press that started work ─────────────────────────────────────────────
+   dashboard.js marks the link or button a request came from. The delay keeps a
+   quick answer from flickering. */
+.is-working { pointer-events: none; }
+.is-working.btn, button.is-working { opacity: .7; cursor: progress; }
+.is-working.btn::after, button.is-working::after {
+  content: ''; width: .8em; height: .8em; margin-left: .1rem; border-radius: 50%; flex: none;
+  border: 2px solid currentColor; border-right-color: transparent;
+  animation: morph-spin .7s linear infinite;
+}
+:is(.nav-link, .nav-sublink).is-working { background: var(--nav-hover-bg); color: var(--text); }
+:is(.nav-link, .nav-sublink).is-working > :is(span, i, svg) { animation: motion-breathe 1s ease .25s infinite; }
+@keyframes motion-breathe { 50% { opacity: .45; } }
+
+/* ── Folding open and shut ───────────────────────────────────────────────
+   Only where the browser can animate to a natural height; elsewhere a fold
+   still opens, at once. A fold open when the page loads does not move. */
+@supports (interpolate-size: allow-keywords) {
+  :root { interpolate-size: allow-keywords; }
+  #main-content details::details-content {
+    height: 0; opacity: 0; overflow: clip;
+    transition: height var(--motion-med) var(--ease-out), opacity var(--motion-fast) var(--ease-out),
+                content-visibility var(--motion-med) allow-discrete;
+  }
+  /* Open, nothing is clipped (a tooltip may stick out), but only once it has opened. */
+  #main-content details[open]::details-content {
+    height: auto; opacity: 1; overflow: visible;
+    transition: height var(--motion-med) var(--ease-out), opacity var(--motion-med) var(--ease-out),
+                content-visibility var(--motion-med) allow-discrete,
+                overflow 0s var(--motion-med) allow-discrete;
+  }
+  /* The sidebar's sections: .is-moving is set by the click that toggles one. */
+  .nav-group.is-moving > .nav-children {
+    height: 0; opacity: 0; margin-bottom: 0; overflow: clip;
+    transition: height var(--motion-med) var(--ease-out), opacity var(--motion-fast) var(--ease-out),
+                margin-bottom var(--motion-med) var(--ease-out), display var(--motion-med) allow-discrete;
+  }
+  .nav-group.is-moving.is-open > .nav-children { height: auto; opacity: 1; margin-bottom: 8px; }
+  @starting-style {
+    .nav-group.is-moving.is-open > .nav-children { height: 0; opacity: 0; margin-bottom: 0; }
+  }
+}
+
+/* ── Bars that arrive ────────────────────────────────────────────────────── */
+@keyframes motion-from-below { from { transform: translateY(100%); } }
+@keyframes motion-from-above { from { opacity: 0; transform: translateY(-6px); } }
+#morph-save-bar:not([hidden]) { animation: motion-from-below var(--motion-med) var(--ease-out); }
+[data-bulk-bar]:not([hidden]) { animation: motion-from-above var(--motion-fast) var(--ease-out); }
+
+/* ── Lists ───────────────────────────────────────────────────────────────── */
+table.morph-table tbody tr:has([data-bulk-row]:checked) td { background: var(--brand-soft); }
+/* A table wider than its card: a shade on the edge that hides columns. The
+   first two layers scroll with the table and cover the shade at each end. */
+.card:has(> table.morph-table), .card > .overflow-x-auto:has(> table.morph-table) {
+  background:
+    linear-gradient(to right, var(--surface) 40%, transparent) left / 3rem 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 40%, transparent) right / 3rem 100% no-repeat local,
+    linear-gradient(to right, color-mix(in srgb, var(--text) 16%, transparent), transparent) left / .9rem 100% no-repeat scroll,
+    linear-gradient(to left, color-mix(in srgb, var(--text) 16%, transparent), transparent) right / .9rem 100% no-repeat scroll,
+    var(--surface);
+}
+
+/* ── Saving ──────────────────────────────────────────────────────────────── */
+.morph-check path { stroke-dasharray: 24; animation: motion-draw .35s var(--ease-out) both; }
+@keyframes motion-draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+/* The field a save was refused for. */
+.is-refused { border-color: var(--danger) !important; animation: motion-nudge .3s ease; }
+@keyframes motion-nudge { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.field-refusal { margin-top: .25rem; font-size: .78rem; color: var(--danger); animation: motion-from-above var(--motion-fast) var(--ease-out); }
+
+/* ── Figures ─────────────────────────────────────────────────────────────── */
+/* A chart's line is uncovered left to right; a bar grows from its start. */
+[data-draw] { animation: motion-uncover .6s var(--ease-out) both; }
+@keyframes motion-uncover { from { clip-path: inset(-12px 100% -12px -12px); } to { clip-path: inset(-12px -12px -12px -12px); } }
+[data-grow] { transform-origin: left; animation: motion-grow .5s var(--ease-out) both; }
+@keyframes motion-grow { from { transform: scaleX(0); } }

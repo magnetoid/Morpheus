@@ -1660,6 +1660,15 @@ phone drawer's `w-56 z-50` made it narrower than its close button and put it und
 so a tap on a link closed it; the shell's rule for it is `#sidebar.sidebar`. Guarded by
 `admin_dashboard/tests/test_dashboard_menus.py`.
 
+**Convention — dashboard motion and save feedback live in one place (v0.207.0).**
+`admin_dashboard/static/admin_dashboard/motion.css` holds every shared movement (`data-draw` uncovers a
+line chart, `data-grow` grows a bar, `.is-working` marks the link or button a request came from; folds
+animate by themselves). Movement answers an action and never delays it; base.html's reduced-motion block
+stops it all. A mark set while a request runs is cleared on `htmx:beforeHistorySave`, or the Back button
+restores a dead control. A refused AJAX save marks each field from the 400's `errors`, and the unsaved-changes
+bar comes back; a save that stays on its page returns its messages in the JSON (`ajax_or_redirect`), since
+left in the session they showed on the next page. Guarded by `admin_dashboard/tests/test_motion.py`.
+
 **Convention — the dashboard's Tailwind is built ahead of time (v0.136.0).** `admin_dashboard/frontend`
 builds `static/admin_dashboard/tailwind.css` from every app's templates, Python and scripts (Tailwind
 3.4.17, default theme, the version the Play CDN served), and the file is committed because the image
@@ -1968,6 +1977,13 @@ Pulse filtered on statuses no order has ('paid', 'completed'), one tool left out
 Sales page printed "$" on euro stores. A new report reads the same functions, never `Sum('total')` over
 `Order.objects`. Still on their own rule: loyalty tiers (they decide perks) and the event-based
 attribution. Guarded by `orders/tests/test_net_sales.py`.
+
+**Convention — a product's story is controlled from its editor, and `page.leave` never starts a visit
+(v0.206.0).** webstories keeps what the merchant chose (shown, in search, pages left out, wording) in
+`WebStory.in_search` / `controls`, and `ensure_story` applies it to every rebuild (`webstories/controls.py`);
+Linda switches a story and its pages (`webstories.set`) but cannot write its wording. The Traffic page and
+`analytics.traffic_report` read one report (`analytics/traffic.py`). Guarded by
+`webstories/tests/test_story_controls.py` and `analytics/tests/test_traffic_report.py`.
 
 **Convention — a visit's source is its own first page (v0.158.0).** The pageview beacon stores where a
 visit starting on that page came from (`payload['arr']`, from `analytics/sources.py:classify`: the link's

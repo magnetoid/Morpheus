@@ -7,6 +7,7 @@ import json
 import logging
 
 from django.http import HttpResponse
+from django.utils import timezone
 
 from core.authz import require_capability
 from morpheus.app.views import (
@@ -43,6 +44,8 @@ _ALLOWED_KINDS = {
 _MAX_BODY_BYTES = 8192
 _MAX_PAYLOAD_KEYS = 30
 _MAX_PAYLOAD_VALUE_LEN = 1000
+#: The longest one page is said to have been read: half an hour, the length of a visit's gap.
+_MAX_DURATION_MS = 30 * 60 * 1000
 #: Payload keys only the server writes: the cookieless visitor key, a page's
 #: arrival, an event's origin, its order and a search's result count. A beacon
 #: that sends one could add visitors, plant a traffic source or a purchase.
@@ -168,13 +171,13 @@ def track_beacon(request):  # noqa: PLR0911, PLR0912 — guard-clause ladder (si
             # Extract new metrics
             scroll_depth = None
             if body.get('scroll_depth') is not None:
-                with contextlib.suppress(ValueError):
-                    scroll_depth = int(body.get('scroll_depth'))
+                with contextlib.suppress(ValueError, TypeError, OverflowError):
+                    scroll_depth = max(0, min(int(body.get('scroll_depth')), 100))
 
             duration_ms = None
             if body.get('duration_ms') is not None:
-                with contextlib.suppress(ValueError):
-                    duration_ms = int(body.get('duration_ms'))
+                with contextlib.suppress(ValueError, TypeError, OverflowError):
+                    duration_ms = max(0, min(int(body.get('duration_ms')), _MAX_DURATION_MS))
 
             error_context = body.get('error_context') or {}
             if isinstance(error_context, str):
@@ -261,17 +264,41 @@ def overview(request):
         predictive_trends,
         summary_for,
         top_products,
-        top_searches,
     )
+    from plugins.installed.analytics.traffic import (  # noqa: PLC0415
+        METRICS,
+        chart_for,
+        named_products,
+        top_pages,
+        traffic_report,
+    )
+    from plugins.installed.analytics.visits import sources_report  # noqa: PLC0415
 
-    days = int(request.GET.get('days', 7) or 7)
+    days = _days(request)
+    report = traffic_report(days=days, metric=request.GET.get('metric') or 'visits')
     return render(
         request,
         'analytics/overview.html',
         {
             'summary': summary_for(days=days),
-            'top_products': top_products(days=days, limit=10),
-            'top_searches': top_searches(days=days, limit=10),
+            'report': report,
+            'chart': chart_for(report),
+            'metrics': METRICS.items(),
+            'periods': _PERIODS,
+            'breakdowns': [
+                {
+                    'title': title,
+                    'by': by,
+                    'rows': sources_report(days=days, by=by, limit=6)['rows'],
+                }
+                for by, title in (
+                    ('channel', 'Where visits came from'),
+                    ('country', 'Countries'),
+                    ('device', 'Devices'),
+                )
+            ],
+            'top_pages': top_pages(days=days, limit=10),
+            'top_products': named_products(top_products(days=days, limit=10)),
             'agent_activity': agent_activity(days=days),
             'forecast': predictive_trends(days=days),
             'days': days,
@@ -337,6 +364,13 @@ def search_terms_view(request):
     )
 
 
+def _minutes(request) -> int:
+    try:
+        return max(1, min(int(request.GET.get('minutes') or 30), 120))
+    except ValueError:
+        return 30
+
+
 @staff_member_required
 @require_capability('analytics.read')
 def realtime(request):
@@ -346,7 +380,7 @@ def realtime(request):
         request,
         'analytics/realtime.html',
         {
-            'data': real_time(minutes=int(request.GET.get('minutes', 30) or 30)),
+            'data': real_time(minutes=_minutes(request)),
             'active_nav': 'analytics',
         },
     )
@@ -455,8 +489,8 @@ def realtime_json(request):
     """JSON feed for the realtime dashboard's auto-refresh."""
     from plugins.installed.analytics.services import real_time  # noqa: PLC0415
 
-    data = real_time(minutes=int(request.GET.get('minutes', 5) or 5))
-    # JSONField output already; but datetimes need stringifying:
+    data = real_time(minutes=_minutes(request))
     for r in data['recent']:
-        r['created_at'] = r['created_at'].isoformat()
+        # The page shows the same clock when it loads and when it refreshes.
+        r['created_at'] = timezone.localtime(r['created_at']).strftime('%H:%M:%S')
     return JsonResponse(data)

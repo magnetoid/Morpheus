@@ -85,7 +85,7 @@ def _keeps_metadata(row) -> bool:
 class AnalyticsPlugin(Plugin):
     name = 'analytics'
     label = 'Analytics'
-    version = '2.0.0'
+    version = '2.1.0'
     description = (
         'Full-funnel analytics: pageviews, sessions, products, search, cart, '
         'checkout, orders, agent activity. Real-time + daily rollups + funnel '
@@ -93,7 +93,8 @@ class AnalyticsPlugin(Plugin):
     )
     has_models = True
     #: Revenue in every report is the orders app's sales figure (orders.reports).
-    requires = ['orders']
+    #: The Traffic page names products by the catalog.
+    requires = ['catalog', 'orders']
 
     def ready(self):
         self.register_graphql_extension('plugins.installed.analytics.graphql.queries')
@@ -300,6 +301,7 @@ class AnalyticsPlugin(Plugin):
             analytics_search_trends_tool,
             analytics_summary_tool,
             analytics_top_products_tool,
+            analytics_traffic_report_tool,
             analytics_traffic_sources_tool,
         )
 
@@ -311,6 +313,7 @@ class AnalyticsPlugin(Plugin):
             analytics_agent_costs_tool,
             analytics_ai_traffic_tool,
             analytics_top_products_tool,
+            analytics_traffic_report_tool,
             analytics_traffic_sources_tool,
         ]
 

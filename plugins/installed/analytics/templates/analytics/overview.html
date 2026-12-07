@@ -1,108 +1,155 @@
 {% extends "admin_dashboard/base.html" %}
-{% load morph %}
-{% block title %}Analytics overview · Morpheus{% endblock %}
+{% load morph static %}
+{% block title %}Traffic · Morpheus{% endblock %}
 
 {% block content %}
-<div class="flex flex-wrap items-center justify-between mb-4 gap-3">
-  <h1 class="text-xl font-semibold">Analytics Overview</h1>
-  <div style="display:inline-flex; gap:.5rem;">
-    <form method="get" style="display:inline-flex; gap:.5rem;">
-      <select name="days" class="input" style="max-width:120px;" onchange="this.form.submit()">
-        <option value="1" {% if days == 1 %}selected{% endif %}>Today</option>
-        <option value="7" {% if days == 7 %}selected{% endif %}>7 days</option>
-        <option value="30" {% if days == 30 %}selected{% endif %}>30 days</option>
-        <option value="90" {% if days == 90 %}selected{% endif %}>90 days</option>
-      </select>
-    </form>
-    <a href="{% url 'analytics_dash:export_data' %}?days={{ days }}&format=csv" class="btn btn-secondary">
-      <i data-lucide="download" class="h-4 w-4"></i> Export CSV
-    </a>
-  </div>
-</div>
-
-<div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
-  <div class="card card-padded kpi">
-    <span class="kpi__label flex items-center">Visits
-      <span class="context-help" aria-label="A visit ends after 30 minutes without a page"><i data-lucide="help-circle" class="h-3.5 w-3.5"></i></span>
-    </span>
-    <span class="kpi__value">{{ summary.sessions }}</span>
-  </div>
-  <div class="card card-padded kpi">
-    <span class="kpi__label flex items-center">Visitors
-      <span class="context-help" aria-label="People who allowed analytics cookies, plus those counted without cookies when that setting is on"><i data-lucide="help-circle" class="h-3.5 w-3.5"></i></span>
-    </span>
-    <span class="kpi__value">{{ summary.visitors }}</span>
-  </div>
-  <div class="card card-padded kpi">
-    <span class="kpi__label flex items-center">Pageviews</span>
-    <span class="kpi__value">{{ summary.pageviews }}</span>
-  </div>
-  <div class="card card-padded kpi">
-    <span class="kpi__label flex items-center">Orders</span>
-    <span class="kpi__value">{{ summary.orders }}</span>
-  </div>
-  <div class="card card-padded kpi">
-    <span class="kpi__label flex items-center">Revenue</span>
-    <span class="kpi__value">{% if summary.revenue %}{{ summary.revenue }}{% else %}—{% endif %}</span>
-  </div>
-</div>
-
-<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-  <div class="card card-padded kpi">
-    <span class="kpi__label flex items-center">Product views</span>
-    <span class="kpi__value" style="font-size:1.35rem;">{{ summary.product_views }}</span>
-  </div>
-  <div class="card card-padded kpi">
-    <span class="kpi__label flex items-center">Cart adds</span>
-    <span class="kpi__value" style="font-size:1.35rem;">{{ summary.cart_adds }}</span>
-  </div>
-  <div class="card card-padded kpi">
-    <span class="kpi__label flex items-center">Checkouts started</span>
-    <span class="kpi__value" style="font-size:1.35rem;">{{ summary.checkouts_started }}</span>
-  </div>
-  <div class="card card-padded kpi">
-    <span class="kpi__label flex items-center">Searches</span>
-    <span class="kpi__value" style="font-size:1.35rem;">{{ summary.searches }}</span>
-  </div>
-</div>
-
-<div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
-  <div class="card card-padded">
-    <h3 class="font-semibold mb-3">Top products</h3>
-    {% for r in top_products %}
-    <div style="display:flex;justify-content:space-between;padding:.4rem 0;border-bottom:1px solid var(--border);">
-      <span>{{ r.product_slug }}</span><strong>{{ r.views }}</strong>
+<style>
+  .tbar { position: relative; display: flex; justify-content: space-between; gap: 1rem; padding: .4rem .5rem; margin-bottom: 2px; font-size: .875rem; }
+  .tbar > .tbar__fill { position: absolute; inset: 0 auto 0 0; border-radius: 0 4px 4px 0; background: var(--brand); opacity: .14; }
+  .tbar > span:not(.tbar__fill), .tbar > strong { position: relative; }
+  .tbar > span:not(.tbar__fill) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tbar > strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+</style>
+<div class="space-y-5">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <h1 class="text-xl font-semibold tracking-tight">Traffic</h1>
+    <div class="flex flex-wrap gap-2">
+      <nav class="flex flex-wrap gap-2" aria-label="Period">
+        {% for d, label in periods %}
+        <a href="?days={{ d }}&amp;metric={{ report.metric }}"
+           class="btn text-xs {% if d == days %}btn-primary{% else %}btn-secondary{% endif %}"
+           {% if d == days %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+      <a href="{% url 'analytics_dash:export_data' %}?days={{ days }}&amp;format=csv" class="btn btn-secondary text-xs" hx-boost="false">
+        <i data-lucide="download" class="h-4 w-4"></i> Export CSV
+      </a>
     </div>
-    {% empty %}<p class="text-sm text-[color:var(--text-muted)]">No data yet.</p>{% endfor %}
   </div>
-  <div class="card card-padded">
-    <div class="flex items-center justify-between mb-3">
-      <h3 class="font-semibold">Predictive Trend Forecasting</h3>
-      <span class="pill pill-neutral">Next 7 Days</span>
+
+  <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+    {% for t in report.totals %}
+    <div class="card card-padded kpi">
+      <span class="kpi__label">{{ t.label }}</span>
+      <span class="kpi__value">{{ t.text }}</span>
+      {% if t.change is not None %}
+      <span class="kpi__delta {% if t.change > 0 %}kpi__delta--up{% elif t.change < 0 %}kpi__delta--down{% else %}kpi__delta--flat{% endif %}">
+        {% if t.change > 0 %}▲{% elif t.change < 0 %}▼{% endif %} {% if t.change > 0 %}+{% endif %}{{ t.change }}%
+      </span>
+      {% endif %}
     </div>
-    <div class="kpi mb-4">
-      <span class="kpi__label">Forecasted Revenue</span>
+    {% endfor %}
+  </div>
+
+  <div class="card card-padded">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <h2 class="font-semibold">{{ report.metric_label }} per {% if days == 1 %}hour{% else %}day{% endif %}</h2>
+      <nav class="flex flex-wrap gap-2" aria-label="Chart">
+        {% for key, label in metrics %}
+        <a href="?days={{ days }}&amp;metric={{ key }}"
+           class="btn text-xs {% if key == report.metric %}btn-primary{% else %}btn-ghost{% endif %}"
+           {% if key == report.metric %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+    {% if chart %}
+    {% include "analytics/_chart.html" with chart_label=report.metric_label %}
+    {% else %}
+    <p class="text-sm text-[color:var(--text-muted)] py-12 text-center">Nothing to show for this period yet.</p>
+    {% endif %}
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+    {% for b in breakdowns %}
+    <div class="card card-padded">
+      <div class="flex items-center justify-between gap-3 mb-3">
+        <h2 class="font-semibold">{{ b.title }}</h2>
+        <a class="text-xs text-[color:var(--text-muted)] hover:underline" href="/dashboard/apps/analytics/sources/?days={{ days }}&amp;by={{ b.by }}">See all</a>
+      </div>
+      {% for r in b.rows %}
+      <div class="tbar">
+        <span class="tbar__fill" data-grow style="width:{{ r.share|stringformat:".1f" }}%"></span>
+        <span>{{ r.label }}</span><strong>{{ r.visits }} · {{ r.share }}%</strong>
+      </div>
+      {% empty %}<p class="text-sm text-[color:var(--text-muted)]">No visits yet.</p>{% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+    <div class="card card-padded lg:col-span-2">
+      <h2 class="font-semibold mb-3">Top pages</h2>
+      {% if top_pages %}
+      <div class="overflow-x-auto">
+        <table class="morph-table">
+          <thead><tr><th>Page</th><th class="text-right">Views</th><th class="text-right">Average time</th><th class="text-right">Scrolled</th></tr></thead>
+          <tbody>
+            {% for p in top_pages %}
+            <tr>
+              <td><a class="hover:underline" href="{{ p.path }}" target="_blank" rel="noopener" hx-boost="false">{{ p.path|truncatechars:70 }}</a></td>
+              <td class="text-right">{{ p.views }}</td>
+              <td class="text-right">{{ p.time|default:"—" }}</td>
+              <td class="text-right">{% if p.scroll is None %}—{% else %}{{ p.scroll }}%{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}<p class="text-sm text-[color:var(--text-muted)]">No pages viewed yet.</p>{% endif %}
+    </div>
+    <div class="card card-padded">
+      <h2 class="font-semibold mb-3">Visitors</h2>
+      <div class="tbar"><span>New</span><strong>{{ report.people.new }}</strong></div>
+      <div class="tbar">
+        <span class="tbar__fill" data-grow style="width:{{ report.people.returning_share|stringformat:".1f" }}%"></span>
+        <span>Returning</span><strong>{{ report.people.returning }} · {{ report.people.returning_share }}%</strong>
+      </div>
+      <div class="tbar">
+        <span class="tbar__fill" data-grow style="width:{{ report.people.one_page|stringformat:".1f" }}%"></span>
+        <span>Visits of one page</span><strong>{{ report.people.one_page }}%</strong>
+      </div>
+      <p class="text-xs text-[color:var(--text-muted)] mt-3">Returning visitors had been here before this period. Someone counted without cookies always reads as new.</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+    <div class="card card-padded kpi"><span class="kpi__label">Product views</span><span class="kpi__value">{{ summary.product_views }}</span></div>
+    <div class="card card-padded kpi"><span class="kpi__label">Cart adds</span><span class="kpi__value">{{ summary.cart_adds }}</span></div>
+    <div class="card card-padded kpi"><span class="kpi__label">Checkouts started</span><span class="kpi__value">{{ summary.checkouts_started }}</span></div>
+    <div class="card card-padded kpi"><span class="kpi__label">Searches</span><span class="kpi__value">{{ summary.searches }}</span></div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+    <div class="card card-padded">
+      <h2 class="font-semibold mb-3">Top products</h2>
+      {% for r in top_products %}
+      <div class="tbar">
+        <span class="tbar__fill" data-grow style="width:{% widthratio r.views top_products.0.views 100 %}%"></span>
+        <span>{{ r.name }}</span><strong>{{ r.views }}</strong>
+      </div>
+      {% empty %}<p class="text-sm text-[color:var(--text-muted)]">No data yet.</p>{% endfor %}
+    </div>
+    <div class="card card-padded">
+      <h2 class="font-semibold mb-3">Sales forecast, next 7 days</h2>
       <span class="kpi__value flex items-center gap-2">
         {% if forecast.forecast %}{{ forecast.forecast|money }}{% else %}—{% endif %}
-        {% if forecast.trend_direction == 'up' %}
-        <i data-lucide="trending-up" class="h-5 w-5 text-[color:var(--success)]"></i>
-        {% elif forecast.trend_direction == 'down' %}
-        <i data-lucide="trending-down" class="h-5 w-5 text-[color:var(--danger)]"></i>
-        {% else %}
-        <i data-lucide="minus" class="h-5 w-5 text-[color:var(--text-muted)]"></i>
-        {% endif %}
+        {% if forecast.trend_direction == 'up' %}<i data-lucide="trending-up" class="h-5 w-5 text-[color:var(--success)]"></i>
+        {% elif forecast.trend_direction == 'down' %}<i data-lucide="trending-down" class="h-5 w-5 text-[color:var(--danger)]"></i>{% endif %}
       </span>
+      <p class="text-xs text-[color:var(--text-muted)] mt-3">Confidence: {{ forecast.confidence|title }}</p>
     </div>
-    <p class="text-xs text-[color:var(--text-muted)]">Confidence: {{ forecast.confidence|title }}</p>
+    <div class="card card-padded">
+      <h2 class="font-semibold mb-3">AI agent activity</h2>
+      {% for r in agent_activity %}
+      <div class="tbar"><span>{{ r.agent_name }}</span><strong>{{ r.runs }} runs</strong></div>
+      {% empty %}<p class="text-sm text-[color:var(--text-muted)]">No agent runs in this period.</p>{% endfor %}
+    </div>
   </div>
-</div>
 
-<div class="card card-padded">
-  <h3 class="font-semibold mb-3">AI agent activity</h3>
-  {% for r in agent_activity %}
-  <div style="display:flex;justify-content:space-between;padding:.4rem 0;border-bottom:1px solid var(--border);">
-    <span>{{ r.agent_name }}</span><strong>{{ r.runs }} runs</strong>
-  </div>
-  {% empty %}<p class="text-sm text-[color:var(--text-muted)]">No agent runs in this window.</p>{% endfor %}
+  <p class="text-xs text-[color:var(--text-muted)]">
+    A visit ends after 30 minutes without a page. Changes are against the same number of days before, and today is still running.
+    Average time counts only while the page is in view.
+  </p>
 </div>
+<script src="{% static 'analytics/charts.js' %}"></script>
 {% endblock %}

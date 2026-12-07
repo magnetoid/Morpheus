@@ -25,7 +25,7 @@ def _app_active(name: str) -> bool:
 
     The native sources used to guard only against the app being absent (an
     ImportError). A runtime disable unmounts the app's routes while its models
-    stay importable, so every author, facet, story and CMS url stayed in the
+    stay importable, so every author, facet and CMS url stayed in the
     sitemap — each one a 404 — until the next deploy.
     """
     try:
@@ -65,36 +65,6 @@ def _iter_author_entries(base: str) -> Iterable[dict]:
             }
     except Exception as e:  # noqa: BLE001 — metafields plugin optional
         logger.debug('seo: sitemap authors skipped: %s', e)
-
-
-def _iter_webstory_entries(base: str) -> Iterable[dict]:
-    """One ``/story/<slug>/`` URL per published WebStory. Stories are
-    standalone + self-canonical (no ``rel='amphtml'`` pairing from the PDP),
-    so listing their URLs in the main sitemap is what gets them discovered and
-    into Google's Web Stories surface."""
-    if not _app_active('webstories'):
-        return
-    try:
-        from plugins.installed.webstories.models import WebStory
-
-        rows = (
-            WebStory.objects.filter(is_published=True, product__status='active')
-            .select_related('product')
-            .only('updated_at', 'is_published', 'panels', 'product__slug', 'product__noindex')
-        )
-        for s in rows:
-            # The story's own rule (published, long enough, product not hidden
-            # from search) — the same one its page's robots meta reads.
-            if not s.is_indexable:
-                continue
-            yield {
-                'loc': urljoin(base, f'/story/{s.product.slug}/'),
-                'lastmod': s.updated_at.isoformat() if s.updated_at else '',
-                'changefreq': 'weekly',
-                'priority': '0.5',
-            }
-    except Exception as e:  # noqa: BLE001 — webstories plugin optional
-        logger.debug('seo: sitemap webstories skipped: %s', e)
 
 
 def _iter_book_facet_entries(base: str) -> Iterable[dict]:
@@ -311,7 +281,7 @@ def iter_sitemap_entries() -> Iterable[dict]:
     3. Active collections with at least one active product (catalog)
     4. Active vendors with something to show (`catalog.vendors.listing_counts`)
     5. Authors with at least one active book (book_product)
-    6. Book facets, web stories, CMS pages — each only while its app is on
+    6. Book facets, CMS pages — each only while its app is on
     7. Manually-curated SitemapEntry rows
 
     A listing enters only when it has items. An empty one answers 200 with
@@ -394,7 +364,6 @@ def iter_sitemap_entries() -> Iterable[dict]:
 
     yield from _iter_author_entries(base)
     yield from _iter_book_facet_entries(base)
-    yield from _iter_webstory_entries(base)
 
     # Every published CMS page (journal posts + standalone /p/<slug>/ pages),
     # so any page a merchant adds is picked up automatically.

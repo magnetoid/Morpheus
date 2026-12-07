@@ -342,10 +342,6 @@
       "target": "metafields"
     },
     {
-      "importer": "seo",
-      "target": "webstories"
-    },
-    {
       "importer": "shipping",
       "target": "bookvault"
     },

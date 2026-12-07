@@ -1112,7 +1112,7 @@ the theme's own defaults.
     <div class="col">
       <h2>Explore</h2>
       <a href="/journal/">Journal</a>
-      <a href="/stories/">Stories</a>
+      {% plugin_enabled "webstories" as stories_on %}{% if stories_on %}<a href="/stories/">Stories</a>{% endif %}
       <a href="/staff-picks/">Staff picks</a>
       <a href="/about/">About</a>
       {% storefront_blocks "footer_extra" %}

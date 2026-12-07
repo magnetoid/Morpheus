@@ -97,9 +97,9 @@ def replay_visits(qs) -> list[Visit]:
     open_visits: dict[str, Visit] = {}
     out: list[Visit] = []
     rows = qs.order_by('created_at').values_list(
-        'session_id', 'payload', 'created_at', 'kind', 'url', 'search_query'
+        'session_id', 'payload', 'created_at', 'kind', 'url', 'search_query', 'name'
     )
-    for session_id, stored, at, kind, url, query in rows.iterator():
+    for session_id, stored, at, kind, url, query, name in rows.iterator():
         payload = stored if isinstance(stored, dict) else {}
         cookieless = payload.get('v')
         key = f's:{session_id}' if session_id else (f'v:{cookieless}' if cookieless else '')
@@ -107,6 +107,9 @@ def replay_visits(qs) -> list[Visit]:
             continue
         visit = open_visits.get(key)
         if visit is None or at - visit.last_seen_at > VISIT_GAP:
+            if name == 'page.leave':
+                # A tab closed an hour later is the end of the old visit, not a new one.
+                continue
             visit = Visit(key=key, started_at=at, last_seen_at=at)
             open_visits[key] = visit
             out.append(visit)

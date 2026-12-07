@@ -4,7 +4,7 @@
 {% if series and series_max %}
 <svg width="{{ width|default:'120' }}" height="{{ height|default:'28' }}"
      viewBox="0 0 {{ width|default:'120' }} {{ height|default:'28' }}"
-     class="block" style="overflow:visible;" aria-hidden="true">
+     class="block" data-draw style="overflow:visible;" aria-hidden="true">
   <polyline points="{{ series_points }}"
             fill="none"
             stroke="{{ stroke|default:'var(--text-muted)' }}"
