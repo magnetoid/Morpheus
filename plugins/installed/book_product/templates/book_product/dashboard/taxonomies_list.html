@@ -16,7 +16,7 @@
       <div class="flex items-center gap-1 whitespace-nowrap">
         <a href="{{ group.root_url }}" target="_blank" rel="noopener" class="btn btn-ghost text-xs">View index</a>
         {% comment %}Every kind has an index page whose intro is editable — curated ones (Genres/Topics) included. This button used to live only in the non-curated branch, which is why /genres/ and /topics/ had no reachable editor.{% endcomment %}
-        <a href="{{ group.root_edit_url }}" class="btn btn-ghost text-xs">Edit landing page</a>
+        <a data-modal href="{{ group.root_edit_url }}" class="btn btn-ghost text-xs">Edit landing page</a>
         {% if group.is_curated %}
         {% if group.missing_copy %}
         <form method="post" action="{{ group.backfill_url }}" class="flex items-center gap-1"
@@ -46,7 +46,7 @@
           <td>{% if t.has_seo %}<span class="pill pill-success">Customized</span>{% else %}<span class="pill pill-neutral text-xs">Default</span>{% endif %}</td>
           <td class="text-right whitespace-nowrap">
             <a href="{{ t.page_url }}" target="_blank" rel="noopener" class="btn btn-ghost text-xs">View page</a>
-            <a href="{{ t.edit_url }}" class="btn btn-ghost text-xs">Edit SEO</a>
+            <a data-modal href="{{ t.edit_url }}" class="btn btn-ghost text-xs">Edit SEO</a>
             {% if group.is_curated %}
             <form method="post" action="{{ t.delete_url }}" class="inline" data-confirm="Delete “{{ t.name }}”? Books keep their other taxonomies." data-confirm-cta="Delete" data-confirm-danger>
               {% csrf_token %}

@@ -4,12 +4,16 @@
 {% block content %}
 <div class="mx-auto space-y-6">
 
-  <div>
+  <div class="flex items-start justify-between gap-3">
+   <div>
     <h1 class="text-xl font-semibold tracking-tight">Affiliate creatives</h1>
     <p class="text-sm text-[color:var(--text-muted)]">Share-ready banners, covers and swipe copy. Affiliates grab these from their <code class="text-xs">/affiliates/me/creatives/</code> library and spin a tracked link in one click.</p>
+   </div>
+   <a data-modal="#creative-form" href="?add=1#creative-form" class="btn btn-primary flex-none"><i data-lucide="plus" class="h-4 w-4"></i> Add creative</a>
   </div>
 
-  <form method="post" enctype="multipart/form-data" class="card card-padded space-y-4">
+  <div id="creative-form" class="card card-padded"{% if not request.GET.add %} hidden{% endif %}>
+  <form method="post" enctype="multipart/form-data" class="space-y-4">
     {% csrf_token %}
     <h2 class="text-sm font-semibold">Add a creative</h2>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -34,6 +38,7 @@
       <button type="submit" class="btn btn-primary"><i data-lucide="plus" class="h-4 w-4"></i> Add creative</button>
     </div>
   </form>
+  </div>
 
   {% if creatives %}
   <div class="card overflow-hidden">
@@ -60,7 +65,7 @@
     </table>
   </div>
   {% else %}
-  <div class="card card-padded text-sm text-[color:var(--text-muted)]">No creatives yet — add your first above.</div>
+  <div class="card card-padded text-sm text-[color:var(--text-muted)]">No creatives yet — add your first with the button above.</div>
   {% endif %}
 </div>
 {% endblock %}

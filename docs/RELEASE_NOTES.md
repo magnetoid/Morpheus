@@ -15,6 +15,14 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.208.0 — 2026-12-07
+
+**Forms open over the list**
+
+- Small forms open in a window over the page you are on, and saving brings you back to the refreshed list: orders (create, ship, refund), addresses, categories, collections, book taxonomies, gift cards, vendors, emails, webhooks, metafields and signup popups.
+- Shipping, tax, warehouses, redirects, keywords, mail accounts, DNS records, plans and affiliate creatives now show the list first; the form opens from an Add button.
+- Closing a window with unsaved changes asks first, errors show inside it, and on a phone it fills the screen. Ctrl or Cmd click still opens the form on its own page.
+
 ## v0.207.1 — 2026-12-07
 
 **Libraries brought up to date**

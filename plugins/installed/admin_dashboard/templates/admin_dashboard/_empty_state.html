@@ -5,6 +5,7 @@ Reusable empty-state block for list pages. Pass via {% include %} with:
   hint         — sub-line ("They'll appear here after their first order.")
   action_url   — optional link
   action_label — button copy ("Add a customer")
+  action_modal — truthy → the link opens its form in a modal; "follow" goes to the saved record
   action_icon  — optional lucide icon name to render inside the CTA
   search       — the ACTIVE search/filter query, when the list supports one.
                  When truthy, the first-run copy is replaced by a
@@ -33,7 +34,7 @@ so all empty states share one look.
   {% if hint %}<p>{{ hint }}</p>{% endif %}
   {% if action_url and action_label %}
   <div class="actions">
-    <a href="{{ action_url }}" class="btn btn-primary text-sm">
+    <a href="{{ action_url }}" class="btn btn-primary text-sm"{% if action_modal %} data-modal{% if action_modal == "follow" %} data-modal-follow{% endif %}{% endif %}>
       {% if action_icon %}<i data-lucide="{{ action_icon }}" class="h-4 w-4"></i>{% endif %}
       {{ action_label }}
     </a>

@@ -15,7 +15,7 @@
       {% else %}
       <a href="?q={{ search }}&amp;inactive=1" class="btn">Include inactive</a>
       {% endif %}
-      <a href="{% url 'admin_dashboard:category_new' %}" class="btn btn-primary"><i data-lucide="plus" class="h-4 w-4"></i> New category</a>
+      <a data-modal href="{% url 'admin_dashboard:category_new' %}" class="btn btn-primary"><i data-lucide="plus" class="h-4 w-4"></i> New category</a>
     </div>
   </div>
 
@@ -48,7 +48,7 @@
           <td>
             <span style="display: inline-block; width: {{ row.level }}em;"></span>
             {% if row.level %}<span class="text-[color:var(--text-subtle)]">└─ </span>{% endif %}
-            <a href="{% url 'admin_dashboard:category_edit' category_id=row.id %}" class="font-medium hover:underline">{{ row.name }}</a>
+            <a data-modal href="{% url 'admin_dashboard:category_edit' category_id=row.id %}" class="font-medium hover:underline">{{ row.name }}</a>
           </td>
           <td class="text-[color:var(--text-muted)] font-mono text-xs">{{ row.slug }}</td>
           <td class="text-[color:var(--text-muted)]">{{ row.parent_name|default:"—" }}</td>
@@ -65,7 +65,7 @@
           </td>
           <td class="text-[color:var(--text-muted)] text-xs">{{ row.updated_at|date:"Y-m-d H:i" }}</td>
           <td class="text-right whitespace-nowrap">
-            <a href="{% url 'admin_dashboard:category_edit' category_id=row.id %}" class="btn btn-ghost text-xs" title="Edit category">
+            <a data-modal href="{% url 'admin_dashboard:category_edit' category_id=row.id %}" class="btn btn-ghost text-xs" title="Edit category">
               <i data-lucide="pencil" class="h-3.5 w-3.5"></i> Edit
             </a>
             <a href="/category/{{ row.slug }}/" target="_blank" rel="noopener" class="btn btn-ghost text-xs" title="View on storefront">
@@ -79,7 +79,7 @@
     {% elif search %}
     {% include "admin_dashboard/_empty_state.html" with icon="search-x" title="No categories match" hint="Nothing matches your search." action_url="?" action_label="Clear search" %}
     {% else %}
-    {% include "admin_dashboard/_empty_state.html" with icon="folder-tree" title="No categories yet" hint="Categories power product browsing and SEO landing pages." action_url="/dashboard/categories/new/" action_label="New category" action_icon="plus" %}
+    {% include "admin_dashboard/_empty_state.html" with icon="folder-tree" title="No categories yet" hint="Categories power product browsing and SEO landing pages." action_url="/dashboard/categories/new/" action_label="New category" action_icon="plus" action_modal=True %}
     {% endif %}
   </div>
 

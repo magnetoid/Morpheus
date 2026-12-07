@@ -251,6 +251,7 @@
   }
 </style>
 <script src="{% static 'admin_dashboard/dashboard.js' %}" defer></script>
+<script src="{% static 'admin_dashboard/modal.js' %}" defer></script>
 <link rel="stylesheet" href="{% static 'admin_dashboard/media-uploader.css' %}">
 <link rel="stylesheet" href="{% static 'admin_dashboard/motion.css' %}">
 <script src="{% static 'admin_dashboard/media-uploader.js' %}" defer></script>
@@ -773,6 +774,20 @@
     padding: .9rem 1.2rem; border-bottom: 1px solid var(--border);
   }
   .morph-modal__body { padding: 1.1rem 1.2rem; margin: 0; }
+  /* Morph.modal (modal.js): a form page over the page it was opened from. */
+  .morph-modal--form {
+    max-width: 800px; max-height: calc(100dvh - 4rem); margin: auto;
+    background: var(--surface); color: var(--text);
+  }
+  .morph-modal--form[open] { display: flex; flex-direction: column; }
+  .morph-modal--form > .morph-modal__head { flex: none; padding-block: .6rem; }
+  .morph-modal__slot { overflow-y: auto; overscroll-behavior: contain; }
+  /* The dialog is the card and the page's margins. */
+  .morph-modal__slot form.card { border: 0; background: none; box-shadow: none; padding: 0; }
+  .morph-modal__slot > .mx-auto { max-width: none !important; padding: 0; }
+  @media (max-width: 767px) {
+    .morph-modal--form { width: 100vw; max-width: none; height: 100dvh; max-height: none; border-radius: 0; margin: 0; }
+  }
   .morph-modal__foot {
     display: flex; justify-content: flex-end; gap: .5rem;
     padding-top: 1rem; margin-top: .25rem;
@@ -1228,7 +1243,7 @@
     {# defined in dashboard.js (loaded with `defer`) so we buffer onto its #}
     {# queue and the container drains them on DOMContentLoaded. #}
     {# Read from the request (flash_messages): a view's own `messages` would replace them. #}
-    <script>
+    <script data-modal-skip>
       window.Morph = window.Morph || {};
       window.Morph._toastQueue = window.Morph._toastQueue || [];
       {% for m in flash %}
@@ -1238,9 +1253,11 @@
       });
       {% endfor %}
     </script>
+    {# The same messages for Morph.modal, which reads a fetched page without running it. #}
+    {% for m in flash %}<template data-flash data-level="{% if 'error' in m.tags %}error{% elif 'success' in m.tags %}success{% elif 'warning' in m.tags %}warn{% else %}info{% endif %}">{{ m.message }}</template>{% endfor %}
     {% endif %}
     {% get_ai_page_help as ai_help %}
-    {% if ai_help %}{% include "assistant/_page_helper.html" %}{% endif %}
+    {% if ai_help %}<div data-modal-skip>{% include "assistant/_page_helper.html" %}</div>{% endif %}
     {% comment %}The current section's pages as tabs (admin_dashboard/navigation.py). A page that lays out the whole main panel itself (Linda's chat) overrides this block and places the strip inside its own layout.{% endcomment %}
     {% block section_tabs %}{% include "admin_dashboard/_section_tabs.html" %}{% endblock %}
     {% comment %}Breadcrumbs. Default: the view's explicit `breadcrumb_trail`, else the navigation-derived `auto_breadcrumb_trail` (admin_dashboard.context_processors); self-hides on empty. Not on a tab's own page — the tab strip already says where you are; below a tab (a record, a sub-page) the trail leads back. Pages needing a richer trail with parent record names override `{% block breadcrumb %}` in place (e.g. variant_form, order_refund).{% endcomment %}

@@ -3,19 +3,24 @@
 
 {% block content %}
 <a href="{% url 'seo_dashboard:overview' %}" class="text-sm text-[color:var(--text-muted)]">← SEO</a>
-<h1 class="text-xl font-semibold mt-2 mb-4">Tracked keywords</h1>
+<div class="flex items-center justify-between gap-3 mt-2 mb-4">
+  <h1 class="text-xl font-semibold">Tracked keywords</h1>
+  <a data-modal="#keyword-form" data-modal-title="Track a keyword" href="?add=1#keyword-form" class="btn btn-primary text-sm"><i data-lucide="plus" class="h-4 w-4"></i> Add keyword</a>
+</div>
 <p class="text-sm text-[color:var(--text-muted)] mb-4">
   {% if connected %}Positions are Google's average over its last settled week, from <a href="{% url 'seo_dashboard:search_performance' %}" class="underline">Search performance</a>; clicks and impressions cover 28 days.
   {% else %}Positions come from Search Console once it is connected on <a href="{% url 'seo_dashboard:search_performance' %}" class="underline">Search performance</a>.{% endif %}
 </p>
 
-<form method="post" class="card card-padded mb-4" style="display:grid; grid-template-columns: 2fr 1fr 2fr 1fr; gap:.5rem; align-items:end;">
+<div id="keyword-form" class="card card-padded mb-4"{% if not request.GET.add %} hidden{% endif %}>
+<form method="post" class="grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
   {% csrf_token %}
   <label>Keyword <input type="text" name="keyword" required class="input"></label>
   <label>Locale <input type="text" name="locale" value="en-US" class="input"></label>
   <label>Target URL <input type="text" name="target_url" placeholder="/products/foo/" class="input"></label>
   <button type="submit" class="btn btn-primary">Add</button>
 </form>
+</div>
 
 <div class="card">
   <table class="morph-table">

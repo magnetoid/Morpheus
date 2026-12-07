@@ -20,7 +20,7 @@
     <h1 class="text-xl font-semibold">
       {% if address %}Edit address{% else %}Add address{% endif %}
     </h1>
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2" data-modal-foot>
       {% if address %}
       <form method="post" action="{% url 'admin_dashboard:address_delete' customer_id=customer.id address_id=address.id %}"
             data-confirm="Delete this address?" data-confirm-title="Delete address" data-confirm-cta="Delete" data-confirm-danger>

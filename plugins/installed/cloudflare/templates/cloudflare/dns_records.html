@@ -12,9 +12,12 @@
         DNS-only (grey-cloud) bypass the edge. Auto TTL = 1.
       </p>
     </div>
+    <div class="flex gap-2">
     <a href="{% url 'cloudflare:zone_detail' zone_id=zone.id %}" class="btn">
       <i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i> Back to zone
     </a>
+    <a data-modal="#record-form" href="?add=1#record-form" class="btn btn-primary"><i data-lucide="plus" class="h-4 w-4"></i> Add record</a>
+    </div>
   </div>
 
   {% if error %}
@@ -27,12 +30,12 @@
   </div>
   {% endif %}
 
-  <div class="card card-padded">
+  <div class="card card-padded" id="record-form"{% if not request.GET.add %} hidden{% endif %}>
     <h2 class="font-semibold text-sm mb-3">Add a record</h2>
     <form method="post" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
       {% csrf_token %}
       <input type="hidden" name="action" value="add_record">
-      <div class="md:col-span-2">
+      <div class="md:col-span-4">
         <label class="block text-xs font-medium mb-1">Type</label>
         <select name="type" class="input">
           <option value="A">A</option>
@@ -44,28 +47,28 @@
           <option value="SRV">SRV</option>
         </select>
       </div>
-      <div class="md:col-span-3">
+      <div class="md:col-span-8">
         <label class="block text-xs font-medium mb-1">Name *</label>
         <input type="text" name="name" required class="input"
                autocomplete="off" spellcheck="false"
                placeholder="@ or sub.{{ zone.domain }}…">
       </div>
-      <div class="md:col-span-4">
+      <div class="md:col-span-12">
         <label class="block text-xs font-medium mb-1">Content *</label>
         <input type="text" name="content" required class="input"
                autocomplete="off" spellcheck="false"
                placeholder="IPv4 / hostname / TXT value…">
       </div>
-      <div class="md:col-span-1">
+      <div class="md:col-span-4">
         <label class="block text-xs font-medium mb-1">TTL</label>
         <input type="number" name="ttl" value="1" min="1" class="input" title="1 = Auto">
       </div>
-      <div class="md:col-span-1 flex items-end pb-2">
+      <div class="md:col-span-4 flex items-end pb-2">
         <label class="inline-flex items-center gap-1 text-xs">
           <input type="checkbox" name="proxied"> Proxied
         </label>
       </div>
-      <div class="md:col-span-1">
+      <div class="md:col-span-4">
         <button class="btn btn-primary w-full" type="submit">
           <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i> Add
         </button>

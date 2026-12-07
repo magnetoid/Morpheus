@@ -15,7 +15,7 @@
         {% if page_obj %} {{ page_obj.paginator.count }} stored.{% endif %}
       </p>
     </div>
-    <a href="{% url 'metafields:create' %}" class="btn btn-primary">
+    <a data-modal href="{% url 'metafields:create' %}" class="btn btn-primary">
       <i data-lucide="plus" class="h-4 w-4"></i> Add metafield
     </a>
   </div>
@@ -52,7 +52,7 @@
         {% for m in metafields %}
         <tr>
           <td>
-            <a href="{% url 'metafields:edit' m.id %}" class="font-medium hover:underline font-mono text-xs">{{ m.full_key }}</a>
+            <a data-modal href="{% url 'metafields:edit' m.id %}" class="font-medium hover:underline font-mono text-xs">{{ m.full_key }}</a>
             {% if m.description %}<div class="text-xs text-[color:var(--text-muted)]">{{ m.description }}</div>{% endif %}
           </td>
           <td class="text-[color:var(--text-muted)]">
@@ -65,7 +65,7 @@
           </td>
           <td class="text-[color:var(--text-muted)] whitespace-nowrap text-xs">{{ m.updated_at|date:"M j, H:i" }}</td>
           <td class="text-right" style="width:1px;white-space:nowrap;">
-            <a href="{% url 'metafields:edit' m.id %}" class="btn text-xs">Edit</a>
+            <a data-modal href="{% url 'metafields:edit' m.id %}" class="btn text-xs">Edit</a>
             <form method="post" action="{% url 'metafields:delete' m.id %}"
                   data-confirm="Delete this metafield?"
                   data-confirm-cta="Delete" data-confirm-danger style="display:inline;">
@@ -80,7 +80,7 @@
     {% if page_obj %}{% include "admin_dashboard/_pagination.html" %}{% endif %}
     {% else %}
     {% url 'metafields:create' as add_url %}
-    {% include "admin_dashboard/_empty_state.html" with icon="braces" title="No metafields yet" hint="Attach custom (namespace, key, value) triples to any product, customer, order, or page." action_url=add_url action_label="Add metafield" action_icon="plus" %}
+    {% include "admin_dashboard/_empty_state.html" with icon="braces" title="No metafields yet" hint="Attach custom (namespace, key, value) triples to any product, customer, order, or page." action_url=add_url action_label="Add metafield" action_icon="plus" action_modal=True %}
     {% endif %}
   </div>
 

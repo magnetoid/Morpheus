@@ -98,6 +98,8 @@
       }).then(function (ok) {
         if (!ok) return;
         form.dataset.morphConfirmed = '1';
+        // In the modal the form is sent by Morph.modal, which needs the event.
+        if (form.closest('[data-morph-modal]')) { form.requestSubmit(btn || undefined); return; }
         if (btn && btn.name) {
           // form.submit() sends no submitter, so carry the clicked button's value.
           const carry = document.createElement('input');
@@ -506,6 +508,7 @@
     document.addEventListener('keydown', function (e) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        if (Morph.modal && Morph.modal.isOpen()) return;  // it would open out of reach
         Morph.palette.toggle();
       }
     });
