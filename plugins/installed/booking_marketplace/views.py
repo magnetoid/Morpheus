@@ -669,17 +669,15 @@ def service_detail(request, slug):
             )
         ),
     }
-    # The catalog Product this listing extends, and its web story (the story card
-    # renders into `listing_below_description` from these, as on a product page).
+    # The catalog Product this listing extends (blocks in `listing_below_description`
+    # read it, as on a product page).
     product = service.product
-    story = getattr(product, 'web_story', None) if product is not None else None
     ctx['product'] = product
     # The head reads the Product's SEO (title, description, social image), so the
     # page shows what the product editor's SEO panel says, not the listing's copy.
     ctx['seo_object'] = product or service
     # Its languages are the listing's: its details and its Product's text (`with`).
     ctx['seo_content_object'] = service
-    ctx['web_story'] = story if story is not None and story.is_published else None
     # The destination guides of this experience's region: the hub-and-spoke links the
     # stay pages already carry (stays.nearby_places).
     from plugins.installed.booking_marketplace.stays import nearby_places

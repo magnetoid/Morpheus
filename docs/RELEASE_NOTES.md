@@ -15,6 +15,13 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.205.1 — 2026-12-07
+
+**Web Stories owns all of its code**
+
+- Everything about the automatic product stories now belongs to the Web Stories app: the card on product and experience pages, the sitemap entries and the stories themselves. Shoppers see no change.
+- Switching Web Stories off now also removes the Stories link from the dot books footer, which used to lead to a missing page.
+
 ## v0.205.0 — 2026-12-06
 
 **A book is sold only where it may be**

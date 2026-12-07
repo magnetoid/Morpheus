@@ -154,6 +154,16 @@ class RenderTests(TestCase):
         self.assertTrue(all(5 <= s <= 12 for s in seconds), seconds)
 
 
+def _story_paths() -> list[str]:
+    """The story pages in the sitemap the store serves."""
+    from urllib.parse import urlsplit
+
+    from plugins.installed.seo.services.sitemaps import _merged_sitemap_entries
+
+    paths = [urlsplit(e['loc']).path for e in _merged_sitemap_entries()]
+    return [p for p in paths if p.startswith('/story/')]
+
+
 @override_settings(MEDIA_ROOT=_MEDIA)
 class SitemapAndIndexTests(TestCase):
     @classmethod
@@ -177,18 +187,14 @@ class SitemapAndIndexTests(TestCase):
         ensure_story(Product.objects.get(pk=product.pk))
 
     def test_the_sitemap_lists_only_indexable_stories(self):
-        from plugins.installed.seo.services.sitemaps import _iter_webstory_entries
-
         self._story('good')
         self._story('hidden', noindex=True)
         self._story('thin', text=False)
-        locs = [e['loc'] for e in _iter_webstory_entries('https://shop.test/')]
-        self.assertEqual(locs, ['https://shop.test/story/good/'])
+        self.assertEqual(_story_paths(), ['/story/good/'])
 
     def test_a_store_that_keeps_stories_out_of_search_says_noindex_and_lists_none(self):
         # Supernatural's owner (2026-10-19): 620 product stories competed with the
         # product pages in search. They stay, out of search.
-        from plugins.installed.seo.services.sitemaps import _iter_webstory_entries
         from plugins.registry import app_registry
 
         plugin = app_registry.get('webstories')
@@ -197,7 +203,7 @@ class SitemapAndIndexTests(TestCase):
         self._story('good')
         page = self.client.get('/story/good/').content.decode()
         self.assertIn('<meta name="robots" content="noindex, follow">', page)
-        self.assertEqual(list(_iter_webstory_entries('https://shop.test/')), [])
+        self.assertEqual(_story_paths(), [])
 
     def test_the_index_page_is_not_the_bookshops(self):
         self._story('good')

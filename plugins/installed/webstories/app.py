@@ -26,7 +26,7 @@ from morpheus.app import Plugin, SettingsPanel, StorefrontBlock
 class WebstoriesPlugin(Plugin):
     name = 'webstories'
     label = 'Web Stories'
-    version = '0.2.0'
+    version = '0.3.0'
     description = (
         'Auto-generates Google-indexable AMP Web Stories from product '
         'images and embeds an <amp-story-player> on the product page.'
@@ -40,6 +40,10 @@ class WebstoriesPlugin(Plugin):
             prefix='',
             namespace='webstories',
         )
+        from morpheus.core import MorpheusEvents
+        from plugins.installed.webstories.sitemap import contribute_sitemap_urls
+
+        self.register_hook(MorpheusEvents.SITEMAP_URLS, contribute_sitemap_urls, priority=50)
 
     def contribute_storefront_blocks(self) -> list[StorefrontBlock]:
         # Render the story-player thumbnail BELOW the long description, centered.

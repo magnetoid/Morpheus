@@ -11,7 +11,7 @@ stylesheet) and renders a tappable card that opens the full
 `/story/<slug>/` document in a fullscreen overlay.
 {% endcomment %}
 {% load webstories i18n %}{% webstory_embed_enabled as show_story_card %}
-{% if show_story_card and web_story and web_story.panels %}
+{% if show_story_card %}{% product_web_story product as web_story %}{% if web_story %}
 {# The style precedes the markup it sizes: after it, the player is laid out unsized, then jumps (CLS). #}
 <style>
   .pdp-webstory {
@@ -60,4 +60,4 @@ stylesheet) and renders a tappable card that opens the full
     </a>
   </amp-story-player>
 </section>
-{% endif %}
+{% endif %}{% endif %}
