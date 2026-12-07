@@ -24,6 +24,9 @@ updates:
         versions: [">=4"]
       - dependency-name: "anthropic"
         versions: [">=2"]
+      # botocore refuses it, so a lock with it cannot be installed.
+      - dependency-name: "python-dateutil"
+        versions: [">=3"]
 
   - package-ecosystem: "github-actions"
     directory: "/"

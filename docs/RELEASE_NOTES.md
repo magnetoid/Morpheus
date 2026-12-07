@@ -15,6 +15,12 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.207.1 — 2026-12-07
+
+**Libraries brought up to date**
+
+- Django 6.1.4, which fixes seven security issues, and new versions of the encryption, GraphQL, PDF, AI and monitoring libraries.
+
 ## v0.207.0 — 2026-12-07
 
 **A dashboard that answers you**
