@@ -719,13 +719,21 @@ class MorpheusEvents:
     CHECKOUT_GATEWAYS = 'checkout.gateways'  # filter
     # CHECKOUT_FIELDS — filter, value=list. The extra fields a checkout form asks
     #   for (core/checkout_fields.py): each app appends dicts {'key', 'label',
-    #   'kind' ('checkbox'|'text'|'textarea'), 'required', 'help', 'link_url',
-    #   'link_text', 'max_length', 'order'} for the settings it has switched on
-    #   (orders: note, gift message, terms; newsletter: opt-in). kwargs: user.
+    #   'kind' ('checkbox'|'text'|'textarea'|'country'), 'required', 'help',
+    #   'link_url', 'link_text', 'max_length', 'order', 'default'} for the settings
+    #   it has switched on (orders: note, gift message, terms, the buyer's country
+    #   for a restricted download; newsletter: opt-in). kwargs: user, cart (may be
+    #   None), request (may be None; the cart can be found from its session).
     #   completeOrder keeps only declared keys, refuses a missing required one,
     #   and stores the answers in order.metadata['checkout_fields'], where each
     #   owner acts on them (ORDER_PLACED).
     CHECKOUT_FIELDS = 'checkout.fields'  # filter
+    # PRODUCT_SALE_COUNTRIES — filter, value=None, kwargs: product_id=str. Where a
+    #   product may be sold: an app answers a ``core.sale_countries.SaleRule``
+    #   (rule 'everywhere' | 'only' | 'except', countries = ISO codes) for a product
+    #   it restricts (book_product: a book's public-domain countries). No answer =
+    #   sold everywhere. Read only through ``core/sale_countries.py``.
+    PRODUCT_SALE_COUNTRIES = 'product.sale_countries'  # filter
     # SHIPPING_LABEL_RATE — filter, value=dict (the carrier rate shipping chose
     #   by its ``label_rate`` setting), kwargs: rates=list (every rate the
     #   carrier offered, in its own shape), provider=str ('shippo' |

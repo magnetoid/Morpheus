@@ -180,6 +180,10 @@ def taxonomy_edit(request: HttpRequest, taxonomy: str, slug: str) -> HttpRespons
         term.description = (request.POST.get('description') or '').strip()
         term.meta_title = (request.POST.get('meta_title') or '').strip()
         term.meta_description = (request.POST.get('meta_description') or '').strip()
+        if taxonomy == 'author' and 'death_year' in request.POST:
+            from plugins.installed.book_product.sale_admin import _year  # noqa: PLC0415
+
+            term.death_year = _year(request.POST.get('death_year'))
         if request.FILES.get('image'):
             term.image = request.FILES['image']
         term.save()

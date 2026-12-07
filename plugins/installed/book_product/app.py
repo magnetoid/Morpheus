@@ -46,6 +46,10 @@ class BookProductPlugin(Plugin):
         self.register_hook(events.PRODUCT_LIST_COLUMNS, self.on_product_list_columns, priority=40)
         # A book's brand is its publisher (catalog/brand.py: structured data, feeds).
         self.register_hook(events.PRODUCT_BRAND, self.on_product_brand, priority=40)
+        # Where a book may be sold (core/sale_countries.py applies it).
+        from plugins.installed.book_product.sale_rules import on_product_sale_countries
+
+        self.register_hook(events.PRODUCT_SALE_COUNTRIES, on_product_sale_countries, priority=40)
         # Genres and authors in the storefront's search dropdown (search_suggestions.py).
         self.register_hook(events.SEARCH_SUGGESTIONS, self.on_search_suggestions, priority=40)
         # A book's genre page as its product page's parent crumb (breadcrumbs.py).
@@ -313,9 +317,17 @@ class BookProductPlugin(Plugin):
         )
 
     def contribute_agent_tools(self) -> list:
-        from plugins.installed.book_product.agent_tools import render_social_card_tool
+        from plugins.installed.book_product import agent_tools as tools
 
-        return [render_social_card_tool]
+        return [
+            tools.render_social_card_tool,
+            tools.sale_countries_tool,
+            tools.set_sale_countries_tool,
+            tools.authors_without_death_year_tool,
+            tools.set_author_death_years_tool,
+            tools.apply_sale_suggestions_tool,
+            tools.sale_rules_to_review_tool,
+        ]
 
     def contribute_dashboard_pages(self) -> list:
         from morpheus.app import DashboardPage  # noqa: PLC0415
@@ -344,6 +356,14 @@ class BookProductPlugin(Plugin):
                 slot='pdp_below_form',
                 template='storefront/blocks/_book_pdp.html',
                 priority=40,
+                context_keys=['product'],
+            ),
+            # Where the book may be sold (v0.205.0); renders nothing for a book sold
+            # everywhere, and its script stops a download the visitor may not buy.
+            StorefrontBlock(
+                slot='pdp_below_price',
+                template='storefront/blocks/_book_sale_countries.html',
+                priority=30,
                 context_keys=['product'],
             ),
         ]

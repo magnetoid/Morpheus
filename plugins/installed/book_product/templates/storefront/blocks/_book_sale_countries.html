@@ -1,0 +1,60 @@
+{% load book_extras %}{% book_sale_countries product as sale %}{% if sale %}
+<div class="pdp-sale-countries" data-book-sale-countries data-product-id="{{ sale.product_id }}" data-download-variants="{{ sale.download_variants }}"{% if sale.product_is_download %} data-product-download{% endif %} style="margin:.35rem 0 0; font-size:.85em; opacity:.85;">
+  <p style="margin:0;">{{ sale.text }}</p>
+  <p data-book-sale-message role="status" hidden style="margin:.25rem 0 0; font-weight:600;"></p>
+</div>
+<script nonce="{{ csp_nonce }}" data-book-sale-check>
+(function () {
+  // Asks for this visitor's country (never cached) and stops the cart button while a
+  // download that may not be sold there is chosen. The order refuses it anyway.
+  var box = document.currentScript.previousElementSibling;
+  if (!box) return;
+  var id = box.getAttribute('data-product-id');
+  var downloads = (box.getAttribute('data-download-variants') || '').split(',').filter(Boolean);
+  var whole = box.hasAttribute('data-product-download');
+  var note = box.querySelector('[data-book-sale-message]');
+  var answer = null;
+  function forms() {
+    return document.querySelectorAll('form[action^="/cart/add/' + id + '/"]');
+  }
+  function blocked(form) {
+    if (!answer || answer.sold) return false;
+    var input = form.querySelector('[name="variant_id"]');
+    var chosen = input ? input.value : '';
+    return chosen ? downloads.indexOf(chosen) !== -1 : whole;
+  }
+  function sync() {
+    var any = false;
+    forms().forEach(function (form) {
+      var stop = blocked(form);
+      any = any || stop;
+      form.querySelectorAll('[type="submit"]').forEach(function (button) {
+        if (stop) { button.disabled = true; button.setAttribute('data-sale-blocked', ''); }
+        else if (button.hasAttribute('data-sale-blocked')) {
+          button.disabled = false; button.removeAttribute('data-sale-blocked');
+        }
+      });
+    });
+    note.textContent = any ? answer.message : '';
+    note.hidden = !any;
+  }
+  function start() {
+    forms().forEach(function (form) {
+      form.addEventListener('change', sync);
+      form.addEventListener('submit', function (event) {
+        if (blocked(form)) { event.preventDefault(); event.stopImmediatePropagation(); sync(); }
+      }, true);
+    });
+    // The edition picker sets the hidden variant_id from its own click handler.
+    ['click', 'keyup'].forEach(function (type) {
+      document.addEventListener(type, function () { setTimeout(sync, 0); });
+    });
+    fetch('/books/sale-check/' + id + '/', { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) { answer = data; sync(); })
+      .catch(function () {});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>{% endif %}

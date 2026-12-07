@@ -15,6 +15,15 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.205.0 — 2026-12-06
+
+**A book is sold only where it may be**
+
+- Each book can now say where it may be sold, because public domain differs from country to country: everywhere, only in the countries you list, or everywhere except them. Set it on the Book details card. A book with no rule is sold everywhere, as before.
+- Suggest works the countries out from the year the book was first published and the years its author, translator and illustrator died. Enter a death year once on the author's page, then apply the suggestion to many books from the product list's new Sold in column. It is a suggestion, not legal advice.
+- A restricted book is still shown everywhere, and its page says where it is sold. The cart and checkout refuse it elsewhere: a parcel by where it goes, a download by the country the buyer gives and the one they connect from.
+- Linda can list books to review, set where a book is sold, record authors' death years and apply the suggestions, each change with your yes.
+
 ## v0.204.3 — 2026-12-05
 
 **Nothing on the right of a dashboard page covers a button**

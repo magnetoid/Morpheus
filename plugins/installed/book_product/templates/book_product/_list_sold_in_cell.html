@@ -1,0 +1,5 @@
+{# The "Sold in" cell of the dashboard product list (book_product/list_columns.py, v0.205.0). #}
+{% if product.book_sold_in %}
+<span class="block max-w-[12rem] truncate{% if product.book_sold_in == 'Not set' %} text-[color:var(--text-muted)]{% endif %}" title="{{ product.book_sold_in }}">{{ product.book_sold_in }}</span>
+{% if product.book_sale_more %}<span class="pill pill-warning text-xs" title="The suggestion for today allows more countries than this rule.">Suggestion allows more</span>{% endif %}
+{% else %}—{% endif %}

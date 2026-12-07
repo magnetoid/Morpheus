@@ -14,6 +14,7 @@ Nothing to switch on. Anyone with permission to manage orders can open [Drafts](
 
 - Start a draft and add lines by picking a product, or by typing a custom name, price, and quantity.
 - Remove a line from a draft that is still open.
+- Choose the customer's country, which a book sold only in some countries needs before the draft can become an order.
 - Cancel a draft that is no longer needed.
 - Send the customer a payment link: the draft becomes an order at its prices, and the customer gets an email with a link to pay it online. A converted draft shows the link to copy, and can send it again.
 - Convert a draft into a real order at the prices on the draft, to take payment another way.

@@ -33,3 +33,23 @@ class FormOnlyTests(_Cart):
         )
         self.client.post(f'/cart/add/{self.product.id}/', {'quantity': 1})
         self.assertContains(self.client.get('/cart/'), 'data-express-checkout')
+
+
+class RestrictedDownloadTests(_Cart):
+    """A wallet sheet cannot ask where the buyer lives (v0.205.0)."""
+
+    digital = True
+
+    def test_wallet_steps_aside_for_restricted_download(self):
+        from core.hooks import MorpheusEvents, hook_registry  # noqa: PLC0415
+        from core.sale_countries import SaleRule  # noqa: PLC0415
+        from plugins.installed.orders.models import Cart  # noqa: PLC0415
+        from plugins.installed.payments.express import form_only  # noqa: PLC0415
+
+        cart = Cart.objects.get(items__product=self.product)
+        self.assertFalse(form_only(cart))
+        event = MorpheusEvents.PRODUCT_SALE_COUNTRIES
+        saved = list(hook_registry._handlers.get(event, []))
+        self.addCleanup(lambda: hook_registry._handlers.__setitem__(event, saved))
+        hook_registry.register(event, lambda value, **_: SaleRule('only', frozenset({'US'})))
+        self.assertTrue(form_only(cart))

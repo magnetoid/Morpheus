@@ -46,11 +46,18 @@ def convert_to_order(draft) -> Any:
     from morpheus.core import MorpheusEvents, hook_registry
     from plugins.installed.orders.models import Order, OrderItem
     from plugins.installed.orders.payment_deadline import hold_for_payment
+    from plugins.installed.orders.services import check_sale_countries
 
     # Lock the draft so two clicks on "Convert" can't make two orders.
     draft = type(draft).objects.select_for_update().get(pk=draft.pk)
     if draft.status == 'converted' and draft.converted_order_id:
         return Order.objects.get(pk=draft.converted_order_id)
+    # A book's rule decides where it may be sold; the draft's address is where it goes.
+    check_sale_countries(
+        list(draft.lines.select_related('variant__product')),
+        shipping_address=draft.shipping_address,
+        billing_address=draft.billing_address,
+    )
 
     order = Order.objects.create(
         customer=draft.customer,
@@ -89,6 +96,22 @@ def convert_to_order(draft) -> Any:
     draft.save(update_fields=['status', 'converted_order_id', 'updated_at'])
     hook_registry.fire(MorpheusEvents.ORDER_PLACED, order=order)
     return order
+
+
+def set_country(draft, raw) -> str:
+    """Keep where a draft goes: a book sold only in some countries cannot become an
+    order without it. Raises ValueError, changing nothing, when it is no country or
+    the draft is closed."""
+    from core.utils.countries import country_choices, normalise_country
+
+    if draft.status in ('converted', 'cancelled'):
+        raise ValueError('This draft is locked and cannot be edited.')
+    code = normalise_country(raw)
+    if code not in dict(country_choices('en')):
+        raise ValueError('Choose a country.')
+    draft.shipping_address = {**(draft.shipping_address or {}), 'country': code}
+    draft.save(update_fields=['shipping_address', 'updated_at'])
+    return code
 
 
 class PaymentLinkError(Exception):

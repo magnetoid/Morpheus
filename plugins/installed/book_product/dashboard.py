@@ -66,6 +66,34 @@ def book_widget_context(product) -> dict[str, Any]:
         ),
         'cover_is_document': bool(cover) and book.cover_type == 'pdf',
         'cover_name': cover.name.rsplit('/', 1)[-1] if cover else '',
+        **_sale_context(product, book),
+    }
+
+
+def _sale_context(product, book) -> dict[str, Any]:
+    """The card's "Where it may be sold" section (v0.205.0)."""
+    from django.urls import reverse  # noqa: PLC0415
+
+    from plugins.installed.book_product.models import SALE_RULE_CHOICES  # noqa: PLC0415
+    from plugins.installed.book_product.sale_rules import author_death_year  # noqa: PLC0415
+
+    term_year = None
+    if book is not None and book.author_death_year is None:
+        term_year = author_death_year(book)
+    people = [
+        {'index': i, 'name': p.get('name', ''), 'role': p.get('role', ''), 'died': p.get('died')}
+        for i, p in enumerate((book.contributors if book else None) or [])
+        if isinstance(p, dict)
+        and str(p.get('role', '')).strip().lower() in ('translator', 'illustrator')
+    ]
+    return {
+        'sale_rules': SALE_RULE_CHOICES,
+        'sale_countries_text': ', '.join((book.sale_countries or []) if book else []),
+        'sale_author_term_year': term_year,
+        'sale_people': people,
+        'sale_suggest_url': reverse('book_product_dashboard:sale_suggestion', args=[product.pk])
+        if getattr(product, 'pk', None)
+        else '',
     }
 
 
@@ -202,6 +230,9 @@ def save_book_fields(product, post, files=None, request=None) -> None:
     if 'translation_of' in post:
         _apply_translation_of(book, post.get('translation_of'))
 
+    if post.get('book_sale_submitted'):
+        save_sale_fields(book, post, request=request)
+
     book.save()
 
     if post.get('book_submitted'):
@@ -214,6 +245,59 @@ def save_book_fields(product, post, files=None, request=None) -> None:
     if post.get('book_submitted') and hasattr(post, 'getlist'):
         book.genres.set(post.getlist('genres'))
         book.topics.set(post.getlist('topics'))
+
+
+def save_sale_fields(book, post, request=None) -> None:
+    """The card's "Where it may be sold" section (v0.205.0), only when it was posted
+    (``book_sale_submitted``), so a form without it never clears a rule."""
+    from datetime import date  # noqa: PLC0415
+
+    from plugins.installed.book_product.sale_admin import (  # noqa: PLC0415
+        _year,
+        parse_countries,
+        read_person,
+    )
+
+    book.first_published_year = _year(post.get('book_first_published_year'))
+    book.author_death_year = _year(post.get('book_author_death_year'))
+    people = []
+    for i, entry in enumerate(book.contributors or []):
+        key = f'book_contributor_died_{i}'
+        if post.get(f'book_contributor_name_{i}') == '':
+            continue  # the name was cleared: not in this book
+        if isinstance(entry, dict) and key in post:
+            name = (post.get(f'book_contributor_name_{i}') or entry.get('name', '')).strip()[:200]
+            people.append({**entry, 'name': name, 'died': _year(post.get(key))})
+        else:
+            people.append(entry)
+    person = read_person(post, 'book_person_')
+    book.contributors = [*people, person] if person else people
+
+    rule = (post.get('book_sale_rule') or '').strip()
+    rule = rule if rule in ('everywhere', 'only', 'except') else ''
+    codes, unknown = parse_countries(post.get('book_sale_countries', ''))
+    problem = ''
+    if rule in ('only', 'except') and unknown:
+        problem = f'not a country: {", ".join(unknown)}'
+    elif rule == 'except' and not codes:
+        problem = 'name at least one country it is not sold in'
+    if problem:
+        # Saving the rest would sell the book where the merchant meant to stop it.
+        if request is not None:
+            from django.contrib import messages  # noqa: PLC0415
+
+            messages.error(request, f'Where the book may be sold was not changed: {problem}.')
+        return
+    if rule == 'everywhere' or not rule:
+        codes = []
+    changed = (rule, codes) != (book.sale_rule, sorted(book.sale_countries or []))
+    note = (post.get('book_sale_rule_note') or '').strip()[:300]
+    if note:
+        book.sale_rule_note = note
+    elif changed:
+        book.sale_rule_note = f'Set by hand on {date.today().isoformat()}.' if rule else ''
+    book.sale_rule = rule
+    book.sale_countries = codes
 
 
 def _save_cover(book, post, files, request) -> None:

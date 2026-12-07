@@ -6,6 +6,7 @@ import strawberry
 
 from api.graphql_permissions import mutation_scope_error as _check_scope
 from core.graphql.types import ErrorType
+from core.sale_countries import CountryNeeded, NotSoldInCountry, connection_country
 from plugins.installed.orders.graphql._ownership import load_owned_cart, load_owned_item
 from plugins.installed.orders.graphql.inputs import AddressInput
 from plugins.installed.orders.graphql.types import CartType
@@ -138,6 +139,7 @@ class OrdersMutationExtension:
                 quantity=max(1, input.quantity),
                 variant_id=input.variant_id,
                 currency=currency or None,
+                connection_country=connection_country(request),
             )
             if (
                 request is not None
@@ -146,6 +148,10 @@ class OrdersMutationExtension:
             ):
                 request.session['cart_id'] = str(cart.id)
             return CartPayload(cart=cart, errors=[])
+        except (NotSoldInCountry, CountryNeeded) as e:
+            return CartPayload(
+                cart=None, errors=[ErrorType(code='NOT_SOLD_IN_COUNTRY', message=str(e))]
+            )
         except Exception as e:  # noqa: BLE001 — surface domain failure as ErrorType
             return CartPayload(
                 cart=None, errors=[ErrorType(code='ADD_TO_CART_ERROR', message=str(e))]
@@ -293,7 +299,7 @@ class OrdersMutationExtension:
     @strawberry.mutation(
         description='Complete checkout: create the order, fire order.placed, return the Stripe client_secret.'
     )
-    def complete_order(self, info: strawberry.Info, input: CompleteOrderInput) -> OrderPayload:
+    def complete_order(self, info: strawberry.Info, input: CompleteOrderInput) -> OrderPayload:  # noqa: PLR0911
         from django.db import transaction
 
         from plugins.installed.orders.services import OrderService
@@ -317,7 +323,7 @@ class OrdersMutationExtension:
             if isinstance(info.context, dict)
             else getattr(info.context, 'request', None)
         )
-        answers, refusal = _shopper_answers(request, input)
+        answers, refusal = _shopper_answers(request, input, cart)
         if refusal is not None:
             return OrderPayload(errors=[refusal])
 
@@ -372,6 +378,7 @@ class OrdersMutationExtension:
                     visitor_id=visitor_id,
                     consent=consent_stamp(request),
                     checkout_fields=answers,
+                    connection_country=connection_country(request),
                 )
                 # (create_from_cart raises GiftCardRedeemFailed / CouponNoLongerValid
                 # / InsufficientStockError directly on a bad checkout, rolling this
@@ -402,11 +409,15 @@ class OrdersMutationExtension:
                 payment_redirect_url=redirect_url,
                 errors=[],
             )
+        except (NotSoldInCountry, CountryNeeded) as e:
+            return OrderPayload(errors=[ErrorType(code='NOT_SOLD_IN_COUNTRY', message=str(e))])
         except Exception as e:  # noqa: BLE001
             return OrderPayload(errors=[ErrorType(code='CHECKOUT_FAILED', message=str(e)[:300])])
 
 
-def _shopper_answers(request, input: CompleteOrderInput) -> tuple[dict, ErrorType | None]:
+def _shopper_answers(
+    request, input: CompleteOrderInput, cart=None
+) -> tuple[dict, ErrorType | None]:
     """The checkout-field answers to keep (core/checkout_fields.py), or why this
     shopper cannot place the order: no valid email, a guest while the store takes
     none (orders' ``allow_guest_checkout``), or a required answer missing."""
@@ -418,7 +429,7 @@ def _shopper_answers(request, input: CompleteOrderInput) -> tuple[dict, ErrorTyp
     user = getattr(request, 'user', None)
     if not guest_checkout_allowed() and not getattr(user, 'is_authenticated', False):
         return {}, ErrorType(code='SIGN_IN_REQUIRED', message='Please sign in to check out.')
-    answers, problems = checkout_fields.clean(input.checkout_fields or {}, user=user)
+    answers, problems = checkout_fields.clean(input.checkout_fields or {}, user=user, cart=cart)
     if problems:
         return {}, ErrorType(code='CHECKOUT_FIELDS', message=' '.join(problems))
     return answers, None

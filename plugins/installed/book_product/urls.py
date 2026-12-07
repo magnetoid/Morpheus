@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from django.urls import path
 
-from plugins.installed.book_product import views
+from plugins.installed.book_product import sale_storefront, views
 
 app_name = 'book_product'
 
@@ -25,4 +25,6 @@ urlpatterns = [
     path('imprint/<slug:slug>/', views.imprint_detail, name='imprint'),
     path('format/<slug:value>/', views.format_detail, name='format'),
     path('language/<slug:value>/', views.language_detail, name='language'),
+    # The visitor's own country against a book's rule (v0.205.0); never cached.
+    path('books/sale-check/<uuid:product_id>/', sale_storefront.sale_check, name='sale_check'),
 ]

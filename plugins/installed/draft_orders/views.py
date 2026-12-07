@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 
 from core.authz import require_capability
+from core.utils.countries import country_choices
 from morpheus.app.views import (
     get_object_or_404,
     messages,
@@ -14,6 +15,8 @@ from morpheus.app.views import (
 )
 from plugins.installed.draft_orders import services
 from plugins.installed.draft_orders.models import DraftOrder, DraftOrderLine
+
+AGENT_TOOLS = {'set_country': 'draft_orders.set_country'}
 
 
 def _editable(draft) -> bool:
@@ -59,6 +62,8 @@ def detail(request, number: str):
             'editable': _editable(draft),
             'order': order,
             'pay': pay,
+            'countries': country_choices(),
+            'country': (draft.shipping_address or {}).get('country', ''),
         },
     )
 
@@ -187,4 +192,19 @@ def send_link(request, number: str):
             messages.success(
                 request, f'Payment link for order #{order.order_number} sent to {order.email}.'
             )
+    return redirect(f'/dashboard/draft-orders/{draft.number}/')
+
+
+@staff_member_required
+@require_capability('orders.write')
+def set_country(request, number: str):
+    """Where the draft goes (a book may be sold only in some countries)."""
+    draft = get_object_or_404(DraftOrder, number=number)
+    if request.method == 'POST':
+        try:
+            services.set_country(draft, request.POST.get('country'))
+        except ValueError as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(request, 'Country saved.')
     return redirect(f'/dashboard/draft-orders/{draft.number}/')

@@ -1,4 +1,5 @@
 {% extends "admin_dashboard/base.html" %}
+{% load l10n %}
 {% block title %}{{ name }} · Book taxonomies · Morpheus{% endblock %}
 
 {% block content %}
@@ -16,6 +17,13 @@
       <input type="text" name="name" class="input w-full" value="{{ term.name|default:name }}">
       <p class="text-xs text-[color:var(--text-muted)] mt-1">Shown as the page heading. The URL slug (<code>{{ slug }}</code>) stays fixed so existing links keep working.</p>
     </div>
+    {% if taxonomy == 'author' %}
+    <div>
+      <label class="block text-sm font-medium mb-1" for="tax-death-year">Year the author died</label>
+      <input type="number" name="death_year" id="tax-death-year" class="input w-40" value="{{ term.death_year|default_if_none:''|unlocalize }}">
+      <p class="text-xs text-[color:var(--text-muted)] mt-1">Every book by this author reads it to suggest where the book may be sold. For several authors, the year the last of them died. Before the common era: negative (−322).</p>
+    </div>
+    {% endif %}
     <div>
       <label class="block text-sm font-medium mb-1">Intro / description</label>
       <textarea name="description" id="tax-desc" rows="4" class="input w-full">{{ term.description|default:'' }}</textarea>

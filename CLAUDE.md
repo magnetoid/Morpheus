@@ -1114,6 +1114,31 @@ ACP orders call `create_from_cart` directly and skip both. Guarded by `core/test
 `themes/test_checkout_fields.py`, `newsletter/tests/test_checkout_opt_in.py` and
 `payments/tests/test_express_form_only.py`.
 
+**Convention — a product is sold only where its rule allows, through one seam (v0.205.0).** Public
+domain is decided country by country, so a book that is free in the US may be protected in the EU.
+An app answers `PRODUCT_SALE_COUNTRIES` with a `core.sale_countries.SaleRule` (`everywhere` | `only` |
+`except`, ISO codes); no answer is sold everywhere. The book app answers from `BookProduct.sale_rule`
+/ `sale_countries` (set by hand on the Book details card, by the product list's "Apply the
+suggestion", or by Linda's `books.*` tools). Every door asks `core.sale_countries.check_line`, never
+the app: `CartService.add_item` (a download, against the connection), `create_from_cart` (every
+line), a draft's `convert_to_order` and `edit_order`. A line that ships is judged by its shipping
+country; a download by the address country, else the stated `buyer_country` (orders declares it on
+`CHECKOUT_FIELDS` as a required `country` field when a cart of downloads holds a restricted
+product, so the wallet buttons step aside), and by the connection country (`CF-IPCountry`; `XX`,
+`T1`, a missing header and a verified API client give none; a Bearer header alone proves nothing, and a missing country never refuses).
+Dawnchild is not behind Cloudflare, so there only the buyer's word counts. The page stays the same for
+every visitor (`pdp_below_price` block, "Sold in: …"); its script asks `/books/sale-check/<id>/`
+(`private, no-store`) and disables the cart button for a blocked download. Offers carry
+`eligibleRegion` / `ineligibleRegion`; an `only` with no country claims no region. The suggestion
+(`book_product/sale_suggestion.py`) errs only toward "not sold": the US at 96 years from first
+publication and never for a translation, life + 70 in the EEA, the UK and Switzerland, life + 80
+in Spain for authors who died before 1987, every recorded contributor's death year needed (a translator nobody recorded is
+invisible to it; its note says so). The bulk action writes only a complete suggestion: a recent edition
+date or a translation leaves it incomplete. Guarded by
+`core/tests/test_sale_countries.py`, `orders/tests/test_sale_countries.py`,
+`draft_orders/tests/test_sale_countries.py`, `book_product/tests/test_sale_*.py` and
+`seo/tests/test_sale_regions_markup.py`.
+
 **Landmine — a price seam must fire on BOTH the displayed and charged price.**
 `PRODUCT_CALCULATE_PRICE` is applied in exactly two places — catalog's GraphQL
 `Product.price` (display) and orders' `_resolve_unit_price` (charge) — and both

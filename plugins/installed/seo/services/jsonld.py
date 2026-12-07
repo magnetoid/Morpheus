@@ -443,6 +443,31 @@ def _apply_variants(out: dict, orm, *, slug: str, currency: str, abs_url=lambda 
         out.pop('offers', None)
 
 
+def _country_list(codes) -> list[dict]:
+    return [{'@type': 'Country', 'name': str(c)} for c in sorted(codes)]
+
+
+def sale_regions(rule: str, countries) -> dict:
+    """``eligibleRegion`` / ``ineligibleRegion`` for an offer from where its product may be
+    sold (core/sale_countries.py, v0.205.0): ``only`` names where it is offered, ``except``
+    where it is not. An ``only`` with no country claims no region at all."""
+    countries = [c for c in (countries or []) if c]
+    if rule == 'only' and countries:
+        return {'eligibleRegion': _country_list(countries)}
+    if rule == 'except' and countries:
+        return {'ineligibleRegion': _country_list(countries)}
+    return {}
+
+
+def _product_sale_regions(product_id) -> dict:
+    if not product_id:
+        return {}
+    from core.sale_countries import rule_for  # noqa: PLC0415
+
+    rule = rule_for(product_id)
+    return sale_regions(rule.rule, rule.countries) if rule is not None else {}
+
+
 def product_jsonld(product, *, base_url: str = '', extra: dict | None = None, model=None) -> dict:
     """Rich Product structured data.
 
@@ -887,6 +912,15 @@ def product_jsonld(product, *, base_url: str = '', extra: dict | None = None, mo
         for member in out.get('hasVariant') or []:
             member.setdefault('image', group_image)
 
+    # Where the product may be sold, on every offer it makes.
+    regions = _product_sale_regions(_read(product, 'id') or getattr(orm, 'pk', None))
+    if regions:
+        offers = [out.get('offers')] + [m.get('offers') for m in out.get('hasVariant') or []]
+        for offer in offers:
+            for item in offer if isinstance(offer, list) else [offer]:
+                if isinstance(item, dict):
+                    item.update(regions)
+
     return out
 
 
@@ -1225,6 +1259,12 @@ def book_jsonld(data: dict, *, base_url: str = '') -> dict:
         'category': category,
         'eligibleRegion': {'@type': 'Country', 'name': region},
     }
+    rule = str(data.get('sale_rule') or '')
+    if rule == 'only' or (rule == 'except' and region in (data.get('sale_countries') or [])):
+        # The book is offered only where its rule says (v0.205.0); nowhere yet claims none,
+        # and an excluded country is never claimed as the default one.
+        offer.pop('eligibleRegion')
+    offer.update(sale_regions(rule, data.get('sale_countries')))
     price = data.get('price')
     if price not in (None, '') and category in ('purchase', 'rental'):
         offer['price'] = str(price)

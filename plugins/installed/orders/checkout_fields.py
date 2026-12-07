@@ -31,9 +31,30 @@ def terms_url() -> str:
     return str(_setting('checkout_terms_url', '') or '').strip()
 
 
-def on_checkout_fields(value, user=None, **kwargs):
-    """CHECKOUT_FIELDS: the note, the gift message and the terms tick, when on."""
+def on_checkout_fields(value, user=None, cart=None, request=None, **kwargs):
+    """CHECKOUT_FIELDS: the note, the gift message and the terms tick, when on, and
+    the buyer's country when a cart of downloads holds a book not sold everywhere."""
+    from core.sale_countries import connection_country  # noqa: PLC0415
+    from plugins.installed.orders.sale_countries import (  # noqa: PLC0415
+        cart_of,
+        needs_stated_country,
+    )
+
     value = list(value or [])
+    if cart is None and request is not None:
+        cart = cart_of(request)
+    if needs_stated_country(cart):
+        value.append(
+            {
+                'key': 'buyer_country',
+                'label': _('Your country'),
+                'kind': 'country',
+                'required': True,
+                'default': connection_country(request),
+                'help': _('Where you live; some books cannot be sold everywhere.'),
+                'order': 5,
+            }
+        )
     if _setting('checkout_order_notes', False):
         value.append(
             {

@@ -81,12 +81,13 @@ def needs_waiver(cart) -> bool:
 
 def form_only(cart, user=None) -> bool:
     """Whether only the checkout form can place this order: the withdrawal waiver, a
-    required checkout field (the terms tick, core/checkout_fields.py), or a store that
+    required checkout field (the terms tick, the buyer's country for a restricted
+    download; core/checkout_fields.py), or a store that
     takes no guest orders and a shopper who is not signed in."""
     from core.checkout_fields import has_required  # noqa: PLC0415
     from plugins.installed.orders.checkout_fields import guest_checkout_allowed  # noqa: PLC0415
 
-    if needs_waiver(cart) or has_required(user=user):
+    if needs_waiver(cart) or has_required(user=user, cart=cart):
         return True
     return not guest_checkout_allowed() and not getattr(user, 'is_authenticated', False)
 

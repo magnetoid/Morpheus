@@ -50,6 +50,7 @@ Available events: `ORDER_PLACED`, `ORDER_CONFIRMED`, `ORDER_PAID`,
 `ORDER_CANCELLED`, `ORDER_FULFILLED`, `PAYMENT_CAPTURED`,
 `PAYMENT_FAILED`, `PAYMENT_REFUNDED`, `CART_ABANDONED`,
 `CART_CALCULATE_TOTAL` (filter), `CHECKOUT_FIELDS` (filter),
+`PRODUCT_SALE_COUNTRIES` (filter),
 `PRODUCT_CALCULATE_PRICE` (filter), `PRODUCT_LIST_REORDER` (filter),
 `PRODUCT_VIEWED`, `PRODUCT_CREATED`,
 `PRODUCT_UPDATED`, `CATEGORY_UPDATED`, `CUSTOMER_REGISTERED`,
@@ -282,6 +283,23 @@ apps declare through `CHECKOUT_FIELDS` (a note, a gift message, the terms
 tick, the newsletter box) and the "guests cannot check out" setting. Both are
 checked by `completeOrder`, which the storefront's checkout forms and the
 cart's wallet buttons call; ACP places its order without it.
+
+### Where a product may be sold (v0.205.0)
+
+A product may be sold only in some countries (the book app: public domain differs by
+country). `addToCart` refuses a download from a connection in a country its rule forbids,
+and `completeOrder` refuses a line the buyer's country forbids: a line that ships by its
+shipping country, a download by the address country (else `checkoutFields.buyer_country`)
+and by the connection's country (Cloudflare's `CF-IPCountry`; never read for a request
+with a valid API token, whose server is not the shopper). Both answer the error code
+`NOT_SOLD_IN_COUNTRY` with a message naming the product and the country. A cart of
+downloads holding such a product asks for `buyer_country` (a required `country` checkout
+field), so a headless client sends it in `checkoutFields` even when it sends an address.
+ACP orders are judged by their address alone. Offers in structured data carry
+`eligibleRegion` / `ineligibleRegion`. Linda's tools: `books.sale_countries`,
+`books.sale_rules_to_review`, `books.authors_without_death_year` (reads) and
+`books.set_sale_countries`, `books.set_author_death_years`, `books.apply_sale_suggestions`
+(writes, each with the merchant's yes).
 
 ## Janus for external agents (MCP and GraphQL)
 

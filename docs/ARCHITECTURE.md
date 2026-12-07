@@ -46,6 +46,11 @@ Direction (owner, 2026-11-28): Janus is to run self-improvement through its skil
 store's tools, and Morpheus keeps the pages that show the results. The loop is not extended
 until that move is designed (`docs/plans/core-refactor-debug-2026-11.md`).
 
+Core also holds a few one-rule seams an app answers and every door obeys; one of them is
+`core/sale_countries.py` (v0.205.0): an app says where a product may be sold
+(`PRODUCT_SALE_COUNTRIES`; the book app, for public domain), and the cart, the order, a
+draft's conversion, an order edit, the product page and the structured data ask it.
+
 When in doubt, it's a plugin.
 
 ## The hook bus
