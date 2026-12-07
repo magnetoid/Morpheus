@@ -21,6 +21,7 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 - Everything about the automatic product stories now belongs to the Web Stories app: the card on product and experience pages, the sitemap entries and the stories themselves. Shoppers see no change.
 - Switching Web Stories off now also removes the Stories link from the dot books footer, which used to lead to a missing page.
+- Security: the dashboard's Real-time page now shows visitors' events strictly as text. Before, a crafted event sent to the store could have run a script in the browser of a staff member who had that page open.
 
 ## v0.205.0 — 2026-12-06
 

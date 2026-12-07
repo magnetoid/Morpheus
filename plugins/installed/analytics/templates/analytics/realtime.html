@@ -44,13 +44,22 @@
         document.getElementById('rt-orders').textContent = d.orders;
         var tbody = document.getElementById('rt-feed');
         if (!d.recent || !d.recent.length) return;
-        tbody.innerHTML = d.recent.map(r => `<tr>
-          <td>${(r.created_at || '').slice(11,19)}</td>
-          <td><span class="pill pill-neutral">${r.kind}</span> ${r.name}</td>
-          <td><code style="font-size:.8rem;">${(r.url || '').slice(0,60)}</code></td>
-          <td>${r.product_slug || '—'}</td>
-          <td>${r.search_query || '—'}</td>
-        </tr>`).join('');
+        // Anyone can post an event, so every value is written as text, never as HTML.
+        tbody.replaceChildren.apply(tbody, d.recent.map(function (r) {
+          var row = document.createElement('tr');
+          function cell() { return row.appendChild(document.createElement('td')); }
+          cell().textContent = (r.created_at || '').slice(11, 19);
+          var event = cell(), pill = event.appendChild(document.createElement('span'));
+          pill.className = 'pill pill-neutral';
+          pill.textContent = r.kind;
+          event.appendChild(document.createTextNode(' ' + r.name));
+          var url = cell().appendChild(document.createElement('code'));
+          url.style.fontSize = '.8rem';
+          url.textContent = (r.url || '').slice(0, 60);
+          cell().textContent = r.product_slug || '—';
+          cell().textContent = r.search_query || '—';
+          return row;
+        }));
       })
       .catch(() => {});
   }
