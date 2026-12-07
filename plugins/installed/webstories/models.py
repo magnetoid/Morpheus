@@ -35,7 +35,12 @@ class WebStory(models.Model):
     summary = models.CharField(max_length=280, blank=True)
     panels = models.JSONField(default=list, blank=True)
     poster_portrait_url = models.CharField(max_length=500, blank=True)
+    #: The merchant's switches for this one story (the product editor's Web story card).
     is_published = models.BooleanField(default=True, db_index=True)
+    in_search = models.BooleanField(default=True, db_default=True)
+    #: ``{'hidden': [page key], 'text': {page key: words}}`` (``controls.page_key``);
+    #: the builder applies it every time it builds the pages again.
+    controls = models.JSONField(null=True, blank=True)
     generated_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -58,12 +63,13 @@ class WebStory(models.Model):
     def is_indexable(self) -> bool:
         """May search engines index this story? The one rule the story page's
         robots meta and the sitemap both read: the store lets stories into
-        search (Settings → Web Stories), and this one is published, long enough,
+        search (Settings → Web Stories), and this one is published, not kept out, long enough,
         and its product not hidden from search (a pre-launch product's story
         must not leak it)."""
         return (
             stories_in_search()
             and self.is_published
+            and self.in_search
             and self.panel_count >= MIN_INDEXABLE_PAGES
             and not getattr(self.product, 'noindex', False)
         )

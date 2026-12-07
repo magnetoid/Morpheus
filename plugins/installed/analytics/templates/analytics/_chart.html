@@ -1,0 +1,56 @@
+{% comment %}
+A line chart of `chart` (analytics/charts.py) named `chart_label`, with the period before as a
+dashed line. analytics/charts.js adds the hover line; the table below holds the same numbers.
+The style precedes the markup it lays out.
+{% endcomment %}
+<style>
+  .tchart { position: relative; height: 240px; margin: 1.25rem 0 2rem 3.75rem; border-radius: 4px; }
+  .tchart:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; }
+  .tchart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .tchart__line, .tchart__before { fill: none; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .tchart__line { stroke: var(--brand); }
+  .tchart__before { stroke: var(--text-subtle); stroke-dasharray: 4 4; }
+  .tchart__area { fill: var(--brand); opacity: .08; }
+  .tchart__tick { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border); }
+  .tchart__tick span, .tchart__date { position: absolute; font-size: .72rem; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tchart__tick span { right: 100%; transform: translateY(-50%); padding-right: .5rem; }
+  .tchart__date { top: 100%; margin-top: .4rem; transform: translateX(-50%); }
+  .tchart__cursor { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border-strong); pointer-events: none; }
+  .tchart__dot { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 2px var(--surface); transform: translate(-50%, 50%); pointer-events: none; }
+  .tchart__tip { position: absolute; top: 0; z-index: 2; padding: .5rem .7rem; border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--shadow-pop); font-size: .78rem; white-space: nowrap; pointer-events: none; }
+  .tchart__tip strong { display: block; font-size: 1rem; font-variant-numeric: tabular-nums; }
+  .tchart__tip span { display: block; color: var(--text-muted); }
+  .tchart [hidden] { display: none; }
+  .tchart-key { display: inline-block; width: 18px; border-top: 2px solid var(--brand); vertical-align: middle; margin-right: .35rem; }
+  .tchart-key--before { border-top: 2px dashed var(--text-subtle); }
+</style>
+<div class="flex flex-wrap gap-3 text-xs text-[color:var(--text-muted)]">
+  <span><i class="tchart-key"></i>This period</span>
+  <span><i class="tchart-key tchart-key--before"></i>Period before</span>
+</div>
+<div class="tchart" data-traffic-chart tabindex="0" role="img"
+     aria-label="{{ chart_label }}. Use the left and right arrow keys to read each point.">
+  {% for t in chart.ticks %}<div class="tchart__tick" style="bottom:{{ t.bottom }}%"><span>{{ t.label }}</span></div>{% endfor %}
+  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <polygon class="tchart__area" points="{{ chart.area }}"></polygon>
+    <polyline class="tchart__before" points="{{ chart.before }}"></polyline>
+    <polyline class="tchart__line" points="{{ chart.line }}"></polyline>
+  </svg>
+  {% for d in chart.dates %}<span class="tchart__date" style="left:{{ d.left }}%">{{ d.label }}</span>{% endfor %}
+  <div class="tchart__cursor" data-chart-cursor hidden></div>
+  <div class="tchart__dot" data-chart-dot hidden></div>
+  <div class="tchart__tip" data-chart-tip aria-live="polite" hidden></div>
+  {{ chart.points|json_script }}
+</div>
+<details class="text-sm" data-chart-table>
+  <summary class="cursor-pointer text-xs text-[color:var(--text-muted)]">Show as a table</summary>
+  <div class="overflow-x-auto mt-3">
+    <table class="morph-table">
+      <thead><tr><th>When</th><th class="text-right">{{ chart_label }}</th><th>Period before</th><th class="text-right">{{ chart_label }}</th></tr></thead>
+      <tbody>
+      {% for p in chart.points %}<tr><td>{{ p.label }}</td><td class="text-right">{{ p.value }}</td><td>{{ p.beforeLabel }}</td><td class="text-right">{{ p.before }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</details>

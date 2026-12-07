@@ -133,6 +133,45 @@ def analytics_search_trends_tool(
 
 
 @tool(
+    name='analytics.traffic_report',
+    description=(
+        'The Traffic page: visits, visitors, pageviews, orders, conversion and net sales over '
+        'today and the N-1 days before it, each against the period before; visits day by day; '
+        'the most viewed pages with the average time read and how far people scrolled; new and '
+        'returning visitors, and the share of visits that saw one page.'
+    ),
+    scopes=['analytics.read'],
+    schema={
+        'type': 'object',
+        'properties': {
+            'days': {'type': 'integer', 'minimum': 1, 'maximum': 365, 'default': 30},
+        },
+    },
+)
+def analytics_traffic_report_tool(*, days: int = 30) -> ToolResult:
+    from plugins.installed.analytics.traffic import top_pages, traffic_report
+
+    report = traffic_report(days=int(days or 30))
+    return ToolResult(
+        output={
+            'days': report['days'],
+            'currency': report['currency'],
+            'totals': {
+                t['key']: {
+                    'now': float(t['value']),
+                    'before': float(t['before']),
+                    'change_pct': t['change'],
+                }
+                for t in report['totals']
+            },
+            'daily': [{'when': p['label'], 'visits': p['value']} for p in report['series']],
+            'top_pages': top_pages(days=report['days'], limit=15),
+            'visitors': report['people'],
+        }
+    )
+
+
+@tool(
     name='analytics.traffic_sources',
     description=(
         'Where visits came from over today and the N-1 days before it on the store clock: '

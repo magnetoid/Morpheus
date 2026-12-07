@@ -1,0 +1,7 @@
+<div class="card card-padded flex items-center justify-between gap-3" id="product-stories-card">
+  <div>
+    <h2 class="font-semibold text-sm flex items-center gap-2"><i data-lucide="book-open" class="h-4 w-4"></i> Story panels</h2>
+    <p class="text-xs text-[color:var(--text-muted)]">{% if story_panels %}{{ story_panels }} panel{{ story_panels|pluralize }} on the product page.{% else %}Panels on the product page saying why shoppers will love it.{% endif %}</p>
+  </div>
+  <a class="btn btn-secondary text-xs" href="/dashboard/stories/{{ product.slug }}/" target="_blank" rel="noopener" hx-boost="false">Edit panels</a>
+</div>

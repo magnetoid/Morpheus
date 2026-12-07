@@ -1023,10 +1023,17 @@ def real_time(*, minutes: int = 30) -> dict:
     """Last-N-minutes stream for the real-time tile."""
     from plugins.installed.analytics.models import AnalyticsEvent
 
-    since = timezone.now() - timedelta(minutes=minutes)
+    now = timezone.now()
+    since = now - timedelta(minutes=minutes)
     qs = AnalyticsEvent.objects.filter(created_at__gte=since)
+    per_minute = [0] * minutes  # pageviews, the oldest minute first
+    for at in qs.filter(name='pageview').values_list('created_at', flat=True):
+        ago = max(0, int((now - at).total_seconds() // 60))
+        if ago < minutes:
+            per_minute[minutes - 1 - ago] += 1
     return {
         'window_minutes': minutes,
+        'per_minute': per_minute,
         'events': qs.count(),
         'sessions': visits_and_visitors(qs)[1],
         'pageviews': qs.filter(name='pageview').count(),

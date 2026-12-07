@@ -505,6 +505,7 @@ def ensure_story(product) -> tuple[Any, bool]:
     """Get-or-create the WebStory for ``product``, rebuild its pages and poster.
 
     Returns ``(story, changed)``; ``changed`` is always True today."""
+    from plugins.installed.webstories.controls import apply_controls  # noqa: PLC0415
     from plugins.installed.webstories.models import WebStory  # noqa: PLC0415
 
     panels = build_panels_for(product)
@@ -527,7 +528,8 @@ def ensure_story(product) -> tuple[Any, bool]:
     old_poster = story.poster_portrait_url
     story.title = title
     story.summary = summary
-    story.panels = panels
+    # The merchant's own words and hidden pages, over what was built.
+    story.panels = apply_controls(panels, story.controls)
     story.poster_portrait_url = poster
     story.save(update_fields=['title', 'summary', 'panels', 'poster_portrait_url', 'updated_at'])
     _drop_old_poster(old_poster, poster)

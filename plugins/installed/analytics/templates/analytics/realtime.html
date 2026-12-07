@@ -5,11 +5,21 @@
 <h1 class="text-xl font-semibold mb-4">Real-time</h1>
 
 <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
-  <div class="card card-padded kpi"><span class="kpi__label">Sessions</span><span id="rt-sessions" class="kpi__value">{{ data.sessions }}</span></div>
+  <div class="card card-padded kpi"><span class="kpi__label">Visitors, last 30 minutes</span><span id="rt-sessions" class="kpi__value">{{ data.sessions }}</span></div>
   <div class="card card-padded kpi"><span class="kpi__label">Events</span><span id="rt-events" class="kpi__value">{{ data.events }}</span></div>
   <div class="card card-padded kpi"><span class="kpi__label">Pageviews</span><span id="rt-pv" class="kpi__value">{{ data.pageviews }}</span></div>
   <div class="card card-padded kpi"><span class="kpi__label">Cart adds</span><span id="rt-cart" class="kpi__value">{{ data.cart_adds }}</span></div>
   <div class="card card-padded kpi"><span class="kpi__label">Orders</span><span id="rt-orders" class="kpi__value">{{ data.orders }}</span></div>
+</div>
+
+<style>
+  .rt-minutes { display: flex; align-items: flex-end; gap: 2px; height: 90px; border-bottom: 1px solid var(--border); }
+  .rt-minutes i { flex: 1; min-width: 2px; background: var(--brand); border-radius: 4px 4px 0 0; }
+</style>
+<div class="card card-padded mb-6">
+  <h2 class="font-semibold mb-3">Pageviews per minute, last 30 minutes</h2>
+  <div class="rt-minutes" id="rt-minutes" role="img" aria-label="Pageviews per minute" data-minutes="{{ data.per_minute|join:',' }}"></div>
+  <div class="flex justify-between text-xs text-[color:var(--text-muted)] mt-2"><span>30 minutes ago</span><span>Now</span></div>
 </div>
 
 <div class="card">
@@ -33,10 +43,25 @@
 
 <script>
 (function() {
+  var chart = document.getElementById('rt-minutes');
+  function draw(counts) {
+    var top = Math.max.apply(null, counts.concat(1));
+    chart.replaceChildren.apply(chart, counts.map(function (n, i) {
+      var bar = document.createElement('i');
+      bar.style.height = (n / top * 100) + '%';
+      bar.title = n + ' · ' + (counts.length - 1 - i) + ' min ago';
+      return bar;
+    }));
+  }
+  draw(chart.dataset.minutes.split(',').map(Number));
   function refresh() {
-    fetch('/api/analytics/realtime.json?minutes=5')
+    // The dashboard swaps pages without reloading: stop once this one is gone.
+    if (!chart.isConnected) return clearInterval(timer);
+    if (document.hidden) return;
+    fetch('/api/analytics/realtime.json?minutes=30')
       .then(r => r.json())
       .then(d => {
+        draw(d.per_minute);
         document.getElementById('rt-sessions').textContent = d.sessions;
         document.getElementById('rt-events').textContent = d.events;
         document.getElementById('rt-pv').textContent = d.pageviews;
@@ -48,7 +73,7 @@
         tbody.replaceChildren.apply(tbody, d.recent.map(function (r) {
           var row = document.createElement('tr');
           function cell() { return row.appendChild(document.createElement('td')); }
-          cell().textContent = (r.created_at || '').slice(11, 19);
+          cell().textContent = r.created_at || '';
           var event = cell(), pill = event.appendChild(document.createElement('span'));
           pill.className = 'pill pill-neutral';
           pill.textContent = r.kind;
@@ -63,7 +88,7 @@
       })
       .catch(() => {});
   }
-  setInterval(refresh, 5000);
+  var timer = setInterval(refresh, 5000);
 })();
 </script>
 {% endblock %}

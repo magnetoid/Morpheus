@@ -22,6 +22,22 @@ class ProductStoriesPlugin(Plugin):
             prefix='dashboard/stories/',
             namespace='product_stories',
         )
+        from morpheus.core import events
+
+        self.register_hook(events.PRODUCT_FORM_CARDS, self.on_product_form_cards, priority=87)
+
+    def on_product_form_cards(self, value, product=None, **kwargs):
+        """The editor's way to the product's story panels."""
+        if product is None or product._state.adding:
+            return value
+        value.append(
+            {
+                'template': 'product_stories/_product_form_card.html',
+                'context': {'story_panels': product.story_blocks.filter(is_active=True).count()},
+                'order': 87,
+            }
+        )
+        return value
 
     def contribute_storefront_blocks(self) -> list:
         # Renders on the real, theme-honoured slot (above the long description).

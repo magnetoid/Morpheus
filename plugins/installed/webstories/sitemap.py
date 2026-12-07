@@ -20,7 +20,14 @@ def contribute_sitemap_urls(value, **kwargs):
     rows = (
         WebStory.objects.filter(is_published=True, product__status='active')
         .select_related('product')
-        .only('updated_at', 'is_published', 'panels', 'product__slug', 'product__noindex')
+        .only(
+            'updated_at',
+            'is_published',
+            'in_search',
+            'panels',
+            'product__slug',
+            'product__noindex',
+        )
     )
     entries += [
         {
