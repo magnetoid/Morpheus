@@ -23,6 +23,22 @@ class ModalTargetTests(TestCase):
         self.assertGreater(found, 8)
 
 
+class ModalFrameTests(TestCase):
+    def test_every_part_the_script_reaches_for_is_in_the_frame(self):
+        script = (APPS / 'admin_dashboard/static/admin_dashboard/modal.js').read_text()
+        for name in set(re.findall(r"\$\('([\w-]+)'\)", script)):
+            with self.subTest(part=name):
+                made = re.search(rf"data-modal-{name}(?![\w-])[^']*['\" ]|tool\('{name}'", script)
+                self.assertTrue(made)
+
+    def test_a_save_that_is_not_repeated_says_so(self):
+        for template, target in (
+            ('seo/templates/seo/redirects.html', 'redirect-import'),
+            ('inventory/templates/inventory/dashboard/warehouses.html', 'transfer'),
+        ):
+            self.assertIn(f'data-modal="#{target}" data-modal-once', (APPS / template).read_text())
+
+
 class ModalPageTests(TestCase):
     def setUp(self):
         user = get_user_model().objects.create_superuser(
@@ -65,6 +81,11 @@ class ModalPageTests(TestCase):
             '/dashboard/gift-cards/',
             '/dashboard/webhooks/',
             '/dashboard/metafields/',
+            '/dashboard/marketing/coupons/',
+            '/dashboard/promotions/',
+            '/dashboard/markets/',
+            '/dashboard/workflows/',
+            '/dashboard/apps/cms/menus/',
         ):
             with self.subTest(page=page):
                 links = re.findall(r'<a\b[^>]*\bdata-modal\b[^>]*>', self._body(page))

@@ -14,7 +14,7 @@
         for now.
       </p>
     </div>
-    <a href="{% url 'markets:create' %}" class="btn btn-primary">
+    <a data-modal href="{% url 'markets:create' %}" class="btn btn-primary">
       <i data-lucide="plus" class="h-4 w-4"></i> Add market
     </a>
   </div>
@@ -64,7 +64,7 @@
         {% for m in markets %}
         <tr>
           <td>
-            <a href="{% url 'markets:edit' m.id %}" class="font-medium hover:underline">{{ m.label }}</a>
+            <a data-modal href="{% url 'markets:edit' m.id %}" class="font-medium hover:underline">{{ m.label }}</a>
             {% if m.is_default %}<span class="pill pill-info" style="margin-left:.4rem;">Default</span>{% endif %}
           </td>
           <td><code class="text-xs">{{ m.code }}</code></td>
@@ -92,7 +92,7 @@
             {% endif %}
           </td>
           <td class="text-right" style="width:1px;white-space:nowrap;">
-            <a href="{% url 'markets:edit' m.id %}" class="btn text-xs">Edit</a>
+            <a data-modal href="{% url 'markets:edit' m.id %}" class="btn text-xs">Edit</a>
             <form method="post" action="{% url 'markets:delete' m.id %}"
                   data-confirm="Delete market {{ m.label }}? Per-product price overrides for this market will also be lost."
                   data-confirm-cta="Delete" data-confirm-danger style="display:inline;">
@@ -106,7 +106,7 @@
     </table>
     {% else %}
     {% url 'markets:create' as add_url %}
-    {% include "admin_dashboard/_empty_state.html" with icon="globe" title="No markets yet" hint="Create one per region — e.g. United States (USD), European Union (EUR), United Kingdom (GBP)." action_url=add_url action_label="Add market" action_icon="plus" %}
+    {% include "admin_dashboard/_empty_state.html" with icon="globe" title="No markets yet" hint="Create one per region — e.g. United States (USD), European Union (EUR), United Kingdom (GBP)." action_url=add_url action_label="Add market" action_modal=1 action_icon="plus" %}
     {% endif %}
   </div>
 

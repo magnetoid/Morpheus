@@ -18,7 +18,7 @@
 
   <div class="flex items-center justify-between">
     <h1 class="text-xl font-semibold">{% if promotion %}{{ promotion.name }}{% else %}New promotion{% endif %}</h1>
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2" data-modal-foot>
       <a href="{% url 'promotions:index' %}" class="btn">Cancel</a>
       <button type="submit" form="promotion-form" class="btn btn-primary">
         <i data-lucide="save" class="h-4 w-4"></i> Save

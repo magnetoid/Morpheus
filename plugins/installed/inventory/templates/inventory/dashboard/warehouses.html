@@ -10,7 +10,7 @@
     <p class="text-sm text-[color:var(--text-muted)]">The places stock is kept. Orders take units from the switched-on warehouses, the default one first; units on hand per product are set on its page.</p>
    </div>
    <div class="flex flex-none gap-2">
-    {% if active_warehouses|length > 1 %}<a data-modal="#transfer" href="?add=transfer#transfer" class="btn text-sm"><i data-lucide="truck" class="h-4 w-4"></i> Move stock</a>{% endif %}
+    {% if active_warehouses|length > 1 %}<a data-modal="#transfer" data-modal-once href="?add=transfer#transfer" class="btn text-sm"><i data-lucide="truck" class="h-4 w-4"></i> Move stock</a>{% endif %}
     <a data-modal="#warehouse-form" href="?add=warehouse#warehouse-form" class="btn btn-primary text-sm"><i data-lucide="plus" class="h-4 w-4"></i> Add warehouse</a>
    </div>
   </div>

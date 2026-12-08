@@ -4,7 +4,7 @@
 {% block content %}
 <div class="flex items-center justify-between mb-4">
   <h1 class="text-xl font-semibold">Promotions</h1>
-  <a href="{% url 'promotions:new' %}" class="btn btn-primary"><i data-lucide="plus" class="h-4 w-4"></i> New promotion</a>
+  <a data-modal href="{% url 'promotions:new' %}" class="btn btn-primary"><i data-lucide="plus" class="h-4 w-4"></i> New promotion</a>
 </div>
 
 <div class="card mb-6">
@@ -18,7 +18,7 @@
     <tbody>
     {% for p in promotions %}
       <tr>
-        <td><a href="{% url 'promotions:edit' promotion_id=p.pk %}" class="hover:underline font-medium">{{ p.name }}</a></td>
+        <td><a data-modal href="{% url 'promotions:edit' promotion_id=p.pk %}" class="hover:underline font-medium">{{ p.name }}</a></td>
         <td><code>{{ p.slug }}</code></td>
         <td>{{ p.get_type_display }}</td>
         <td>{{ p.priority }}</td>

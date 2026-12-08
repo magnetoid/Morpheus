@@ -36,7 +36,7 @@
           <td class="text-xs text-[color:var(--text-muted)]">{{ r.note|truncatechars:70 }}</td>
           <td>{% if r.is_active %}<span class="pill pill-success">on</span>{% else %}<span class="pill pill-neutral">off</span>{% endif %}</td>
           <td style="white-space:nowrap;">
-            <a class="btn-link" href="?edit={{ r.id }}#rule-form">Edit</a>
+            <a data-modal="#rule-form" class="btn-link" href="?edit={{ r.id }}#rule-form">Edit</a>
             ·
             <form method="post" style="display:inline;" data-confirm="Delete this rule?" data-confirm-cta="Delete" data-confirm-danger>
               {% csrf_token %}
