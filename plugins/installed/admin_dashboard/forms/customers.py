@@ -16,6 +16,10 @@ class CustomerForm(forms.Form):
     needing a separate Lead row.
     """
 
+    IDENTITY_LOCKED = (
+        'Only an owner, or the person whose account it is, can change the email of a staff account.'
+    )
+
     email = forms.EmailField()
     first_name = forms.CharField(max_length=100, required=False)
     last_name = forms.CharField(max_length=100, required=False)
@@ -40,8 +44,9 @@ class CustomerForm(forms.Form):
     is_verified = forms.BooleanField(required=False)
     notes = forms.CharField(widget=forms.Textarea, required=False)
 
-    def __init__(self, *args, instance=None, **kwargs):
+    def __init__(self, *args, instance=None, editor=None, **kwargs):
         self.instance = instance
+        self.identity_locked = self._identity_locked(instance, editor)
         if instance is not None and 'initial' not in kwargs:
             kwargs['initial'] = {
                 'email': instance.email,
@@ -56,8 +61,25 @@ class CustomerForm(forms.Form):
             }
         super().__init__(*args, **kwargs)
 
+    @staticmethod
+    def _identity_locked(instance, editor) -> bool:
+        """Whether ``editor`` may not change the email this account signs in with.
+
+        A staff account's email and its verification belong to that person and to
+        the store's superusers. Nobody named as the editor counts as anyone else.
+        """
+        if instance is None or not (instance.is_staff or instance.is_superuser):
+            return False
+        if editor is None:
+            return True
+        return not (editor.is_superuser or editor.pk == instance.pk)
+
     def clean_email(self):
         email = self.cleaned_data['email'].strip().lower()
+        if self.identity_locked:
+            if email != (self.instance.email or '').lower():
+                raise forms.ValidationError(self.IDENTITY_LOCKED)
+            return self.instance.email
         from django.contrib.auth import get_user_model
 
         User = get_user_model()
@@ -87,7 +109,8 @@ class CustomerForm(forms.Form):
         if hasattr(customer, 'source'):
             customer.source = cd.get('source') or 'manual'
         customer.accepts_marketing = bool(cd.get('accepts_marketing'))
-        customer.is_verified = bool(cd.get('is_verified'))
+        if not self.identity_locked:
+            customer.is_verified = bool(cd.get('is_verified'))
         customer.notes = cd.get('notes') or ''
         if self.instance is None:
             # New customers default to unusable password — they must reset.

@@ -14,3 +14,5 @@ This app is the record of every customer account and saved address, and the sign
 ## Good to know
 
 Segments are recomputed automatically every night; there is nothing to run by hand. A customer needs at least one order to be scored at all. A customer slipping into "At risk" can trigger a win-back email from the [Newsletter](app:newsletter) app.
+
+The email of a staff account can be changed only by an owner or by the person whose account it is.

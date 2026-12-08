@@ -15,6 +15,13 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.212.1 — 2026-12-08
+
+**Staff accounts are better protected**
+
+- The email of a staff account, and whether it is verified, can be changed only by an owner or by the person whose account it is.
+- While staff roles are enforced, adding or changing contacts, addresses and collections needs a role that may write them. Viewing a contact or a collection needs only a role that may read them.
+
 ## v0.212.0 — 2026-12-08
 
 **Linda keeps your shelves, customers, pages and menus**
