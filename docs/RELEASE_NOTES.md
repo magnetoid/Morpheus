@@ -15,6 +15,24 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.212.1 — 2026-12-08
+
+**Staff accounts are better protected**
+
+- The email of a staff account, and whether it is verified, can be changed only by an owner or by the person whose account it is.
+- While staff roles are enforced, adding or changing contacts, addresses and collections needs a role that may write them. Viewing a contact or a collection needs only a role that may read them.
+- When someone's first single sign-on turns their shop account into a staff account, its old password, open sessions and other linked sign-ins stop working.
+
+## v0.212.0 — 2026-12-08
+
+**Linda keeps your shelves, customers, pages and menus**
+
+- Categories and collections: Linda creates and changes them, fills a collection with products, hides one, and uses a picture from your media.
+- Customers: she adds one, and changes their details and addresses. She cannot change the email they sign in with or their marketing choice, and never deletes anyone.
+- Pages and menus: she copies a page, sets its publishing date, cover and journal details, and adds, moves or removes menu items.
+- Coupons: she renames or deletes a code.
+- Fixed: looking up a customer showed their addresses to Linda without the street.
+
 ## v0.211.0 — 2026-12-08
 
 **Linda can do more of the store's everyday work**

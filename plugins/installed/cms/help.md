@@ -11,7 +11,7 @@ This app builds the extra pages on your storefront that aren't products — an A
 - Write, edit, schedule or publish a page from the [Pages](page:pages) list.
 - Build or reorder a navigation menu, including a dropdown panel of your categories, topics or authors, from the [Menus](page:menus) list.
 - Check recent form submissions on the [Forms](page:forms) list.
-- Ask Linda to create or update a content block, or to publish or unpublish a page.
+- Ask Linda to write, change, copy or publish a page, change a menu, or create or update a content block.
 
 ## Good to know
 

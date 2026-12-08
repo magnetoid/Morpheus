@@ -188,12 +188,20 @@ class CmsPlugin(Plugin):
             cms_unpublish_page_tool,
             create_page_tool,
             delete_page_tool,
+            duplicate_page_tool,
             email_templates_tool,
             get_page_tool,
             list_pages_tool,
             recent_submissions_tool,
             update_page_tool,
             upsert_block_tool,
+        )
+        from plugins.installed.cms.menu_tools import (
+            delete_menu_tool,
+            menus_tool,
+            remove_menu_item_tool,
+            save_menu_item_tool,
+            save_menu_tool,
         )
 
         return [
@@ -208,6 +216,12 @@ class CmsPlugin(Plugin):
             cms_publish_page_tool,
             cms_unpublish_page_tool,
             email_templates_tool,
+            duplicate_page_tool,
+            menus_tool,
+            save_menu_tool,
+            save_menu_item_tool,
+            remove_menu_item_tool,
+            delete_menu_tool,
         ]
 
     def contribute_dashboard_pages(self) -> list:

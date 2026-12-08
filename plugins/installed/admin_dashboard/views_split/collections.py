@@ -11,7 +11,7 @@ collections get full create/edit here since there's no Django admin for them.
 
 from __future__ import annotations
 
-from core.authz import require_capability
+from core.authz import enforce, require_capability
 
 from morpheus.app.views import (
     HttpRequest,
@@ -23,6 +23,12 @@ from morpheus.app.views import (
 )
 
 from plugins.installed.admin_dashboard.views_split._shared import logger
+
+AGENT_TOOLS = {
+    'collection_new': 'collections.create',
+    'collection_edit': 'collections.update',
+    'collection_delete': 'collections.delete',
+}
 
 
 def _breadcrumb(tail: str) -> list[dict]:
@@ -58,6 +64,7 @@ def collections_list(request: HttpRequest) -> HttpResponse:
 
 
 @staff_member_required
+@require_capability('catalog.write')
 def collection_new(request: HttpRequest) -> HttpResponse:
     from plugins.installed.admin_dashboard.forms.collections import CollectionForm
 
@@ -89,6 +96,7 @@ def collection_new(request: HttpRequest) -> HttpResponse:
 
 
 @staff_member_required
+@require_capability('catalog.read')
 def collection_edit(request: HttpRequest, collection_id: str) -> HttpResponse:
     from django.shortcuts import get_object_or_404
 
@@ -102,6 +110,8 @@ def collection_edit(request: HttpRequest, collection_id: str) -> HttpResponse:
 
     collection = get_object_or_404(Collection, pk=collection_id)
     if request.method == 'POST':
+        if (denied := enforce(request, 'catalog.write')) is not None:
+            return denied
         form = CollectionForm(request.POST, files=request.FILES, instance=collection)
         if form.is_valid():
             form.save()

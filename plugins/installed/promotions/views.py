@@ -9,6 +9,12 @@ from django.shortcuts import get_object_or_404, redirect
 from core.authz import require_capability
 from morpheus.app.views import render, staff_member_required
 
+AGENT_TOOLS = {
+    'promotion_new': 'promotions.create',
+    'promotion_edit': 'promotions.update',
+    'promotion_toggle': 'promotions.update',
+}
+
 
 @staff_member_required
 @require_capability('marketing.read')

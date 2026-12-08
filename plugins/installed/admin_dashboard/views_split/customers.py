@@ -13,7 +13,7 @@ from typing import Any
 from djmoney.money import Money
 
 from core.auth.sign_ins import recent_sign_ins
-from core.authz import require_capability
+from core.authz import enforce, require_capability
 from morpheus.app.views import (
     HttpRequest,
     HttpResponse,
@@ -30,6 +30,17 @@ from plugins.installed.admin_dashboard.views_split._shared import (
     ajax_or_redirect,
     paginate_and_sort,
 )
+
+#: What customers.update leaves out (a sign-in email, its verification, a
+#: marketing choice, a staff account) is a person's to decide, so no agent has it.
+AGENT_TOOLS = {
+    'customer_new': 'customers.create',
+    'customer_edit': 'customers.update',
+    'customer_delete': "none: deleting a person's account cannot be undone, so staff do it",
+    'address_new': 'customers.save_address',
+    'address_edit': 'customers.save_address',
+    'address_delete': 'customers.delete_address',
+}
 
 CUSTOMER_SOURCE_CHOICES = (
     ('', 'All'),
@@ -228,6 +239,7 @@ def customers_list(request: HttpRequest) -> HttpResponse:
 
 
 @staff_member_required
+@require_capability('crm.write')
 def customer_new(request: HttpRequest) -> HttpResponse:
     if request.method == 'POST':
         form = CustomerForm(request.POST)
@@ -253,13 +265,16 @@ def customer_new(request: HttpRequest) -> HttpResponse:
 
 
 @staff_member_required
+@require_capability('crm.read')
 def customer_edit(request: HttpRequest, customer_id: str) -> HttpResponse:
     from django.contrib.auth import get_user_model
 
     User = get_user_model()
     customer = get_object_or_404(User, pk=customer_id)
     if request.method == 'POST':
-        form = CustomerForm(request.POST, instance=customer)
+        if (denied := enforce(request, 'crm.write')) is not None:
+            return denied
+        form = CustomerForm(request.POST, instance=customer, editor=request.user)
         if form.is_valid():
             form.save()
             messages.success(request, 'Customer saved.')
@@ -269,7 +284,7 @@ def customer_edit(request: HttpRequest, customer_id: str) -> HttpResponse:
         if (error_response := ajax_form_errors(request, form)) is not None:
             return error_response
     else:
-        form = CustomerForm(instance=customer)
+        form = CustomerForm(instance=customer, editor=request.user)
     # Quick stats so the edit page also works as a customer profile.
     order_summary: dict[str, Any] = {'count': 0, 'spent': Decimal('0'), 'recent': []}
     try:
@@ -352,6 +367,7 @@ def _get_customer(customer_id: str):
 
 
 @staff_member_required
+@require_capability('crm.write')
 def address_new(request: HttpRequest, customer_id: str) -> HttpResponse:
     customer = _get_customer(customer_id)
     if request.method == 'POST':
@@ -379,6 +395,7 @@ def address_new(request: HttpRequest, customer_id: str) -> HttpResponse:
 
 
 @staff_member_required
+@require_capability('crm.write')
 def address_edit(request: HttpRequest, customer_id: str, address_id: str) -> HttpResponse:
     from plugins.installed.customers.models import Address
 
@@ -425,6 +442,7 @@ def address_delete(request: HttpRequest, customer_id: str, address_id: str) -> H
 
 
 @staff_member_required
+@require_capability('crm.write')
 def customers_bulk(request: HttpRequest) -> HttpResponse:
     """Bulk action endpoint for the customers list page.
 

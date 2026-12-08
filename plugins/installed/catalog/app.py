@@ -320,8 +320,20 @@ class CatalogPlugin(Plugin):
             products_update_status_tool,
             translate_product_tool,
         )
+        from plugins.installed.catalog.collection_tools import (  # noqa: PLC0415
+            collections_create_tool,
+            collections_delete_tool,
+            collections_get_tool,
+            collections_list_tool,
+            collections_update_tool,
+        )
 
         return [
+            collections_list_tool,
+            collections_get_tool,
+            collections_create_tool,
+            collections_update_tool,
+            collections_delete_tool,
             products_search_tool,
             products_count_tool,
             products_get_tool,

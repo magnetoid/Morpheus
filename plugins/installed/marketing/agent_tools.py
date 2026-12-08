@@ -67,8 +67,8 @@ def _decimal(name, value) -> Decimal:
         number = Decimal(str(value))
     except (InvalidOperation, TypeError, ValueError) as exc:
         raise ToolError(f'{name} must be a number.') from exc
-    if number < 0:
-        raise ToolError(f'{name} cannot be negative.')
+    if not number.is_finite() or number < 0:
+        raise ToolError(f'{name} must be 0 or more.')
     return number
 
 
@@ -219,6 +219,7 @@ def create_coupon_tool(*, code: str, discount_type: str, **fields) -> ToolResult
         'type': 'object',
         'properties': {
             'code': {'type': 'string', 'description': 'The code to change.'},
+            'new_code': {'type': 'string', 'description': 'Rename the code.'},
             **_COUPON_FIELDS,
         },
         'required': ['code'],
@@ -233,6 +234,34 @@ def update_coupon_tool(*, code: str, **fields) -> ToolResult:
     coupon = Coupon.objects.filter(code__iexact=(code or '').strip()).first()
     if coupon is None:
         raise ToolError(f'No coupon with the code {code}.')
+    new_code = str(fields.pop('new_code', '') or '').strip().upper()
+    if new_code and new_code != coupon.code:
+        if Coupon.objects.filter(code__iexact=new_code).exclude(pk=coupon.pk).exists():
+            raise ToolError(f'Another coupon already uses the code {new_code}.')
+        if len(new_code) > 50:
+            raise ToolError('A code has at most 50 characters.')
+        coupon.code = new_code
     with transaction.atomic():
         _apply(coupon, fields)
     return ToolResult(output=_row(coupon), display=f'Saved coupon {coupon.code}')
+
+
+@tool(
+    name='coupons.delete',
+    description=(
+        'Delete a discount code for good. To stop it and keep its record, switch it off with '
+        'coupons.update instead.'
+    ),
+    scopes=['promotions.write'],
+    schema={'type': 'object', 'properties': {'code': {'type': 'string'}}, 'required': ['code']},
+    requires_approval=True,
+)
+def delete_coupon_tool(*, code: str) -> ToolResult:
+    from plugins.installed.marketing.models import Coupon
+
+    coupon = Coupon.objects.filter(code__iexact=(code or '').strip()).first()
+    if coupon is None:
+        raise ToolError(f'No coupon with the code {code}.')
+    gone = coupon.code
+    coupon.delete()
+    return ToolResult(output={'deleted': gone}, display=f'Deleted coupon {gone}')

@@ -323,3 +323,47 @@ def _apply_variant_fields(variant, fields: dict, *, allow_sku_collision_check: b
             variant.sort_order = max(0, int(fields['sort_order']))
         except (TypeError, ValueError):
             raise PublishError('sort_order must be an integer') from None
+
+
+def image_from_media(source: str):
+    """A copy of a picture already in this store's media, ready to save on a model.
+
+    Copied, never shared (the media library deletes its file with its row), and never
+    fetched from another site: a full address's host is ignored. PublishError otherwise."""
+    from django.core.files.base import ContentFile  # noqa: PLC0415
+    from django.core.files.storage import default_storage  # noqa: PLC0415
+    from PIL import Image  # noqa: PLC0415
+
+    from core import brand  # noqa: PLC0415
+
+    try:
+        path = brand._media_path(source)
+    except brand.BrandImageError as e:
+        raise PublishError(str(e)) from None
+    if not default_storage.exists(path):
+        raise PublishError("There is no such file in this store's media.")
+    try:
+        with default_storage.open(path, 'rb') as handle:
+            data = handle.read(_MAX_IMAGE_BYTES + 1)
+    except OSError:  # a folder; the error's own words name the server's path
+        raise PublishError("There is no such file in this store's media.") from None
+    if len(data) > _MAX_IMAGE_BYTES:
+        raise PublishError('That picture is larger than 8 MB.')
+    try:
+        with Image.open(io.BytesIO(data)) as found:
+            found.verify()
+            kind = Image.MIME.get(found.format or '', '')
+    except Exception:  # noqa: BLE001 — anything Pillow cannot read is no picture
+        kind = ''
+    if kind not in _ALLOWED_IMAGE_TYPES:
+        raise PublishError('That file is not a JPG, PNG, WebP or GIF picture.')
+    return ContentFile(data, name=PurePosixPath(path).name)
+
+
+def set_image(row, source: str) -> None:
+    """``row.image`` from the store's media; '' takes it off. The caller saves the row."""
+    if not source:
+        row.image = None
+        return
+    picture = image_from_media(source)
+    row.image.save(picture.name, picture, save=False)

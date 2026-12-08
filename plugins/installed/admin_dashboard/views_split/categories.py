@@ -26,6 +26,12 @@ from plugins.installed.admin_dashboard.views_split._shared import logger
 
 from core.authz import require_capability
 
+AGENT_TOOLS = {
+    'category_new': 'catalog.create_category',
+    'category_edit': 'catalog.update_category',
+    'category_quick_create': 'catalog.create_category',
+}
+
 
 @staff_member_required
 @require_capability('catalog.read')

@@ -360,3 +360,34 @@ def submit_form(*, form, payload: dict, request=None):
     except Exception as e:  # noqa: BLE001
         logger.warning('cms: hook fire failed: %s', e)
     return submission
+
+
+def duplicate_page(src, *, author=None):
+    """A draft copy of a page, under an address of its own."""
+    from plugins.installed.cms.models import Page
+
+    base = f'{src.slug[:185]}-copy'
+    slug, n = base, 2
+    while Page.objects.filter(slug=slug).exists():
+        slug, n = f'{base}-{n}', n + 1
+    return Page.objects.create(
+        title=f'{src.title[:190]} (copy)',
+        slug=slug,
+        excerpt=src.excerpt,
+        body=src.body,
+        language=src.language,
+        layout=src.layout,
+        state='draft',
+        metadata=dict(src.metadata or {}),
+        author=author,
+    )
+
+
+def forget_menus() -> None:
+    """Drop the storefront's kept copy of its menus, so a change shows at once."""
+    try:
+        from django.core.cache import cache
+
+        cache.delete_many(['storefront:nav_menu:header:v1', 'storefront:nav_menu:mobile:v1'])
+    except Exception:  # noqa: BLE001, S110 — best effort
+        pass

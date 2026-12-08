@@ -96,13 +96,16 @@ def customers_get_tool(*, id: str = '', email: str = '') -> ToolResult:
         for a in u.addresses.all():
             addresses.append(
                 {
-                    'type': getattr(a, 'address_type', '') or getattr(a, 'type', ''),
-                    'line1': getattr(a, 'line1', '') or getattr(a, 'address1', ''),
-                    'line2': getattr(a, 'line2', '') or getattr(a, 'address2', ''),
-                    'city': getattr(a, 'city', ''),
-                    'country': getattr(a, 'country', ''),
-                    'postal_code': getattr(a, 'postal_code', '') or getattr(a, 'zip', ''),
-                    'is_default': getattr(a, 'is_default', False),
+                    'id': str(a.pk),
+                    'type': a.address_type,
+                    'name': f'{a.first_name} {a.last_name}'.strip(),
+                    'line1': a.address_line1,
+                    'line2': a.address_line2,
+                    'city': a.city,
+                    'state': a.state,
+                    'country': a.country,
+                    'postal_code': a.postal_code,
+                    'is_default': a.is_default,
                 }
             )
     except Exception:  # noqa: BLE001, S110

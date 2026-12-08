@@ -15,4 +15,4 @@ Off by default. For OIDC, fill in the issuer address, client ID and client secre
 - Turn the whole thing off to return everyone to the plain email sign-in code.
 
 ## Good to know
-A team member who already has two-factor sign-in set up is still asked for their code after signing in this way — this cannot be used to skip it. Signing in this way never creates a shopper account; it only ever provisions staff. Turning this app off removes the sign-in button and puts sign-in back exactly the way it was before.
+A team member who already has two-factor sign-in set up is still asked for their code after signing in this way — this cannot be used to skip it. Signing in this way never creates a shopper account; it only ever provisions staff. If the person already had a shop account with that email, it becomes their staff account: its old password stops working and it is signed out everywhere. Turning this app off removes the sign-in button and puts sign-in back exactly the way it was before.
