@@ -10,6 +10,8 @@ from django.views.decorators.http import require_POST
 
 from core.authz import require_capability
 
+AGENT_TOOLS = {'capture': 'payments.capture'}
+
 
 @staff_member_required
 @require_capability('orders.write')

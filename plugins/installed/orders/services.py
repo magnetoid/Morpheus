@@ -946,3 +946,34 @@ def settle_free_order(order: Order) -> None:
         order.confirm()
     order.save(update_fields=['payment_status', 'status'])
     transaction.on_commit(lambda: hook_registry.fire(MorpheusEvents.ORDER_PAID, order=order))
+
+
+def mark_paid_by_hand(order: Order, *, message: str = 'Marked paid via dashboard') -> bool:
+    """Mark an order paid out-of-band (COD, bank transfer, manual) and fire
+    ORDER_PAID exactly once. Every fulfillment side-effect — digital download
+    tokens, loyalty points, CDP lifetime-value, ad-channel conversion pixels,
+    the payment-confirmed email — hangs off ORDER_PAID, so simply flipping
+    ``payment_status`` (as this used to) silently delivered nothing. Idempotent:
+    a no-op (returns False) when the order is already paid, so a double click
+    can't double-fire the event. A card payment held until the order ships is
+    never marked paid by hand: the money would stay held, and "Charge now" on
+    the Payment panel takes it.
+    """
+    with transaction.atomic():
+        stored = Order.objects.select_for_update().only('payment_status', 'status').get(pk=order.pk)
+        # A refunded order was paid once already; a copy loaded before someone else
+        # moved the order decides nothing.
+        taken = ('paid', 'authorized', 'refunded', 'partially_refunded')
+        if stored.payment_status in taken or stored.status != order.status:
+            return False
+        order.payment_status = 'paid'
+        fields = ['payment_status', 'updated_at']
+        if order.status == 'pending':
+            # Same as the online paths (Stripe, PayPal): a paid order is confirmed.
+            # Left pending, it dropped out of every paid-order count.
+            order.confirm()
+            fields.append('status')
+        order.save(update_fields=fields)
+        order.log_event('PAYMENT_MARKED_PAID', message=message)
+    hook_registry.fire(MorpheusEvents.ORDER_PAID, order=order)
+    return True

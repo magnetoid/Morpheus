@@ -45,6 +45,10 @@ ORDER_STATUS_CHOICES = (
 AGENT_TOOLS = {
     'order_fulfill': 'orders.fulfill_lines',
     'order_refund': 'orders.refund',
+    # Cancel and the status steps are orders.update_status; the rest is
+    # orders.mark_paid and orders.set_tracking.
+    'order_action': 'orders.update_status',
+    'order_new': 'draft_orders.create',
 }
 
 
@@ -304,32 +308,10 @@ def order_new(request: HttpRequest) -> HttpResponse:
     )
 
 
-def _mark_order_paid(order) -> bool:
-    """Mark an order paid out-of-band (COD, bank transfer, manual) and fire
-    ORDER_PAID exactly once. Every fulfillment side-effect — digital download
-    tokens, loyalty points, CDP lifetime-value, ad-channel conversion pixels,
-    the payment-confirmed email — hangs off ORDER_PAID, so simply flipping
-    ``payment_status`` (as this used to) silently delivered nothing. Idempotent:
-    a no-op (returns False) when the order is already paid, so a double click
-    can't double-fire the event. A card payment held until the order ships is
-    never marked paid by hand: the money would stay held, and "Charge now" on
-    the Payment panel takes it.
-    """
-    if order.payment_status in ('paid', 'authorized'):
-        return False
-    from morpheus.core import MorpheusEvents, hook_registry
+def _mark_order_paid(order, **kwargs) -> bool:
+    from plugins.installed.orders.services import mark_paid_by_hand
 
-    order.payment_status = 'paid'
-    fields = ['payment_status', 'updated_at']
-    if order.status == 'pending':
-        # Same as the online paths (Stripe, PayPal): a paid order is confirmed.
-        # Left pending, it dropped out of every paid-order count.
-        order.confirm()
-        fields.append('status')
-    order.save(update_fields=fields)
-    order.log_event('PAYMENT_MARKED_PAID', message='Marked paid via dashboard')
-    hook_registry.fire(MorpheusEvents.ORDER_PAID, order=order)
-    return True
+    return mark_paid_by_hand(order, **kwargs)
 
 
 def _mark_paid_action(request: HttpRequest, order) -> None:
@@ -340,7 +322,9 @@ def _mark_paid_action(request: HttpRequest, order) -> None:
             'This card payment is held, not charged: use "Charge now" on the Payment panel.',
         )
         return
-    _mark_order_paid(order)
+    if not _mark_order_paid(order):
+        messages.error(request, f'Order #{order.order_number} cannot be marked paid now.')
+        return
     messages.success(request, f'Order #{order.order_number} marked paid.')
 
 

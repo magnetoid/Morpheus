@@ -6,7 +6,7 @@ import csv
 import logging
 from collections import Counter
 from datetime import timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
@@ -15,11 +15,16 @@ from django.db.models import Count, Sum
 from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
-from django.utils.text import slugify
 
 from core.authz import require_capability
 from morpheus.app import dashboard_trail
 from plugins.installed.marketplace import balances, services
+
+AGENT_TOOLS = {
+    'applications_list': 'vendors.decide_application',
+    'payouts': 'vendors.set_payout_status',
+    'vendor_detail': 'vendors.set_commission',
+}
 
 logger = logging.getLogger('morpheus.marketplace')
 
@@ -75,7 +80,6 @@ def applications_list(request):
     materialise a catalog.Vendor row and link it back via vendor_fk
     style (we use Vendor.owner = application.user as the canonical link).
     """
-    from plugins.installed.catalog.models import Vendor  # noqa: PLC0415
     from plugins.installed.marketplace.models import VendorApplication  # noqa: PLC0415
 
     if request.method == 'POST':
@@ -84,36 +88,13 @@ def applications_list(request):
         if app_id and action in ('approve', 'reject', 'review'):
             try:
                 app = VendorApplication.objects.get(pk=app_id)
-                created_vendor = None
-                if action == 'approve':
-                    app.status = 'approved'
-                    app.decided_at = timezone.now()
-                    # Materialise the catalog.Vendor if not yet present.
-                    existing = Vendor.objects.filter(owner=app.user).first()
-                    if existing is None:
-                        created_vendor = Vendor.objects.create(
-                            name=app.business_name,
-                            slug=slugify(app.business_name)[:200] or f'vendor-{app.pk.hex[:8]}',
-                            description=app.description,
-                            owner=app.user,
-                            is_active=True,
-                        )
-                    else:
-                        created_vendor = existing
-                elif action == 'reject':
-                    app.status = 'rejected'
-                    app.decided_at = timezone.now()
-                else:
-                    app.status = 'reviewing'
-                app.save(update_fields=['status', 'decided_at'])
-                if action == 'approve':
+                vendor = services.decide_application(app, action)
+                if vendor is not None:
                     messages.success(request, f'Approved {app.business_name}.')
-                    if created_vendor is not None:
-                        return HttpResponseRedirect(
-                            f'/dashboard/marketplace/vendors/{created_vendor.id}/'
-                        )
-                else:
-                    messages.success(request, f'Application → {app.get_status_display()}.')
+                    return HttpResponseRedirect(f'/dashboard/marketplace/vendors/{vendor.id}/')
+                messages.success(request, f'Application → {app.get_status_display()}.')
+            except ValidationError:
+                messages.error(request, 'Application not found.')
             except VendorApplication.DoesNotExist:
                 messages.error(request, 'Application not found.')
         return HttpResponseRedirect(request.path)
@@ -142,35 +123,19 @@ def applications_list(request):
     )
 
 
-def _handle_commission_post(request, vendor, ct) -> bool:
+def _handle_commission_post(request, vendor) -> bool:
     """Process commission set/clear POST. Returns True if redirect needed."""
-    from plugins.installed.metafields.models import Metafield  # noqa: PLC0415
-
     action = request.POST.get('action', '')
     if action == 'set_commission':
         raw = (request.POST.get('commission_percent') or '').strip()
         try:
-            val = Decimal(raw)
-            if val < 0 or val > 100:
-                raise InvalidOperation()
-            Metafield.objects.update_or_create(
-                content_type=ct,
-                object_id=str(vendor.pk),
-                namespace='marketplace',
-                key='commission_percent_override',
-                defaults={'value': str(val), 'value_type': 'number'},
-            )
+            val = services.set_commission(vendor, raw)
             messages.success(request, f'Commission override set to {val}%.')
-        except (InvalidOperation, ValueError):
+        except ValueError:
             messages.error(request, 'Commission must be a number between 0 and 100.')
         return True
     if action == 'clear_commission':
-        Metafield.objects.filter(
-            content_type=ct,
-            object_id=str(vendor.pk),
-            namespace='marketplace',
-            key='commission_percent_override',
-        ).delete()
+        services.set_commission(vendor, None)
         messages.success(request, 'Commission override cleared — using platform default.')
         return True
     return False
@@ -214,7 +179,7 @@ def vendor_detail(request, vendor_id):
     ct = ContentType.objects.get_for_model(Vendor)
 
     if request.method == 'POST':
-        _handle_commission_post(request, vendor, ct)
+        _handle_commission_post(request, vendor)
         return HttpResponseRedirect(request.path)
 
     now = timezone.now()

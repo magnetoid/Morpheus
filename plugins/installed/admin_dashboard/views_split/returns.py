@@ -11,6 +11,9 @@ from morpheus.app.views import (
     staff_member_required,
 )
 
+#: Approve and reject are returns.approve and returns.reject.
+AGENT_TOOLS = {'return_detail': 'returns.close'}
+
 
 @staff_member_required
 @require_capability('orders.read')

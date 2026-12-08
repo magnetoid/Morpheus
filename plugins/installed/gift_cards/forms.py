@@ -6,6 +6,8 @@ from decimal import Decimal
 
 from django import forms
 
+from core.pricing import store_currency
+
 
 class IssueGiftCardForm(forms.Form):
     """Issue a new gift card from the dashboard."""
@@ -18,7 +20,7 @@ class IssueGiftCardForm(forms.Form):
     )
     currency = forms.CharField(
         max_length=3,
-        initial='USD',
+        initial=store_currency,
         help_text='ISO currency code (USD, EUR, GBP…).',
     )
     issued_to_email = forms.EmailField(
@@ -38,4 +40,4 @@ class IssueGiftCardForm(forms.Form):
     )
 
     def clean_currency(self):
-        return (self.cleaned_data.get('currency') or 'USD').strip().upper()
+        return (self.cleaned_data.get('currency') or store_currency()).strip().upper()

@@ -14,6 +14,11 @@ from djmoney.money import Money
 from core.authz import require_capability
 from plugins.installed.gift_cards.forms import IssueGiftCardForm
 
+AGENT_TOOLS = {
+    'gift_card_new': 'gift_cards.issue',
+    'gift_card_detail': 'gift_cards.set_active',
+}
+
 logger = logging.getLogger('morpheus.gift_cards.dashboard')
 
 

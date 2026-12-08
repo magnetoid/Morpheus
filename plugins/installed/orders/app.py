@@ -596,6 +596,8 @@ class OrdersPlugin(Plugin):
             analytics_summary_tool,
             analytics_top_products_tool,
             approve_return_tool,
+            close_return_tool,
+            get_return_tool,
             list_returns_tool,
             orders_add_note_tool,
             orders_cancel_tool,
@@ -603,9 +605,12 @@ class OrdersPlugin(Plugin):
             orders_edit_lines_tool,
             orders_fulfill_lines_tool,
             orders_get_tool,
+            orders_mark_paid_tool,
             orders_search_tool,
+            orders_set_tracking_tool,
             orders_update_status_tool,
             refund_order_tool,
+            reject_return_tool,
         )
 
         return [
@@ -615,6 +620,11 @@ class OrdersPlugin(Plugin):
             orders_add_note_tool,
             list_returns_tool,
             approve_return_tool,
+            get_return_tool,
+            reject_return_tool,
+            close_return_tool,
+            orders_mark_paid_tool,
+            orders_set_tracking_tool,
             orders_search_tool,
             orders_get_tool,
             orders_documents_tool,

@@ -36,9 +36,18 @@ class ReviewModerationToolTests(TestCase):
             product=self.product, customer=self.cust, rating=5, body='Great!', is_approved=False
         )
 
-    def test_plugin_contributes_three_tools(self):
+    def test_plugin_contributes_its_tools(self):
         names = {t.name for t in ReviewsPlugin().contribute_agent_tools()}
-        self.assertEqual(names, {'reviews.list_pending', 'reviews.approve', 'reviews.delete'})
+        self.assertEqual(
+            names,
+            {
+                'reviews.list',
+                'reviews.list_pending',
+                'reviews.approve',
+                'reviews.hide',
+                'reviews.delete',
+            },
+        )
 
     def test_list_pending_finds_unapproved(self):
         out = reviews_list_pending_tool.invoke({}).output

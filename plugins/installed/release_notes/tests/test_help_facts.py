@@ -21,7 +21,13 @@ class FactsTests(TestCase):
         self.assertIn(Link('Products › Reviews', '/dashboard/reviews/'), f['places'])
         self.assertEqual(
             {t['name']: t['asks_first'] for t in f['tools']},
-            {'reviews.list_pending': False, 'reviews.approve': True, 'reviews.delete': True},
+            {
+                'reviews.list': False,
+                'reviews.list_pending': False,
+                'reviews.approve': True,
+                'reviews.hide': True,
+                'reviews.delete': True,
+            },
         )
         self.assertEqual(
             f['shop'], ['the product page, under the buy form', 'the product page, under the price']

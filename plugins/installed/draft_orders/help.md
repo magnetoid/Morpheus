@@ -18,7 +18,7 @@ Nothing to switch on. Anyone with permission to manage orders can open [Drafts](
 - Cancel a draft that is no longer needed.
 - Send the customer a payment link: the draft becomes an order at its prices, and the customer gets an email with a link to pay it online. A converted draft shows the link to copy, and can send it again.
 - Convert a draft into a real order at the prices on the draft, to take payment another way.
-- Ask Linda to list open drafts, convert one or send its payment link — she still needs your yes.
+- Ask Linda to start a draft, add or remove lines, cancel or convert it, or send its payment link — she still needs your yes.
 
 ## Good to know
 

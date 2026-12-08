@@ -181,7 +181,7 @@ class DraftOrderForm(forms.Form):
 
         if not app_registry.is_active('draft_orders'):
             raise ValueError('DraftOrderForm.save() requires the draft_orders app.')
-        from plugins.installed.draft_orders.models import DraftOrder
+        from plugins.installed.draft_orders.services import create_draft
 
         User = get_user_model()
 
@@ -190,9 +190,6 @@ class DraftOrderForm(forms.Form):
         if cd.get('customer'):
             customer = User.objects.filter(pk=cd['customer']).first()
 
-        draft = DraftOrder.objects.create(
-            customer=customer,
-            customer_email=(cd.get('customer_email') or (customer.email if customer else '')),
-            note=cd.get('note') or '',
+        return create_draft(
+            customer=customer, email=cd.get('customer_email') or '', note=cd.get('note') or ''
         )
-        return draft

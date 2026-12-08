@@ -77,6 +77,50 @@ def reviews_approve_tool(*, review_id: str) -> ToolResult:
 
 
 @tool(
+    name='reviews.hide',
+    description='Hide a published review from the storefront. reviews.approve shows it again.',
+    scopes=['catalog.write'],
+    schema={
+        'type': 'object',
+        'properties': {'review_id': {'type': 'string'}},
+        'required': ['review_id'],
+    },
+)
+def reviews_hide_tool(*, review_id: str) -> ToolResult:
+    r = _get(review_id)
+    if r is None:
+        return ToolResult(output={'error': f'no review {review_id!r}'})
+    r.is_approved = False
+    r.save(update_fields=['is_approved', 'updated_at'])
+    return ToolResult(output=_brief(r), display='Review hidden.')
+
+
+@tool(
+    name='reviews.list',
+    description='List product reviews, newest first: all, published, hidden, or 1-2 stars.',
+    scopes=['catalog.read'],
+    schema={
+        'type': 'object',
+        'properties': {
+            'show': {'type': 'string', 'enum': ['all', 'published', 'hidden', 'low_star']},
+            'limit': {'type': 'integer', 'minimum': 1, 'maximum': 50, 'default': 20},
+        },
+    },
+)
+def reviews_list_tool(*, show: str = 'all', limit: int = 20) -> ToolResult:
+    from plugins.installed.catalog.models import Review
+
+    where = {
+        'published': {'is_approved': True},
+        'hidden': {'is_approved': False},
+        'low_star': {'rating__lte': 2},
+    }.get(show, {})
+    qs = Review.objects.select_related('product').filter(**where).order_by('-created_at')
+    rows = [_brief(r) for r in qs[: max(1, min(int(limit or 20), 50))]]
+    return ToolResult(output={'reviews': rows}, display=f'{len(rows)} review(s).')
+
+
+@tool(
     name='reviews.delete',
     description=(
         'Delete a review (spam / abuse). Permanent — confirm with the user first. '

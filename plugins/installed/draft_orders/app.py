@@ -52,14 +52,24 @@ class DraftOrdersPlugin(Plugin):
 
     def contribute_agent_tools(self) -> list:
         from plugins.installed.draft_orders.agent_tools import (
+            add_draft_line_tool,
+            cancel_draft_tool,
             convert_draft_tool,
+            create_draft_tool,
+            get_draft_tool,
             list_drafts_tool,
+            remove_draft_line_tool,
             send_payment_link_tool,
             set_draft_country_tool,
         )
 
         return [
             list_drafts_tool,
+            get_draft_tool,
+            create_draft_tool,
+            add_draft_line_tool,
+            remove_draft_line_tool,
+            cancel_draft_tool,
             convert_draft_tool,
             send_payment_link_tool,
             set_draft_country_tool,

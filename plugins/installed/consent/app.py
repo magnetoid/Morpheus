@@ -72,3 +72,8 @@ class ConsentPlugin(Plugin):
                 priority=90,
             ),
         ]
+
+    def contribute_agent_tools(self) -> list:
+        from plugins.installed.consent.agent_tools import cookie_choices_tool  # noqa: PLC0415
+
+        return [cookie_choices_tool]

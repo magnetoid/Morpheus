@@ -15,6 +15,8 @@ from django.views.decorators.http import require_POST
 
 from core.authz import require_capability
 
+AGENT_TOOLS = {'review_action': 'reviews.hide'}  # reviews.approve publishes one
+
 _FILTER_CHOICES = (
     ('all', 'All'),
     ('approved', 'Approved'),

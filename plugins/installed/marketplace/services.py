@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 from collections import defaultdict
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
 from djmoney.money import Money
@@ -182,3 +182,63 @@ def set_payout_status(payout, status: str, *, external_reference: str = ''):
 
 def mark_vendor_payout_paid(payout, *, external_reference: str = ''):
     return set_payout_status(payout, 'paid', external_reference=external_reference)
+
+
+def set_commission(vendor, percent):
+    """Give a vendor their own commission rate, or with None the store's default again.
+    ValueError unless it is a number from 0 to 100."""
+    from django.contrib.contenttypes.models import ContentType
+
+    from plugins.installed.metafields.models import Metafield
+
+    key = {
+        'content_type': ContentType.objects.get_for_model(type(vendor)),
+        'object_id': str(vendor.pk),
+        'namespace': 'marketplace',
+        'key': 'commission_percent_override',
+    }
+    if percent is None:
+        Metafield.objects.filter(**key).delete()
+        return None
+    try:
+        value = Decimal(str(percent).strip())
+    except InvalidOperation:
+        raise ValueError('Commission must be a number between 0 and 100.') from None
+    if not value.is_finite() or not 0 <= value <= 100:
+        raise ValueError('Commission must be a number between 0 and 100.')
+    Metafield.objects.update_or_create(
+        **key, defaults={'value': str(value), 'value_type': 'number'}
+    )
+    return value
+
+
+@transaction.atomic
+def decide_application(application, action: str):
+    """``approve`` (makes the vendor, and returns it), ``reject`` or ``review``."""
+    from django.utils import timezone
+    from django.utils.text import slugify
+
+    from plugins.installed.catalog.models import Vendor
+
+    vendor = None
+    if action == 'approve':
+        vendor = Vendor.objects.filter(owner=application.user).first()
+        if vendor is None:
+            # The slug is unique, and 50 characters at most: a second shop of the same name gets its own.
+            slug = slugify(application.business_name)[:41] or 'vendor'
+            if Vendor.objects.filter(slug=slug).exists():
+                slug = f'{slug}-{str(application.pk)[:8]}'
+            vendor = Vendor.objects.create(
+                name=application.business_name,
+                slug=slug,
+                description=application.description,
+                owner=application.user,
+                is_active=True,
+            )
+    application.status = {'approve': 'approved', 'reject': 'rejected', 'review': 'reviewing'}[
+        action
+    ]
+    if action != 'review':
+        application.decided_at = timezone.now()
+    application.save(update_fields=['status', 'decided_at'])
+    return vendor
