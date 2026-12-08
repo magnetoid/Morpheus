@@ -81,6 +81,14 @@ class ReturnToolTests(_Base):
         self.assertEqual(out.output['state'], 'refunded')
         self.assertIn('10', out.output['refund']['amount'])
 
+    def test_a_fee_never_adds_to_the_refund(self):
+        rma = self._rma('approved')
+        for fee in (-20, float('nan'), float('inf')):
+            with self.assertRaises(ToolError, msg=fee):
+                t.close_return_tool.handler(rma_number=rma, outcome='refund', fee=fee)
+        self.rr.refresh_from_db()
+        self.assertEqual(self.rr.state, 'approved')
+
     def test_an_exchange_nobody_asked_for_is_refused(self):
         with self.assertRaises(ToolError):
             t.close_return_tool.handler(rma_number=self._rma('approved'), outcome='exchange')

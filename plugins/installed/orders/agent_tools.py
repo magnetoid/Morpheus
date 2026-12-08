@@ -12,6 +12,7 @@ the allowed direction).
 
 from __future__ import annotations
 
+import math
 from datetime import timedelta
 from decimal import Decimal
 
@@ -668,6 +669,8 @@ def approve_return_tool(
     rr = _find_return(rma_number)
     money = None
     if refund_amount is not None:
+        if not math.isfinite(refund_amount):
+            raise ToolError('the refund must be an amount')
         total = rr.order.total
         money = Money(Decimal(str(refund_amount)).quantize(Decimal('0.01')), total.currency)
         if not 0 < money.amount <= total.amount:
@@ -805,6 +808,10 @@ def close_return_tool(
     if fee is None:
         charge = ((wanted or {}).get('fees') or {}).get(outcome) or Money(0, currency)
     else:
+        # The runtime does not check the schema's minimum, and a fee below 0 would
+        # pay back more than was approved.
+        if not math.isfinite(fee) or fee < 0:
+            raise ToolError('the fee must be 0 or more')
         charge = Money(Decimal(str(fee)).quantize(Decimal('0.01')), currency)
     amount = rr.refund_amount
     if amount is None or amount.amount <= 0:
