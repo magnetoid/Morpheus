@@ -17,4 +17,4 @@ Fill in [](field:gdpr.data_controller_name) and [](field:gdpr.data_controller_em
 
 ## Good to know
 
-This whole area can be switched off from the general store settings, in which case it answers "not found" everywhere a shopper would reach it. A deletion request scrubs the shopper's name, email and addresses and signs them out; it cannot be undone. Every export and deletion request is recorded, but there is currently no dashboard screen to review that record. An Accessibility page that still holds the older seeded text is replaced with the new statement once; a page you changed is never touched.
+This whole area can be switched off from the general store settings, in which case it answers "not found" everywhere a shopper would reach it. A deletion request scrubs the shopper's name, email and addresses and signs them out; it cannot be undone. Every export and deletion request is recorded, but no dashboard screen shows that record; ask Linda for it. An Accessibility page that still holds the older seeded text is replaced with the new statement once; a page you changed is never touched.

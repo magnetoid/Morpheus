@@ -4,7 +4,7 @@ summary: Shows shoppers a cookie-consent banner and only loads marketing and ana
 
 ## What it's for
 
-This app shows shoppers a cookie-consent banner the first time they visit, with separate choices for analytics, marketing and other optional cookies — the "necessary" cookies that run the store are never optional. Their choice is remembered for a year and logged, so you can show that a shopper agreed if you are ever asked to. A footer link lets a shopper change their mind later. Marketing pixels, the analytics beacon, and the conversion data sent to ad platforms for an order all check this choice first.
+This app shows shoppers a cookie-consent banner the first time they visit, with separate choices for analytics, marketing and other optional cookies — the "necessary" cookies that run the store are never optional. Their choice is remembered for a year and logged, so you can show that a shopper agreed if you are ever asked to. Ask Linda how many shoppers accept. A footer link lets a shopper change their mind later. Marketing pixels, the analytics beacon, and the conversion data sent to ad platforms for an order all check this choice first.
 
 ## Set it up
 

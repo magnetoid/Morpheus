@@ -15,7 +15,7 @@ Choose which signals show, and how much data each one needs first, in [](setting
 ## Common tasks
 
 - Approve or hide a review from the [Reviews](page:reviews) page, filtered by status or by a low star rating.
-- Ask Linda to list reviews waiting for approval, or to approve one.
+- Ask Linda to list reviews, or to approve or hide one.
 - Ask Linda to change one of the settings above, for example to hide the purchases line.
 
 ## Good to know

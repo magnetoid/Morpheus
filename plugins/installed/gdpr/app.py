@@ -107,3 +107,8 @@ class GdprPlugin(Plugin):
                 },
             },
         }
+
+    def contribute_agent_tools(self) -> list:
+        from plugins.installed.gdpr.agent_tools import privacy_requests_tool  # noqa: PLC0415
+
+        return [privacy_requests_tool]

@@ -156,7 +156,15 @@ class ReviewsPlugin(Plugin):
         from plugins.installed.reviews.agent_tools import (
             reviews_approve_tool,
             reviews_delete_tool,
+            reviews_hide_tool,
             reviews_list_pending_tool,
+            reviews_list_tool,
         )
 
-        return [reviews_list_pending_tool, reviews_approve_tool, reviews_delete_tool]
+        return [
+            reviews_list_tool,
+            reviews_list_pending_tool,
+            reviews_approve_tool,
+            reviews_hide_tool,
+            reviews_delete_tool,
+        ]

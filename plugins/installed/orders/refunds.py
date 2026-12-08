@@ -419,7 +419,15 @@ class ReturnService:
         rr.state = 'approved'
         rr.decided_by = decided_by
         rr.refund_amount = refund_amount
-        rr.save(update_fields=['state', 'decided_by', 'refund_amount', 'updated_at'])
+        rr.save(
+            update_fields=[
+                'state',
+                'decided_by',
+                'refund_amount',
+                'refund_amount_currency',
+                'updated_at',
+            ]
+        )
         hook_registry.fire('return.approved', return_request=rr)
         return rr
 
@@ -482,7 +490,10 @@ class ReturnService:
         amount = rr.refund_amount
         if amount is None or amount.amount <= 0:
             amount = cls._compute_refund(rr)
-        currency = str(amount.currency)
+        # Until v0.211.0 an approval saved the amount without its currency, so a return
+        # approved then reads as USD: what is paid back is always the order's currency.
+        currency = str(rr.order.total.currency)
+        amount = Money(amount.amount, currency)
         fee = fee if fee is not None else Money(0, currency)
 
         exchange_order, unmade = None, []
@@ -493,7 +504,10 @@ class ReturnService:
         refund, credit = None, None
         if outcome == 'store_credit':
             from plugins.installed.orders import store_credit  # noqa: PLC0415
+            from plugins.installed.orders.cancellation import refundable  # noqa: PLC0415
 
+            # Credit has no gateway to refuse it: never more than is left of the order.
+            owed = min(owed, refundable(rr.order))
             customer = rr.order.customer
             if customer is None:
                 raise ValueError('Cannot issue store credit on a guest order; do a money refund.')

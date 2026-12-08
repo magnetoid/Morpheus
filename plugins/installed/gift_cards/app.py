@@ -315,6 +315,7 @@ class GiftCardsPlugin(Plugin):
         from plugins.installed.gift_cards.agent_tools import (
             issue_gift_card_tool,
             lookup_gift_card_tool,
+            set_gift_card_active_tool,
         )
 
-        return [issue_gift_card_tool, lookup_gift_card_tool]
+        return [issue_gift_card_tool, lookup_gift_card_tool, set_gift_card_active_tool]

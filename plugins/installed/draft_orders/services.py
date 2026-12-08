@@ -52,6 +52,8 @@ def convert_to_order(draft) -> Any:
     draft = type(draft).objects.select_for_update().get(pk=draft.pk)
     if draft.status == 'converted' and draft.converted_order_id:
         return Order.objects.get(pk=draft.converted_order_id)
+    if draft.status == 'cancelled':
+        raise ValueError('This draft is cancelled.')
     # A book's rule decides where it may be sold; the draft's address is where it goes.
     check_sale_countries(
         list(draft.lines.select_related('variant__product')),
@@ -96,6 +98,85 @@ def convert_to_order(draft) -> Any:
     draft.save(update_fields=['status', 'converted_order_id', 'updated_at'])
     hook_registry.fire(MorpheusEvents.ORDER_PLACED, order=order)
     return order
+
+
+def create_draft(*, customer=None, email: str = '', note: str = ''):
+    """A new, empty draft in the store's currency."""
+    from djmoney.money import Money
+
+    from core.pricing import store_currency
+    from plugins.installed.draft_orders.models import DraftOrder
+
+    nothing = Money(0, store_currency())
+    return DraftOrder.objects.create(
+        customer=customer,
+        customer_email=email or (customer.email if customer else ''),
+        note=note,
+        subtotal=nothing,
+        discount_total=nothing,
+        tax_total=nothing,
+        shipping_total=nothing,
+        total=nothing,
+    )
+
+
+def _open(draft):
+    """The draft, locked (inside the caller's transaction). ValueError once closed."""
+    draft = type(draft).objects.select_for_update().get(pk=draft.pk)
+    if draft.status in ('converted', 'cancelled'):
+        raise ValueError('This draft is locked and cannot be edited.')
+    return draft
+
+
+@transaction.atomic
+def add_line(draft, *, variant=None, name='', sku='', unit_price=None, quantity=1):
+    """Add a line at ``unit_price``, else the variant's own price. ValueError, changing
+    nothing, when it names nothing or its price or quantity is no number to charge."""
+    from djmoney.money import Money
+
+    from plugins.installed.draft_orders.models import DraftOrderLine
+
+    draft = _open(draft)
+    currency = str(draft.subtotal.currency)
+    if variant is not None:
+        name = name or variant.product.name + (f' — {variant.name}' if variant.name else '')
+        sku = sku or variant.sku or ''
+        if unit_price is None and variant.effective_price is not None:
+            if str(variant.effective_price.currency) != currency:
+                raise ValueError(f'This product is not priced in {currency}: enter its price.')
+            unit_price = variant.effective_price.amount
+    if not name:
+        raise ValueError('Pick a variant or enter a product name.')
+    try:
+        price, quantity = Decimal(str(unit_price or 0)), int(quantity)
+    except (ArithmeticError, TypeError, ValueError):
+        raise ValueError('Invalid price or quantity.') from None
+    if not price.is_finite() or price < 0 or price >= 10**10 or not 1 <= quantity <= 100_000:
+        raise ValueError('Invalid price or quantity.')
+    line = DraftOrderLine.objects.create(
+        draft=draft,
+        variant=variant,
+        product_name=name[:255],
+        sku=sku[:64],
+        unit_price=Money(price.quantize(Decimal('0.01')), currency),
+        quantity=quantity,
+    )
+    recalc(draft)
+    return line
+
+
+@transaction.atomic
+def remove_line(draft, line) -> None:
+    draft = _open(draft)
+    line.delete()
+    recalc(draft)
+
+
+@transaction.atomic
+def cancel_draft(draft) -> None:
+    draft = _open(draft)
+    draft.status = 'cancelled'
+    draft.save(update_fields=['status', 'updated_at'])
 
 
 def set_country(draft, raw) -> str:

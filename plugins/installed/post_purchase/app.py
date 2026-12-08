@@ -178,3 +178,8 @@ class PostPurchasePlugin(Plugin):
                 'unsubscribe link.',
             ),
         ]
+
+    def contribute_agent_tools(self) -> list:
+        from plugins.installed.post_purchase.agent_tools import survey_tool  # noqa: PLC0415
+
+        return [survey_tool]

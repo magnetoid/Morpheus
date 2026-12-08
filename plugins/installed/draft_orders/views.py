@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from decimal import Decimal, InvalidOperation
-
 from core.authz import require_capability
 from core.utils.countries import country_choices
 from morpheus.app.views import (
@@ -16,7 +14,14 @@ from morpheus.app.views import (
 from plugins.installed.draft_orders import services
 from plugins.installed.draft_orders.models import DraftOrder, DraftOrderLine
 
-AGENT_TOOLS = {'set_country': 'draft_orders.set_country'}
+AGENT_TOOLS = {
+    'line_add': 'draft_orders.add_line',
+    'line_delete': 'draft_orders.remove_line',
+    'cancel': 'draft_orders.cancel',
+    'convert': 'draft_orders.convert',
+    'send_link': 'draft_orders.send_payment_link',
+    'set_country': 'draft_orders.set_country',
+}
 
 
 def _editable(draft) -> bool:
@@ -74,12 +79,6 @@ def line_add(request, number: str):
     draft = get_object_or_404(DraftOrder, number=number)
     if request.method != 'POST':
         return redirect(f'/dashboard/draft-orders/{draft.number}/')
-    if not _editable(draft):
-        messages.error(request, 'This draft is locked and cannot be edited.')
-        return redirect(f'/dashboard/draft-orders/{draft.number}/')
-
-    from djmoney.money import Money
-
     variant = None
     variant_id = (request.POST.get('variant') or '').strip()
     if variant_id:
@@ -89,45 +88,19 @@ def line_add(request, number: str):
             variant = ProductVariant.objects.select_related('product').get(pk=variant_id)
         except Exception:  # noqa: BLE001 — bad UUID, missing variant, plugin off
             variant = None
-
-    name = (request.POST.get('product_name') or '').strip()[:255]
-    sku = (request.POST.get('sku') or '').strip()[:64]
-    raw_price = (request.POST.get('unit_price') or '').strip()
-    raw_qty = (request.POST.get('quantity') or '1').strip()
-
-    # If a variant was picked, fall back to its product/price for any blank field.
-    if variant is not None:
-        if not name:
-            name = variant.product.name + (f' — {variant.name}' if variant.name else '')
-        if not sku:
-            sku = variant.sku or ''
-        if not raw_price:
-            ep = variant.effective_price
-            if ep is not None:
-                raw_price = str(ep.amount)
-
-    if not name:
-        messages.error(request, 'Pick a variant or enter a product name.')
-        return redirect(f'/dashboard/draft-orders/{draft.number}/')
-
     try:
-        unit_price = Decimal(raw_price or '0')
-        quantity = max(int(raw_qty), 1)
-    except (InvalidOperation, ValueError):
-        messages.error(request, 'Invalid price or quantity.')
-        return redirect(f'/dashboard/draft-orders/{draft.number}/')
-
-    currency = str(getattr(draft.subtotal, 'currency', 'USD'))
-    DraftOrderLine.objects.create(
-        draft=draft,
-        variant=variant,
-        product_name=name,
-        sku=sku,
-        unit_price=Money(unit_price, currency),
-        quantity=quantity,
-    )
-    services.recalc(draft)
-    messages.success(request, f'Added {quantity}× {name}.')
+        line = services.add_line(
+            draft,
+            variant=variant,
+            name=(request.POST.get('product_name') or '').strip(),
+            sku=(request.POST.get('sku') or '').strip(),
+            unit_price=(request.POST.get('unit_price') or '').strip() or None,
+            quantity=(request.POST.get('quantity') or '1').strip(),
+        )
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, f'Added {line.quantity}× {line.product_name}.')
     return redirect(f'/dashboard/draft-orders/{draft.number}/')
 
 
@@ -135,15 +108,14 @@ def line_add(request, number: str):
 @require_capability('orders.write')
 def line_delete(request, number: str, line_id: str):
     draft = get_object_or_404(DraftOrder, number=number)
-    if request.method != 'POST':
-        return redirect(f'/dashboard/draft-orders/{draft.number}/')
-    if not _editable(draft):
-        messages.error(request, 'This draft is locked and cannot be edited.')
-        return redirect(f'/dashboard/draft-orders/{draft.number}/')
-    line = get_object_or_404(DraftOrderLine, pk=line_id, draft=draft)
-    line.delete()
-    services.recalc(draft)
-    messages.success(request, 'Line removed.')
+    if request.method == 'POST':
+        line = get_object_or_404(DraftOrderLine, pk=line_id, draft=draft)
+        try:
+            services.remove_line(draft, line)
+        except ValueError as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(request, 'Line removed.')
     return redirect(f'/dashboard/draft-orders/{draft.number}/')
 
 
@@ -152,9 +124,12 @@ def line_delete(request, number: str, line_id: str):
 def cancel(request, number: str):
     draft = get_object_or_404(DraftOrder, number=number)
     if request.method == 'POST' and _editable(draft):
-        draft.status = 'cancelled'
-        draft.save(update_fields=['status', 'updated_at'])
-        messages.success(request, f'Draft #{draft.number} cancelled.')
+        try:
+            services.cancel_draft(draft)
+        except ValueError as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(request, f'Draft #{draft.number} cancelled.')
     return redirect(f'/dashboard/draft-orders/{draft.number}/')
 
 

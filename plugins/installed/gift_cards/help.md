@@ -15,7 +15,7 @@ To sell gift cards on the storefront, create a product whose SKU is one of the v
 - Issue a gift card to a customer, for any amount, from [Gift cards](page:gift_cards).
 - Look up a card's balance and history by its code.
 - Disable or reactivate a card.
-- Ask Linda to issue a card or check a balance.
+- Ask Linda to issue a card, check a balance, or disable or reactivate a card.
 
 ## Good to know
 

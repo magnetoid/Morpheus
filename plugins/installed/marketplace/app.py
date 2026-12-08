@@ -140,15 +140,25 @@ class MarketplacePlugin(Plugin):
 
     def contribute_agent_tools(self) -> list:
         from plugins.installed.marketplace.agent_tools import (  # noqa: PLC0415
+            vendors_applications_tool,
             vendors_balances_tool,
+            vendors_decide_application_tool,
             vendors_list_tool,
+            vendors_payouts_tool,
             vendors_recheck_balances_tool,
+            vendors_set_commission_tool,
+            vendors_set_payout_status_tool,
             vendors_update_tool,
         )
 
         return [
             vendors_list_tool,
             vendors_update_tool,
+            vendors_applications_tool,
+            vendors_decide_application_tool,
+            vendors_set_commission_tool,
+            vendors_payouts_tool,
+            vendors_set_payout_status_tool,
             vendors_balances_tool,
             vendors_recheck_balances_tool,
         ]

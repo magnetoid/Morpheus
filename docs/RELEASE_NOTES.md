@@ -15,6 +15,16 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.211.0 — 2026-12-08
+
+**Linda can do more of the store's everyday work**
+
+- Returns: Linda reads a return, approves, turns down or closes it as a refund, store credit or exchange. She asks first and keeps to your refund cap.
+- Draft orders: she starts one, adds and removes goods, and cancels it. New drafts use your store's currency instead of dollars.
+- Orders, gift cards, reviews and vendors: she marks an order paid, saves tracking, switches a gift card off and on, hides a review, decides vendor applications, sets a commission and records a payout.
+- She answers questions about your survey results, data requests and cookie choices.
+- Fixed: a return approved on a store that does not sell in dollars was refunded in dollars on paper, and store credit for a return could be more than was left of the order.
+
 ## v0.210.0 — 2026-12-08
 
 **Vendors are paid for what was paid**

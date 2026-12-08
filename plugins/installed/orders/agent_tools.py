@@ -12,6 +12,7 @@ the allowed direction).
 
 from __future__ import annotations
 
+import math
 from datetime import timedelta
 from decimal import Decimal
 
@@ -652,6 +653,7 @@ def list_returns_tool(*, state: str = '', limit: int = 20) -> ToolResult:
             'rma_number': {'type': 'string'},
             'refund_amount': {
                 'type': 'number',
+                'exclusiveMinimum': 0,
                 'description': 'Optional override of computed amount.',
             },
         },
@@ -659,24 +661,261 @@ def list_returns_tool(*, state: str = '', limit: int = 20) -> ToolResult:
     },
     requires_approval=True,
 )
-def approve_return_tool(*, rma_number: str, refund_amount: float | None = None) -> ToolResult:
-    from plugins.installed.orders.refunds import ReturnRequest, ReturnService
+def approve_return_tool(
+    *, rma_number: str, refund_amount: float | None = None, context=None
+) -> ToolResult:
+    from plugins.installed.orders.refunds import ReturnService
 
-    try:
-        rr = ReturnRequest.objects.get(rma_number=rma_number)
-    except ReturnRequest.DoesNotExist as e:
-        raise ToolError(f'No RMA: {rma_number}') from e
+    rr = _find_return(rma_number)
     money = None
     if refund_amount is not None:
-        money = Money(Decimal(str(refund_amount)), 'USD')
-    rr = ReturnService.approve(rr, refund_amount=money)
-    return ToolResult(
-        output={
-            'rma': rr.rma_number,
-            'state': rr.state,
-            'refund_amount': str(rr.refund_amount.amount) if rr.refund_amount else None,
+        if not math.isfinite(refund_amount):
+            raise ToolError('the refund must be an amount')
+        total = rr.order.total
+        money = Money(Decimal(str(refund_amount)).quantize(Decimal('0.01')), total.currency)
+        if not 0 < money.amount <= total.amount:
+            raise ToolError(f'the refund must be more than 0 and at most {total}')
+    try:
+        rr = ReturnService.approve(rr, decided_by=(context or {}).get('user'), refund_amount=money)
+    except ValueError as e:
+        raise ToolError(str(e)) from None
+    return ToolResult(output=_return_row(rr), display=f'Approved {rr.rma_number}')
+
+
+def _find_return(rma_number: str):
+    from plugins.installed.orders.refunds import ReturnRequest
+
+    rr = (
+        ReturnRequest.objects.select_related('order', 'order__customer')
+        .filter(rma_number__iexact=(rma_number or '').strip())
+        .first()
+    )
+    if rr is None:
+        raise ToolError(f'No RMA: {rma_number}')
+    return rr
+
+
+def _return_resolution(rr) -> dict | None:
+    """What the customer asked for (RETURN_RESOLUTION), while an app knows it."""
+    from morpheus.core import MorpheusEvents, hook_registry
+
+    found = hook_registry.filter(MorpheusEvents.RETURN_RESOLUTION, None, return_request=rr)
+    return found if isinstance(found, dict) and found.get('outcome') else None
+
+
+def _return_row(rr) -> dict:
+    items = {str(i.pk): i for i in rr.order.items.all()}
+    lines = []
+    for entry in rr.items or []:
+        item = items.get(str(entry.get('order_item_id', '')))
+        if item is not None:
+            lines.append(
+                {'product': item.product_name, 'sku': item.sku, 'quantity': entry.get('quantity')}
+            )
+    wanted = _return_resolution(rr)
+    return {
+        'rma': rr.rma_number,
+        'order': rr.order.order_number,
+        'state': rr.state,
+        'reason': rr.get_reason_display(),
+        'customer_note': rr.customer_note,
+        'staff_note': rr.staff_note,
+        'lines': lines,
+        'refund_amount': str(rr.refund_amount) if rr.refund_amount else None,
+        'customer_wants': wanted['outcome'] if wanted else None,
+        'fees': {k: str(v) for k, v in (wanted.get('fees') or {}).items()} if wanted else {},
+    }
+
+
+@tool(
+    name='returns.get',
+    description=(
+        'One return: its goods, why, what the customer wants (refund, store credit or '
+        'another edition), the fee for each, and what would be paid back.'
+    ),
+    scopes=['orders.read'],
+    schema={
+        'type': 'object',
+        'properties': {'rma_number': {'type': 'string'}},
+        'required': ['rma_number'],
+    },
+)
+def get_return_tool(*, rma_number: str) -> ToolResult:
+    return ToolResult(output=_return_row(_find_return(rma_number)))
+
+
+@tool(
+    name='returns.reject',
+    description=(
+        'Turn down a requested return. The customer is emailed, with the note if you give one.'
+    ),
+    scopes=['orders.write'],
+    schema={
+        'type': 'object',
+        'properties': {
+            'rma_number': {'type': 'string'},
+            'note': {'type': 'string', 'description': 'Why, in words the customer will read.'},
         },
-        display=f'Approved {rr.rma_number}',
+        'required': ['rma_number'],
+    },
+    requires_approval=True,
+)
+def reject_return_tool(*, rma_number: str, note: str = '', context=None) -> ToolResult:
+    from plugins.installed.orders.refunds import ReturnService
+
+    rr = _find_return(rma_number)
+    try:
+        rr = ReturnService.reject(
+            rr, decided_by=(context or {}).get('user'), staff_note=note[:2000]
+        )
+    except ValueError as e:
+        raise ToolError(str(e)) from None
+    return ToolResult(output=_return_row(rr), display=f'Turned down {rr.rma_number}')
+
+
+@tool(
+    name='returns.close',
+    description=(
+        'Close an approved return once its goods have arrived: pay it back through the '
+        "order's payment (refund), as store credit, or send the edition the customer asked "
+        'for (exchange). MONEY OPERATION. Leave outcome out for what the customer asked for, '
+        "and fee out for the store's own return or exchange fee."
+    ),
+    scopes=['orders.write'],
+    schema={
+        'type': 'object',
+        'properties': {
+            'rma_number': {'type': 'string'},
+            'outcome': {'type': 'string', 'enum': ['refund', 'store_credit', 'exchange']},
+            'fee': {'type': 'number', 'minimum': 0},
+        },
+        'required': ['rma_number'],
+    },
+    requires_approval=True,
+)
+def close_return_tool(
+    *, rma_number: str, outcome: str = '', fee: float | None = None, context=None
+) -> ToolResult:
+    from plugins.installed.orders.refunds import ReturnService
+
+    rr = _find_return(rma_number)
+    wanted = _return_resolution(rr)
+    outcome = outcome or (wanted['outcome'] if wanted else 'refund')
+    exchange = (wanted or {}).get('exchange') or []
+    if outcome == 'exchange' and not exchange:
+        raise ToolError('this return has no exchange to send; close it as a refund or credit')
+    currency = str(rr.order.total.currency)
+    if fee is None:
+        charge = ((wanted or {}).get('fees') or {}).get(outcome) or Money(0, currency)
+    else:
+        # The runtime does not check the schema's minimum, and a fee below 0 would
+        # pay back more than was approved.
+        if not math.isfinite(fee) or fee < 0:
+            raise ToolError('the fee must be 0 or more')
+        charge = Money(Decimal(str(fee)).quantize(Decimal('0.01')), currency)
+    amount = rr.refund_amount
+    if amount is None or amount.amount <= 0:
+        amount = ReturnService._compute_refund(rr)
+    cap = max_refund_value()
+    # An exchange that cannot be made is refunded in full, without the fee.
+    most = amount.amount if outcome == 'exchange' else amount.amount - charge.amount
+    if cap and most > Decimal(str(cap)):
+        raise ToolError(
+            f'closing {rr.rma_number} could pay back {Money(most, currency)}, over the {cap:g} '
+            f'{currency} per-refund cap; close it on the return page or raise the cap in '
+            'Settings → Agent guardrails'
+        )
+    try:
+        rr = ReturnService.close(
+            rr,
+            outcome=outcome,
+            actor=(context or {}).get('user'),
+            exchange=exchange if outcome == 'exchange' else None,
+            fee=charge,
+        )
+    except ValueError as e:
+        raise ToolError(str(e)) from None
+    row = _return_row(rr)
+    row['refund'] = (
+        {'amount': str(rr.refund.amount), 'paid_back': rr.refund.is_processed}
+        if rr.refund
+        else None
+    )
+    waiting = rr.refund is not None and not rr.refund.is_processed
+    return ToolResult(
+        output=row,
+        display=f'Closed {rr.rma_number}'
+        + ('; the refund still has to be paid by hand' if waiting else ''),
+    )
+
+
+@tool(
+    name='orders.mark_paid',
+    description=(
+        'Record that an order was paid outside the store: cash on delivery, a bank transfer, '
+        'cash. Downloads go out and the customer gets the payment email. Never for a card '
+        'payment that is held (payments.capture charges it).'
+    ),
+    scopes=['orders.write'],
+    schema={
+        'type': 'object',
+        'properties': {'order_number': {'type': 'string'}},
+        'required': ['order_number'],
+    },
+    requires_approval=True,
+)
+def orders_mark_paid_tool(*, order_number: str) -> ToolResult:
+    from plugins.installed.orders.models import Order
+    from plugins.installed.orders.services import mark_paid_by_hand
+
+    order = Order.objects.filter(order_number=order_number).first()
+    if order is None:
+        raise ToolError(f'order not found: {order_number}')
+    if order.status in ('cancelled', 'refunded'):
+        raise ToolError(f'order #{order_number} is {order.status}')
+    if order.payment_status == 'authorized':
+        raise ToolError('this card payment is held, not charged: use payments.capture')
+    if not mark_paid_by_hand(order, message='Marked paid by Linda'):
+        raise ToolError(f'order #{order_number} is already paid, or was refunded')
+    return ToolResult(
+        output={'order_number': order_number, 'payment_status': 'paid', 'total': str(order.total)},
+        display=f'#{order_number} marked paid',
+    )
+
+
+@tool(
+    name='orders.set_tracking',
+    description=(
+        "Set an order's tracking number, and how it is sent, without sending a parcel. To "
+        'send goods use orders.fulfill_lines.'
+    ),
+    scopes=['orders.write'],
+    schema={
+        'type': 'object',
+        'properties': {
+            'order_number': {'type': 'string'},
+            'tracking_number': {'type': 'string'},
+            'shipping_method': {'type': 'string'},
+        },
+        'required': ['order_number', 'tracking_number'],
+    },
+)
+def orders_set_tracking_tool(
+    *, order_number: str, tracking_number: str, shipping_method: str = ''
+) -> ToolResult:
+    from plugins.installed.orders.models import Order
+
+    order = Order.objects.filter(order_number=order_number).first()
+    if order is None:
+        raise ToolError(f'order not found: {order_number}')
+    order.tracking_number = tracking_number.strip()[:200]
+    if shipping_method.strip():
+        order.shipping_method = shipping_method.strip()[:100]
+    order.save(update_fields=['tracking_number', 'shipping_method', 'updated_at'])
+    order.log_event('TRACKING_UPDATED', message=order.tracking_number)
+    return ToolResult(
+        output={'order_number': order_number, 'tracking_number': order.tracking_number},
+        display=f'#{order_number}: tracking saved',
     )
 
 
