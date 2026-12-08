@@ -8,7 +8,7 @@
       <h1 class="text-xl font-semibold tracking-tight">Coupons</h1>
       <p class="text-sm text-[color:var(--text-muted)]">Discount codes customers enter at checkout.</p>
     </div>
-    <a href="{% url 'admin_dashboard:coupon_new' %}" class="btn btn-primary">
+    <a data-modal href="{% url 'admin_dashboard:coupon_new' %}" class="btn btn-primary">
       <i data-lucide="plus" class="h-4 w-4"></i> New coupon
     </a>
   </div>
@@ -21,7 +21,7 @@
         {% for c in coupons %}
         <tr>
           <td>
-            <a href="{% url 'admin_dashboard:coupon_edit' coupon_id=c.id %}" class="font-mono font-medium hover:underline">{{ c.code }}</a>
+            <a data-modal href="{% url 'admin_dashboard:coupon_edit' coupon_id=c.id %}" class="font-mono font-medium hover:underline">{{ c.code }}</a>
           </td>
           <td class="text-[color:var(--text-muted)]">{{ c.name }}</td>
           <td class="text-[color:var(--text-muted)]">{{ c.get_discount_type_display }}</td>
@@ -48,7 +48,7 @@
     </table>
     {% else %}
     {% url 'admin_dashboard:coupon_new' as add_url %}
-    {% include "admin_dashboard/_empty_state.html" with icon="megaphone" title="No coupons yet" hint="Create your first coupon to get started." action_url=add_url action_label="New coupon" %}
+    {% include "admin_dashboard/_empty_state.html" with icon="megaphone" title="No coupons yet" hint="Create your first coupon to get started." action_url=add_url action_label="New coupon" action_modal=1 %}
     {% endif %}
   </div>
 </div>

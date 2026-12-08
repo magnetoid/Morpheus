@@ -7,7 +7,7 @@
       <h1 class="text-xl font-semibold tracking-tight">Menus</h1>
       <p class="text-sm text-[color:var(--text-muted)]">Navigation menus rendered by the storefront. The <code>header</code> menu drives the desktop nav; <code>mobile</code> drives the hamburger drawer.</p>
     </div>
-    <a href="/dashboard/cms/menus/new/" class="btn btn-primary">+ New menu</a>
+    <a data-modal data-modal-follow href="/dashboard/cms/menus/new/" class="btn btn-primary">+ New menu</a>
   </div>
 
   <div class="card overflow-hidden">
@@ -23,7 +23,7 @@
           <td class="text-[color:var(--text-muted)]">{{ r.items.count }}</td>
           <td>{% if r.is_active %}<span class="pill pill-success">on</span>{% else %}<span class="pill pill-neutral">off</span>{% endif %}</td>
           <td class="text-right whitespace-nowrap">
-            <a href="/dashboard/cms/menus/{{ r.id }}/edit/" class="btn btn-ghost text-xs">Edit</a>
+            <a data-modal href="/dashboard/cms/menus/{{ r.id }}/edit/" class="btn btn-ghost text-xs">Edit</a>
             <form method="post" action="/dashboard/cms/menus/{{ r.id }}/delete/" class="inline" data-confirm="Delete “{{ r.label }}”? This cannot be undone." data-confirm-cta="Delete" data-confirm-danger>{% csrf_token %}<button type="submit" class="btn btn-danger text-xs">Delete</button></form>
           </td>
         </tr>

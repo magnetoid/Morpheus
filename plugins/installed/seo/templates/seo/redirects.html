@@ -13,7 +13,7 @@
   <span style="display:flex; gap:.75rem; align-items:center;">
     <a href="?export=csv" class="text-sm text-[color:var(--text-muted)] hover:underline">Export CSV</a>
     <a href="{% url 'seo_dashboard:not_found' %}" class="text-sm text-[color:var(--text-muted)] hover:underline">404 log →</a>
-    <a data-modal="#redirect-import" href="?add=csv#redirect-import" class="btn text-sm">Import CSV</a>
+    <a data-modal="#redirect-import" data-modal-once href="?add=csv#redirect-import" class="btn text-sm">Import CSV</a>
     <a data-modal="#redirect-form" href="?add=rule#redirect-form" class="btn btn-primary text-sm"><i data-lucide="plus" class="h-4 w-4"></i> Add rule</a>
   </span>
 </div>

@@ -774,24 +774,62 @@
     padding: .9rem 1.2rem; border-bottom: 1px solid var(--border);
   }
   .morph-modal__body { padding: 1.1rem 1.2rem; margin: 0; }
-  /* Morph.modal (modal.js): a form page over the page it was opened from. */
+  /* Morph.modal (modal.js): a form page over the page it was opened from, as large as
+     its form needs (modal.js sets data-size), with that page in sight around it. */
   .morph-modal--form {
-    max-width: 800px; max-height: calc(100dvh - 4rem); margin: auto;
-    background: var(--surface); color: var(--text);
+    width: 90vw; max-width: 100rem; max-height: 88dvh; margin: auto;
+    border-radius: var(--radius-lg); overflow: hidden; background: var(--surface); color: var(--text);
   }
+  .morph-modal--form[data-size=medium] { max-width: 66rem; }
+  .morph-modal--form[data-size=small] { max-width: 44rem; }
   .morph-modal--form[open] { display: flex; flex-direction: column; }
-  .morph-modal--form > .morph-modal__head { flex: none; padding-block: .6rem; }
-  .morph-modal__slot { overflow-y: auto; overscroll-behavior: contain; }
-  /* The dialog is the card and the page's margins. */
-  .morph-modal__slot form.card { border: 0; background: none; box-shadow: none; padding: 0; }
-  .morph-modal__slot > .mx-auto { max-width: none !important; padding: 0; }
-  @media (max-width: 767px) {
-    .morph-modal--form { width: 100vw; max-width: none; height: 100dvh; max-height: none; border-radius: 0; margin: 0; }
+  .morph-modal--form > .morph-modal__head { flex: none; gap: 1rem; padding: .6rem 1.2rem; }
+  .morph-modal--form > .morph-modal__head h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .morph-modal__tools { display: flex; align-items: center; gap: .25rem; flex: none; }
+  .morph-modal__tools[hidden], .morph-modal__outline[hidden] { display: none; }
+  .morph-modal__place { font-size: .75rem; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .morph-modal__main { flex: 1; min-height: 0; display: flex; background: var(--bg); transition: opacity var(--motion-fast); }
+  .is-loading > .morph-modal__main { opacity: .45; pointer-events: none; }
+  .morph-modal__slot { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.5rem; scroll-padding-top: 1.25rem; }
+  .morph-modal__page { max-width: 64rem; margin-inline: auto; }
+  .morph-modal__page:has(.morph-modal__cols), .morph-modal__page:has(table) { max-width: 96rem; }
+  .morph-modal__page > .mx-auto { max-width: none !important; padding: 0; }
+  .morph-modal__cols { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .morph-modal__slot select[multiple] { min-height: 10rem; }
+  /* Messages clear of the head's and the foot's buttons. */
+  .morph-modal--form > #morph-toast-container { top: auto; bottom: 4.5rem; }
+  .morph-modal__outline {
+    flex: none; width: 13rem; overflow-y: auto; padding: 1.25rem .75rem;
+    border-right: 1px solid var(--border); background: var(--sidebar-bg);
+    display: flex; flex-direction: column; gap: .125rem;
   }
+  .morph-modal__outline button { text-align: left; padding: .4rem .6rem; border-radius: var(--radius-sm); font-size: .8125rem; color: var(--text-muted); }
+  .morph-modal__outline button:hover { background: var(--nav-hover-bg); color: var(--text); }
+  .morph-modal__outline button.has-error { color: var(--danger); font-weight: 600; }
   .morph-modal__foot {
     display: flex; justify-content: flex-end; gap: .5rem;
-    padding-top: 1rem; margin-top: .25rem;
-    border-top: 1px dashed var(--border);
+    padding-top: 1rem; margin-top: .25rem; border-top: 1px dashed var(--border);
+  }
+  .morph-modal--form > .morph-modal__foot {
+    margin: 0; flex: none; display: flex; align-items: center; justify-content: flex-end; gap: .5rem;
+    padding: .7rem 1.2rem; border-top: 1px solid var(--border); background: var(--surface);
+  }
+  .morph-modal__note { margin-right: auto; font-size: .8125rem; color: var(--warn); }
+  .morph-modal__after { display: flex; align-items: center; gap: .4rem; font-size: .8125rem; color: var(--text-muted); white-space: nowrap; margin-right: .5rem; }
+  .morph-modal__after select { width: auto; padding-block: .3rem; }
+  @media (max-width: 1100px) {
+    .morph-modal__outline { display: none; }
+    .morph-modal__cols { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 767px) {
+    .morph-modal--form { width: 100vw; max-width: none !important; height: 100dvh; max-height: none; border-radius: 0; margin: 0; }
+    .morph-modal__slot { padding: 1rem; }
+    .morph-modal--form > .morph-modal__foot { flex-wrap: wrap; }
+    .morph-modal__after { font-size: 0; margin: 0; }
+    .morph-modal__after select { font-size: .8125rem; }
+    .morph-modal__note:empty { display: none; }
+    .morph-modal__note { flex-basis: 100%; }
+    .morph-modal__tools [data-modal-actions], .morph-modal__tools [data-modal-page] { display: none; }
   }
 
   /* (.skeleton — defined once, further up — is the single loading-shimmer

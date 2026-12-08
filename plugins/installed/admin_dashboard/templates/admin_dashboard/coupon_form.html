@@ -20,7 +20,7 @@
     <h1 class="text-xl font-semibold">
       {% if coupon %}{{ coupon.code }}{% else %}New coupon{% endif %}
     </h1>
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2" data-modal-foot>
       {% if coupon %}
       <form method="post" action="{% url 'admin_dashboard:coupon_delete' coupon_id=coupon.id %}"
             data-confirm="Delete this coupon?" data-confirm-title="Delete coupon" data-confirm-cta="Delete" data-confirm-danger>
