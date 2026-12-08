@@ -109,3 +109,48 @@ def vendors_update_tool(
         output={'vendor': row.slug, 'name': row.name, 'is_active': row.is_active},
         display=f'Saved {row.name}.',
     )
+
+
+@tool(
+    name='vendors.balances',
+    description=(
+        'What the store owes each vendor, what it has paid them so far, and the latest '
+        'changes of each balance. A vendor is owed their share once an order is paid.'
+    ),
+    scopes=['orders.read'],
+    schema={'type': 'object', 'properties': {}},
+)
+def vendors_balances_tool() -> ToolResult:
+    from plugins.installed.marketplace.models import VendorPayoutAccount
+
+    rows = [
+        {
+            'vendor': a.vendor.name,
+            'balance': str(a.accrued_balance.amount),
+            'currency': str(a.accrued_balance.currency),
+            'paid_so_far': str(a.lifetime_paid.amount),
+            'latest': [
+                {'amount': str(e.amount.amount), 'note': e.note, 'on': e.created_at.isoformat()}
+                for e in a.entries.all()[:5]
+            ],
+        }
+        for a in VendorPayoutAccount.objects.select_related('vendor').order_by('vendor__name')[:200]
+    ]
+    return ToolResult(output={'balances': rows}, display=f'{len(rows)} vendor balances.')
+
+
+@tool(
+    name='vendors.recheck_balances',
+    description=(
+        "Work every vendor's balance out again from the paid orders, refunds and payouts, and "
+        'correct any that is wrong. Pays nobody.'
+    ),
+    scopes=['orders.write'],
+    schema={'type': 'object', 'properties': {}},
+    requires_approval=True,
+)
+def vendors_recheck_balances_tool() -> ToolResult:
+    from plugins.installed.marketplace.balances import recheck
+
+    changed = recheck()
+    return ToolResult(output={'changed': changed}, display=f'{len(changed)} balances corrected.')

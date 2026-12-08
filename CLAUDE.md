@@ -1853,6 +1853,16 @@ a related manager, iterating it raised, and the step's `except` skipped every pr
 `promotions/tests/test_eligibility.py`, `test_gift_and_combinable.py` and
 `marketing/tests/test_coupon_scope.py`.
 
+**Convention — a vendor's balance is worked out from the order, never added to by an event (v0.210.0).**
+`marketplace/balances.py:sync_order` computes what each vendor is owed for an order now (nothing until it
+is paid, net less what was paid back, nothing once cancelled; a return costs only the vendors whose goods
+came back) and posts the difference as a `VendorLedgerEntry`; `accrued_balance` is their sum. ORDER_PAID,
+ORDER_CANCELLED, PAYMENT_REFUNDED and `return.refunded` only call it, so a repeated or missed event cannot
+leave it wrong. Payouts change status through `services.set_payout_status` alone: the dashboard's single
+"Mark paid" wrote the status itself and never debited. Commission is `services.commission_percent`, which
+the vendor page shows too; the split read another column, so the rate set there did nothing. Guarded by
+`marketplace/tests/test_vendor_credit_timing.py`.
+
 **Convention — stock has one write path, and a product sold in one form counts it on a default variant
 (v0.152.0).** Units on hand change only through `InventoryService.set_quantity` / `adjust` / `transfer`
 (`inventory/services.py`): the product page's Stock card, the Stock page (Products → Inventory, v0.166.0),

@@ -30,7 +30,7 @@ from morpheus.app.views import HttpRequest, HttpResponse
 from plugins import partner_portal as pp
 from plugins.dropshipping.countries import country_name
 from plugins.installed.catalog.models import Product, Vendor
-from plugins.installed.marketplace import portal, services
+from plugins.installed.marketplace import balances, portal, services
 from plugins.installed.marketplace.models import (
     VendorApplication,
     VendorOrder,
@@ -398,6 +398,8 @@ def _update_vendor_order(request, vendor_order) -> str:
     vendor_order.save(
         update_fields=['status', 'tracking_number', 'tracking_url', 'fulfilled_at', 'updated_at']
     )
+    # A share the vendor cancels is not owed to them.
+    balances.sync_safely(vendor_order.parent_order)
     return ''
 
 
