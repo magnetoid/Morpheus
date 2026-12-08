@@ -11,8 +11,8 @@
  * errors. Ctrl, Cmd or middle click, and a browser without this script, open the
  * page itself. `data-modal-follow` goes to the saved record instead of staying.
  *
- * The dialog nearly fills the window (v0.209.0). Its head steps through the list the
- * link came from, opens the form on its own page and fills the whole window; its foot
+ * The dialog is as large as its form needs, up to most of the window (v0.209.0). Its head steps through the list the link came
+ * from and opens the form on its own page; its foot
  * holds the form's own Save and what to do after it; a long form gets a list of its
  * parts. `data-modal-once` is an action that is not repeated (a refund, an import).
  */
@@ -122,6 +122,7 @@
     $('foot-bar').replaceChildren();
     slot.replaceChildren(page);
     uniqueIds(slot);
+    dlg.dataset.size = 'large';  // the parts are measured at the largest
     twoColumns(page);
     foot(page);
     runScripts(slot);
@@ -129,6 +130,7 @@
     // What every widget (rich text, uploader, icons) already binds new content on.
     slot.dispatchEvent(new CustomEvent('htmx:afterSwap', { bubbles: true, detail: { target: slot, elt: slot } }));
     outline(page);
+    dlg.dataset.size = sizeFor(page);
     position();
     const first = slot.querySelector('[autofocus], input:not([type=hidden]):not([type=file]), select, textarea');
     if (first) first.focus({ preventScroll: true });
@@ -145,6 +147,7 @@
       if (cards.length < 2 || getComputedStyle(form).display === 'grid') return;
       const tall = cards.map(function (c) { return c.offsetHeight; });
       const sum = function (list) { return list.reduce(function (a, n) { return a + n; }, 0); };
+      if (sum(tall) < window.innerHeight * 0.6) return;  // short enough as it is
       let at = 1, best = Infinity;
       for (let i = 1; i < cards.length; i += 1) {
         const height = Math.max(sum(tall.slice(0, i)), sum(tall.slice(i)));
@@ -160,6 +163,16 @@
         grid.append(col);
       });
     });
+  }
+
+  // As wide as what it holds: a few fields, an ordinary form, or a long one.
+  function sizeFor(page) {
+    if (!$('outline').hidden || page.querySelector('.morph-modal__cols, table')) return 'large';
+    const fields = Array.from(page.querySelectorAll('input, select, textarea')).filter(function (f) {
+      return f.type !== 'hidden' && f.offsetParent;
+    });
+    const writing = page.querySelector('[data-richtext]') || fields.some(function (f) { return f.rows >= 8; });
+    return writing || fields.length > 5 ? 'medium' : 'small';
   }
 
   // A long form's parts, listed beside it.
@@ -302,14 +315,6 @@
     leave().then(function (ok) { if (ok) load(link); });
   }
 
-  function size(full) {
-    dlg.classList.toggle('is-full', full);
-    const b = $('size');
-    b.setAttribute('aria-pressed', String(full));
-    b.title = full ? 'Leave full screen' : 'Full screen';
-    b.setAttribute('aria-label', 'Full screen');
-  }
-
   // Why a save was refused, above the form.
   function refuse(messages) {
     const slot = body();
@@ -343,7 +348,6 @@
       + tool('next', 'chevron-right', 'Next (Alt+Down)') + '</span>'
       + '<a data-modal-page target="_blank" rel="noopener" class="btn btn-ghost p-1.5" title="Open in a new tab" aria-label="Open in a new tab">'
       + icon('external-link') + '</a>'
-      + tool('size', 'maximize-2', 'Full screen')
       + '<button type="button" class="btn btn-ghost p-1.5 text-lg" data-modal-close title="Close (Esc)" aria-label="Close">&times;</button></div></div>'
       + '<div class="morph-modal__main"><nav data-modal-outline class="morph-modal__outline" aria-label="In this form" hidden></nav>'
       + '<div class="morph-modal__slot" data-modal-slot></div></div>'
@@ -420,11 +424,6 @@
     if (e.target.closest('[data-modal-close]')) { tryClose(); return; }
     if (e.target.closest('[data-modal-prev]')) { step(-1); return; }
     if (e.target.closest('[data-modal-next]')) { step(1); return; }
-    if (e.target.closest('[data-modal-size]')) {
-      size(!dlg.classList.contains('is-full'));
-      keep('full', dlg.classList.contains('is-full') ? '1' : '');
-      return;
-    }
     if (e.target === dlg) { if (dlg._downOutside) tryClose(); return; }
     const a = e.target.closest('a[href]');
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank') return;
@@ -531,7 +530,6 @@
             const el = document.getElementById(id);
             if (el) dlg.appendChild(el);
           });
-          size(recall('full') === '1');
           dlg.showModal();
         }
         show(source, got[0].url, link.getAttribute('data-modal-title'));

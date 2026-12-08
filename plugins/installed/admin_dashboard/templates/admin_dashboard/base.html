@@ -774,13 +774,14 @@
     padding: .9rem 1.2rem; border-bottom: 1px solid var(--border);
   }
   .morph-modal__body { padding: 1.1rem 1.2rem; margin: 0; }
-  /* Morph.modal (modal.js): a form page over the page it was opened from, nearly
-     as large as the window; .is-full takes all of it. */
+  /* Morph.modal (modal.js): a form page over the page it was opened from, as large as
+     its form needs (modal.js sets data-size), with that page in sight around it. */
   .morph-modal--form {
-    width: calc(100vw - 3rem); height: calc(100dvh - 3rem); max-width: none; max-height: none; margin: auto;
+    width: 90vw; max-width: 100rem; max-height: 88dvh; margin: auto;
     border-radius: var(--radius-lg); overflow: hidden; background: var(--surface); color: var(--text);
   }
-  .morph-modal--form.is-full { width: 100vw; height: 100dvh; border-radius: 0; margin: 0; }
+  .morph-modal--form[data-size=medium] { max-width: 66rem; }
+  .morph-modal--form[data-size=small] { max-width: 44rem; }
   .morph-modal--form[open] { display: flex; flex-direction: column; }
   .morph-modal--form > .morph-modal__head { flex: none; gap: 1rem; padding: .6rem 1.2rem; }
   .morph-modal--form > .morph-modal__head h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -821,14 +822,14 @@
     .morph-modal__cols { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 767px) {
-    .morph-modal--form { width: 100vw; height: 100dvh; border-radius: 0; margin: 0; }
+    .morph-modal--form { width: 100vw; max-width: none !important; height: 100dvh; max-height: none; border-radius: 0; margin: 0; }
     .morph-modal__slot { padding: 1rem; }
     .morph-modal--form > .morph-modal__foot { flex-wrap: wrap; }
     .morph-modal__after { font-size: 0; margin: 0; }
     .morph-modal__after select { font-size: .8125rem; }
     .morph-modal__note:empty { display: none; }
     .morph-modal__note { flex-basis: 100%; }
-    .morph-modal__tools [data-modal-actions], .morph-modal__tools [data-modal-page], .morph-modal__tools [data-modal-size] { display: none; }
+    .morph-modal__tools [data-modal-actions], .morph-modal__tools [data-modal-page] { display: none; }
   }
 
   /* (.skeleton — defined once, further up — is the single loading-shimmer

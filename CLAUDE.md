@@ -1676,7 +1676,7 @@ changes nothing: its redirect is the save (dialog closes, the page behind is rea
 or an error flash keeps the dialog open. The form keeps its own address. A list page's own add form sits in a
 `hidden` element that `?add=` shows, never open above the list. Long editors (product, CMS page, campaign,
 theme) stay pages. In a form page `data-modal-skip` leaves an element out of the dialog and
-`data-modal-foot` puts a heading's buttons in its foot. The dialog nearly fills the window (owner, 2026-12-08;
+`data-modal-foot` puts a heading's buttons in its foot. The dialog is as large as its form needs (small, medium, or 90% of the window), never full screen except on a phone (owner, 2026-12-08;
 v0.209.0): its head steps through the rows of the link's table, its foot holds the form's own Save (moved there
 only when the page has exactly one primary POST button, by its `form` attribute) and what to do after saving, and
 a form's cards go in two columns. An action nobody repeats (an import, a transfer) carries `data-modal-once`.

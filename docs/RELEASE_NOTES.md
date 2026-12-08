@@ -19,7 +19,7 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 **Larger modals that do more**
 
-- Forms that open over a list now nearly fill the window, with a button for full screen. Their cards sit side by side, and a long form lists its parts on the left.
+- Forms that open over a list are now as large as they need to be: small for a few fields, most of the window for a long form. A long form's cards sit side by side and its parts are listed on the left.
 - Save and Cancel stay at the bottom of the window, with a note while something is unsaved and a choice of what to do after saving: close, keep it open, go to the next one or add another. Your choice is remembered.
 - Step through a list without closing: previous and next buttons, or Alt+Up and Alt+Down. Cmd+S or Ctrl+S saves.
 - Coupons, promotions, markets, workflows, menus and index rules open over their lists too.
