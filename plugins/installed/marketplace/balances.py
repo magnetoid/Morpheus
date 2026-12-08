@@ -81,6 +81,19 @@ def _paid_back(order) -> list[tuple[Decimal, dict | None]]:
     return out
 
 
+def _own_lines(vendor_order, items) -> set:
+    """The order's lines this vendor sold, as the split recorded them. A share from
+    before v0.210.0 recorded no line ids, so the products' vendor now stands in."""
+    recorded = {
+        str(row['order_item_id'])
+        for row in vendor_order.items_snapshot or []
+        if isinstance(row, dict) and row.get('order_item_id')
+    }
+    if recorded:
+        return {i.pk for i in items if str(i.pk) in recorded}
+    return {i.pk for i in items if i.product and i.product.vendor_id == vendor_order.vendor_id}
+
+
 def _share_paid_back(vendor_order, order, items, paid_back) -> Decimal:
     """The part of this vendor's goods that was paid back, 0 to 1. A return is laid on
     the vendors whose goods came back; any other refund on everyone alike."""
@@ -89,6 +102,7 @@ def _share_paid_back(vendor_order, order, items, paid_back) -> Decimal:
     total = Decimal(order.total.amount)
     if gross <= 0 or goods <= 0 or total <= 0:
         return Decimal('0')
+    own_lines = _own_lines(vendor_order, items)
     share = Decimal('0')
     for amount, units in paid_back:
         if units is None:
@@ -98,7 +112,7 @@ def _share_paid_back(vendor_order, order, items, paid_back) -> Decimal:
         for item in items:
             part = item.unit_price.amount * min(units.get(str(item.pk), 0), item.quantity)
             value += part
-            if item.product and item.product.vendor_id == vendor_order.vendor_id:
+            if item.pk in own_lines:
                 mine += part
         if value <= 0:
             share += amount / total

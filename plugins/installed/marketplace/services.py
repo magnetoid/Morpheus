@@ -69,9 +69,21 @@ def commission_percent(vendor) -> Decimal:
     return default_commission_percent()
 
 
+@transaction.atomic
 def split_order(order) -> list[VendorOrder]:  # noqa: F821
-    """Create VendorOrder rows for each vendor referenced by the order's items."""
+    """Create a VendorOrder for each vendor of the order's items, once.
+
+    An order already split stays as it was: a product given to another vendor since
+    then would otherwise be owed to both. The order is locked and the split is all or
+    nothing, so a payment arriving meanwhile cannot find half of one.
+    """
     from plugins.installed.marketplace.models import VendorOrder
+    from plugins.installed.orders.models import Order
+
+    Order.objects.select_for_update().filter(pk=order.pk).first()
+    existing = list(VendorOrder.objects.filter(parent_order=order))
+    if existing:
+        return existing
 
     by_vendor: dict[str, list] = defaultdict(list)
     for item in order.items.select_related('product', 'product__vendor').all():
@@ -88,30 +100,28 @@ def split_order(order) -> list[VendorOrder]:  # noqa: F821
         commission_pct = commission_percent(vendor) / Decimal('100')
         commission = (gross * commission_pct).quantize(Decimal('0.01'))
         net = (gross - commission).quantize(Decimal('0.01'))
-
-        with transaction.atomic():
-            vorder, _created = VendorOrder.objects.get_or_create(
+        out.append(
+            VendorOrder.objects.create(
                 parent_order=order,
                 vendor=vendor,
-                defaults={
-                    'gross': Money(gross, currency),
-                    'commission': Money(commission, currency),
-                    'net': Money(net, currency),
-                    'status': 'pending',
-                    'items_snapshot': [
-                        {
-                            'sku': item.product.sku,
-                            'name': item.product.name,
-                            'quantity': item.quantity,
-                            'unit_price': str(item.unit_price.amount),
-                            'currency': currency,
-                        }
-                        for item in items
-                    ],
-                },
+                gross=Money(gross, currency),
+                commission=Money(commission, currency),
+                net=Money(net, currency),
+                status='pending',
+                items_snapshot=[
+                    {
+                        # Whose line it was when sold: balances.py reads it on a return.
+                        'order_item_id': str(item.pk),
+                        'sku': item.product.sku,
+                        'name': item.product.name,
+                        'quantity': item.quantity,
+                        'unit_price': str(item.unit_price.amount),
+                        'currency': currency,
+                    }
+                    for item in items
+                ],
             )
-        out.append(vorder)
-
+        )
     return out
 
 

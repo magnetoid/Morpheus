@@ -132,6 +132,24 @@ class CreditTests(_Shop):
         self.assertEqual(self.balance(self.a), Decimal('40'))
         self.assertEqual(self.balance(self.b), 0)
 
+    def test_a_product_given_to_another_vendor_is_owed_to_the_one_who_sold_it(self):
+        order = self.order((self.a, 100, 1))
+        Product.objects.filter(vendor=self.a).update(vendor=self.b)
+        self.pay(order)
+        self.assertEqual(self.balance(self.a), Decimal('80'))
+        self.assertEqual(self.balance(self.b), 0)
+
+    def test_a_returned_product_since_deleted_still_costs_its_vendor(self):
+        order = self.order((self.a, 50, 1), (self.b, 50, 1))
+        self.pay(order)
+        refund = RefundService.process(order=order, amount=self.money(50), settle='external')
+        rr = self._return(order, self.b, refund=refund)
+        Product.objects.filter(vendor=self.b).delete()
+        Product.objects.filter(vendor=self.a).update(vendor=self.b)
+        hook_registry.fire('return.refunded', return_request=rr, refund=refund)
+        self.assertEqual(self.balance(self.a), Decimal('40'))
+        self.assertEqual(self.balance(self.b), 0)
+
     def test_a_return_paid_in_store_credit_counts(self):
         from plugins.installed.orders import store_credit
 
