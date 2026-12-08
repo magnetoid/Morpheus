@@ -14,8 +14,11 @@ from __future__ import annotations
 
 import logging
 
+from allauth.account.models import EmailAddress
 from allauth.core.exceptions import ImmediateHttpResponse
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
+from allauth.socialaccount.models import SocialAccount
+from django.db import transaction
 from django.shortcuts import render
 from django.utils import timezone
 
@@ -222,14 +225,37 @@ class StaffSsoAdapter(DefaultSocialAccountAdapter):
 
         from plugins.installed.customers.models import Customer
 
-        existing = Customer.objects.filter(email__iexact=email).first()
+        # Emails are unique by exact case only, so a staff account comes first.
+        existing = (
+            Customer.objects.filter(email__iexact=email).order_by('-is_staff', 'created_at').first()
+        )
         if existing is not None:
-            if not existing.is_staff:
-                existing.is_staff = True
-                existing.save(update_fields=['is_staff'])
-            sociallogin.connect(request, existing)
-            services.audit('sso.login', actor=existing, target=email, metadata={'linked': True})
+            promoted = not existing.is_staff
+            with transaction.atomic():
+                if promoted:
+                    self._promote(existing, email)
+                sociallogin.connect(request, existing)
+            services.audit(
+                'sso.login',
+                actor=existing,
+                target=email,
+                metadata={'linked': True, 'promoted': promoted},
+            )
         return existing
+
+    @staticmethod
+    def _promote(customer, email):
+        """Make a shop account staff, and end every earlier way into it.
+
+        Signing up never proves the email, so whoever opened the account may not be
+        the person the identity provider just named. A new unusable password also
+        ends open sessions and any password reset already sent.
+        """
+        EmailAddress.objects.filter(user=customer).exclude(email__iexact=email).delete()
+        SocialAccount.objects.filter(user=customer).delete()
+        customer.set_unusable_password()
+        customer.is_staff = True
+        customer.save(update_fields=['password', 'is_staff'])
 
     @staticmethod
     def _mfa_gate(request, user):

@@ -141,6 +141,66 @@ class JitProvisioning(TestCase):
         self.assertEqual(User.objects.filter(email__iexact='shopper@acme.com').count(), 1)
 
 
+class PromotedAccountIsTakenOver(TestCase):
+    """A shop account becomes staff only for whoever the identity provider named:
+    every earlier way into it stops working, since anyone may have opened it."""
+
+    def setUp(self):
+        _configure(domains='acme.com')
+        self.account = User.objects.create_user(
+            username='x', email='newhire@acme.com', password='known-to-a-stranger'
+        )
+
+    def _sign_in(self):
+        StaffSsoAdapter().pre_social_login(_request(), _sociallogin('newhire@acme.com'))
+        self.account.refresh_from_db()
+
+    def test_the_old_password_stops_working(self):
+        self._sign_in()
+        self.assertTrue(self.account.is_staff)
+        self.assertFalse(self.account.check_password('known-to-a-stranger'))
+
+    def test_open_sessions_end_even_for_an_account_without_a_password(self):
+        self.account.set_unusable_password()
+        self.account.save()
+        self.client.force_login(self.account)
+        self._sign_in()
+        page = self.client.get('/dashboard/')
+        self.assertEqual(page.status_code, 302)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_a_password_reset_already_sent_stops_working(self):
+        from django.contrib.auth.tokens import default_token_generator
+
+        token = default_token_generator.make_token(self.account)
+        self._sign_in()
+        self.assertFalse(default_token_generator.check_token(self.account, token))
+
+    def test_other_emails_and_linked_logins_are_removed(self):
+        EmailAddress.objects.create(user=self.account, email='newhire@acme.com')
+        EmailAddress.objects.create(
+            user=self.account, email='stranger@evil.test', verified=True, primary=True
+        )
+        SocialAccount.objects.create(user=self.account, provider='elsewhere', uid='stranger')
+        self._sign_in()
+        emails = EmailAddress.objects.filter(user=self.account).values_list('email', flat=True)
+        self.assertEqual(set(emails), {'newhire@acme.com'})
+        links = SocialAccount.objects.filter(user=self.account).values_list('uid', flat=True)
+        self.assertEqual(list(links), ['idp-sub-1'])
+
+    def test_someone_already_staff_keeps_their_password(self):
+        User.objects.filter(pk=self.account.pk).update(is_staff=True)
+        self._sign_in()
+        self.assertTrue(self.account.check_password('known-to-a-stranger'))
+
+    def test_the_staff_account_wins_over_a_newer_one_in_other_capitals(self):
+        User.objects.filter(pk=self.account.pk).update(is_staff=True)
+        User.objects.create_user(username='y', email='NewHire@acme.com', password='x')
+        sl = _sociallogin('newhire@acme.com')
+        StaffSsoAdapter().pre_social_login(_request(), sl)
+        self.assertEqual(sl.user.pk, self.account.pk)
+
+
 class StaffGate(TestCase):
     def setUp(self):
         self.adapter = StaffSsoAdapter()
