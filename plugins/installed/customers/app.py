@@ -95,5 +95,18 @@ class CustomersPlugin(Plugin):
             customers_get_tool,
             customers_search_tool,
         )
+        from plugins.installed.customers.write_tools import (  # noqa: PLC0415
+            customers_create_tool,
+            customers_delete_address_tool,
+            customers_save_address_tool,
+            customers_update_tool,
+        )
 
-        return [customers_search_tool, customers_get_tool]
+        return [
+            customers_search_tool,
+            customers_get_tool,
+            customers_create_tool,
+            customers_update_tool,
+            customers_save_address_tool,
+            customers_delete_address_tool,
+        ]

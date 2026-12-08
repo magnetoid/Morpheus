@@ -16,6 +16,51 @@ def _language(code: str) -> str:
     return code if code in i18n.store_languages() and code != i18n.default_language() else ''
 
 
+_LINK = ('/', '#', 'https://', 'http://', 'mailto:', 'tel:')
+
+
+def _link(url: str, limit: int) -> str:
+    """A link a shopper may be shown; '' for none. ToolError for anything else, a
+    ``javascript:`` address above all."""
+    url = (url or '').strip()
+    if url and (len(url) > limit or not url.lower().startswith(_LINK)):
+        raise ToolError(f'{url[:80]!r} is not a link to a page: start it with / or https://.')
+    return url
+
+
+def _apply_editorial(page, fields: dict) -> None:
+    """The page form's publishing date, cover and journal fields; only those given."""
+    from plugins.installed.cms.dashboard import _parse_publish_at
+
+    if fields.get('publish_at') is not None:
+        try:
+            when = _parse_publish_at(fields['publish_at'])
+        except ValueError:
+            when = None
+        if fields['publish_at'] and when is None:
+            raise ToolError('publish_at is not an ISO date-time.')
+        page.publish_at = when
+    meta = dict(page.metadata or {})
+    changes = {}
+    if fields.get('cover_image') is not None:
+        changes['cover'] = _link(fields['cover_image'], 600)
+    if fields.get('author') is not None:
+        changes['author'] = fields['author'].strip()[:120]
+    if fields.get('is_journal'):
+        changes['category'] = 'journal'
+    elif fields.get('is_journal') is False and meta.get('category') == 'journal':
+        changes['category'] = ''
+    for name, key in (('author_links', 'author_same_as'), ('sources', 'citations')):
+        if fields.get(name) is not None:
+            changes[key] = [str(v).strip() for v in fields[name] if str(v).strip()]
+    for key, value in changes.items():
+        if value:
+            meta[key] = value
+        else:
+            meta.pop(key, None)
+    page.metadata = meta
+
+
 @tool(
     name='cms.create_page',
     description='Create a new CMS page. Slug auto-derived from title if not provided.',
@@ -32,6 +77,16 @@ def _language(code: str) -> str:
                 'type': 'string',
                 'description': "The store language the page is written in ('' = the default).",
             },
+            'layout': {'type': 'string', 'enum': ['default', 'long_form', 'landing']},
+            'publish_at': {
+                'type': 'string',
+                'description': 'ISO date-time: a published page stays hidden until then. Empty = now.',
+            },
+            'cover_image': {'type': 'string', 'description': 'Address of the cover picture.'},
+            'is_journal': {'type': 'boolean', 'description': 'True makes it a journal article.'},
+            'author': {'type': 'string', 'description': 'The byline.'},
+            'author_links': {'type': 'array', 'items': {'type': 'string'}},
+            'sources': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Cited.'},
         },
         'required': ['title', 'body'],
     },
@@ -45,17 +100,27 @@ def create_page_tool(
     state: str = 'draft',
     excerpt: str = '',
     language: str = '',
+    layout: str = 'default',
+    **editorial,
 ) -> ToolResult:
     from plugins.installed.cms.models import Page
 
-    page = Page.objects.create(
-        slug=slug or slugify(title)[:200],
+    slug = slugify(slug or title)[:200]
+    if not slug:
+        raise ToolError('Give the page a title or a slug in letters or numbers.')
+    if Page.objects.filter(slug=slug).exists():
+        raise ToolError(f'The slug "{slug}" is already used by another page.')
+    page = Page(
+        slug=slug,
         title=title[:200],
         body=body,
         state=state,
         excerpt=excerpt[:300],
         language=_language(language),
+        layout=layout if layout in dict(Page.LAYOUT_CHOICES) else 'default',
     )
+    _apply_editorial(page, editorial)
+    page.save()
     return ToolResult(
         output={'id': str(page.id), 'slug': page.slug, 'state': page.state},
         display=f'Created page /p/{page.slug}/ ({state})',
@@ -226,6 +291,16 @@ def get_page_tool(*, slug: str) -> ToolResult:
                 'type': 'string',
                 'description': "The store language the page is written in ('' = the default).",
             },
+            'new_slug': {'type': 'string', 'description': "Change the page's address."},
+            'publish_at': {
+                'type': 'string',
+                'description': 'ISO date-time: a published page stays hidden until then. Empty = now.',
+            },
+            'cover_image': {'type': 'string', 'description': 'Address of the cover picture.'},
+            'is_journal': {'type': 'boolean', 'description': 'True makes it a journal article.'},
+            'author': {'type': 'string', 'description': 'The byline.'},
+            'author_links': {'type': 'array', 'items': {'type': 'string'}},
+            'sources': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Cited.'},
         },
         'required': ['slug'],
     },
@@ -240,6 +315,8 @@ def update_page_tool(
     state: str | None = None,
     layout: str | None = None,
     language: str | None = None,
+    new_slug: str = '',
+    **editorial,
 ) -> ToolResult:
     from plugins.installed.cms.models import Page
 
@@ -258,6 +335,12 @@ def update_page_tool(
         page.layout = layout
     if language is not None:
         page.language = _language(language)
+    if new_slug:
+        wanted = slugify(new_slug)[:200]
+        if not wanted or Page.objects.filter(slug=wanted).exclude(pk=page.pk).exists():
+            raise ToolError(f'The slug "{new_slug}" cannot be used, or another page has it.')
+        page.slug = wanted
+    _apply_editorial(page, editorial)
     page.save()
     return ToolResult(
         output={'slug': page.slug, 'state': page.state}, display=f'Updated page /p/{page.slug}/'
@@ -490,4 +573,25 @@ def cms_unpublish_page_tool(
             'new_state': 'draft',
         },
         display=f'unpublished "{getattr(p, "title", p.pk)}"',
+    )
+
+
+@tool(
+    name='cms.duplicate_page',
+    description='Copy a CMS page (by slug) into a new draft.',
+    scopes=['cms.write'],
+    schema={'type': 'object', 'properties': {'slug': {'type': 'string'}}, 'required': ['slug']},
+    requires_approval=True,
+)
+def duplicate_page_tool(*, slug: str) -> ToolResult:
+    from plugins.installed.cms.models import Page
+    from plugins.installed.cms.services import duplicate_page
+
+    page = Page.objects.filter(slug=slug).first()
+    if page is None:
+        raise ToolError(f'No CMS page with slug "{slug}".')
+    copy = duplicate_page(page)
+    return ToolResult(
+        output={'slug': copy.slug, 'state': copy.state},
+        display=f'Copied as /p/{copy.slug}/ (draft)',
     )

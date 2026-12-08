@@ -15,6 +15,16 @@ from django.views.decorators.http import require_http_methods
 # views below redirect here on success.
 _PAGES_LIST_URL = '/dashboard/apps/cms/pages/'
 
+AGENT_TOOLS = {
+    # A new page is cms.create_page.
+    'page_edit': 'cms.update_page',
+    'page_duplicate': 'cms.duplicate_page',
+    'page_delete': 'cms.delete_page',
+    # The menu itself is cms.save_menu; taking an item out is cms.remove_menu_item.
+    'menu_edit': 'cms.save_menu_item',
+    'menu_delete': 'cms.delete_menu',
+}
+
 
 def _safe_list(model_path, *, order_by='-updated_at', limit=200):
     try:
@@ -308,22 +318,9 @@ def page_duplicate(request, page_id):
     from plugins.installed.cms.models import Page
 
     src = get_object_or_404(Page, pk=page_id)
-    base = f'{src.slug}-copy'
-    slug, n = base, 2
-    while Page.objects.filter(slug=slug).exists():
-        slug, n = f'{base}-{n}', n + 1
-    dup = Page(
-        title=f'{src.title} (copy)',
-        slug=slug,
-        excerpt=src.excerpt,
-        body=src.body,
-        language=src.language,
-        layout=src.layout,
-        state='draft',
-        metadata=dict(src.metadata or {}),
-        author=request.user if request.user.is_authenticated else None,
-    )
-    dup.save()
+    from plugins.installed.cms.services import duplicate_page
+
+    dup = duplicate_page(src, author=request.user)
     messages.success(request, f'Duplicated as “{dup.title}” (draft).')
     return redirect(f'/dashboard/cms/pages/{dup.pk}/edit/')
 
@@ -351,12 +348,9 @@ _MENUS_LIST_URL = '/dashboard/apps/cms/menus/'
 
 
 def _bust_menu_cache():
-    try:
-        from django.core.cache import cache
+    from plugins.installed.cms.services import forget_menus
 
-        cache.delete_many(['storefront:nav_menu:header:v1', 'storefront:nav_menu:mobile:v1'])
-    except Exception:  # noqa: BLE001, S110 — cache bust is best-effort
-        pass
+    forget_menus()
 
 
 def _menu_item_action(request, menu, action):

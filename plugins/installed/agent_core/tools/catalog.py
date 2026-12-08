@@ -687,6 +687,12 @@ def set_primary_image_tool(*, image_id: str) -> ToolResult:
                     '<strong> and links to other categories (/category/<slug>/). Unsafe HTML is removed.'
                 ),
             },
+            'is_active': {'type': 'boolean', 'description': 'False hides it from the shop.'},
+            'sort_order': {'type': 'integer', 'minimum': 0},
+            'image': {
+                'type': 'string',
+                'description': "The address of a picture in this store's media (media.search).",
+            },
         },
         'required': ['name'],
     },
@@ -698,6 +704,9 @@ def create_category_tool(
     parent_slug: str = '',
     description: str = '',
     long_description: str = '',
+    is_active: bool = True,
+    sort_order: int = 0,
+    image: str = '',
 ) -> ToolResult:
     from plugins.installed.catalog.services import PublishError, create_category
 
@@ -708,6 +717,9 @@ def create_category_tool(
             parent_slug=parent_slug,
             description=description,
             long_description=long_description,
+            is_active=is_active,
+            sort_order=sort_order,
+            image=image,
         )
     except PublishError as e:
         raise ToolError(str(e)) from None
@@ -736,6 +748,12 @@ def create_category_tool(
                     '<strong> and links to other categories (/category/<slug>/). Unsafe HTML is removed.'
                 ),
             },
+            'is_active': {'type': 'boolean', 'description': 'False hides it from the shop.'},
+            'sort_order': {'type': 'integer', 'minimum': 0},
+            'image': {
+                'type': 'string',
+                'description': "The address of a picture in this store's media (media.search). '' removes it.",
+            },
         },
         'required': ['slug'],
     },
@@ -748,6 +766,9 @@ def update_category_tool(
     parent_slug: str | None = None,
     description: str | None = None,
     long_description: str | None = None,
+    is_active: bool | None = None,
+    sort_order: int | None = None,
+    image: str | None = None,
 ) -> ToolResult:
     from plugins.installed.catalog.services import PublishError, update_category
 
@@ -759,6 +780,9 @@ def update_category_tool(
             parent_slug=parent_slug,
             description=description,
             long_description=long_description,
+            is_active=is_active,
+            sort_order=sort_order,
+            image=image,
         )
     except PublishError as e:
         raise ToolError(str(e)) from None

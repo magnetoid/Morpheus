@@ -11,7 +11,7 @@ This app creates coupon codes that a shopper types in at checkout: a percentage 
 - Add a new coupon code, its discount, and its limits, from [Coupons](page:coupons).
 - Limit a coupon to products (by SKU or slug), categories, or collections under Where it applies. A category covers the categories below it.
 - Turn a coupon off without deleting it, or delete it entirely.
-- Ask Linda to list, create or change a coupon. She shows you the change and waits for your yes.
+- Ask Linda to list, create, change or delete a coupon. She shows you the change and waits for your yes.
 - See which coupons are usable right now on the [Marketing](section:marketing) overview.
 
 ## Good to know

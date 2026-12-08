@@ -16,7 +16,7 @@ Open [](settings:catalog) to choose the frame every product photo is shown in ([
 - See each product's categories, collections, type and date added in the product list, sort by date added, and hide columns with Columns (your browser remembers).
 - Build a category tree; opening a category also lists every product in the categories beneath it.
 - Group products into a collection to feature together on the storefront or in a homepage rail.
-- Ask Linda to find a product, check its price or stock, or change its status or price.
+- Ask Linda to find or change a product, category or collection, or check stock.
 - Ask Linda for a product's price history and the lowest price before its current sale.
 
 ## Good to know

@@ -9,7 +9,7 @@ This app is the record of every customer account and saved address, and the sign
 ## Common tasks
 
 - See how many customers are in each segment, and which ones moved recently, on [Segments](page:segments).
-- Ask Linda to search for a customer, or look one up by email.
+- Ask Linda to find a customer, add one, or change their details or addresses. She cannot change the email they sign in with, change whether they get marketing, or delete them.
 
 ## Good to know
 

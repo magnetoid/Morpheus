@@ -24,6 +24,12 @@ from morpheus.app.views import (
 
 from plugins.installed.admin_dashboard.views_split._shared import logger
 
+AGENT_TOOLS = {
+    'collection_new': 'collections.create',
+    'collection_edit': 'collections.update',
+    'collection_delete': 'collections.delete',
+}
+
 
 def _breadcrumb(tail: str) -> list[dict]:
     return [

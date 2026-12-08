@@ -5,11 +5,7 @@ from __future__ import annotations
 from django.db import transaction
 from django.utils.text import slugify
 
-from ._helpers import (
-    PublishError,
-    _serialize_category,
-    logger,
-)
+from ._helpers import PublishError, _serialize_category, image_from_media, logger, set_image
 
 
 @transaction.atomic
@@ -20,6 +16,9 @@ def create_category(
     parent_slug: str = '',
     description: str = '',
     long_description: str = '',
+    is_active: bool = True,
+    sort_order: int = 0,
+    image: str = '',
 ) -> dict[str, str]:
     from plugins.installed.catalog.models import Category
 
@@ -37,19 +36,25 @@ def create_category(
     if Category.objects.filter(slug=chosen).exists():
         raise PublishError(f'slug {chosen!r} already taken')
 
-    cat = Category.objects.create(
+    picture = image_from_media(image) if image else None
+    cat = Category(
         name=name,
         slug=chosen,
         parent=parent,
         description=(description or '').strip(),
         long_description=(long_description or '').strip(),
+        is_active=is_active,
+        sort_order=min(max(0, int(sort_order)), 1_000_000),
     )
+    if picture is not None:
+        cat.image.save(picture.name, picture, save=False)
+    cat.save()
     logger.info('catalog.create_category slug=%s', cat.slug)
     return _serialize_category(cat)
 
 
 @transaction.atomic
-def update_category(
+def update_category(  # noqa: PLR0912 — one branch per field
     *,
     slug: str,
     name: str = '',
@@ -57,6 +62,9 @@ def update_category(
     parent_slug: str | None = None,
     description: str | None = None,
     long_description: str | None = None,
+    is_active: bool | None = None,
+    sort_order: int | None = None,
+    image: str | None = None,
 ) -> dict[str, str]:
     from plugins.installed.catalog.models import Category
 
@@ -78,13 +86,19 @@ def update_category(
             parent = Category.objects.filter(slug=parent_slug).first()
             if parent is None:
                 raise PublishError(f'parent_slug {parent_slug!r} not found')
-            if parent.pk == cat.pk:
-                raise PublishError('a category cannot be its own parent')
+            if cat.get_descendants(include_self=True).filter(pk=parent.pk).exists():
+                raise PublishError('a category cannot sit under itself or one of its own')
             cat.parent = parent
     if description is not None:
         cat.description = description.strip()
     if long_description is not None:
         cat.long_description = long_description.strip()
+    if is_active is not None:
+        cat.is_active = is_active
+    if sort_order is not None:
+        cat.sort_order = min(max(0, int(sort_order)), 1_000_000)
+    if image is not None:
+        set_image(cat, image)
 
     cat.save()
     return _serialize_category(cat)

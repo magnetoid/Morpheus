@@ -40,11 +40,12 @@ class MarketingPlugin(Plugin):
     def contribute_agent_tools(self) -> list:
         from plugins.installed.marketing.agent_tools import (
             create_coupon_tool,
+            delete_coupon_tool,
             list_coupons_tool,
             update_coupon_tool,
         )
 
-        return [list_coupons_tool, create_coupon_tool, update_coupon_tool]
+        return [list_coupons_tool, create_coupon_tool, update_coupon_tool, delete_coupon_tool]
 
     def contribute_dashboard_cards(self) -> list:
         # A card on the Marketing landing, beside other apps' cards.

@@ -31,6 +31,17 @@ from plugins.installed.admin_dashboard.views_split._shared import (
     paginate_and_sort,
 )
 
+#: What customers.update leaves out (a sign-in email, its verification, a
+#: marketing choice, a staff account) is a person's to decide, so no agent has it.
+AGENT_TOOLS = {
+    'customer_new': 'customers.create',
+    'customer_edit': 'customers.update',
+    'customer_delete': "none: deleting a person's account cannot be undone, so staff do it",
+    'address_new': 'customers.save_address',
+    'address_edit': 'customers.save_address',
+    'address_delete': 'customers.delete_address',
+}
+
 CUSTOMER_SOURCE_CHOICES = (
     ('', 'All'),
     ('order', 'Customers'),

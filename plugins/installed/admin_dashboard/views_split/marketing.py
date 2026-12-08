@@ -24,6 +24,12 @@ from plugins.installed.admin_dashboard.views_split._shared import (
     logger,
 )
 
+AGENT_TOOLS = {
+    'coupon_new': 'coupons.create',
+    'coupon_edit': 'coupons.update',
+    'coupon_delete': 'coupons.delete',
+}
+
 
 def _require_marketing() -> None:
     """The coupon pages are the optional marketing plugin's surface: when it
