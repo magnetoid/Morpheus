@@ -10,6 +10,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
+from django.core.exceptions import ValidationError
 from django.db.models import Count, Sum
 from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
@@ -18,54 +19,13 @@ from django.utils.text import slugify
 
 from core.authz import require_capability
 from morpheus.app import dashboard_trail
+from plugins.installed.marketplace import balances, services
 
 logger = logging.getLogger('morpheus.marketplace')
 
 
 def _trail(*items):
     return dashboard_trail('Marketplace', '/dashboard/apps/marketplace/vendors/', *items)
-
-
-def _default_commission_percent() -> Decimal:
-    """Read the platform's default commission percent from plugin config."""
-    try:
-        from plugins.registry import app_registry  # noqa: PLC0415
-
-        plugin = app_registry.get('marketplace')
-        if plugin is not None:
-            cfg = plugin.get_config() or {}
-            raw = cfg.get('default_commission_percent', 15)
-            return Decimal(str(raw))
-    except Exception as exc:  # noqa: BLE001 — fall through to schema default
-        logger.debug('marketplace: default commission lookup failed: %s', exc)
-    return Decimal('15')
-
-
-def _vendor_commission_percent(vendor) -> Decimal:
-    """Effective commission % for a vendor.
-
-    Per-vendor override is stored as a `marketplace.commission_percent_override`
-    metafield on the catalog.Vendor content type so we don't have to add a
-    column to catalog (which would cross plugin boundaries). Falls back to
-    the marketplace plugin's `default_commission_percent` config when unset.
-    """
-    try:
-        from django.contrib.contenttypes.models import ContentType  # noqa: PLC0415
-
-        from plugins.installed.metafields.models import Metafield  # noqa: PLC0415
-
-        ct = ContentType.objects.get_for_model(type(vendor))
-        m = Metafield.objects.filter(
-            content_type=ct,
-            object_id=str(vendor.pk),
-            namespace='marketplace',
-            key='commission_percent_override',
-        ).first()
-        if m is not None and (m.value or '').strip():
-            return Decimal(str(m.value))
-    except Exception as exc:  # noqa: BLE001 — metafields may be disabled
-        logger.debug('marketplace: commission override lookup failed: %s', exc)
-    return _default_commission_percent()
 
 
 @staff_member_required
@@ -299,11 +259,12 @@ def vendor_detail(request, vendor_id):
             'pending_balance': pending_balance,
             'payout_method': payout_method,
             'override_value': override.value if override else '',
-            'effective_commission': _vendor_commission_percent(vendor),
-            'default_commission': _default_commission_percent(),
+            'effective_commission': services.commission_percent(vendor),
+            'default_commission': services.default_commission_percent(),
             'recent_orders': list(
                 vorders.select_related('parent_order').order_by('-created_at')[:10]
             ),
+            'ledger': list(acct.entries.all()[:20]) if acct else [],
             'recent_payouts': list(
                 VendorPayout.objects.filter(vendor=vendor).order_by('-requested_at')[:10]
             ),
@@ -378,7 +339,6 @@ def vendor_orders(request):
 
 
 def _handle_payouts_bulk_paid(request):
-    from plugins.installed.marketplace import services  # noqa: PLC0415
     from plugins.installed.marketplace.models import VendorPayout  # noqa: PLC0415
 
     ids = request.POST.getlist('payout_ids')
@@ -388,7 +348,7 @@ def _handle_payouts_bulk_paid(request):
             p = VendorPayout.objects.get(pk=pid)
             services.mark_vendor_payout_paid(p)
             ok += 1
-        except (VendorPayout.DoesNotExist, ValueError):
+        except (VendorPayout.DoesNotExist, ValidationError, ValueError):
             err += 1
     if ok:
         messages.success(request, f'Marked {ok} payout(s) paid.')
@@ -405,16 +365,15 @@ def _handle_payout_single_action(request):
         return
     try:
         p = VendorPayout.objects.get(pk=payout_id)
-    except VendorPayout.DoesNotExist:
+    except (VendorPayout.DoesNotExist, ValidationError, ValueError):
         messages.error(request, 'Payout not found.')
         return
     status_map = {'mark_paid': 'paid', 'mark_failed': 'failed', 'mark_processing': 'processing'}
-    p.status = status_map[action]
-    update_fields = ['status']
-    if action == 'mark_paid' and hasattr(p, 'paid_at'):
-        p.paid_at = timezone.now()
-        update_fields.append('paid_at')
-    p.save(update_fields=update_fields)
+    try:
+        p = services.set_payout_status(p, status_map[action])
+    except ValueError as exc:
+        messages.error(request, str(exc))
+        return
     messages.success(request, f'Payout → {p.get_status_display()}.')
 
 
@@ -502,7 +461,16 @@ def payout_accounts(request):
     if request.method == 'POST':
         acct_id = request.POST.get('account_id', '')
         action = request.POST.get('action', '')
-        if acct_id and action == 'toggle':
+        if action == 'recheck':
+            changed = balances.recheck()
+            if changed:
+                lines = ', '.join(
+                    f'{c["vendor"]} {c["was"]} → {c["now"]} {c["currency"]}' for c in changed
+                )
+                messages.success(request, f'Balances corrected: {lines}.')
+            else:
+                messages.success(request, 'Every balance was already right.')
+        elif acct_id and action == 'toggle':
             try:
                 a = VendorPayoutAccount.objects.get(pk=acct_id)
                 a.is_active = not a.is_active

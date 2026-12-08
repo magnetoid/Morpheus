@@ -13,6 +13,8 @@ Design choices
 * Splitting an order into `VendorOrder` rows happens on `order.placed`. Each
   VendorOrder records the vendor's gross + commission + net amount. This is
   the single source of truth for accounting.
+* A vendor is owed their net once the order is paid, and less of it once any is
+  paid back (`VendorLedgerEntry`; `balances.py` holds the rule).
 * Payouts are explicit transactions (`VendorPayout`) — never auto-deducted.
 """
 
@@ -140,3 +142,29 @@ class VendorPayout(models.Model):
 
     class Meta:
         ordering = ['-requested_at']
+
+
+class VendorLedgerEntry(models.Model):
+    """One change of a vendor's balance. ``accrued_balance`` is their sum."""
+
+    KIND_CHOICES = [
+        ('order', 'Order'),
+        ('payout', 'Payout'),
+        ('opening', 'Earlier balance'),
+        ('correction', 'Correction'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    account = models.ForeignKey(
+        VendorPayoutAccount, on_delete=models.CASCADE, related_name='entries'
+    )
+    vendor_order = models.ForeignKey(
+        VendorOrder, on_delete=models.SET_NULL, null=True, blank=True, related_name='entries'
+    )
+    kind = models.CharField(max_length=12, choices=KIND_CHOICES)
+    amount = MoneyField(max_digits=14, decimal_places=2, default_currency='USD')
+    note = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']

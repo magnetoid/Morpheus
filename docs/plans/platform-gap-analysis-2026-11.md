@@ -199,7 +199,7 @@ Order follows the owner's lens (general engine first) and dependencies. One rele
 | A10a | Cancel and refund rules | `cancel_with_refund`, FSM narrowed (the "Cancel gap" part of A10 below) | S 1–2 | A5 | v0.180.0, live |
 | A10b | Order editing | `orders/editing.py`, `ORDER_EDITED`, dashboard screen; unpaid orders only (see the note under A10 below) | L 4 | A3 A5 A8 A10a C4 | v0.201.0, in review |
 | A10c | Editing a paid order | an amount-paid figure in payments, a top-up by link, one refund path for the difference | L | A10b | not planned yet: owner's call |
-| A11 | Marketplace money | vendor credit on `ORDER_PAID`, reversal on cancel/refund, atomic balance | S 1 | — | planned |
+| A11 | Marketplace money | vendor credit on `ORDER_PAID`, reversal on cancel/refund, atomic balance | S 1 | — | built: v0.210.0 |
 
 Cross-cutting facts from the architecture pass: `CART_CALCULATE_BREAKDOWN` runs promotions 10 → tax 20 → shipping 30 → subscriptions 40 → loyalty 45 → store_credit 46 → gift_cards 50 → eco 60, which is why shipping can never be taxed (A1 moved tax to 42, after shipping and the member discount, and updated the CLAUDE.md order paragraph in the same commit). `rbac/models.py:44-51` already holds `b2b.read/write` and `marketing.read/write` (the CLAUDE.md sentence "there is no `marketing.*` capability" is stale and is corrected in A2).
 

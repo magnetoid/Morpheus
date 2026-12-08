@@ -18,8 +18,9 @@ Vendors apply to sell through your store. Once approved, each gets a self-servic
 - See open vendor orders on [Vendor orders](page:orders).
 - Run a payout and mark payouts as paid on [Payouts](page:payouts).
 - Check a vendor's payout account details on [Payout accounts](page:payout-accounts).
+- Put wrong balances right with Recheck balances on [Payout accounts](page:payout-accounts). Each change is listed on the vendor's page.
 - See sales and payout totals on [Reports](page:reports).
 
 ## Good to know
 
-A vendor only ever sees their own products and orders. Commission is worked out and credited to the vendor automatically the moment an order is placed — there is nothing to run by hand. A payout only generates once a vendor has earned at least the minimum threshold. Linda can list vendors and change one too, and asks you before she saves.
+A vendor only ever sees their own products and orders. A vendor is owed their share, less your commission, once the order is paid. A cancelled order takes it back; a refund takes back its part, and a return only from the vendor whose goods came back. If you already paid them, their balance goes below zero and later sales make it up. A payout only generates once a vendor has earned at least the minimum threshold. Linda can list vendors, change one, show what you owe and recheck balances, and asks you before she saves.

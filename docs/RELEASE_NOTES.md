@@ -15,6 +15,16 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.210.0 — 2026-12-08
+
+**Vendors are paid for what was paid**
+
+- Marketplace: a vendor is now owed their share once the order is paid, not when it is placed. Cancelling takes it back, a refund takes back its part, and a return costs only the vendor whose goods came back.
+- Marking a payout as paid now always takes it off the vendor's balance, once. The button on a single payout used to leave the balance as it was.
+- The commission shown on a vendor's page is the one used for new orders: it used to have no effect. Vendors with no rate of their own now pay your default commission.
+- Vendor orders and balances work on stores that sell in euros.
+- New: each vendor's page shows their balance history, and Recheck balances on Payout accounts corrects balances from before this release. Linda can show balances and recheck them too.
+
 ## v0.209.0 — 2026-12-08
 
 **Larger modals that do more**

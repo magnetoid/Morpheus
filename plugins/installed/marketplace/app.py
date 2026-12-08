@@ -28,6 +28,11 @@ class MarketplacePlugin(Plugin):
             namespace='marketplace_dashboard',
         )
         self.register_hook(events.ORDER_PLACED, self.on_order_placed, priority=80)
+        # What each vendor is owed follows the order (balances.py).
+        self.register_hook(events.ORDER_PAID, self.on_order_paid, priority=80)
+        self.register_hook(events.ORDER_CANCELLED, self.on_order_changed, priority=80)
+        self.register_hook(events.PAYMENT_REFUNDED, self.on_order_changed, priority=80)
+        self.register_hook('return.refunded', self.on_return_refunded, priority=80)
         # An order split between vendors keeps its lines (orders/editing.py).
         self.register_hook(events.ORDER_EDIT_BLOCKERS, self.on_order_edit_blockers, priority=50)
         # Contribute the Vendor on/off panel to the dashboard customer-detail
@@ -89,6 +94,23 @@ class MarketplacePlugin(Plugin):
         except Exception as e:  # noqa: BLE001 — never block order placement
             logger.warning('marketplace: split_order failed for %s: %s', order.id, e, exc_info=True)
 
+    def on_order_paid(self, order, **kwargs):
+        # An exchange replaces goods the vendor was already credited for.
+        if getattr(order, 'source', '') != 'exchange':
+            self.on_order_placed(order)
+        self.on_order_changed(order)
+
+    def on_order_changed(self, order=None, **kwargs):
+        if order is None:
+            return
+        from plugins.installed.marketplace.balances import sync_safely  # noqa: PLC0415
+
+        sync_safely(order)
+
+    def on_return_refunded(self, return_request=None, **kwargs):
+        if return_request is not None:
+            self.on_order_changed(return_request.order)
+
     def contribute_settings_panel(self) -> SettingsPanel:
         return SettingsPanel(
             label='Marketplace',
@@ -118,11 +140,18 @@ class MarketplacePlugin(Plugin):
 
     def contribute_agent_tools(self) -> list:
         from plugins.installed.marketplace.agent_tools import (  # noqa: PLC0415
+            vendors_balances_tool,
             vendors_list_tool,
+            vendors_recheck_balances_tool,
             vendors_update_tool,
         )
 
-        return [vendors_list_tool, vendors_update_tool]
+        return [
+            vendors_list_tool,
+            vendors_update_tool,
+            vendors_balances_tool,
+            vendors_recheck_balances_tool,
+        ]
 
     def contribute_dashboard_pages(self) -> list:
         from morpheus.app import DashboardPage  # noqa: PLC0415

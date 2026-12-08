@@ -185,6 +185,28 @@
 
     <div class="card overflow-hidden">
       <div class="card-padded border-b border-[color:var(--border)]">
+        <h2 class="font-semibold">Balance history</h2>
+      </div>
+      {% if ledger %}
+      <table class="morph-table morph-table-zebra">
+        <thead><tr><th>What</th><th class="text-right">Amount</th><th>Date</th></tr></thead>
+        <tbody>
+          {% for e in ledger %}
+          <tr>
+            <td>{{ e.note|default:e.get_kind_display }}</td>
+            <td class="text-right font-mono">{{ e.amount }}</td>
+            <td class="text-xs text-[color:var(--text-muted)]">{{ e.created_at|date:"Y-m-d H:i" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="card-padded text-sm text-[color:var(--text-muted)]">Nothing owed yet. A vendor is owed their share once an order is paid.</div>
+      {% endif %}
+    </div>
+
+    <div class="card overflow-hidden">
+      <div class="card-padded border-b border-[color:var(--border)]">
         <h2 class="font-semibold">Recent payouts</h2>
       </div>
       {% if recent_payouts %}

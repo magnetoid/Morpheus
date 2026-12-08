@@ -48,9 +48,8 @@ class MarketplaceSplitTests(TestCase):
         self.assertEqual(v.gross.amount, Decimal('100.00'))
         self.assertEqual(v.commission.amount, Decimal('20.00'))
         self.assertEqual(v.net.amount, Decimal('80.00'))
-        # And the vendor's payout account was credited.
-        acct = VendorPayoutAccount.objects.get(vendor=vendor)
-        self.assertEqual(acct.accrued_balance.amount, Decimal('80.00'))
+        # Owed only once the order is paid (test_vendor_credit_timing).
+        self.assertFalse(VendorPayoutAccount.objects.filter(vendor=vendor).exists())
 
     def test_split_order_is_idempotent(self):
         vendor = Vendor.objects.create(name='V', slug='v', commission_rate=Decimal('0'))
