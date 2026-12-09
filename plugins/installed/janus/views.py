@@ -19,7 +19,7 @@ from django.core.cache import cache
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
-from core.assistant import janus_runtime, janus_settings
+from core.assistant import followup, janus_runtime, janus_settings
 from core.authz import require_capability
 from plugins.installed.janus import upstream
 from plugins.installed.janus.forms import JanusSettingsForm
@@ -38,6 +38,7 @@ _SETTINGS_KEYS = (
     'bundled_skills',
     'learning',
     'web_search',
+    'email_unseen_answers',
     'fallback_providers',
     'reasoning_effort',
     'tool_search',
@@ -94,6 +95,7 @@ def _initial(config: dict) -> dict:
         'bundled_skills': config.get('bundled_skills', True),
         'learning': config.get('learning', True),
         'web_search': config.get('web_search', True),
+        'email_unseen_answers': config.get('email_unseen_answers', False),
         'fallback_providers': list(config.get('fallback_providers') or []),
         'reasoning_effort': config.get('reasoning_effort', 'low'),
         'tool_search': config.get('tool_search', janus_settings.DEFAULT_TOOL_SEARCH),
@@ -305,6 +307,7 @@ def settings_view(request):
             'status': _status(),
             'learned': _learned(request.user),
             'test_result': test_result,
+            'followup_minutes': followup.DELAY_MINUTES,
             'limits': {
                 'max_steps': janus_settings.MAX_TOOL_TURNS,
                 'min_time': janus_settings.MIN_TURN_TIMEOUT_S,

@@ -37,6 +37,7 @@ def resolve_thread(request, thread_id: str = '', email: str = ''):
     if thread_id:
         t = thread_by_id(thread_id)
         if t is not None:
+            _remember_email(t, email)
             return t
     if user is not None:
         t = (
@@ -59,6 +60,15 @@ def resolve_thread(request, thread_id: str = '', email: str = ''):
     )
     _link_lead(thread)
     return thread
+
+
+def _remember_email(thread, email: str) -> None:
+    """An email given in a chat that had none is kept for replies."""
+    email = (email or '').strip()[:254]
+    if email and not thread.customer_id and not thread.email:
+        thread.email = email
+        thread.save(update_fields=['email'])
+        _link_lead(thread)
 
 
 def _link_lead(thread) -> None:

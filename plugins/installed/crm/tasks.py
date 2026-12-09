@@ -25,6 +25,14 @@ def poll_mailboxes() -> dict:
         return {}
 
 
+@app.task(name='crm.email_unseen_chat_replies')
+def email_unseen_chat_replies() -> int:
+    """Email shoppers the support chat replies they have not seen (crm/chat_email.py)."""
+    from plugins.installed.crm.chat_email import email_unseen_replies
+
+    return email_unseen_replies()
+
+
 @app.task(name='crm.save_to_sent')
 def save_to_sent(message_pk: str, raw: str) -> str:
     """File a message the CRM sent in its mailbox's Sent folder on the server."""

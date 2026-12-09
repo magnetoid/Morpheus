@@ -545,6 +545,19 @@ class ChatThread(models.Model):
         related_name='assigned_chat_threads',
     )
     unread_staff = models.PositiveIntegerField(default=0)  # customer msgs unseen by staff
+    # When the shopper last had the chat open (the widget asks for new messages
+    # only while it is open). A staff reply after this was not seen.
+    customer_seen_at = models.DateTimeField(null=True, blank=True)
+    # The newest staff reply already emailed to the shopper (crm/chat_email.py).
+    emailed_through = models.DateTimeField(null=True, blank=True)
+    # An email queued and not yet sent: when it was queued, and what the mark above
+    # becomes once EMAIL_DELIVERED says it went out.
+    email_queued_at = models.DateTimeField(null=True, blank=True)
+    email_queued_through = models.DateTimeField(null=True, blank=True)
+    # Named in the subject of those emails, so a reply by email finds its chat.
+    reply_ref = models.CharField(
+        max_length=16, blank=True, default='', db_default='', db_index=True
+    )
     last_message_at = models.DateTimeField(auto_now_add=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -554,6 +567,12 @@ class ChatThread(models.Model):
 
     def __str__(self) -> str:
         return f'ChatThread[{self.status}] {self.email or self.customer_id}'
+
+    def recipient(self) -> str:
+        """The address a reply to this chat can be emailed to ('' when none)."""
+        if self.customer_id and getattr(self.customer, 'email', ''):
+            return self.customer.email
+        return self.email
 
     def display_name(self) -> str:
         if self.customer_id:

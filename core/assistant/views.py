@@ -50,6 +50,10 @@ def assistant_page(request):
     from core.assistant.chats import owned_chat, transcript
 
     chat = owned_chat(request.user, request.GET['c']) if request.GET.get('c') else None
+    if chat is not None:
+        from core.assistant.followup import seen
+
+        seen(chat.key)
     try:
         from core.assistant import janus_engine
 
@@ -206,6 +210,12 @@ def assistant_history(request):
 
     chat_id = request.GET.get('conversation')
     key = owned_chat(request.user, chat_id).key if chat_id else _conversation_key(request)
+    if request.GET.get('seen'):
+        # Asked by a page that has the chat on screen (a hidden tab or a closed
+        # widget asks without it): core/assistant/followup.py.
+        from core.assistant.followup import seen
+
+        seen(key)
     store = get_default_store()
     history = store.history(conversation_key=key, limit=30)
     return JsonResponse(

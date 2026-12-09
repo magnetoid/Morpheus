@@ -193,6 +193,13 @@
         </label>
         <p class="text-xs text-[color:var(--text-muted)] mt-1">For facts from outside the store, such as market prices, trends or regulations. Her searches go to DuckDuckGo; she is told never to put customer details in one. She cannot open web pages.</p>
       </div>
+      <div>
+        <label class="inline-flex items-center gap-2">
+          <input type="checkbox" name="email_unseen_answers" {% if form.email_unseen_answers.value %}checked{% endif %}>
+          <span class="text-sm">Email me Linda's answer when I left before seeing it</span>
+        </label>
+        <p class="text-xs text-[color:var(--text-muted)] mt-1">If you close the chat or leave the page while she is still working, her answer is emailed to you {{ followup_minutes }} minutes later, unless you opened the chat again first. Automations are not emailed.</p>
+      </div>
     </section>
 
     <div class="pt-3 border-t border-[color:var(--border)] flex justify-end">

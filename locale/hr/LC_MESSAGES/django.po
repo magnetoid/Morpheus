@@ -5412,3 +5412,6 @@ msgstr "Od %(low)s"
 #: plugins/installed/storefront/templates/storefront/blocks/journal_images.html
 msgid "Enlarge image"
 msgstr "Povećaj sliku"
+
+msgid "Your email, so we can reply"
+msgstr "Vaš e-mail, da vam možemo odgovoriti"

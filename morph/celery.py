@@ -78,6 +78,12 @@ _CORE_BEAT_SCHEDULE = {
     # Linda's morning briefing — an agentic read-only review of the last 24h,
     # rendered on the dashboard home. No-ops unless Settings → General →
     # "Linda's daily briefing" is on AND an AI provider is configured.
+    # An answer of Linda's that its asker left before seeing is emailed to them,
+    # while Settings → AI → Janus says so (core/assistant/followup.py).
+    'assistant-email-unseen-answers': {
+        'task': 'core.assistant.tasks.email_unseen_answers',
+        'schedule': crontab(minute='*'),
+    },
     'assistant-daily-briefing': {
         'task': 'core.assistant.tasks.daily_briefing',
         'schedule': crontab(hour=6, minute=0),  # 06:00 UTC daily

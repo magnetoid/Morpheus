@@ -1,0 +1,9 @@
+{% extends "emails/_layout.html" %}
+{% block title %}Linda answered your question{% endblock %}
+{% block preheader %}You left before her answer arrived.{% endblock %}
+{% block body %}
+  <p>You left before Linda's answer arrived.</p>
+  {% if question %}<p><strong>You asked:</strong> {{ question }}</p>{% endif %}
+  <div style="padding:.75rem 1rem;background:#f3f1ea;border-radius:8px;white-space:pre-wrap;">{{ answer }}</div>
+  <p><a class="btn" href="{{ url }}">Open the chat</a></p>
+{% endblock %}

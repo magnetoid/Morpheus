@@ -46,6 +46,9 @@ class CrmPlugin(Plugin):
         self.register_hook(events.NEWSLETTER_SUBSCRIBED, self.on_newsletter_subscribed, priority=70)
         # Contribute newsletter-signup activity to the dashboard home feed.
         self.register_hook(events.ACTIVITY_FEED, self.on_activity_feed, priority=60)
+        from plugins.installed.crm.chat_email import on_email_delivered
+
+        self.register_hook(events.EMAIL_DELIVERED, on_email_delivered, priority=50)
         # Contacts → Leads lists the leads that have no account.
         from plugins.installed.crm.contacts import contacts_leads  # noqa: PLC0415
 
@@ -115,6 +118,13 @@ class CrmPlugin(Plugin):
             {
                 'task': 'crm.poll_mailboxes',
                 'schedule': crontab(minute='*/5'),
+            },
+        )
+        schedule.setdefault(
+            'crm.email_unseen_chat_replies',
+            {
+                'task': 'crm.email_unseen_chat_replies',
+                'schedule': crontab(minute='*'),
             },
         )
 
@@ -383,6 +393,16 @@ class CrmPlugin(Plugin):
                 group='CRM',
                 description='Sent to staff when a customer needs a reply in support chat.',
             ),
+            EmailTemplateDef(
+                key='crm_chat_reply',
+                label='Support chat — reply the shopper has not seen',
+                default_subject='A reply to your message',
+                group='CRM',
+                description=(
+                    'Sent to a shopper when a reply in support chat waits unseen and no mailbox '
+                    'is connected (with one, the reply comes from the mailbox).'
+                ),
+            ),
         ]
 
     def contribute_settings_panel(self) -> SettingsPanel:
@@ -406,6 +426,23 @@ class CrmPlugin(Plugin):
                     'type': 'boolean',
                     'default': True,
                     'title': 'Auto-create follow-up task on abandoned cart',
+                },
+                'chat_require_email': {
+                    'type': 'boolean',
+                    'default': False,
+                    'title': 'Support chat asks for an email before the first message',
+                    'description': 'A signed-in shopper is never asked: their account email is used.',
+                },
+                'chat_email_replies_after_minutes': {
+                    'type': 'integer',
+                    'default': 0,
+                    'minimum': 0,
+                    'maximum': 1380,
+                    'title': 'Email a chat reply the shopper has not seen after (minutes)',
+                    'description': (
+                        '0 = never. With a connected mailbox the email comes from it, and the '
+                        "shopper's reply by email comes back into the chat."
+                    ),
                 },
             },
         }

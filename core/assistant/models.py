@@ -28,6 +28,15 @@ class AssistantConversation(models.Model):
         related_name='linda_chats',
     )
     archived = models.BooleanField(default=False, db_index=True)
+    # When its owner last had it on screen (core/assistant/followup.py): an answer
+    # stored after this was not seen, and may be emailed to them.
+    seen_at = models.DateTimeField(null=True, blank=True)
+    # The newest answer already emailed to its owner.
+    emailed_at = models.DateTimeField(null=True, blank=True)
+    # An email queued and not yet sent: when it was queued, and what ``emailed_at``
+    # becomes once EMAIL_DELIVERED says it went out.
+    email_queued_at = models.DateTimeField(null=True, blank=True)
+    email_queued_through = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True, db_index=True)
 
