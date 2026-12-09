@@ -1,0 +1,8 @@
+You left before Linda's answer arrived.
+{% if question %}
+You asked: {{ question }}
+{% endif %}
+{{ answer }}
+
+Open the chat:
+  {{ url }}

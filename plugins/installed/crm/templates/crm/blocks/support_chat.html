@@ -1,4 +1,4 @@
-{% load i18n %}<div id="crm-chat" data-authed="{{ request.user.is_authenticated|yesno:'1,0' }}">
+{% load i18n crm_chat %}{% chat_require_email as chat_require_email %}<div id="crm-chat" data-authed="{{ request.user.is_authenticated|yesno:'1,0' }}" data-require-email="{{ chat_require_email|yesno:'1,0' }}">
   <button type="button" id="crm-chat-toggle" aria-label="{% translate 'Chat with us' %}">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
   </button>
@@ -11,7 +11,8 @@
       <p class="crm-chat__hint">{% translate "Hi! Ask us anything — we'll reply right here." %}</p>
     </div>
     <form id="crm-chat-form" class="crm-chat__form">
-      <input type="email" id="crm-chat-email" placeholder="{% translate 'Your email (so we can follow up)' %}" {% if request.user.is_authenticated %}hidden{% endif %} />
+      <input type="email" id="crm-chat-email" autocomplete="email" aria-label="{% translate 'Your email' %}" placeholder="{% if chat_require_email %}{% translate 'Your email, so we can reply' %}{% else %}{% translate 'Your email (so we can follow up)' %}{% endif %}" {% if request.user.is_authenticated %}hidden{% endif %} />
+      <p id="crm-chat-error" class="crm-chat__error" role="alert" hidden></p>
       <div class="crm-chat__row">
         <input type="text" id="crm-chat-input" placeholder="{% translate 'Type a message…' %}" autocomplete="off" required />
         <button type="submit" aria-label="{% translate 'Send' %}">→</button>
@@ -40,6 +41,7 @@
   .crm-chat__msg--customer { align-self: flex-end; background: var(--ink, #111); color: var(--paper, #fff); border-bottom-right-radius: 4px; }
   .crm-chat__msg--staff { align-self: flex-start; background: #f0eee8; color: #1a1a1a; border-bottom-left-radius: 4px; }
   .crm-chat__form { border-top: 1px solid #eee; padding: .6rem; display: flex; flex-direction: column; gap: .5rem; }
+  .crm-chat__error { margin: 0; color: #b42318; font-size: .85rem; }
   .crm-chat__form input { border: 1px solid #ddd; border-radius: 10px; padding: .55rem .7rem; font: inherit; }
   .crm-chat__row { display: flex; gap: .5rem; }
   .crm-chat__row input { flex: 1; }
@@ -57,7 +59,15 @@
   const input = document.getElementById('crm-chat-input');
   const emailEl = document.getElementById('crm-chat-email');
   const KEY = 'crm-chat-thread';
+  const errorEl = document.getElementById('crm-chat-error');
+  // A link in a reply email (?support_chat=1) opens the chat. It names no chat, so a
+  // link someone else sends cannot put this visitor's messages in their chat.
+  const linked = new URLSearchParams(location.search).has('support_chat');
   let threadId = (() => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } })();
+  const needEmail = root.dataset.requireEmail === '1' && root.dataset.authed !== '1';
+  if (emailEl && needEmail && !threadId) emailEl.required = true;
+  if (emailEl && threadId) emailEl.hidden = true;
+  function showError(text) { if (errorEl) { errorEl.textContent = text || ''; errorEl.hidden = !text; } }
   let lastAt = '';
   let pollTimer = null;
   const seen = new Set();
@@ -87,11 +97,14 @@
   function close() { panel.hidden = true; stopPolling(); }
   toggle.addEventListener('click', () => panel.hidden ? open() : close());
   closeBtn.addEventListener('click', close);
+  if (linked) open();
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const text = input.value.trim(); if (!text) return;
+    if (emailEl && emailEl.required && !emailEl.value.trim()) { emailEl.hidden = false; emailEl.focus(); return; }
     input.value = '';
+    showError('');
     const body = new URLSearchParams({ message: text });
     if (threadId) body.set('thread', threadId);
     if (emailEl && emailEl.value.trim()) body.set('email', emailEl.value.trim());
@@ -99,10 +112,16 @@
       const r = await fetch('/support/chat/send/', { method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
       const d = await r.json();
+      if (!d.ok) {
+        input.value = text;
+        if (d.code === 'email' && emailEl) { emailEl.hidden = false; emailEl.required = true; emailEl.focus(); }
+        showError(d.error);
+        return;
+      }
       if (d.ok) {
         if (d.thread) { threadId = d.thread; try { localStorage.setItem(KEY, threadId); } catch {} }
         if (d.message) render(d.message);
-        if (emailEl) emailEl.hidden = true;
+        if (emailEl) { emailEl.hidden = true; emailEl.required = false; }
         startPolling();
       }
     } catch {}

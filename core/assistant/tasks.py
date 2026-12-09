@@ -24,6 +24,14 @@ def daily_briefing(self) -> dict:
     return run_daily_briefing()
 
 
+@shared_task(time_limit=120, soft_time_limit=100)
+def email_unseen_answers() -> int:
+    """Email staff the answers of Linda's they left before seeing (core/assistant/followup.py)."""
+    from core.assistant.followup import email_unseen_answers as run
+
+    return run()
+
+
 @shared_task(bind=True, time_limit=300, soft_time_limit=240)
 def decay_assistant_memories(self) -> dict:
     """Forget memories whose decayed relevance has fallen near zero.

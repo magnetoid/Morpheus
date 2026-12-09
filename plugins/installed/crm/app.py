@@ -117,6 +117,13 @@ class CrmPlugin(Plugin):
                 'schedule': crontab(minute='*/5'),
             },
         )
+        schedule.setdefault(
+            'crm.email_unseen_chat_replies',
+            {
+                'task': 'crm.email_unseen_chat_replies',
+                'schedule': crontab(minute='*'),
+            },
+        )
 
     # ── Hooks ─────────────────────────────────────────────────────────────────
 
@@ -383,6 +390,16 @@ class CrmPlugin(Plugin):
                 group='CRM',
                 description='Sent to staff when a customer needs a reply in support chat.',
             ),
+            EmailTemplateDef(
+                key='crm_chat_reply',
+                label='Support chat — reply the shopper has not seen',
+                default_subject='A reply to your message',
+                group='CRM',
+                description=(
+                    'Sent to a shopper when a reply in support chat waits unseen and no mailbox '
+                    'is connected (with one, the reply comes from the mailbox).'
+                ),
+            ),
         ]
 
     def contribute_settings_panel(self) -> SettingsPanel:
@@ -406,6 +423,23 @@ class CrmPlugin(Plugin):
                     'type': 'boolean',
                     'default': True,
                     'title': 'Auto-create follow-up task on abandoned cart',
+                },
+                'chat_require_email': {
+                    'type': 'boolean',
+                    'default': False,
+                    'title': 'Support chat asks for an email before the first message',
+                    'description': 'A signed-in shopper is never asked: their account email is used.',
+                },
+                'chat_email_replies_after_minutes': {
+                    'type': 'integer',
+                    'default': 0,
+                    'minimum': 0,
+                    'maximum': 1380,
+                    'title': 'Email a chat reply the shopper has not seen after (minutes)',
+                    'description': (
+                        '0 = never. With a connected mailbox the email comes from it, and the '
+                        "shopper's reply by email comes back into the chat."
+                    ),
                 },
             },
         }

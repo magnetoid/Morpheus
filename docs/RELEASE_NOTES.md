@@ -15,6 +15,14 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.213.0 — 2026-12-09
+
+**Support chat and Linda reach people by email**
+
+- The support chat can ask for an email before the first message (CRM settings, off by default). A signed-in shopper is never asked.
+- A chat reply the shopper has not seen can be emailed to them after the minutes you choose (CRM settings, off by default). With a mailbox connected in the inbox, the email comes from it and the shopper's answer by email comes back into the chat; the link in the email reopens the chat on the shop.
+- Linda's answer can be emailed to you when you left before seeing it (Settings → AI → Janus, off by default). Automations are not emailed.
+
 ## v0.212.1 — 2026-12-08
 
 **Staff accounts are better protected**

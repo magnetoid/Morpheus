@@ -182,7 +182,7 @@ def _import(account, raw: bytes, uid: int, folder: str, flags: set, direction: s
     # The other side of the conversation: the sender of mail we got, the first
     # recipient of mail we sent.
     counterparty = from_addr if direction == 'in' else parseaddr(', '.join(to_addrs))[1]
-    MailMessage.objects.create(
+    row = MailMessage.objects.create(
         account=account,
         direction=direction,
         message_id=mid[:255],
@@ -201,6 +201,13 @@ def _import(account, raw: bytes, uid: int, folder: str, flags: set, direction: s
         received_at=when if direction == 'in' else None,
         sent_at=when if direction == 'out' else None,
     )
+    if direction == 'in':
+        from plugins.installed.crm.chat_email import take_email_reply
+
+        try:
+            take_email_reply(row)
+        except Exception as e:  # noqa: BLE001 — the mail is stored; the chat copy is a convenience
+            logger.warning('crm.inbox: chat reply from %s not taken: %s', from_addr, e)
     return True
 
 

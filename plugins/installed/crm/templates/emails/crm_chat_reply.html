@@ -1,0 +1,10 @@
+{% extends "emails/_layout.html" %}
+{% block title %}A reply to your message{% endblock %}
+{% block preheader %}{{ store }} answered your message.{% endblock %}
+{% block body %}
+  <p>{{ store }} answered your message:</p>
+  {% for reply in replies %}
+  <p style="padding:.75rem 1rem;background:#f3f1ea;border-radius:8px;white-space:pre-wrap;">{{ reply.body }}</p>
+  {% endfor %}
+  <p><a class="btn" href="{{ url }}">Continue the chat</a></p>
+{% endblock %}

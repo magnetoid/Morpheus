@@ -84,6 +84,11 @@ def learning_enabled() -> bool:
     return bool(_read('learning', True))
 
 
+def email_unseen_answers() -> bool:
+    """Whether an answer of Linda's left unseen is emailed to whoever asked."""
+    return bool(_read('email_unseen_answers', False))
+
+
 def web_search_enabled() -> bool:
     """Whether Linda may search the web. Her queries go to a public search engine."""
     return bool(_read('web_search', True))

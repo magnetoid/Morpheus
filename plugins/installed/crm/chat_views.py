@@ -38,11 +38,31 @@ def chat_send(request):
     body = (request.POST.get('message') or '').strip()
     if not body:
         return JsonResponse({'ok': False, 'error': 'Empty message.'}, status=400)
-    thread = resolve_thread(
-        request,
-        thread_id=(request.POST.get('thread') or '').strip(),
-        email=(request.POST.get('email') or '').strip(),
-    )
+    email = (request.POST.get('email') or '').strip()
+    if email:
+        from django.core.exceptions import ValidationError
+        from django.core.validators import validate_email
+
+        try:
+            validate_email(email)
+        except ValidationError:
+            return JsonResponse(
+                {'ok': False, 'error': 'Please check your email address.', 'code': 'email'},
+                status=400,
+            )
+    thread_id = (request.POST.get('thread') or '').strip()
+    signed_in = getattr(request.user, 'is_authenticated', False)
+    if not email and not signed_in:
+        from plugins.installed.crm.chat import thread_by_id
+        from plugins.installed.crm.chat_email import require_email
+
+        known = thread_by_id(thread_id)
+        if require_email() and not (known is not None and known.recipient()):
+            return JsonResponse(
+                {'ok': False, 'error': 'Please give your email first.', 'code': 'email'},
+                status=400,
+            )
+    thread = resolve_thread(request, thread_id=thread_id, email=email)
     msg = post_customer_message(thread, body)
     return JsonResponse({'ok': True, 'thread': str(thread.id), 'message': _msg_json(msg)})
 
@@ -56,6 +76,9 @@ def chat_poll(request):
     thread = thread_by_id(request.GET.get('thread') or '')
     if thread is None:
         return JsonResponse({'ok': True, 'messages': []})
+    from plugins.installed.crm.chat_email import seen
+
+    seen(thread)
     qs = thread.messages.all()
     after = (request.GET.get('after') or '').strip()
     if after:

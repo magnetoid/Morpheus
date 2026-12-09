@@ -1,0 +1,8 @@
+{{ store }} answered your message:
+{% for reply in replies %}
+{{ reply.body }}
+{% endfor %}
+Continue the chat:
+  {{ url }}
+
+— {{ store }}
