@@ -192,11 +192,6 @@ def assistant_stream(request):
                 else:
                     payload = ev
                 yield f'data: {json.dumps(payload, default=str)}\n\n'
-            # Every event reached the browser, so the answer was on screen. A reader
-            # that left before this never gets here (core/assistant/followup.py).
-            from core.assistant.followup import seen
-
-            seen(conv_key)
         except Exception as e:  # noqa: BLE001
             logger.error('assistant: stream crashed: %s', e, exc_info=True)
             yield f'data: {json.dumps({"type": "error", "error": str(e), "state": "failed", "text": ""})}\n\n'
@@ -215,9 +210,12 @@ def assistant_history(request):
 
     chat_id = request.GET.get('conversation')
     key = owned_chat(request.user, chat_id).key if chat_id else _conversation_key(request)
-    from core.assistant.followup import seen
+    if request.GET.get('seen'):
+        # Asked by a page that has the chat on screen (a hidden tab or a closed
+        # widget asks without it): core/assistant/followup.py.
+        from core.assistant.followup import seen
 
-    seen(key)
+        seen(key)
     store = get_default_store()
     history = store.history(conversation_key=key, limit=30)
     return JsonResponse(

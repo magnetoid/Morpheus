@@ -550,6 +550,10 @@ class ChatThread(models.Model):
     customer_seen_at = models.DateTimeField(null=True, blank=True)
     # The newest staff reply already emailed to the shopper (crm/chat_email.py).
     emailed_through = models.DateTimeField(null=True, blank=True)
+    # An email queued and not yet sent: when it was queued, and what the mark above
+    # becomes once EMAIL_DELIVERED says it went out.
+    email_queued_at = models.DateTimeField(null=True, blank=True)
+    email_queued_through = models.DateTimeField(null=True, blank=True)
     # Named in the subject of those emails, so a reply by email finds its chat.
     reply_ref = models.CharField(
         max_length=16, blank=True, default='', db_default='', db_index=True

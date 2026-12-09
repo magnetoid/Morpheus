@@ -46,6 +46,9 @@ class CrmPlugin(Plugin):
         self.register_hook(events.NEWSLETTER_SUBSCRIBED, self.on_newsletter_subscribed, priority=70)
         # Contribute newsletter-signup activity to the dashboard home feed.
         self.register_hook(events.ACTIVITY_FEED, self.on_activity_feed, priority=60)
+        from plugins.installed.crm.chat_email import on_email_delivered
+
+        self.register_hook(events.EMAIL_DELIVERED, on_email_delivered, priority=50)
         # Contacts → Leads lists the leads that have no account.
         from plugins.installed.crm.contacts import contacts_leads  # noqa: PLC0415
 

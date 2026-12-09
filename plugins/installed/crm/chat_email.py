@@ -19,6 +19,12 @@ from django.utils import timezone
 
 logger = logging.getLogger('morpheus.crm.chat_email')
 
+#: An email still unsent this long after it was queued was lost on the way (a
+#: refused enqueue is only logged), so the next sweep sends it again. Delivery
+#: retries end well inside it.
+QUEUED_FOR = timedelta(hours=1)
+_TAG = 'crm-chat'
+
 #: A reply older than this is never emailed: switching the setting on does not
 #: mail a store's old chats.
 MAX_LATE = timedelta(days=1)
@@ -88,7 +94,8 @@ def _mailbox():
     return MailAccount.objects.filter(is_active=True).order_by('created_at').first()
 
 
-def _send(thread, replies, to: str) -> None:
+def _send(thread, replies, to: str, tag: str = '') -> bool:
+    """True when the email went out now (from a mailbox); False when it was queued."""
     from core.utils.site import store_name
 
     store = store_name()
@@ -103,8 +110,9 @@ def _send(thread, replies, to: str) -> None:
             to=to,
             subject=subject,
             ctx={'replies': replies, 'url': url, 'store': store},
+            tag=tag,
         )
-        return
+        return False
     from plugins.installed.crm.inbox import send_message
 
     text = '\n\n'.join(r.body for r in replies)
@@ -114,13 +122,18 @@ def _send(thread, replies, to: str) -> None:
         f'{url}\n\n— {store}'
     )
     send_message(mailbox, to=[to], subject=subject, body_text=body, customer=thread.customer)
+    return True
 
 
 def email_unseen_replies(now=None) -> int:
     """Email each shopper the staff replies they have not seen; how many emails went."""
     from core.email import smtp_configured
     from plugins.installed.crm.models import ChatThread
+    from plugins.registry import app_registry
 
+    # The beat schedule outlives a switch-off until the next restart.
+    if not app_registry.is_active('crm'):
+        return 0
     delay = reply_delay_minutes()
     # The store's own email only logs a message while no server is set: claiming a
     # reply then would lose it. A mailbox sends through its own server.
@@ -137,7 +150,8 @@ def email_unseen_replies(now=None) -> int:
     sent = 0
     for thread in threads.select_related('customer'):
         to = thread.recipient()
-        if not to:
+        queued = thread.email_queued_at
+        if not to or (queued and queued > now - QUEUED_FOR):
             continue
         since = max(t for t in (thread.customer_seen_at, thread.emailed_through, oldest) if t)
         replies = list(
@@ -145,26 +159,50 @@ def email_unseen_replies(now=None) -> int:
         )
         if not replies:
             continue
-        through = replies[-1].created_at
-        # Claimed first, so two overlapping runs email a reply once.
+        # Claimed first, so two overlapping runs email a reply once. The mark moves
+        # only once the email is sent (on_email_delivered).
         claim = ChatThread.objects.filter(pk=thread.pk)
         claim = (
-            claim.filter(emailed_through=thread.emailed_through)
-            if thread.emailed_through
-            else claim.filter(emailed_through__isnull=True)
+            claim.filter(email_queued_at=queued)
+            if queued
+            else claim.filter(email_queued_at__isnull=True)
         )
-        if not claim.update(emailed_through=through):
+        if not claim.update(email_queued_at=now, email_queued_through=replies[-1].created_at):
             continue
         try:
-            _send(thread, replies, to)
-        except Exception as e:  # noqa: BLE001 — put the claim back; the next run tries again
+            if _send(thread, replies, to, tag=f'{_TAG}:{thread.pk}:{now.isoformat()}'):
+                _delivered(thread.pk, now)
+        except Exception as e:  # noqa: BLE001 — drop the claim; the next run tries again
             logger.warning('crm.chat_email: thread %s not emailed: %s', thread.pk, e)
-            ChatThread.objects.filter(pk=thread.pk, emailed_through=through).update(
-                emailed_through=thread.emailed_through
+            ChatThread.objects.filter(pk=thread.pk, email_queued_at=now).update(
+                email_queued_at=None, email_queued_through=None
             )
             continue
         sent += 1
     return sent
+
+
+def _delivered(pk, queued_at) -> None:
+    from django.db.models import F
+
+    from plugins.installed.crm.models import ChatThread
+
+    ChatThread.objects.filter(pk=pk, email_queued_at=queued_at).update(
+        emailed_through=F('email_queued_through'), email_queued_at=None, email_queued_through=None
+    )
+
+
+def on_email_delivered(tag='', **kwargs) -> None:
+    """EMAIL_DELIVERED: a reply email went out, so its replies count as emailed."""
+    from datetime import datetime
+
+    if not tag.startswith(f'{_TAG}:'):
+        return
+    try:
+        _, pk, queued_at = tag.split(':', 2)
+        _delivered(pk, datetime.fromisoformat(queued_at))
+    except ValueError:
+        logger.warning('crm.chat_email: unreadable delivery tag %s', tag)
 
 
 def _answer_text(row) -> str:

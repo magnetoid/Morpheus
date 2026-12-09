@@ -81,6 +81,15 @@ class UnseenAnswerTests(TestCase):
         self.chat.refresh_from_db()
         self.assertIsNone(self.chat.emailed_at)
 
+    def test_an_email_lost_before_sending_is_sent_again_an_hour_later(self):
+        self.say('assistant', 'Sales were up 12%.')
+        with mock.patch('core.emails.tasks.deliver_email.delay', side_effect=OSError('broker')):
+            self.sweep()
+        self.assertEqual(len(mail.outbox), 0)
+        self.assertEqual(self.sweep(now=self.now + timedelta(minutes=30)), 0)
+        self.assertEqual(self.sweep(now=self.now + timedelta(minutes=61)), 1)
+        self.assertEqual(len(mail.outbox), 1)
+
     def test_a_failed_send_is_tried_again(self):
         self.say('assistant', 'Sales were up 12%.')
         with mock.patch('core.emails.send_templated_email', side_effect=OSError('down')):
@@ -103,12 +112,18 @@ class SeenMarkTests(TestCase):
         self.chat.refresh_from_db()
         self.assertIsNotNone(self.chat.seen_at)
 
-    def test_its_history_counts_as_seen(self):
-        self.client.get(f'/dashboard/assistant/history/?conversation={self.chat.pk}')
+    def test_its_history_on_screen_counts_as_seen(self):
+        self.client.get(f'/dashboard/assistant/history/?conversation={self.chat.pk}&seen=1')
         self.chat.refresh_from_db()
         self.assertIsNotNone(self.chat.seen_at)
 
-    def test_a_stream_read_to_its_end_counts_as_seen(self):
+    def test_its_history_in_a_hidden_tab_does_not(self):
+        self.client.get(f'/dashboard/assistant/history/?conversation={self.chat.pk}')
+        self.chat.refresh_from_db()
+        self.assertIsNone(self.chat.seen_at)
+
+    def test_a_stream_read_to_its_end_does_not_count_by_itself(self):
+        # The widget may be closed while it reads; the page says when it is shown.
         def turn(**kwargs):
             yield {'type': 'assistant_text', 'text': 'Hi'}
 
@@ -118,7 +133,7 @@ class SeenMarkTests(TestCase):
             )
             b''.join(response.streaming_content)
         self.chat.refresh_from_db()
-        self.assertIsNotNone(self.chat.seen_at)
+        self.assertIsNone(self.chat.seen_at)
 
     def test_a_stream_left_part_way_is_not(self):
         def turn(**kwargs):

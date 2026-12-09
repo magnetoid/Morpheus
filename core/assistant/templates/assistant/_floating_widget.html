@@ -206,8 +206,16 @@
     });
   }
 
+  // The answer is on screen only while the panel is open and the tab is shown;
+  // only then does the chat count as seen (core/assistant/followup.py).
+  const onScreen = () => panel.style.display === 'flex' && document.visibilityState === 'visible';
+  function markSeen() {
+    if (onScreen()) fetch('/dashboard/assistant/history/?seen=1').catch(() => {});
+  }
+  document.addEventListener('visibilitychange', markSeen);
+
   function loadHistory() {
-    fetch('/dashboard/assistant/history/').then(r => r.json()).then(data => {
+    fetch('/dashboard/assistant/history/?seen=1').then(r => r.json()).then(data => {
       log.innerHTML = '';
       (data.messages || []).forEach(m => pushLine(m.role, m.content, m.tool_name));
     }).catch(() => {});
@@ -325,6 +333,7 @@
               turn.finish('done');
               ensureAssistant();
               if (ev.text && typer) typer.finalize(ev.text);
+              markSeen();
             } else if (ev.type === 'error') {
               turn.finish('error');
               ensureAssistant();

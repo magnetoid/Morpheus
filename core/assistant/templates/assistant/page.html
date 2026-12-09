@@ -321,7 +321,9 @@ chat would cover them.{% endcomment %}
   }
   function refreshCost() {
     if (!conversationId) return;
-    fetch('/dashboard/assistant/history/?conversation=' + encodeURIComponent(conversationId), { credentials: 'same-origin' })
+    // Counts as seen only while the tab is shown (core/assistant/followup.py).
+    var seen = document.visibilityState === 'visible' ? '&seen=1' : '';
+    fetch('/dashboard/assistant/history/?conversation=' + encodeURIComponent(conversationId) + seen, { credentials: 'same-origin' })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         var s = d && d.summary;
@@ -336,6 +338,10 @@ chat would cover them.{% endcomment %}
         el.hidden = false;
       }).catch(function () {});
   }
+  // An answer that finished while the tab was hidden is seen once it is shown.
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') refreshCost();
+  });
   var LINDA_AVATAR = "{% static 'assistant/linda-avatar.jpg' %}";
   function pushLine(role, text) {
     clearEmpty();

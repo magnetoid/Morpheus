@@ -143,6 +143,22 @@ class UnseenReplyTests(_Chat):
         self.sweep()
         self.assertEqual(mail.outbox[0].to, ['u@example.test'])
 
+    def test_an_email_lost_before_sending_is_sent_again_an_hour_later(self):
+        self.reply()
+        with mock.patch('core.emails.tasks.deliver_email.delay', side_effect=OSError('broker')):
+            self.sweep()
+        self.assertEqual(len(mail.outbox), 0)
+        self.assertEqual(self.sweep(now=self.now + timedelta(minutes=30)), 0)
+        self.assertEqual(self.sweep(now=self.now + timedelta(minutes=61)), 1)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_nothing_is_sent_while_the_app_is_off(self):
+        from plugins.registry import app_registry
+
+        self.reply()
+        with mock.patch.object(app_registry, 'is_active', side_effect=lambda name: name != 'crm'):
+            self.assertEqual(self.sweep(), 0)
+
     def test_a_failed_send_is_tried_again(self):
         self.reply()
         with mock.patch.object(chat_email, '_send', side_effect=OSError('down')):

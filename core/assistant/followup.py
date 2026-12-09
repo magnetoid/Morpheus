@@ -21,6 +21,10 @@ DELAY_MINUTES = 10
 #: An answer older than this is never emailed, so switching the setting on does
 #: not mail old chats.
 MAX_LATE = timedelta(days=1)
+#: An email still unsent this long after it was queued was lost on the way (a
+#: refused enqueue is only logged), so the next sweep sends it again.
+QUEUED_FOR = timedelta(hours=1)
+_TAG = 'linda-answer'
 
 
 def seen(conversation_key: str) -> None:
@@ -62,7 +66,10 @@ def email_unseen_answers(now=None) -> int:
     ).distinct()
     sent = 0
     for conv in conversations.select_related('user'):
+        queued = conv.email_queued_at
         if is_automation_key(conv.key) or not conv.user.email:
+            continue
+        if queued and queued > now - QUEUED_FOR:
             continue
         since = max(t for t in (conv.seen_at, conv.emailed_at, oldest) if t)
         answer = (
@@ -75,13 +82,15 @@ def email_unseen_answers(now=None) -> int:
         )
         if answer is None:
             continue
+        # Claimed first, so overlapping runs email it once; ``emailed_at`` moves
+        # only once the email is sent (on_email_delivered).
         claim = AssistantConversation.objects.filter(pk=conv.pk)
         claim = (
-            claim.filter(emailed_at=conv.emailed_at)
-            if conv.emailed_at
-            else claim.filter(emailed_at__isnull=True)
+            claim.filter(email_queued_at=queued)
+            if queued
+            else claim.filter(email_queued_at__isnull=True)
         )
-        if not claim.update(emailed_at=answer.created_at):
+        if not claim.update(email_queued_at=now, email_queued_through=answer.created_at):
             continue
         question = (
             AssistantMessage.objects.filter(
@@ -103,12 +112,34 @@ def email_unseen_answers(now=None) -> int:
                     'answer': answer.content,
                     'url': chat_url(conv),
                 },
+                tag=f'{_TAG}:{conv.pk}:{now.isoformat()}',
             )
-        except Exception as e:  # noqa: BLE001 — put the claim back; the next run tries again
+        except Exception as e:  # noqa: BLE001 — drop the claim; the next run tries again
             logger.warning('assistant.followup: chat %s not emailed: %s', conv.pk, e)
-            AssistantConversation.objects.filter(pk=conv.pk, emailed_at=answer.created_at).update(
-                emailed_at=conv.emailed_at
+            AssistantConversation.objects.filter(pk=conv.pk, email_queued_at=now).update(
+                email_queued_at=None, email_queued_through=None
             )
             continue
         sent += 1
     return sent
+
+
+def on_email_delivered(tag='', **kwargs) -> None:
+    """EMAIL_DELIVERED: an answer email went out, so its answer counts as emailed."""
+    from datetime import datetime
+
+    from django.db.models import F
+
+    from core.assistant.models import AssistantConversation
+
+    if not tag.startswith(f'{_TAG}:'):
+        return
+    try:
+        _, pk, queued_at = tag.split(':', 2)
+        queued_at = datetime.fromisoformat(queued_at)
+    except ValueError:
+        logger.warning('assistant.followup: unreadable delivery tag %s', tag)
+        return
+    AssistantConversation.objects.filter(pk=pk, email_queued_at=queued_at).update(
+        emailed_at=F('email_queued_through'), email_queued_at=None, email_queued_through=None
+    )
