@@ -1213,6 +1213,15 @@ class MorpheusEvents:
     #   the seeded document renders on its own, so the storefront degrades to a
     #   plain-but-valid head rather than a broken one.
     STOREFRONT_HEAD = 'storefront.head'  # filter
+    # STOREFRONT_STAFF_BAR — filter, value=list[dict], kwargs: request, context
+    #   (the flattened page context), obj (the model the page is about, or None),
+    #   head (the page's HeadDocument, or None). Fired by `{% staff_bar_items %}`
+    #   in each theme's staff bar, only for a signed-in staff member. An item is
+    #   {'kind': 'edit', 'label', 'url'} (the app that owns obj's editor answers,
+    #   and only while no item of that kind is in the list) or {'kind': 'menu',
+    #   'label', 'status': 'good'|'issues', 'summary', 'checks': [{'ok': bool,
+    #   'text'}], 'links': [{'label', 'url'}]} (seo: is this page's SEO good).
+    STOREFRONT_STAFF_BAR = 'storefront.staff_bar'  # filter
     # SEO_RESOLVE_PAGE — filter, value=SeoPage|None, kwargs: request, context.
     #   "What page is this?" — the first subscriber to return a non-None value
     #   wins (handlers MUST return the incoming value untouched when it is

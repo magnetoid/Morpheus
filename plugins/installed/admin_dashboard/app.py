@@ -15,6 +15,8 @@ class AdminDashboardPlugin(Plugin):
         # Surface "a new Morpheus version is available" (from the daily
         # core.tasks.check_for_updates cache) in the dashboard activity feed.
         self.register_hook(events.ACTIVITY_FEED, self.on_activity_feed, priority=95)
+        # "Edit this product / category / collection" in the shop's staff bar.
+        self.register_hook(events.STOREFRONT_STAFF_BAR, _on_staff_bar, priority=20)
         # Contribution-taxonomy system check: a SettingsPanel with an unknown
         # category (or a DashboardPage with an unknown nav) renders nowhere —
         # fail `manage.py check` instead of hiding the surface silently.
@@ -73,3 +75,31 @@ class AdminDashboardPlugin(Plugin):
                 'sidebar_collapsed': {'type': 'boolean', 'default': False},
             },
         }
+
+
+_EDITORS = {
+    'catalog.product': ('Edit this product', 'admin_dashboard:product_edit', 'product_id'),
+    'catalog.category': ('Edit this category', 'admin_dashboard:category_edit', 'category_id'),
+    'catalog.collection': (
+        'Edit this collection',
+        'admin_dashboard:collection_edit',
+        'collection_id',
+    ),
+}
+
+
+def _on_staff_bar(value, obj=None, **kwargs):
+    """STOREFRONT_STAFF_BAR: the dashboard editor of the product, category or
+    collection the page shows."""
+    from django.urls import reverse
+
+    if obj is None or any(item.get('kind') == 'edit' for item in value or []):
+        return value
+    editor = _EDITORS.get(obj._meta.label_lower)
+    if editor is None:
+        return value
+    label, name, kwarg = editor
+    return [
+        *(value or []),
+        {'kind': 'edit', 'label': label, 'url': reverse(name, kwargs={kwarg: obj.pk})},
+    ]

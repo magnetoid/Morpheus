@@ -60,6 +60,11 @@ class SeoPlugin(Plugin):
         # `{% storefront_head %}` gets complete, correct SEO, and a store with
         # this app disabled still renders a valid head from the seed.
         self.register_hook(events.STOREFRONT_HEAD, self.on_storefront_head, priority=50)
+        # The SEO menu in the shop's staff bar (seo/staff_bar.py): after the
+        # editors' links, so it can point at the page's editor.
+        from plugins.installed.seo.staff_bar import on_staff_bar  # noqa: PLC0415
+
+        self.register_hook(events.STOREFRONT_STAFF_BAR, on_staff_bar, priority=80)
         # The JSON-LD for one object, for callers with no request (GraphQL's
         # `structuredData` fields) — catalog used to import seo's private
         # helpers for this.

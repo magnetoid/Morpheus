@@ -231,7 +231,107 @@ def storefront_head(context, title: str = '', description: str = '') -> str:
         # doesn't emit both) and by the head-injection middleware (so it doesn't
         # inject a second copy into a template that already called the tag).
         request._morpheus_head_rendered = True
+        # Read by the staff bar's SEO menu (`staff_bar_items`), rendered later.
+        request._morpheus_head = doc
     return mark_safe(doc.render())
+
+
+_STAFF_BAR_OBJECT_KEYS = ('product', 'category', 'collection', 'vendor', 'page', 'entry', 'post')
+
+
+def _page_object(flat: dict):
+    """The model the page is about: what it names for its head, else a usual key."""
+    for key in ('seo_content_object', 'seo_object', *_STAFF_BAR_OBJECT_KEYS):
+        obj = flat.get(key)
+        if obj is not None and hasattr(obj, '_meta') and getattr(obj, 'pk', None):
+            return obj
+    return None
+
+
+@register.simple_tag(takes_context=True)
+def staff_bar_items(context) -> str:
+    """The staff bar's "Edit this …" link and menus for the page on screen.
+
+    Each theme's staff bar calls it once. The view may name its editor
+    (`active_pdp_edit_url`, `active_edit_url` + `active_edit_label`); otherwise
+    the app that owns the page's object answers STOREFRONT_STAFF_BAR, and seo adds
+    its menu. Nothing renders for anyone but a signed-in staff member.
+    """
+    from django.utils.html import format_html, format_html_join
+
+    from core.hooks import MorpheusEvents, hook_registry
+    from core.storefront_cache import keep_private
+
+    request = context.get('request')
+    user = getattr(request, 'user', None)
+    if not (user is not None and user.is_authenticated and user.is_staff):
+        return ''
+    keep_private(request)
+    flat = context.flatten()
+    items: list[dict] = []
+    if flat.get('active_pdp_edit_url'):
+        items.append({'kind': 'edit', 'label': 'Edit product', 'url': flat['active_pdp_edit_url']})
+    elif flat.get('active_edit_url'):
+        label = flat.get('active_edit_label') or 'Edit this page'
+        items.append({'kind': 'edit', 'label': str(label), 'url': flat['active_edit_url']})
+    try:
+        items = hook_registry.filter(
+            MorpheusEvents.STOREFRONT_STAFF_BAR,
+            items,
+            request=request,
+            context=flat,
+            obj=_page_object(flat),
+            head=getattr(request, '_morpheus_head', None),
+        )
+    except Exception as e:  # noqa: BLE001 — the bar must never break the page
+        logger.error('staff_bar_items: %s', e, exc_info=True)
+    parts = []
+    for item in items or []:
+        if item.get('kind') == 'edit' and item.get('url'):
+            parts.append(
+                format_html(
+                    '<a class="staff-bar-edit" href="{}" style="color:#ffe28a;font-weight:600">'
+                    '&#9998; {}</a>',
+                    item['url'],
+                    item.get('label') or 'Edit this page',
+                )
+            )
+        elif item.get('kind') == 'menu':
+            good = item.get('status') == 'good'
+            checks = format_html_join(
+                '',
+                '<li style="display:flex;gap:.45rem;padding:.15rem 0">'
+                '<span style="color:{}">{}</span><span>{}</span></li>',
+                (
+                    ('#7bd88f', mark_safe('&#10003;'), c.get('text', ''))  # noqa: S308 — a fixed glyph
+                    if c.get('ok')
+                    else ('#ffb86b', '!', c.get('text', ''))
+                    for c in item.get('checks') or []
+                ),
+            )
+            links = format_html_join(
+                '',
+                '<a href="{}" style="display:block;color:#ffe28a;padding:.15rem 0">{}</a>',
+                ((link['url'], link['label']) for link in item.get('links') or []),
+            )
+            parts.append(
+                format_html(
+                    '<details class="staff-bar-menu" style="position:relative">'
+                    '<summary style="cursor:pointer;list-style:none;color:{}">{} '
+                    '<span style="opacity:.8">{}</span> &#9662;</summary>'
+                    '<div style="position:absolute;top:24px;left:0;z-index:101;'
+                    'width:min(420px,calc(100vw - 16px));background:#1a1a1a;border:1px solid #333;border-radius:6px;'
+                    'padding:.6rem .8rem;box-shadow:0 8px 24px rgba(0,0,0,.35);line-height:1.4">'
+                    '<ul style="list-style:none;margin:0 0 .5rem;padding:0">{}</ul>{}</div>'
+                    '</details>',
+                    '#7bd88f' if good else '#ffb86b',
+                    item.get('label') or '',
+                    item.get('summary') or '',
+                    checks,
+                    links,
+                )
+            )
+    return mark_safe(''.join(str(p) for p in parts))
 
 
 _CURRENCY_SYMBOLS = {
