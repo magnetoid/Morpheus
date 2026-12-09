@@ -57,6 +57,20 @@ class AskForEmailTests(TestCase):
         c.post(SEND, {'message': 'reach me', 'thread': tid, 'email': 'b@example.test'})
         self.assertEqual(ChatThread.objects.get(pk=tid).email, 'b@example.test')
 
+    def test_a_worker_follows_a_switch_made_elsewhere(self):
+        from plugins.models import PluginConfig
+        from plugins.registry import app_registry
+
+        app = app_registry.get('crm')
+        app.invalidate_config_cache()
+        self.assertFalse(chat_email.require_email(fresh=False))
+        # Another process saves the switch; this one only sees its own cache.
+        row = PluginConfig.objects.get(plugin_name='crm')
+        row.config['chat_require_email'] = True
+        row.save()
+        with mock.patch('plugins.base.time.monotonic', return_value=10**9):
+            self.assertTrue(chat_email.require_email(fresh=False))
+
     def test_the_widget_says_it_asks(self):
         set_app_settings(self, 'crm', chat_require_email=True)
         self.assertContains(Client().get('/'), 'data-require-email="1"')

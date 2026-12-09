@@ -21,6 +21,9 @@ class CrmPlugin(Plugin):
     )
     has_models = True
     requires = ['customers', 'orders', 'agent_core', 'admin_dashboard']
+    # Every web worker renders the chat widget from these settings: without a window
+    # each keeps what it first read until the next deploy (crm/chat_email.py).
+    config_fresh_s = 30.0
 
     def ready(self) -> None:
         self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
