@@ -130,3 +130,14 @@ class SeoChecksTests(TestCase):
     def test_noindex_is_reported(self):
         lines = checks(self._head(robots='noindex, follow'), '/x/')
         self.assertIn({'ok': False, 'text': 'Hidden from search (noindex)'}, lines)
+
+    @override_settings(LANGUAGES=[('en', 'English'), ('sr', 'Srpski')])
+    def test_a_translated_page_is_inspected_by_its_own_address(self):
+        # The inspector reads the first segment as the kind of page, so /sr/ is left off.
+        from types import SimpleNamespace
+
+        from plugins.installed.seo.staff_bar import on_staff_bar
+
+        items = on_staff_bar([], request=SimpleNamespace(path='/sr/products/x/'), head=self._head())
+        urls = [link['url'] for link in items[-1]['links']]
+        self.assertIn('/dashboard/seo/inspect/?slug=/products/x/', urls)

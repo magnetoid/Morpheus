@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 from urllib.parse import quote, urlparse
 
+from core.i18n_links import split_language_prefix
 from plugins.installed.seo.services.site_audit import DESC_MAX, DESC_MIN, TITLE_MAX, TITLE_MIN
 
 # The pages the SEO inspector can open by their address (seo/views.py:seo_inspector).
@@ -45,8 +46,6 @@ def _length(value: str, name: str, low: int, high: int) -> dict:
 
 
 def _canonical(canonical: str, path: str) -> dict:
-    from core.i18n_links import split_language_prefix
-
     if not canonical:
         return {'ok': False, 'text': 'No canonical address'}
     named = urlparse(canonical).path
@@ -94,9 +93,11 @@ def on_staff_bar(value, request=None, obj=None, head=None, **kwargs):
     edit = next((i for i in value or [] if i.get('kind') == 'edit'), None)
     if edit:
         links.append({'label': 'Edit its title and description', 'url': edit['url']})
-    if any(segment in path for segment in _INSPECTABLE):
+    # The inspector reads the first segment as the kind of page, so a /sr/ prefix goes.
+    own_path = split_language_prefix(path)[1]
+    if own_path.startswith(_INSPECTABLE):
         links.append(
-            {'label': 'Inspect this page', 'url': f'/dashboard/seo/inspect/?slug={quote(path)}'}
+            {'label': 'Inspect this page', 'url': f'/dashboard/seo/inspect/?slug={quote(own_path)}'}
         )
     if obj is not None and getattr(obj, 'pk', None):
         meta = obj._meta
