@@ -20,6 +20,8 @@ class MarketplacePlugin(Plugin):
 
     def ready(self) -> None:
         self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
+        # "Edit this vendor" in the shop's staff bar.
+        self.register_hook(events.STOREFRONT_STAFF_BAR, _on_staff_bar, priority=20)
         self.register_graphql_extension('plugins.installed.marketplace.graphql.queries')
         self.register_urls('plugins.installed.marketplace.urls', prefix='', namespace='marketplace')
         self.register_urls(
@@ -216,3 +218,15 @@ class MarketplacePlugin(Plugin):
                 order=40,
             ),
         ]
+
+
+def _on_staff_bar(value, obj=None, **kwargs):
+    """STOREFRONT_STAFF_BAR: "Edit this vendor" for the vendor the page shows."""
+    if obj is None or obj._meta.label_lower != 'catalog.vendor':
+        return value
+    if any(item.get('kind') == 'edit' for item in value or []):
+        return value
+    from django.urls import reverse
+
+    url = reverse('marketplace_dashboard:vendor_edit', kwargs={'vendor_id': obj.pk})
+    return [*(value or []), {'kind': 'edit', 'label': 'Edit this vendor', 'url': url}]

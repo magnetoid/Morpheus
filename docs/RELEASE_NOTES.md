@@ -15,6 +15,14 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.214.0 — 2026-12-09
+
+**The shop's staff bar edits any page and checks its SEO**
+
+- Signed in as staff, the top bar on every shop page links the editor of what the page shows: a product, category, collection, page, vendor or booking listing.
+- An SEO menu beside it says whether the page is in good shape for search: its title and description lengths, whether it may be indexed, its canonical address, structured data and share image, with links to the page's editor, the SEO inspector and the structured data editor.
+- Fixed: switching the support chat's email settings now reaches every web worker within 30 seconds; until now the shop asked for an email only after the next deploy.
+
 ## v0.213.0 — 2026-12-09
 
 **Support chat and Linda reach people by email**

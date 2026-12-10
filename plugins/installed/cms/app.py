@@ -25,6 +25,8 @@ class CmsPlugin(Plugin):
 
     def ready(self) -> None:
         self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
+        # "Edit this page" in the shop's staff bar.
+        self.register_hook(events.STOREFRONT_STAFF_BAR, _on_staff_bar, priority=20)
         self.register_urls('plugins.installed.cms.urls', prefix='', namespace='cms')
         # Parameterised page CRUD under /dashboard/cms/ (new/edit/duplicate/delete).
         # The Pages LIST stays at /dashboard/apps/cms/pages/ via
@@ -259,3 +261,15 @@ class CmsPlugin(Plugin):
                 order=40,
             ),
         ]
+
+
+def _on_staff_bar(value, obj=None, **kwargs):
+    """STOREFRONT_STAFF_BAR: "Edit this page" for the page the page shows."""
+    if obj is None or obj._meta.label_lower != 'cms.page':
+        return value
+    if any(item.get('kind') == 'edit' for item in value or []):
+        return value
+    from django.urls import reverse
+
+    url = reverse('cms_dashboard:page_edit', kwargs={'page_id': obj.pk})
+    return [*(value or []), {'kind': 'edit', 'label': 'Edit this page', 'url': url}]

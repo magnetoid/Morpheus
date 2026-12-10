@@ -33,6 +33,8 @@ class BookingMarketplacePlugin(Plugin):
 
     def ready(self) -> None:
         self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
+        # "Edit this listing" in the shop's staff bar.
+        self.register_hook(events.STOREFRONT_STAFF_BAR, _on_staff_bar, priority=20)
         # Storefront /bookings/ surface — only wired while the plugin is enabled.
         self.register_urls(
             'plugins.installed.booking_marketplace.urls',
@@ -231,3 +233,15 @@ class BookingMarketplacePlugin(Plugin):
                 nav='main',
             ),
         ]
+
+
+def _on_staff_bar(value, obj=None, **kwargs):
+    """STOREFRONT_STAFF_BAR: "Edit this listing" for the bookableservice the page shows."""
+    if obj is None or obj._meta.label_lower != 'booking_marketplace.bookableservice':
+        return value
+    if any(item.get('kind') == 'edit' for item in value or []):
+        return value
+    from plugins.installed.booking_marketplace.dashboard_listings import edit_url
+
+    url = edit_url(obj)
+    return [*(value or []), {'kind': 'edit', 'label': 'Edit this listing', 'url': url}]

@@ -1660,6 +1660,15 @@ phone drawer's `w-56 z-50` made it narrower than its close button and put it und
 so a tap on a link closed it; the shell's rule for it is `#sidebar.sidebar`. Guarded by
 `admin_dashboard/tests/test_dashboard_menus.py`.
 
+**Convention — the shop's staff bar names the page's editor and judges its SEO (v0.214.0).** Each theme's
+`_admin_bar.html` calls `{% staff_bar_items %}` (core), which fires `STOREFRONT_STAFF_BAR` with the page's object
+(`seo_content_object`, `seo_object`, else `product`/`category`/…) and the rendered `HeadDocument`
+(`request._morpheus_head`). A view's own `active_edit_url` / `active_pdp_edit_url` still wins; otherwise the app that
+owns the object's editor answers "Edit this …" (admin_dashboard: product, category, collection; cms: page; marketplace:
+vendor; booking_marketplace: listing), and seo adds a menu read from the head (`seo/staff_bar.py`, the site audit's
+lengths). A new kind of page gets its link from its owner's handler, never from the theme. Guarded by
+`seo/tests/test_staff_bar.py`.
+
 **Convention — dashboard motion and save feedback live in one place (v0.207.0).**
 `admin_dashboard/static/admin_dashboard/motion.css` holds every shared movement (`data-draw` uncovers a
 line chart, `data-grow` grows a bar, `.is-working` marks the link or button a request came from; folds
