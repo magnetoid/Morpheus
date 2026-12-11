@@ -15,6 +15,12 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.214.1 — 2026-12-11
+
+**Google's tag no longer files security reports**
+
+- The shop's report-only security policy names the addresses Google's tag loads from and sends to, so a store with GA4 or a GTM container no longer files a violation report on every page view.
+
 ## v0.214.0 — 2026-12-09
 
 **The shop's staff bar edits any page and checks its SEO**
