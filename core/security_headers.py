@@ -67,7 +67,9 @@ _CSP_REPORT_ONLY = '; '.join(
         # loads amp-story-player-v0.js / amp-loader / v0.js from Google's AMP CDN.
         'https://cdn.ampproject.org '
         # Cloudflare Turnstile, the bot check on the public forms (cloudflare app).
-        'https://challenges.cloudflare.com',
+        'https://challenges.cloudflare.com '
+        # Google's tag (gtag.js or a GTM container), which the tracking app loads.
+        'https://*.googletagmanager.com',
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com "
         # unpkg.com — Leaflet's stylesheet on the travel store's map pages
         # (its script already loads from unpkg under script-src).
@@ -84,7 +86,10 @@ _CSP_REPORT_ONLY = '; '.join(
         'https://cdnjs.cloudflare.com '
         # AMP story runtime fetches its strings; the Cloudflare beacon reports.
         'https://cdn.ampproject.org '
-        'https://cloudflareinsights.com',
+        'https://cloudflareinsights.com '
+        # The hits Google's tag sends (tracking app).
+        'https://*.google-analytics.com https://*.analytics.google.com '
+        'https://*.googletagmanager.com',
         "frame-src 'self' https://js.stripe.com https://hooks.stripe.com "
         'https://challenges.cloudflare.com',
         "worker-src 'self' blob:",
