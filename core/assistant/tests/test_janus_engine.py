@@ -461,6 +461,21 @@ class TurnInvocationTests(SimpleTestCase):
         self.assertEqual(out['text'], 'fresh')
         self.assertEqual(out['error'], '')
 
+    def test_a_lost_session_is_known_by_the_newer_wording_too(self):
+        # Janus answers --resume before the chat starts since its #93, in other words.
+        self._turn(_FakeProc(stdout='first', stderr='session_id: 20260913_010203_abc123'))
+        out, calls = self._turn(
+            _FakeProc(
+                stderr="No session found matching '20260913_010203_abc123' (looked in ~/.).\n"
+                "Use 'janus sessions list' to see available sessions.",
+                returncode=1,
+            ),
+            _FakeProc(stdout='fresh', stderr='session_id: 20260913_020304_def456'),
+        )
+        self.assertEqual(len(calls), 2)
+        self.assertNotIn('--resume', calls[1])
+        self.assertEqual((out['text'], out['error']), ('fresh', ''))
+
     def test_malformed_session_id_never_reaches_argv(self):
         self._turn(_FakeProc(stdout='first', stderr='session_id: ;touch${IFS}/tmp/x'))
         _, calls = self._turn(_FakeProc(stdout='second'))

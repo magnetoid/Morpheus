@@ -100,6 +100,7 @@ from core.assistant.janus_providers import (  # noqa: F401
     selectable_providers,
 )
 from core.assistant.janus_sessions import (  # noqa: F401
+    _LOST_SESSION_RE,
     _NOTICE_PREFIXES,
     _SESSION_FILE,
     _SESSION_ID_RE,
@@ -585,7 +586,7 @@ def _spawn(
                 'error': f'janus spawn failed: exit {proc.returncode}',
                 'duration_ms': 0,
             }
-        if proc.returncode != 0 and resume_id and 'Session not found' in (proc.stderr or ''):
+        if proc.returncode != 0 and resume_id and _LOST_SESSION_RE.search(proc.stderr or ''):
             # The stored id outlived its state.db. Janus exits before any model
             # call on this path, so starting a fresh session (with the history
             # recap) costs nothing.
