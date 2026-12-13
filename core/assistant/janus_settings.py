@@ -26,6 +26,16 @@ MIN_TURN_TIMEOUT_S = 10
 MAX_TOOL_TURNS = 60
 MAX_EXTRA_INSTRUCTIONS = 4000
 
+#: Options taken over from Janus desktop (v0.215.0). Each default is what Linda did
+#: before the option existed, and the lower memory limits are Janus's own: below
+#: them she would refuse new notes on a store that already has some.
+DEFAULT_API_RETRIES, MAX_API_RETRIES = 1, 3
+#: Janus will not run a model it believes holds less than this.
+MIN_CONTEXT_LENGTH, MAX_CONTEXT_LENGTH = 64_000, 2_000_000
+DEFAULT_COMPRESS_AT, MIN_COMPRESS_AT, MAX_COMPRESS_AT = 50, 30, 90
+DEFAULT_MEMORY_CHARS, MAX_MEMORY_CHARS = 2200, 10_000
+DEFAULT_PROFILE_CHARS, MAX_PROFILE_CHARS = 1375, 5000
+
 
 def _read(key: str, default: Any) -> Any:
     try:
@@ -77,6 +87,48 @@ DEFAULT_REASONING_EFFORT = 'low'
 def reasoning_effort() -> str:
     value = str(_read('reasoning_effort', DEFAULT_REASONING_EFFORT) or '')
     return value if value in REASONING_EFFORTS else DEFAULT_REASONING_EFFORT
+
+
+#: How Linda writes: the value, its label on the page, and what the prompt says.
+#: Janus's own personalities only fill the system prompt, which Morpheus writes, so
+#: the styles live here and say nothing about what she may do.
+ANSWER_STYLES = {
+    'standard': ('Standard', ''),
+    'brief': ('Brief', 'Keep answers short: the result first, then only what is needed.'),
+    'detailed': ('Detailed', 'Explain your reasoning and give the figures behind each answer.'),
+    'friendly': ('Friendly', 'Write warmly and informally, as a helpful colleague would.'),
+    'formal': ('Formal', 'Write formally and politely, without jokes or emoji.'),
+}
+
+
+def answer_style() -> str:
+    """The sentence the prompt carries for the merchant's chosen style, or ''."""
+    return ANSWER_STYLES.get(str(_read('answer_style', 'standard')), ('', ''))[1]
+
+
+def api_retries() -> int:
+    """Times Janus asks the model in all before it gives up on a call."""
+    return _int('api_retries', DEFAULT_API_RETRIES, 1, MAX_API_RETRIES)
+
+
+def context_length() -> int:
+    """The model's context window in tokens, or 0 to let Janus work it out."""
+    if _int('context_length', 0, 0, MAX_CONTEXT_LENGTH) == 0:
+        return 0
+    return _int('context_length', 0, MIN_CONTEXT_LENGTH, MAX_CONTEXT_LENGTH)
+
+
+def compress_at_percent() -> int:
+    """How full the context window gets before older messages are summarised."""
+    return _int('compress_at_percent', DEFAULT_COMPRESS_AT, MIN_COMPRESS_AT, MAX_COMPRESS_AT)
+
+
+def memory_chars() -> int:
+    return _int('memory_chars', DEFAULT_MEMORY_CHARS, DEFAULT_MEMORY_CHARS, MAX_MEMORY_CHARS)
+
+
+def profile_chars() -> int:
+    return _int('profile_chars', DEFAULT_PROFILE_CHARS, DEFAULT_PROFILE_CHARS, MAX_PROFILE_CHARS)
 
 
 def learning_enabled() -> bool:

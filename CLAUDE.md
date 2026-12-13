@@ -648,11 +648,15 @@ cap from her replies. **Never re-add a static Linda MCP token** — its
 nothing but that endpoint: `apply_bearer_user` (GraphQL) treats it as invalid.
 When you change a gate, change `gates.py`; a second copy drifts and the looser one
 wins. Merchant knobs (on/off, pinned provider, tool-step cap, turn time limit,
-standing instructions, bundled skills, web search, auto-update) live on Settings → AI →
+standing instructions, bundled skills, web search, answer style, tries per call, context window,
+compression, memory size) live on Settings → AI →
 Janus — the protected `janus` app — and core reads them only through
 `core/assistant/janus_settings.py` (cross-process fresh, clamped, fail-soft to
 defaults); the timeout never exceeds 300s whatever is stored, and the unset default
-(240s) is `LINDA_JANUS_TIMEOUT_S` in `morph/settings.py`, not the engine constant. The page's slug is `engine`, not `settings`:
+(240s) is `LINDA_JANUS_TIMEOUT_S` in `morph/settings.py`, not the engine constant. An option taken over from Janus desktop
+is written on every turn at what Linda did before it (v0.215.0). Its terminal, code-execution,
+browser, subagent, approval and private-address options stay out (a shell or a way past the gates),
+and so does its service tier, which costs more than the prices the spend cap knows. The page's slug is `engine`, not `settings`:
 `/dashboard/apps/<app>/settings/` is the legacy settings deep link and silently
 wins the route. Remaining fences: tests point `JANUS_BIN` at a path that does not exist (`morph/settings.py`) and must never spawn a real model;
 the one exception is `core/assistant/tests/conformance` (v0.171.2): the pinned Janus against a stub model on loopback and the

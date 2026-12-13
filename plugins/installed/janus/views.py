@@ -22,7 +22,7 @@ from django.views.decorators.http import require_http_methods
 from core.assistant import followup, janus_runtime, janus_settings
 from core.authz import require_capability
 from plugins.installed.janus import upstream
-from plugins.installed.janus.forms import JanusSettingsForm
+from plugins.installed.janus.forms import TUNING_DEFAULTS, JanusSettingsForm
 
 logger = logging.getLogger('morpheus.janus')
 
@@ -42,6 +42,7 @@ _SETTINGS_KEYS = (
     'fallback_providers',
     'reasoning_effort',
     'tool_search',
+    *TUNING_DEFAULTS,
 )
 _REVIEW_ACTIONS = ('forget_note', 'delete_skill', 'clear_lessons')
 _VERSION_CACHE_KEY = 'janus:installed-version'
@@ -99,6 +100,7 @@ def _initial(config: dict) -> dict:
         'fallback_providers': list(config.get('fallback_providers') or []),
         'reasoning_effort': config.get('reasoning_effort', 'low'),
         'tool_search': config.get('tool_search', janus_settings.DEFAULT_TOOL_SEARCH),
+        **{key: config.get(key, default) for key, default in TUNING_DEFAULTS.items()},
     }
 
 
@@ -312,6 +314,14 @@ def settings_view(request):
                 'max_steps': janus_settings.MAX_TOOL_TURNS,
                 'min_time': janus_settings.MIN_TURN_TIMEOUT_S,
                 'max_time': janus_settings.MAX_TURN_TIMEOUT_S,
+                'max_retries': janus_settings.MAX_API_RETRIES,
+                'max_context': janus_settings.MAX_CONTEXT_LENGTH,
+                'min_compress': janus_settings.MIN_COMPRESS_AT,
+                'max_compress': janus_settings.MAX_COMPRESS_AT,
+                'min_memory': janus_settings.DEFAULT_MEMORY_CHARS,
+                'max_memory': janus_settings.MAX_MEMORY_CHARS,
+                'min_profile': janus_settings.DEFAULT_PROFILE_CHARS,
+                'max_profile': janus_settings.MAX_PROFILE_CHARS,
             },
             'active_nav': 'settings',
             'breadcrumb_trail': [

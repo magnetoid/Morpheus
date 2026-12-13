@@ -3,10 +3,10 @@ summary: Controls for Janus, the engine behind Linda: her model, limits, standin
 ---
 
 ## What it's for
-This page controls Janus, the engine Linda runs on: whether she answers at all, which AI model she uses, how many steps and how long she may take on one message, any standing instructions she should always follow, and whether she keeps notes and skills between conversations. It also shows whether Janus is current with its latest build and lets you test the connection.
+This page controls Janus, the engine Linda runs on: whether she answers at all, which AI model she uses, how many steps and how long she may take on one message, any standing instructions she should always follow, and whether she keeps notes and skills between conversations.
 
 ## Set it up
-Switch Linda on, and decide where her model comes from: the store's own AI provider, set in Settings → AI, or a provider and model you pin here just for her, with its own key. Add standing instructions if you want her to always answer a certain way — a language, a house style, anything consistent. Run the connection test once to confirm she answers.
+Switch Linda on, and decide where her model comes from: the store's own AI provider, set in Settings → AI, or a provider and model you pin here just for her, with its own key. Add standing instructions if you want her to always answer a certain way.
 
 ## Common tasks
 - Turn Linda on or off for everyone in [](page:engine).
@@ -14,7 +14,8 @@ Switch Linda on, and decide where her model comes from: the store's own AI provi
 - Add standing instructions Linda should always follow.
 - Set how many tool steps and how many seconds she gets for one message.
 - Choose whether Linda looks up the store tool she needs (the default, far fewer tokens) or gets every store tool with each step.
-- Pick backup providers to use if the main one fails partway through an answer.
+- Pick backup providers to use if the main one fails partway through an answer, and how often she retries first.
+- Choose how she writes, when a long chat is summarised, and how much room her notes have.
 - Run the connection test to confirm Linda can reach her model.
 - Delete a note, a skill, or all of Linda's lessons you don't want her using any more.
 - See which Janus build runs, whether it passes its checks, and whether GitHub has a newer one.

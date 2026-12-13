@@ -72,15 +72,17 @@ class ContractInStepTests(SimpleTestCase):
         self.assertEqual(set(contract.TOOLSETS), loadable - {eng.MCP_SERVER_NAME})
 
     def test_every_config_key_morpheus_writes_is_proved_or_waived(self):
-        # With a backup provider and staged skills, so `fallback_providers` and
-        # `skills.external_dirs` are written too.
-        text = eng._config_text(
-            'https://s/mcp/',
-            {'Host': 'x'},
-            Path('/tmp/p.jsonl'),
-            fallbacks=[{'provider': 'deepseek', 'model': 'deepseek-chat'}],
-            skills_dir=Path('/tmp/store-skills'),
-        )
+        # With a backup provider, staged skills and a context window set, so
+        # `fallback_providers`, `skills.external_dirs` and `model.context_length`
+        # are written too.
+        with mock.patch.object(eng.janus_settings, 'context_length', return_value=128_000):
+            text = eng._config_text(
+                'https://s/mcp/',
+                {'Host': 'x'},
+                Path('/tmp/p.jsonl'),
+                fallbacks=[{'provider': 'deepseek', 'model': 'deepseek-chat'}],
+                skills_dir=Path('/tmp/store-skills'),
+            )
         written = _config_keys(text)
         self.assertIn('skills.inline_shell', written)  # the parser works
         proved = set(contract.CONFIG_KEYS)
@@ -150,6 +152,8 @@ def _fake_janus(
         'guard_agent_created inline_shell creation_nudge_interval external_dirs',
         'memory_enabled user_profile_enabled cfg.nudge_interval hooks_auto_accept',
         'fallback_providers',
+        '_model_cfg.get("context_length") _compression_cfg.get("threshold", 0.5)',
+        'mem_config.get("memory_char_limit", 2200) mem_config.get("user_char_limit", 1375)',
         'cfg.get("curator") web.get("backend") turn_completion_explainer',
         'tools_filter.get("resources") tools_filter.get("prompts")',
         'JANUS_HOME JANUS_EPHEMERAL_SYSTEM_PROMPT JANUS_YOLO_MODE SOUL.md .no-bundled-skills',

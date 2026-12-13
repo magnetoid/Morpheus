@@ -25,6 +25,17 @@ def _provider_choices() -> list[tuple[str, str]]:
     ]
 
 
+#: What an empty box means, for each tuning option.
+TUNING_DEFAULTS = {
+    'answer_style': 'standard',
+    'api_retries': janus_settings.DEFAULT_API_RETRIES,
+    'context_length': 0,
+    'compress_at_percent': janus_settings.DEFAULT_COMPRESS_AT,
+    'memory_chars': janus_settings.DEFAULT_MEMORY_CHARS,
+    'profile_chars': janus_settings.DEFAULT_PROFILE_CHARS,
+}
+
+
 class JanusSettingsForm(forms.Form):
     enabled = forms.BooleanField(required=False)
     model_source = forms.ChoiceField(
@@ -67,6 +78,33 @@ class JanusSettingsForm(forms.Form):
         ]
     )
 
+    answer_style = forms.ChoiceField(
+        required=False,
+        choices=[(key, label) for key, (label, _) in janus_settings.ANSWER_STYLES.items()],
+    )
+    # A blank box means the default (clean() fills it in).
+    api_retries = forms.IntegerField(
+        required=False, min_value=1, max_value=janus_settings.MAX_API_RETRIES
+    )
+    context_length = forms.IntegerField(
+        required=False, min_value=0, max_value=janus_settings.MAX_CONTEXT_LENGTH
+    )
+    compress_at_percent = forms.IntegerField(
+        required=False,
+        min_value=janus_settings.MIN_COMPRESS_AT,
+        max_value=janus_settings.MAX_COMPRESS_AT,
+    )
+    memory_chars = forms.IntegerField(
+        required=False,
+        min_value=janus_settings.DEFAULT_MEMORY_CHARS,
+        max_value=janus_settings.MAX_MEMORY_CHARS,
+    )
+    profile_chars = forms.IntegerField(
+        required=False,
+        min_value=janus_settings.DEFAULT_PROFILE_CHARS,
+        max_value=janus_settings.MAX_PROFILE_CHARS,
+    )
+
     def __init__(self, *args, has_stored_key: bool = False, **kwargs):
         super().__init__(*args, **kwargs)
         self.has_stored_key = has_stored_key
@@ -76,6 +114,15 @@ class JanusSettingsForm(forms.Form):
     def clean_fallback_providers(self) -> list[str]:
         picked = set(self.cleaned_data.get('fallback_providers') or [])
         return [name for name, _ in _provider_choices()[1:] if name in picked]
+
+    def clean_context_length(self) -> int:
+        tokens = self.cleaned_data.get('context_length') or 0
+        if 0 < tokens < janus_settings.MIN_CONTEXT_LENGTH:
+            raise forms.ValidationError(
+                f'Linda needs a model that holds at least {janus_settings.MIN_CONTEXT_LENGTH:,} '
+                'tokens. Leave this empty to let her work it out.'
+            )
+        return tokens
 
     def clean_model(self) -> str:
         model = (self.cleaned_data.get('model') or '').strip()
@@ -93,6 +140,9 @@ class JanusSettingsForm(forms.Form):
 
     def clean(self) -> dict:
         data = super().clean()
+        for key, default in TUNING_DEFAULTS.items():
+            if key in data and data[key] in (None, ''):
+                data[key] = default
         if data.get('model_source') == 'custom':
             from core.agents.pricing import is_priced
 

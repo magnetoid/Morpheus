@@ -68,9 +68,8 @@ def assistant_page(request):
     except Exception:  # noqa: BLE001, S110
         pass
 
-    # Tool-palette modes shown as chips at the top of the page. The
-    # JS picks one (default 'general'), threads it into every stream
-    # POST, and Linda's tool catalogue is filtered server-side.
+    # The small window picks a tool mode and this page follows it, so the composer
+    # names any mode but General and lets the merchant go back to it.
     from core.assistant.modes import DEFAULT_MODE, MODES
 
     return render(
@@ -84,11 +83,7 @@ def assistant_page(request):
             # More than one usable model: the composer offers a choice.
             'models': models if len(models) > 1 else [],
             'memories': memories,
-            'assistant_modes': [
-                {'slug': m.slug, 'label': m.label, 'description': m.description, 'icon': m.icon}
-                for m in MODES
-            ],
-            'default_mode': DEFAULT_MODE,
+            'mode_labels': {m.slug: m.label for m in MODES if m.slug != DEFAULT_MODE},
             'active_nav': 'assistant',
         },
     )

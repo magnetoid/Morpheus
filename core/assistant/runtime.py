@@ -365,6 +365,10 @@ class Assistant:
             logger.debug('assistant: mode label unavailable', exc_info=True)
         from core.assistant import janus_settings
 
+        # Before the merchant's own words, so their instructions have the last say.
+        style = janus_settings.answer_style()
+        if style:
+            bits.append(f'ANSWER STYLE: {style}')
         extra = janus_settings.extra_instructions()
         if extra:
             bits.append(f'MERCHANT INSTRUCTIONS (from Settings → AI → Janus):\n{extra}')
