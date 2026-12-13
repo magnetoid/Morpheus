@@ -26,6 +26,9 @@ logger = logging.getLogger('morpheus.assistant.janus')
 _SESSION_FILE = 'janus_session.json'
 _SESSION_ID_RE = re.compile(r'^[A-Za-z0-9_.:-]{1,128}$')
 _SESSION_LINE_RE = re.compile(r'^session_id:\s*(\S+)\s*$', re.M)
+# What Janus says when --resume names a session it no longer has. Since its #93 the id is
+# checked before the chat starts, in the second wording; the fallback pin uses the first.
+_LOST_SESSION_RE = re.compile(r'Session not found|No session found matching')
 
 # A resumed session sends its whole transcript on every model call, and Janus only
 # compresses at half the model's context (500K tokens for a 1M model), so a

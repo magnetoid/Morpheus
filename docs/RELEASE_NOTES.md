@@ -15,6 +15,13 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.214.2 — 2026-12-12
+
+**Linda runs on the newest Janus**
+
+- Janus, the engine behind Linda, moves from 7 November's build to 12 December's (141 changes). It passed the compatibility checks and the end-to-end suite first; what is new and optional in it stays off.
+- When a stored conversation session is gone, Linda starts a fresh one again: newer Janus words that message differently, and she would have answered with an error.
+
 ## v0.214.1 — 2026-12-11
 
 **Google's tag no longer files security reports**

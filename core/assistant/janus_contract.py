@@ -93,7 +93,9 @@ NAMES = {
     'home SOUL.md': r'SOUL\.md',
     'home .no-bundled-skills': r'\.no-bundled-skills',
     'quiet mode prints session_id to stderr': r'session_id: \{[^}]*\}["\'],\s*file=sys\.stderr',
-    'a lost session says "Session not found"': r'Session not found',
+    # Either wording janus_sessions._LOST_SESSION_RE knows; the conformance suite proves which
+    # one a turn gets.
+    'a lost session is named': r'Session not found|No session found matching',
     # With tool search on, Linda's prompt names these bridge tools (prompts.py)
     # and the chat labels them (activity.py).
     'bridge tool tool_search': r'TOOL_SEARCH_NAME\s*=\s*["\']tool_search["\']',
