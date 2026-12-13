@@ -254,8 +254,12 @@ mcp_servers:
     #   and the merchant got "no reply" (live, v0.68.0). Linda learns through
     #   explicit memory and skill calls instead.
     # reasoning_effort: the provider default for a reasoning model is "high".
-    # api_max_retries: Janus retries 3x with backoff, which spends the whole turn
-    #   budget on a provider that is down.
+    # api_max_retries: Janus's own default is 3 tries with backoff, which spends the
+    #   whole turn budget on a provider that is down; the merchant's default is 1.
+    # model.context_length: written only when the merchant set one; Janus otherwise
+    #   works it out from the provider.
+    # compression, memory limits: always written, so a changed Janus default cannot
+    #   change how Linda works.
     # web.backend: DuckDuckGo through the free ddgs package, named so a key that
     #   reaches the engine some other way can never switch Linda to a paid backend.
     # display.turn_completion_explainer: on, an empty reply ends in a printed
@@ -281,15 +285,17 @@ mcp_servers:
             for f in fallbacks
         )
         fallback_block = f'fallback_providers:{rows}\n'
+    context_length = janus_settings.context_length()
+    context = f'\n  context_length: {context_length}' if context_length else ''
     return f"""# Auto-generated store agent home. Merchant-facing name is Linda.
 security:
   tirith_enabled: false
 model:
-  default: {os.environ.get('JANUS_INFERENCE_MODEL') or 'auto'}
+  default: {os.environ.get('JANUS_INFERENCE_MODEL') or 'auto'}{context}
 agent:
   max_turns: {janus_settings.max_tool_turns(MAX_TOOL_TURNS)}
   reasoning_effort: {janus_settings.reasoning_effort()}
-  api_max_retries: 1
+  api_max_retries: {janus_settings.api_retries()}
 {mcp_block}
 skills:
   guard_agent_created: true
@@ -297,9 +303,13 @@ skills:
   creation_nudge_interval: 0{external}
 curator:
   enabled: false
+compression:
+  threshold: {janus_settings.compress_at_percent() / 100:.2f}
 memory:
   memory_enabled: {learning}
   user_profile_enabled: {learning}
+  memory_char_limit: {janus_settings.memory_chars()}
+  user_char_limit: {janus_settings.profile_chars()}
   nudge_interval: 0
 web:
   backend: ddgs

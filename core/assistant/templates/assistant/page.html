@@ -42,6 +42,8 @@ chat would cover them.{% endcomment %}
         {% for m in models %}<option value="{{ m.name }}">{{ m.label }}</option>{% endfor %}
       </select>
       {% endif %}
+      <button type="button" id="linda-mode-chip" class="linda-model" title="Limited to this mode's tools, as picked in the small Linda window. Click to go back to General." hidden></button>
+      {{ mode_labels|json_script:"linda-mode-labels" }}
       <textarea name="message" rows="1" placeholder="Ask Linda…" class="linda-input" required></textarea>
       <button type="submit" class="linda-send" aria-label="Send">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11l5-5 5 5M12 6v13"/></svg>
@@ -491,11 +493,22 @@ chat would cover them.{% endcomment %}
   });
 
   /* Mode is sent with every stream POST so the server-side tool
-     filter applies (core/assistant/modes.py). The chip selector UI
-     was removed; mode defaults to 'general' unless a previous
-     session has pinned a different value in sessionStorage. */
+     filter applies (core/assistant/modes.py). The small window picks it and
+     this page follows (sessionStorage), so a chip names any mode but General:
+     without it she quietly had fewer tools here. A click goes back to General. */
   var STORAGE_KEY = 'linda:mode';
   var currentMode = sessionStorage.getItem(STORAGE_KEY) || 'general';
+  var modeChip = document.getElementById('linda-mode-chip');
+  var modeLabel = JSON.parse(document.getElementById('linda-mode-labels').textContent)[currentMode];
+  if (modeChip && modeLabel) {
+    modeChip.textContent = modeLabel + ' mode ×';
+    modeChip.hidden = false;
+    modeChip.addEventListener('click', function () {
+      currentMode = 'general';
+      sessionStorage.setItem(STORAGE_KEY, currentMode);
+      modeChip.hidden = true;
+    });
+  }
 
   /* A click on a card under Linda's answer (activity.js) is sent as the
      merchant's next message. A click on one of her answer choices is marked,

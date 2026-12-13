@@ -15,6 +15,13 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.215.0 — 2026-12-13
+
+**More control over how Linda works**
+
+- Six new settings for Linda under Settings → AI → Janus, taken from Janus desktop: how she writes (standard, brief, detailed, friendly or formal), how often she asks the model again after an error, the model's context window, when a long chat is summarised, and how much room she has for notes about the store and about each person. Until you change one, she works as before.
+- Linda's full page now names the mode picked in her small window, such as Sales, and a click goes back to General. Before, she had fewer tools there without saying so.
+
 ## v0.214.2 — 2026-12-12
 
 **Linda runs on the newest Janus**

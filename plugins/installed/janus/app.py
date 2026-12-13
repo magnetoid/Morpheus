@@ -8,6 +8,7 @@ owns only the settings page and the config schema.
 
 from __future__ import annotations
 
+from core.assistant import janus_settings
 from morpheus.app import Plugin
 from plugins.contributions import DashboardPage
 
@@ -72,6 +73,44 @@ class JanusPlugin(Plugin):
                     'type': 'string',
                     'enum': ['low', 'medium', 'high'],
                     'default': 'low',
+                },
+                # Taken over from Janus desktop (v0.215.0); the limits are
+                # core/assistant/janus_settings.py's.
+                'answer_style': {
+                    'type': 'string',
+                    'enum': list(janus_settings.ANSWER_STYLES),
+                    'default': 'standard',
+                },
+                'api_retries': {
+                    'type': 'integer',
+                    'minimum': 1,
+                    'maximum': janus_settings.MAX_API_RETRIES,
+                    'default': janus_settings.DEFAULT_API_RETRIES,
+                },
+                # 0: Janus works the model's context window out itself.
+                'context_length': {
+                    'type': 'integer',
+                    'minimum': 0,
+                    'maximum': janus_settings.MAX_CONTEXT_LENGTH,
+                    'default': 0,
+                },
+                'compress_at_percent': {
+                    'type': 'integer',
+                    'minimum': janus_settings.MIN_COMPRESS_AT,
+                    'maximum': janus_settings.MAX_COMPRESS_AT,
+                    'default': janus_settings.DEFAULT_COMPRESS_AT,
+                },
+                'memory_chars': {
+                    'type': 'integer',
+                    'minimum': janus_settings.DEFAULT_MEMORY_CHARS,
+                    'maximum': janus_settings.MAX_MEMORY_CHARS,
+                    'default': janus_settings.DEFAULT_MEMORY_CHARS,
+                },
+                'profile_chars': {
+                    'type': 'integer',
+                    'minimum': janus_settings.DEFAULT_PROFILE_CHARS,
+                    'maximum': janus_settings.MAX_PROFILE_CHARS,
+                    'default': janus_settings.DEFAULT_PROFILE_CHARS,
                 },
             },
         }

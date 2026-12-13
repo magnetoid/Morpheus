@@ -335,6 +335,13 @@ class JanusConformanceTests(LiveServerTestCase):
         retries = [e for e in events if e['type'] == 'retry']
         self.assertEqual([e['status'] for e in retries], [500])
 
+    def test_the_retry_setting_asks_the_model_again(self):
+        set_app_settings(self, 'janus', api_retries=2)
+        events = self._turn('Hello?', stub_model.error(500), stub_model.text('Back again.'))
+        kind, result = self._result(events)
+        self.assertEqual((kind, result.text), ('final', 'Back again.'))
+        self.assertEqual(len(self.model.requests), 2)
+
     # ── what Janus learns ────────────────────────────────────────────────────
 
     def test_notes_survive_the_turn_and_the_next_one_can_add_to_them(self):
@@ -353,3 +360,25 @@ class JanusConformanceTests(LiveServerTestCase):
             self.assertNotIn('error', json.loads(answer))
         texts = [n['text'] for n in janus_learning.notes()['store']]
         self.assertEqual(texts, ['The shop ships on Fridays.', 'Returns take 30 days.'])
+
+    def test_a_larger_memory_setting_holds_notes_the_default_refuses(self):
+        # Two notes of 1,500 characters: over Janus's 2,200, inside the setting's 5,000.
+        set_app_settings(
+            self,
+            'janus',
+            memory_chars=5000,
+            profile_chars=2000,
+            context_length=128000,
+            compress_at_percent=40,
+        )
+        for word in ('alpha ', 'omega '):
+            self._turn(
+                'Remember this.',
+                stub_model.tool_call(
+                    'memory', {'action': 'add', 'target': 'memory', 'content': word * 250}
+                ),
+                stub_model.text('Noted.'),
+            )
+            answer = self._tool_results(self.model.requests[1])[-1]
+            self.assertNotIn('error', json.loads(answer))
+        self.assertEqual(len(janus_learning.notes()['store']), 2)

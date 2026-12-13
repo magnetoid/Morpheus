@@ -165,10 +165,54 @@
         <p class="text-xs text-[color:var(--text-muted)]">{{ limits.min_time }} to {{ limits.max_time }}. The chat shows each step while Linda works.</p>
         {{ form.turn_timeout_s.errors }}
       </div>
+      <div class="space-y-1.5">
+        <label for="f-api_retries" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Tries per model call</label>
+        <input id="f-api_retries" name="api_retries" type="number" min="1" max="{{ limits.max_retries }}" class="input" value="{{ form.api_retries.value|default_if_none:'' }}">
+        <p class="text-xs text-[color:var(--text-muted)]">1 to {{ limits.max_retries }}. When the provider answers with an error, Linda asks again this many times in all before she turns to a backup provider. More tries use up the time limit.</p>
+        {{ form.api_retries.errors }}
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 pt-4 border-t border-[color:var(--border)]">
+      <h2 class="font-semibold md:col-span-2">Long chats and memory</h2>
+      <div class="space-y-1.5">
+        <label for="f-context_length" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Context window (tokens)</label>
+        <input id="f-context_length" name="context_length" type="number" min="0" max="{{ limits.max_context }}" placeholder="Automatic" class="input" value="{{ form.context_length.value|default:'' }}">
+        <p class="text-xs text-[color:var(--text-muted)]">How much the model can read at once. Leave empty and Linda works it out; set it only when your provider gives a model less than it usually has. At least 64,000.</p>
+        {{ form.context_length.errors }}
+      </div>
+      <div class="space-y-1.5">
+        <label for="f-compress_at_percent" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Summarise older messages at (%)</label>
+        <input id="f-compress_at_percent" name="compress_at_percent" type="number" min="{{ limits.min_compress }}" max="{{ limits.max_compress }}" class="input" value="{{ form.compress_at_percent.value|default_if_none:'' }}">
+        <p class="text-xs text-[color:var(--text-muted)]">{{ limits.min_compress }} to {{ limits.max_compress }}% of the context window. Lower costs less in a long chat; higher keeps more of it word for word.</p>
+        {{ form.compress_at_percent.errors }}
+      </div>
+      <div class="space-y-1.5">
+        <label for="f-memory_chars" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Notes about the store (characters)</label>
+        <input id="f-memory_chars" name="memory_chars" type="number" min="{{ limits.min_memory }}" max="{{ limits.max_memory }}" class="input" value="{{ form.memory_chars.value|default_if_none:'' }}">
+        <p class="text-xs text-[color:var(--text-muted)]">{{ limits.min_memory }} to {{ limits.max_memory }}. Her notes go with every message, so more room costs more tokens.</p>
+        {{ form.memory_chars.errors }}
+      </div>
+      <div class="space-y-1.5">
+        <label for="f-profile_chars" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Notes about each person (characters)</label>
+        <input id="f-profile_chars" name="profile_chars" type="number" min="{{ limits.min_profile }}" max="{{ limits.max_profile }}" class="input" value="{{ form.profile_chars.value|default_if_none:'' }}">
+        <p class="text-xs text-[color:var(--text-muted)]">{{ limits.min_profile }} to {{ limits.max_profile }}, for each team member.</p>
+        {{ form.profile_chars.errors }}
+      </div>
     </section>
 
     <section class="space-y-3 pt-4 border-t border-[color:var(--border)]">
       <h2 class="font-semibold">Behaviour</h2>
+      <div class="space-y-1.5">
+        <label for="f-answer_style" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">How Linda writes</label>
+        <select id="f-answer_style" name="answer_style" class="input">
+          {% for value, label in form.fields.answer_style.choices %}
+          <option value="{{ value }}" {% if form.answer_style.value == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <p class="text-xs text-[color:var(--text-muted)]">Your standing instructions below win when the two disagree.</p>
+        {{ form.answer_style.errors }}
+      </div>
       <div class="space-y-1.5">
         <label for="f-extra_instructions" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Standing instructions</label>
         <textarea id="f-extra_instructions" name="extra_instructions" rows="6" maxlength="4000" class="input" placeholder="For example: answer in British English, and always state prices with VAT.">{{ form.extra_instructions.value|default:'' }}</textarea>
