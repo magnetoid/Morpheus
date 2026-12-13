@@ -189,7 +189,7 @@ class AudiobooksPlugin(Plugin):
             label='Audiobooks',
             description='Narration services and voices for audiobook editions.',
             schema=self.get_config_schema(),
-            category='general',
+            category='products',
         )
 
     def get_config_schema(self) -> dict:

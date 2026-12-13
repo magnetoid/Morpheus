@@ -31,7 +31,7 @@
         <p class="meta mt-1">No push yet.</p>
       {% endif %}
     {% else %}
-      <p class="text-sm">{% if config.push_endpoint and not config.push_token %}Endpoint <code>{{ config.push_endpoint }}</code> is set but no bearer token — nothing is pushed until the token is stored.{% elif config.push_token and not config.push_endpoint %}A bearer token is stored but no endpoint — nothing is pushed until the endpoint is set.{% else %}No push endpoint configured — OpenAI fetches the URL above, or you upload the file.{% endif %} Both live under <a class="underline" href="/dashboard/settings/channels/">Settings → Channels → ChatGPT Shopping feed</a>.</p>
+      <p class="text-sm">{% if config.push_endpoint and not config.push_token %}Endpoint <code>{{ config.push_endpoint }}</code> is set but no bearer token — nothing is pushed until the token is stored.{% elif config.push_token and not config.push_endpoint %}A bearer token is stored but no endpoint — nothing is pushed until the endpoint is set.{% else %}No push endpoint configured — OpenAI fetches the URL above, or you upload the file.{% endif %} Both live under <a class="underline" href="/dashboard/settings/channels/">Settings → Sales channels → ChatGPT Shopping feed</a>.</p>
     {% endif %}
   </div>
 

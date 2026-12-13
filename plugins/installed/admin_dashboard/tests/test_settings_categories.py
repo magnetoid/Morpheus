@@ -1,8 +1,8 @@
 """Settings categories since v0.81.0 (docs/plans/dashboard-hubs-2026-10.md):
-eleven categories plus "Other apps" for an out-of-tree app that names none;
+thirteen categories plus "Other apps" for an out-of-tree app that names none;
 apps' settings pages are tool cards on their category, old slugs redirect,
 caching is a Developer card with its URL kept alive, product-type panels sit
-in General.
+in Products.
 """
 
 from __future__ import annotations
@@ -25,11 +25,13 @@ class SettingsCategoriesTests(TestCase):
             slugs,
             [
                 'general',
+                'products',
                 'payments',
                 'shipping',
                 'storefront',
                 'channels',
                 'marketing',
+                'seo-analytics',
                 'ai',
                 'notifications',
                 'team',
@@ -66,8 +68,8 @@ class SettingsCategoriesTests(TestCase):
         resp = self.client.get('/dashboard/settings/caching/')
         self.assertEqual(resp.status_code, 200)
 
-    def test_product_type_panels_render_on_general(self):
-        resp = self.client.get('/dashboard/settings/general/')
+    def test_product_type_panels_render_on_products(self):
+        resp = self.client.get('/dashboard/settings/products/')
         self.assertEqual(resp.status_code, 200)
         content = resp.content.decode()
         self.assertIn('/dashboard/settings/audiobooks/', content)

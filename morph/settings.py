@@ -43,7 +43,7 @@ MORPHEUS_THEMES_DIR = BASE_DIR / 'themes' / 'library'
 MORPHEUS_ACTIVE_THEME = config('MORPHEUS_ACTIVE_THEME', default='dot_books')
 
 # Display version next to the logo in the admin sidebar.
-MORPHEUS_VERSION = config('MORPHEUS_VERSION', default='v0.215.0')
+MORPHEUS_VERSION = config('MORPHEUS_VERSION', default='v0.216.0')
 
 # The release stage shown beside the version (the dashboard, the README badge, the
 # GitHub Release title) while Morpheus is not finalized; '' once it is. The version
@@ -438,7 +438,6 @@ TEMPLATES = [
                 # every request. plugins.context_processors.plugin_context (below)
                 # is the request-time consumer that merges them.
                 'plugins.installed.cms.context_processors.nav_menus',
-                'plugins.installed.admin_dashboard.context_processors.dashboard_breadcrumbs',
                 'plugins.installed.admin_dashboard.context_processors.dashboard_shell',
                 'plugins.installed.admin_dashboard.context_processors.dashboard_nav',
                 'themes.context_processors.theme_context',

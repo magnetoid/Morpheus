@@ -341,6 +341,40 @@ def dashboard_page_help(context):
     return link if isinstance(link, dict) and link.get('url') else None
 
 
+@register.inclusion_tag('admin_dashboard/_breadcrumb_trail.html', takes_context=True)
+def breadcrumb(context, *crumbs):
+    """The page's breadcrumb: its place in the menu, then what the page adds below it.
+
+    ``{% breadcrumb %}`` adds the view's ``breadcrumb_trail``. A template that adds its
+    own passes label and link in turn, the page itself last, without a link:
+    ``{% breadcrumb order.order_number order_url "Refund" %}``.
+    """
+    from plugins.installed.admin_dashboard.context_processors import page_trail
+
+    request = context.get('request')
+    if request is None:
+        return {'trail': context.get('breadcrumb_trail')}
+    written = context.get('breadcrumb_trail')
+    if crumbs:
+        *parents, last = crumbs
+        written = [
+            {'label': str(label), 'url': url}
+            for label, url in zip(parents[::2], parents[1::2], strict=True)
+        ]
+        written.append({'label': str(last)})
+    try:
+        trail = page_trail(request, written)
+    except Exception:  # noqa: BLE001 — a breadcrumb never breaks a page
+        import logging
+
+        logging.getLogger('morpheus.admin').warning(
+            'breadcrumb failed for %s', request.path, exc_info=True
+        )
+        trail = written or []
+    # Home is the Dashboard crumb itself, so it shows none.
+    return {'trail': trail if len(trail) > 1 else []}
+
+
 @register.inclusion_tag('admin_dashboard/_filter_chips.html', takes_context=True)
 def filter_chips(context, **labels):
     """Render chips for any request.GET param that has a non-empty value.

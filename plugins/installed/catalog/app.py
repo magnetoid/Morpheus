@@ -362,5 +362,5 @@ class CatalogPlugin(Plugin):
             label='Catalog',
             description='Whether printed copies priced 0 are given away, the brand product pages name, and the shape, fill, size, format and quality of product images.',
             schema=self.get_config_schema(),
-            category='storefront',
+            category='products',
         )

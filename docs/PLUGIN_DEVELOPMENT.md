@@ -384,8 +384,8 @@ and [`settings_categories.py`](../plugins/installed/admin_dashboard/settings_cat
 An app files each entry into it; it never adds a sidebar link of its own.
 
 * **The sidebar is the sections**: Home · Linda (`ai`) · Orders · Products ·
-  Customers · Marketing · Channels · Content · Analytics · SEO · Vendors, then
-  Settings. A section with nothing in it is not listed.
+  Customers · CRM · Vendors · Affiliates · Marketing · Sales channels (`channels`) ·
+  Content · Analytics · SEO, then Settings. A section with nothing in it is not listed.
 * **`DashboardPage(nav='main', section=…)`** is a **tab** at the top of that
   section's pages, ordered by `order`. Pages that share a **`group=`** label
   fold into one tab with sub-tabs (use it when an app has several pages —
@@ -396,7 +396,8 @@ An app files each entry into it; it never adds a sidebar link of its own.
   for a detail page, or a page a card links to.
 * **`nav='settings', section=<category>`** is a **tool card** on that settings
   category's page (with `hint=` as its one-line description). Settings pages are
-  never sidebar links.
+  never sidebar links. It is for setting something up; a page staff work in (a
+  stock list, translations, a report) is a tab of its section.
 * **`DashboardCard(section=…)`** is a widget on a section's landing — `orders`,
   `products`, `customers` (above the list, when it is unfiltered), `marketing`
   (the overview at `/dashboard/marketing/`), `analytics` (below the report). The
@@ -405,8 +406,8 @@ An app files each entry into it; it never adds a sidebar link of its own.
   it raises, and gates it on `capability` under rbac `enforce`. **When an app's
   whole page is a summary, make it a card** and hide the page behind it.
 * **`SettingsPanel(category=…)`** is a form on that category: `general`,
-  `payments`, `shipping`, `storefront`, `channels`, `marketing`, `ai`,
-  `notifications`, `team`, `developer`, `data`. Leaving it blank files it under
+  `products`, `payments`, `shipping`, `storefront`, `channels`, `marketing`,
+  `seo-analytics`, `ai`, `notifications`, `team`, `developer`, `data`. Leaving it blank files it under
   "Other apps", which no in-tree app uses.
 
 Older keys (`growth`, `cms`, `catalog`, `marketplace`, `b2b`, `crm`; `taxes`,

@@ -69,7 +69,7 @@ SECTIONS: tuple[NavSection, ...] = (
     NavSection('vendors', 'Vendors', 'store'),
     NavSection('affiliates', 'Affiliates', 'link'),
     NavSection('marketing', 'Marketing', 'megaphone', '/dashboard/marketing/', cards=True),
-    NavSection('channels', 'Channels', 'radio-tower'),
+    NavSection('channels', 'Sales channels', 'radio-tower'),
     NavSection('content', 'Content', 'book-open'),
     NavSection(
         'analytics', 'Analytics', 'bar-chart-3', '/dashboard/analytics/', cards=True, always=True
@@ -438,7 +438,7 @@ def locate(path: str, all_tabs: list[Tab], all_tools: list[Tool]) -> Location:
     candidates: list[tuple[float, Location]] = [
         (len(url), _entry_location(path, url, entry))
         for entry in [*all_tabs, *all_tools]
-        for url in _urls_of(entry)
+        for url in entry_urls(entry)
         if path.startswith(url)
     ]
     for plugin, prefix in _mounts():
@@ -463,7 +463,7 @@ def _entry_location(path: str, url: str, entry) -> Location:
     return loc
 
 
-def _urls_of(entry) -> tuple[str, ...]:
+def entry_urls(entry) -> tuple[str, ...]:
     """The URLs an entry answers at: its own, and — for an app page whose
     `url` points elsewhere — the router path `/dashboard/apps/<app>/<slug>/`
     that serves it too (old bookmarks, the Apps catalogue's history)."""
@@ -731,7 +731,7 @@ CATALOGUE_AREAS: tuple[tuple[str, str], ...] = (
 )
 _AREA_LABELS = dict(CATALOGUE_AREAS)
 # Settings categories that have no area of their own.
-_CATEGORY_AREA = {'notifications': 'general', 'apps': 'platform'}
+_CATEGORY_AREA = {'notifications': 'general', 'apps': 'platform', 'seo-analytics': 'seo'}
 
 
 def _plural(n: int, one: str, many: str) -> str:

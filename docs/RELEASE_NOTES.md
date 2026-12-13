@@ -15,6 +15,15 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.216.0 — 2026-12-13
+
+**A dashboard where everything is where you would look for it**
+
+- Tracking is now a tab of Analytics, Warehouses sit beside Stock under Products, and Translations are under Content. They were cards in Settings.
+- Settings has two new pages: Products (catalogue, books, audiobooks, downloads, product safety and reviews) and SEO & analytics. Turnstile moved to Team & security, Marketing is now Customers & marketing, and the menu says Sales channels like Settings does. No page address changed and no setting was lost.
+- Every breadcrumb now starts where the left menu has the page. Many pages wrote their own and named another place.
+- The breadcrumb, the tabs and the menu's first entry share one line, and the menu scrolls to the page you are on.
+
 ## v0.215.0 — 2026-12-13
 
 **More control over how Linda works**

@@ -1,17 +1,8 @@
 {% extends "admin_dashboard/base.html" %}
 {% block title %}{% if promotion %}{{ promotion.name }}{% else %}New promotion{% endif %} · Morpheus{% endblock %}
 
-{% block breadcrumb %}
-<div class="mb-4"><nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-sm text-[color:var(--text-muted)] flex-wrap">
-  <a href="/dashboard/" class="hover:underline">Dashboard</a>
-  <i data-lucide="chevron-right" class="h-3.5 w-3.5 opacity-60"></i>
-  <a href="{% url 'admin_dashboard:marketing' %}" class="hover:underline">Marketing</a>
-  <i data-lucide="chevron-right" class="h-3.5 w-3.5 opacity-60"></i>
-  <a href="{% url 'promotions:index' %}" class="hover:underline">Promotions</a>
-  <i data-lucide="chevron-right" class="h-3.5 w-3.5 opacity-60"></i>
-  <span class="font-medium text-[color:var(--text)]">{% if promotion %}{{ promotion.name }}{% else %}New promotion{% endif %}</span>
-</nav></div>
-{% endblock %}
+{% load morph_dashboard %}
+{% block breadcrumb %}{% if promotion %}{% breadcrumb promotion.name %}{% else %}{% breadcrumb "New promotion" %}{% endif %}{% endblock %}
 
 {% block content %}
 <div class="mx-auto space-y-4">

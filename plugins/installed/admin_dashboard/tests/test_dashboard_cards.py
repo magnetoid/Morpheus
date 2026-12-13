@@ -216,7 +216,7 @@ class AppsCatalogueTests(_Staff):
         self.assertEqual(described['area'], 'marketing')
         self.assertIn('a page in Marketing', described['adds'])
         self.assertIn('a card on Marketing', described['adds'])
-        self.assertIn('settings in Marketing', described['adds'])
+        self.assertIn('settings in Customers & marketing', described['adds'])
 
     def test_an_app_that_is_off_still_says_what_it_would_add(self):
         with disabled('eco_impact'):

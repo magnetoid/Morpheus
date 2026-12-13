@@ -131,7 +131,7 @@ class ReviewsPlugin(Plugin):
         # its panel rendered no fields at all (v0.129.0 fixed it in the move).
         return SettingsPanel(
             label='Reviews',
-            category='storefront',
+            category='products',
             description="Which review and purchase signals show under a product's price.",
             schema=self.get_config_schema(),
         )

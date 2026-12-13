@@ -143,15 +143,17 @@ class SettingsPanel:
 
     Categories (see SETTINGS_CATEGORIES in
     `plugins.installed.admin_dashboard.settings_categories`):
-      * 'general'        — store details, markets, languages, privacy
+      * 'general'        — store details, markets, privacy
+      * 'products'       — catalogue, reviews, books, downloads, product safety
       * 'payments'       — gateways, checkout, fraud, billing
       * 'shipping'       — zones, rates, carriers, fulfilment, tax
-      * 'storefront'     — images, brand, motion, storefront features
-      * 'channels'       — feeds, ad accounts, SEO, conversion tracking
-      * 'marketing'      — loyalty, referrals, newsletter, affiliates
+      * 'storefront'     — theme, motion, storefront features
+      * 'channels'       — product feeds, ad accounts
+      * 'marketing'      — CRM, loyalty, newsletter, affiliates
+      * 'seo-analytics'  — search engines, AI discovery, visit counting
       * 'ai'             — providers, guardrails, brand voice
       * 'notifications'  — sender, SMTP, email templates
-      * 'team'           — roles, two-factor, single sign-on
+      * 'team'           — roles, two-factor, single sign-on, bot protection
       * 'developer'      — API tokens, webhooks, platform tools
       * 'data'           — import, export, backups
     Older slugs ('taxes', 'access', 'security', …) are aliased.
@@ -195,6 +197,10 @@ def dashboard_trail(section_label: str, section_url: str, *items) -> list[dict]:
     the first consolidation homed it in ``admin_dashboard.breadcrumbs``,
     which made eight plugins import a sibling plugin — so it lives here in
     the SDK instead (beside ``DashboardPage``, the thing it decorates).
+
+    For a page the navigation knows, the shell draws its place from the menu and keeps
+    only the crumbs below it (``admin_dashboard.context_processors.page_trail``); the
+    section named here shows on a page the menu does not list.
 
     ``items`` are either ready-made ``{'label': …, 'url': …}`` dicts or
     plain strings (rendered as an unlinked leaf crumb).
