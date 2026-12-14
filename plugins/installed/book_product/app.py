@@ -313,7 +313,7 @@ class BookProductPlugin(Plugin):
             label='Books',
             description="The book app's features and options.",
             schema=self.get_config_schema(),
-            category='storefront',
+            category='products',
         )
 
     def contribute_agent_tools(self) -> list:

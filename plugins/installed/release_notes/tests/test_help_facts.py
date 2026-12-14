@@ -39,7 +39,9 @@ class FactsTests(TestCase):
 
     def test_an_apps_settings_are_a_place(self):
         self.assertIn(
-            Link('Settings › Marketing › Newsletter', '/dashboard/settings/newsletter/'),
+            Link(
+                'Settings › Customers & marketing › Newsletter', '/dashboard/settings/newsletter/'
+            ),
             facts('newsletter')['places'],
         )
 
@@ -62,7 +64,7 @@ class FactsTests(TestCase):
             f = facts('reviews')
         # Only its settings are left once its pages raise.
         self.assertEqual(
-            f['places'], [Link('Settings › Storefront › Reviews', '/dashboard/settings/reviews/')]
+            f['places'], [Link('Settings › Products › Reviews', '/dashboard/settings/reviews/')]
         )
         self.assertEqual(f['label'], 'Reviews')
 

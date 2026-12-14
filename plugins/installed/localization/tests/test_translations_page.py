@@ -1,4 +1,4 @@
-"""Settings → General → Translations and its editor (v0.160.0).
+"""Content → Translations and its editor (v0.160.0).
 
 Before v0.160.0 the app's two pages did nothing: the list was always empty and the
 Languages page saved a setting nothing read.

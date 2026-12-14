@@ -1,6 +1,6 @@
 """Localization — the work of translating a store's content.
 
-Settings → General → Translations shows, per language the store is offered in and
+Content → Translations shows, per language the store is offered in and
 per kind of content (from `TRANSLATABLE_CONTENT`), how much is translated, what
 waits for review and what is missing; an editor puts the source beside its
 translation; AI drafts wait for review (`drafting.py`, `tasks.py`). The storefront
@@ -85,9 +85,8 @@ class LocalizationPlugin(Plugin):
                 slug='translations',
                 view='plugins.installed.localization.views.translations_index',
                 icon='languages',
-                section='general',
-                order=20,
-                nav='settings',
+                section='content',
+                order=70,
                 hint="Translate the store's content into its other languages",
             ),
         ]

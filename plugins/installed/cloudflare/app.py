@@ -215,5 +215,5 @@ class CloudflarePlugin(Plugin):
             label='Turnstile',
             description='Cloudflare Turnstile bot protection for public forms.',
             schema=self.get_config_schema(),
-            category='storefront',
+            category='team',
         )

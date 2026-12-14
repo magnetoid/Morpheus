@@ -969,6 +969,9 @@
      section. Pills, so navigation never looks like the underlined filter
      tabs a page draws under its heading. Scrolls sideways on a phone. */
   .hub-tabs { margin: 0 0 1.25rem; }
+  /* The menu's first entry, the breadcrumb and the tabs share one line. */
+  .page-crumbs { min-height: 37px; margin: 0 0 .5rem; }
+  @media (min-width: 1024px) { #nav-main, #nav-settings { padding-top: 22px; } }
   .hub-tabs__row, .hub-subtabs {
     display: flex; align-items: center; overflow-x: auto;
     scrollbar-width: none; -webkit-overflow-scrolling: touch;
@@ -1275,7 +1278,7 @@
   only an htmx swap target and a view-transition name.{% endcomment %}
   <main id="main-content" class="flex-1" data-nav-mode="{{ dashboard_nav.mode }}" data-nav-section="{{ dashboard_nav.section }}" data-nav-category="{{ dashboard_nav.category }}" data-nav-tab="{{ dashboard_nav.tab_url }}" data-help-url="{{ page_help.url|default:'' }}" data-help-title="{{ page_help.title|default:'' }}">
    {# Global dashboard content width: max-w-screen-2xl (1536px) > old 7xl (1280px); use max-w-none for full-bleed. #}
-   <div class="mx-auto w-full max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-4 lg:py-6">
+   <div class="mx-auto w-full max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-4 lg:pb-6">
     {% flash_messages as flash %}{% if flash %}
     {# Pipe Django messages framework into the toast queue. Morph.toast is #}
     {# defined in dashboard.js (loaded with `defer`) so we buffer onto its #}
@@ -1298,8 +1301,8 @@
     {% if ai_help %}<div data-modal-skip>{% include "assistant/_page_helper.html" %}</div>{% endif %}
     {% comment %}The current section's pages as tabs (admin_dashboard/navigation.py). A page that lays out the whole main panel itself (Linda's chat) overrides this block and places the strip inside its own layout.{% endcomment %}
     {% block section_tabs %}{% include "admin_dashboard/_section_tabs.html" %}{% endblock %}
-    {% comment %}Breadcrumbs. Default: the view's explicit `breadcrumb_trail`, else the navigation-derived `auto_breadcrumb_trail` (admin_dashboard.context_processors); self-hides on empty. Not on a tab's own page — the tab strip already says where you are; below a tab (a record, a sub-page) the trail leads back. Pages needing a richer trail with parent record names override `{% block breadcrumb %}` in place (e.g. variant_form, order_refund).{% endcomment %}
-    {% block breadcrumb %}{% if not dashboard_nav.tab_root %}{% with crumbs=breadcrumb_trail|default:auto_breadcrumb_trail %}{% if crumbs %}<div class="mb-4">{% include "admin_dashboard/_breadcrumb_trail.html" with trail=crumbs %}</div>{% endif %}{% endwith %}{% endif %}{% endblock %}
+    {% comment %}The breadcrumb: the page's place in the menu, then the record it adds (context_processors.page_trail). Not on a tab's own page, where the tab strip already says it. A page that adds its own crumbs overrides the block with the breadcrumb tag, never with markup.{% endcomment %}
+    {% block breadcrumb %}{% if not dashboard_nav.tab_root %}{% breadcrumb %}{% endif %}{% endblock %}
     {% block content %}{% endblock %}
    </div>
   </main>
@@ -1430,6 +1433,14 @@
       markActive(navMain.querySelectorAll('.nav-sublink[data-tab]'), 'tab', main.dataset.navTab || '', !inSettings);
       applyGroups(inSettings ? '' : section);
       markActive(navSettings.querySelectorAll('.nav-link[data-category]'), 'category', main.dataset.navCategory || '', inSettings);
+      // The current page's entry can sit below the fold of a long menu: scroll the
+      // menu (never the page) until it shows.
+      const menu = inSettings ? navSettings : navMain;
+      const here = [...menu.querySelectorAll('.nav-link.active, .nav-sublink.active')].pop()?.getBoundingClientRect();
+      const box = menu.getBoundingClientRect();
+      if (here?.height && (here.top < box.top || here.bottom > box.bottom)) {
+        menu.scrollTop += here.top - box.top - (box.height - here.height) / 2;
+      }
       // On a narrow screen the section tabs scroll sideways; bring the active
       // one into view without moving the page.
       main.querySelectorAll('.hub-tabs__row, .hub-subtabs').forEach(row => {

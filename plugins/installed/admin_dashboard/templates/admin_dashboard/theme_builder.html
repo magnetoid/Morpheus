@@ -1,17 +1,8 @@
 {% extends "admin_dashboard/base.html" %}
 {% block title %}Theme builder — {{ page.title }} · Morpheus{% endblock %}
 
-{% block breadcrumb %}
-<div class="mb-4"><nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-sm text-[color:var(--text-muted)] flex-wrap">
-  <a href="/dashboard/" class="hover:underline">Dashboard</a>
-  <i data-lucide="chevron-right" class="h-3.5 w-3.5 opacity-60"></i>
-  <a href="/dashboard/cms/pages/" class="hover:underline">Pages</a>
-  <i data-lucide="chevron-right" class="h-3.5 w-3.5 opacity-60"></i>
-  <a href="/dashboard/cms/pages/" class="hover:underline truncate" style="max-width:16rem;">{{ page.title }}</a>
-  <i data-lucide="chevron-right" class="h-3.5 w-3.5 opacity-60"></i>
-  <span class="font-medium text-[color:var(--text)]">Theme builder</span>
-</nav></div>
-{% endblock %}
+{% load morph_dashboard %}
+{% block breadcrumb %}{% breadcrumb "Pages" "/dashboard/apps/cms/pages/" page.title "/dashboard/apps/cms/pages/" "Theme builder" %}{% endblock %}
 
 {% block content %}
 <div class="mx-auto space-y-3">

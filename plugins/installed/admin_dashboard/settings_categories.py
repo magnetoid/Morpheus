@@ -26,13 +26,17 @@ class SettingsCategory:
 
 # Order here is the order shown in the settings sidebar.
 SETTINGS_CATEGORIES: list[SettingsCategory] = [
+    SettingsCategory('general', 'General', 'Store details, markets and privacy.', 'store'),
     SettingsCategory(
-        'general', 'General', 'Store details, markets, languages and privacy.', 'store'
+        'products',
+        'Products',
+        'Catalogue, reviews, books, downloads and product safety.',
+        'package',
     ),
     SettingsCategory(
         'payments',
         'Payments & checkout',
-        'Payment methods, checkout, fraud checks and subscription billing.',
+        'Payment methods, checkout, returns, fraud checks and subscription billing.',
         'credit-card',
     ),
     SettingsCategory(
@@ -41,20 +45,27 @@ SETTINGS_CATEGORIES: list[SettingsCategory] = [
     SettingsCategory(
         'storefront',
         'Storefront',
-        'Images, brand, motion and the features shoppers see.',
+        'Theme, motion and the features shoppers see.',
         'monitor-smartphone',
     ),
     SettingsCategory(
         'channels',
         'Sales channels',
-        'Product feeds, ad accounts, SEO and conversion tracking.',
+        'Product feeds and ad accounts.',
         'globe',
     ),
     SettingsCategory(
         'marketing',
-        'Marketing',
-        'Loyalty, referrals, newsletter, affiliates and recovery emails.',
+        'Customers & marketing',
+        'CRM, loyalty, newsletter, affiliates and follow-up emails.',
         'megaphone',
+    ),
+    # Not 'seo': that is the app's own form, /dashboard/settings/seo/.
+    SettingsCategory(
+        'seo-analytics',
+        'SEO & analytics',
+        'Search engines, AI discovery and how visits are counted.',
+        'bar-chart-3',
     ),
     SettingsCategory(
         'ai', 'AI', 'Providers, guardrails, brand voice and Linda’s engine.', 'sparkles'
@@ -65,7 +76,7 @@ SETTINGS_CATEGORIES: list[SettingsCategory] = [
     SettingsCategory(
         'team',
         'Team & security',
-        'Roles, two-factor sign-in, single sign-on and the audit log.',
+        'Roles, sign-in, bot protection and the audit log.',
         'shield-check',
     ),
     SettingsCategory(

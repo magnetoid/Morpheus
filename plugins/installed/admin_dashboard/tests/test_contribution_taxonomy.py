@@ -127,7 +127,7 @@ class RemappedPanelsRenderTests(TestCase):
         # (docs/plans/dashboard-hubs-2026-10.md).
         for url, plugin_name in [
             ('/dashboard/settings/marketing/', 'post_purchase'),
-            ('/dashboard/settings/storefront/', 'reviews'),
+            ('/dashboard/settings/products/', 'reviews'),
             ('/dashboard/settings/team/', 'staff_sso'),
         ]:
             resp = self.client.get(url)

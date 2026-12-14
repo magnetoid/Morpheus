@@ -244,8 +244,8 @@ class SettingsCardTests(TestCase):
         )
         self.client.force_login(staff)
 
-    def test_the_storefront_settings_show_a_catalog_card_with_the_switch(self):
-        resp = self.client.get('/dashboard/settings/storefront/')
+    def test_the_products_settings_show_a_catalog_card_with_the_switch(self):
+        resp = self.client.get('/dashboard/settings/products/')
         self.assertEqual(resp.status_code, 200)
         html = resp.content.decode()
         self.assertIn('<h2 class="font-semibold">Catalog</h2>', html)

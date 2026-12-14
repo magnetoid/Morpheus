@@ -4,14 +4,11 @@
 section's tabs and the settings categories (see `navigation.py`). It runs
 for dashboard requests only, so the storefront never pays for it.
 
-The breadcrumb is a fallback trail for every /dashboard/ page that doesn't
-supply an explicit `breadcrumb_trail` (base.html prefers the explicit one),
-and base.html shows it only below a tab — on a tab's own page the tab strip
-already says where you are. The trail follows the page's place in the
-navigation, not the URL path: `Dashboard › <Section> › <Tab> › …`, so it
-never leaks the internal `/dashboard/apps/` discovery prefix. Pages the
-navigation doesn't know fall back to a path-derived trail with `apps`
-stripped.
+The breadcrumb (`page_trail`) starts with the page's place in the navigation,
+so it always says what the left menu says; a view's `breadcrumb_trail` adds only
+the record below that place. base.html shows it below a tab only: on a tab's own
+page the tab strip already says where you are. Pages the navigation doesn't know
+keep their own trail, or get one from the path with `apps` stripped.
 """
 
 from __future__ import annotations
@@ -93,15 +90,9 @@ def _settings_crumbs(loc) -> list[dict]:
     return crumbs
 
 
-def _nav_trail(request) -> list | None:
-    """The breadcrumb for a page the navigation knows, or None.
-
-    `Dashboard › <Section> › [<Group>] › <Tab> › <sub-path…>`, where the
-    section's own landing tab is not repeated ("Dashboard › Products", not
-    "… › Products › All products") and a label equal to the one before it is
-    dropped ("Marketing › Affiliates", not "… › Affiliates › Affiliates").
-    Everything above the current page links back; record ids are skipped.
-    """
+def _place(request) -> tuple[list[dict], object] | None:
+    """Where the navigation has this page, every crumb linked, and its location;
+    None for a page it does not know."""
     from plugins.installed.admin_dashboard import navigation  # noqa: PLC0415
 
     loc = navigation.build(request)['location']
@@ -111,16 +102,56 @@ def _nav_trail(request) -> list | None:
         crumbs = _settings_crumbs(loc)
     else:
         return None
-    crumbs += [{'label': _label(seg)} for seg in loc.leftover if not _ID_RE.match(seg)]
-
     trail = [{'label': 'Dashboard', 'url': '/dashboard/'}]
     for crumb in crumbs:
-        if crumb['label'].strip().casefold() == trail[-1]['label'].strip().casefold():
+        if _same(crumb, trail[-1]):
             trail[-1] = crumb  # "Affiliates › Affiliates" → one crumb
             continue
         trail.append(crumb)
-    # The page you are on is a label, not a link.
-    if len(trail) > 1 and request.path == trail[-1].get('url', request.path):
+    return trail, loc
+
+
+def _same(a: dict, b: dict) -> bool:
+    return a['label'].strip().casefold() == b['label'].strip().casefold()
+
+
+def _below(request, written: list[dict], place: list[dict]) -> list[dict]:
+    """What a view's own trail adds under its place: its leading crumbs that only say
+    where the page is (a link to a page of the menu, or a place's own name) are dropped."""
+    from plugins.installed.admin_dashboard import navigation  # noqa: PLC0415
+
+    entries = [*navigation.tabs(getattr(request, 'user', None)), *navigation.tools()]
+    known = {u for e in entries for u in navigation.entry_urls(e)} | {c['url'] for c in place}
+    names = {c['label'].strip().casefold() for c in place}
+    rest = list(written)
+    while rest and (
+        rest[0].get('url') in known
+        or (len(rest) > 1 and str(rest[0]['label']).strip().casefold() in names)
+    ):
+        rest.pop(0)
+    return rest
+
+
+def page_trail(request, written: list[dict] | None = None) -> list[dict]:
+    """The breadcrumb of a dashboard page: ``Dashboard › <Section> › [<Group>] › <Tab> › …``.
+
+    The place always comes from the navigation, so it says what the left menu says;
+    ``written`` (a view's ``breadcrumb_trail``, or a template's own crumbs) only adds the
+    record below it. Without one, the rest of the path does. A section's landing tab is
+    not repeated ("Dashboard › Products", not "… › Products › All products"). A page the
+    navigation does not know keeps the trail it wrote, else one from its path.
+    """
+    written = [c for c in written or [] if c.get('label')]
+    found = _place(request)
+    if found is None:
+        return written or _path_trail(request.path)
+    place, loc = found
+    here = request.path == place[-1]['url'] or bool((loc.tab or loc.tool) and loc.exact)
+    below = [] if here else _below(request, written, place)
+    if not below:
+        below = [{'label': _label(seg)} for seg in loc.leftover if not _ID_RE.match(seg)]
+    trail = [*place, *below]
+    if below or here:  # the page you are on is a label, not a link
         trail[-1] = {'label': trail[-1]['label']}
     return trail
 
@@ -144,19 +175,6 @@ def _path_trail(path: str) -> list:
             {'label': _label(seg)} if is_last_visible else {'label': _label(seg), 'url': acc}
         )
     return trail
-
-
-def dashboard_breadcrumbs(request) -> dict:
-    path = getattr(request, 'path', '') or ''
-    if not path.startswith('/dashboard/'):
-        return {}
-    try:
-        trail = _nav_trail(request) or _path_trail(path)
-        # A bare /dashboard/ (home) needs no breadcrumb.
-        return {'auto_breadcrumb_trail': trail if len(trail) > 1 else []}
-    except Exception:  # noqa: BLE001 — breadcrumbs must never break a render
-        logger.warning('dashboard breadcrumb failed for %s', path, exc_info=True)
-        return {}
 
 
 def dashboard_nav(request) -> dict:

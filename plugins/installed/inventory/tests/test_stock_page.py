@@ -231,9 +231,10 @@ class StockTabGroupTests(_Base):
         nav = navigation.build(request)
         self.assertEqual(nav['section'], 'products')
         self.assertEqual([t['label'] for t in nav['tabs']].count('Inventory'), 1)
-        self.assertEqual([t['label'] for t in nav['subtabs']], ['Stock', 'Forecast'])
+        self.assertEqual([t['label'] for t in nav['subtabs']], ['Stock', 'Forecast', 'Warehouses'])
         app_registry.deactivate('inventory')
         self.addCleanup(app_registry.activate, 'inventory')
         labels = [t.label for t in navigation.tabs(owner)]
         self.assertNotIn('Stock', labels)
         self.assertNotIn('Forecast', labels)
+        self.assertNotIn('Warehouses', labels)

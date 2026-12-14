@@ -126,5 +126,5 @@ class ProductSafetyPlugin(Plugin):
                 'notice.'
             ),
             schema=self.get_config_schema(),
-            category='general',
+            category='products',
         )

@@ -173,7 +173,7 @@ class DigitalProductsPlugin(Plugin):
             label='Digital downloads',
             description='Token expiry and download limits for digital products.',
             schema=self.get_config_schema(),
-            category='general',
+            category='products',
         )
 
     def on_order_paid(self, order, **kwargs) -> None:

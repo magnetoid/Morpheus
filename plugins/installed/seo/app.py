@@ -903,5 +903,5 @@ class SeoPlugin(Plugin):
             label='SEO',
             description='Site-wide SEO defaults, JSON-LD, AI discovery feeds, audits. Per-object meta lives on individual products / categories / pages; this panel is the global knobs.',
             schema=self.get_config_schema(),
-            category='channels',
+            category='seo-analytics',
         )

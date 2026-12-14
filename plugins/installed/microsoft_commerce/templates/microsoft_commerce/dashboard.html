@@ -21,7 +21,7 @@
   <p class="text-xs text-[color:var(--text-muted)]">
     {% if settings.uet_enabled and uet_set %}<i data-lucide="check" class="inline-block h-4 w-4 align-text-bottom" style="color:var(--success);"></i> UET tag active — pageLoad everywhere + purchase on order confirmation.
     {% elif uet_set %}UET tag ID set but the tag is disabled — enable it in settings.
-    {% else %}Add your UET tag ID in <a href="/dashboard/settings/channels/" class="underline">Settings → Channels</a> and enable it.{% endif %}
+    {% else %}Add your UET tag ID in <a href="/dashboard/settings/channels/" class="underline">Settings → Sales channels</a> and enable it.{% endif %}
   </p>
   <p class="text-xs text-[color:var(--text-muted)] mt-2">Campaign reporting + management stay in Microsoft Advertising (its API is SOAP — not built here).</p>
 </div>

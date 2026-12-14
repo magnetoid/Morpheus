@@ -17,7 +17,7 @@
       <p class="text-xs text-[color:var(--text-muted)]">
         {% if connect.is_connected %}<i data-lucide="check" class="inline-block h-4 w-4 align-text-bottom" style="color:var(--success);"></i> Connected — Content API push, Merchant diagnostics and Ads are live.
         {% elif connect.has_client %}OAuth client set. Click connect to grant Merchant + Ads access (one consent).
-        {% else %}Add your OAuth client ID + secret in <a href="/dashboard/settings/channels/" class="underline">Settings → Channels</a>, then connect.{% endif %}
+        {% else %}Add your OAuth client ID + secret in <a href="/dashboard/settings/channels/" class="underline">Settings → Sales channels</a>, then connect.{% endif %}
       </p>
     </div>
     {% if connect.has_client and not connect.is_connected %}
@@ -38,7 +38,7 @@
   <div class="flex items-center justify-between gap-3">
     <div>
       <h2 class="font-semibold">Content API sync</h2>
-      <p class="text-xs text-[color:var(--text-muted)]">Push products straight to Merchant Center via the Content API — no manual feed submission. {% if content_connected %}Connected.{% else %}Connect Google in Settings → Channels first.{% endif %}</p>
+      <p class="text-xs text-[color:var(--text-muted)]">Push products straight to Merchant Center via the Content API — no manual feed submission. {% if content_connected %}Connected.{% else %}Connect Google in Settings → Sales channels first.{% endif %}</p>
     </div>
     <form method="post">{% csrf_token %}
       <input type="hidden" name="action" value="content_push">

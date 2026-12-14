@@ -1,4 +1,4 @@
-"""The Warehouses page (Settings → Shipping & delivery → Warehouses): the places
+"""The Warehouses page (Products → Inventory → Warehouses): the places
 stock is kept, which one is the default, switching one off, and moving stock
 between them. Every write goes through ``InventoryService`` or the warehouse
 helpers in ``services.py``, the same ones Linda's tools use.
@@ -13,7 +13,6 @@ from django.http import HttpResponseRedirect
 from django.shortcuts import render
 
 from core.authz import require_capability
-from morpheus.app import dashboard_trail
 
 #: Movements the page lists: what a person did, not the holds every order makes.
 _SHOWN_MOVEMENTS = ('adjustment', 'transfer', 'receive', 'damage', 'return', 'sale')
@@ -198,9 +197,6 @@ def warehouses(request):
             'active_warehouses': [w for w in rows if w.is_active],
             'editing': editing,
             'movements': movements,
-            'active_nav': 'shipping',
-            'breadcrumb_trail': dashboard_trail(
-                'Shipping', '/dashboard/shipping/zones/', {'label': 'Warehouses'}
-            ),
+            'active_nav': 'products',
         },
     )

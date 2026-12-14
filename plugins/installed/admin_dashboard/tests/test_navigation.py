@@ -238,7 +238,7 @@ class WhereAmITests(_Staff):
 
     def test_the_catalogue_and_an_app_settings_form_are_settings(self):
         self.assertEqual(self._nav('/dashboard/apps/')['category'], 'apps-catalogue')
-        self.assertEqual(self._nav('/dashboard/settings/seo/')['category'], 'channels')
+        self.assertEqual(self._nav('/dashboard/settings/seo/')['category'], 'seo-analytics')
 
     def test_home_is_home(self):
         nav = self._nav('/dashboard/')

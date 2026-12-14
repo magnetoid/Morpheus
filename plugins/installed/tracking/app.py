@@ -431,19 +431,17 @@ class TrackingPlugin(Plugin):
         ]
 
     def contribute_dashboard_pages(self) -> list:
-        # A tool card on Settings › Sales channels, beside the Google Ads
-        # conversions panel, linking the control centre at /dashboard/tracking/
-        # (register_urls above). The shell used to hardcode this card; an app
-        # page has to leave with its app.
+        # The last tab of Analytics: what was sent, the event log and the setup, at
+        # /dashboard/tracking/ (register_urls above). It was a card on Settings ›
+        # Sales channels until v0.216.0.
         return [
             DashboardPage(
                 label='Tracking',
                 slug='overview',
                 view='plugins.installed.tracking.views.overview',
                 icon='activity',
-                section='channels',
-                nav='settings',
-                order=40,
+                section='analytics',
+                order=90,
                 url='/dashboard/tracking/',
                 hint='GA4 and GTM, event firing, consent',
             )

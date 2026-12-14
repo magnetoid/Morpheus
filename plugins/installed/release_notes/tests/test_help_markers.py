@@ -33,7 +33,9 @@ class ResolveTests(TestCase):
     def test_an_apps_settings(self):
         self.assertEqual(
             resolve('settings', 'newsletter', app='reviews'),
-            Link('Settings › Marketing › Newsletter', '/dashboard/settings/newsletter/'),
+            Link(
+                'Settings › Customers & marketing › Newsletter', '/dashboard/settings/newsletter/'
+            ),
         )
 
     def test_a_settings_field_shows_its_live_label(self):

@@ -2,15 +2,8 @@
 {% load metafields_tags morph %}
 {% block title %}{% if customer %}{{ customer.email }}{% else %}New customer{% endif %} · Morpheus{% endblock %}
 
-{% block breadcrumb %}
-<div class="mb-4"><nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-sm text-[color:var(--text-muted)] flex-wrap">
-  <a href="/dashboard/" class="hover:underline">Dashboard</a>
-  <i data-lucide="chevron-right" class="h-3.5 w-3.5 opacity-60"></i>
-  <a href="{% url 'admin_dashboard:customers' %}" class="hover:underline">Users</a>
-  <i data-lucide="chevron-right" class="h-3.5 w-3.5 opacity-60"></i>
-  <span class="font-medium text-[color:var(--text)]">{% if customer %}{{ customer.email }}{% else %}New customer{% endif %}</span>
-</nav></div>
-{% endblock %}
+{% load morph_dashboard %}
+{% block breadcrumb %}{% if customer %}{% breadcrumb customer.email %}{% else %}{% breadcrumb "New customer" %}{% endif %}{% endblock %}
 
 {% block content %}
 <div class="mx-auto space-y-4">

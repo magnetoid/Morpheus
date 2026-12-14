@@ -42,7 +42,7 @@
   <div class="flex items-center justify-between gap-3">
     <div>
       <h2 class="font-semibold">Catalog API sync</h2>
-      <p class="text-xs text-[color:var(--text-muted)]">Push products straight to your Meta catalog. {% if catalog_connected %}Connected.{% else %}Add an access token + catalog ID in Settings → Channels first.{% endif %}</p>
+      <p class="text-xs text-[color:var(--text-muted)]">Push products straight to your Meta catalog. {% if catalog_connected %}Connected.{% else %}Add an access token + catalog ID in Settings → Sales channels first.{% endif %}</p>
     </div>
     <form method="post">{% csrf_token %}
       <input type="hidden" name="action" value="catalog_push">

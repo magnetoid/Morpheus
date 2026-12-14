@@ -1,4 +1,4 @@
-"""Settings → General → Translations: the translation work, and its editor.
+"""Content → Translations: the translation work, and its editor.
 
 Which content can be translated comes from the apps that own it
 (`core.i18n.services.translatable_specs`). A person's save is reviewed and shown to
@@ -49,7 +49,6 @@ def translations_index(request):
 
     languages = i18n.target_languages()
     specs = i18n.translatable_specs()
-    trail = dashboard_trail('Settings', '/dashboard/settings/', 'Translations')
     if not languages:
         return render(
             request,
@@ -57,7 +56,6 @@ def translations_index(request):
             {
                 'single_language': True,
                 'default_name': i18n.language_name(i18n.default_language()),
-                'breadcrumb_trail': trail,
             },
         )
     kinds = {s['key']: s for s in specs}
@@ -130,7 +128,6 @@ def translations_index(request):
             'batch_limit': BATCH_LIMIT,
             'default_name': i18n.language_name(i18n.default_language()),
             'suggest_language': _suggest_language(),
-            'breadcrumb_trail': trail,
         },
     )
 
@@ -229,12 +226,7 @@ def translation_edit(request, kind: str, pk: str, language: str):
             'has_draft': any(f['draft'] for f in fields),
             'last_run': last_run(kind, language),
             'back_url': back,
-            'breadcrumb_trail': dashboard_trail(
-                'Settings',
-                '/dashboard/settings/',
-                {'label': 'Translations', 'url': back},
-                _label(spec, obj)[:40],
-            ),
+            'breadcrumb_trail': dashboard_trail('Translations', back, _label(spec, obj)[:40]),
         },
     )
 

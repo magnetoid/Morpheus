@@ -45,7 +45,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
             'active_nav': 'channels',
             'breadcrumb_trail': [
                 {'label': 'Dashboard', 'url': '/dashboard/'},
-                {'label': 'Channels', 'url': '/dashboard/channels/'},
+                {'label': 'Sales channels', 'url': '/dashboard/channels/'},
                 {'label': 'ChatGPT Shopping'},
             ],
         },

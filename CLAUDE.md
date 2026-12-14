@@ -233,7 +233,13 @@ app's pages are tabs of a section (`DashboardPage(section=…, group=…)`) and 
 its sidebar entry (owner's ask, v0.111.0), both built from that one registry
 (`tab_strip`, `sidebar_children`) so the menu and the tabs cannot disagree; its
 settings pages tool cards on a category (`nav='settings'`), its at-a-glance
-numbers cards on a landing (`DashboardCard`). An app never adds a sidebar link,
+numbers cards on a landing (`DashboardCard`). A settings tool is for setting something up; a page
+staff work in (stock, translations, tracking's event log) is a tab of the section it is about, and a
+form goes on the category that names what it changes (v0.216.0: General, Storefront and Sales channels
+had become catch-alls; `admin_dashboard/tests/test_structure.py`). A breadcrumb starts where the menu has the page
+(`context_processors.page_trail`, v0.216.0): a view's `breadcrumb_trail`, or `{% breadcrumb label url … %}`
+in a template, adds only the record below it. The shell used to prefer some seventy hand-written trails,
+and they named other places than the menu (`tests/test_breadcrumbs.py`). An app never adds a sidebar link,
 section or category, and a shell template never links an app page — base.html
 links none, because a guarded link is a second listing that drifts. Before the
 hubs the sidebar carried ~100 links, and three hardcoded shell links (products'
