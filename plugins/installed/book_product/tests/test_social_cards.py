@@ -767,7 +767,7 @@ class S3PathTests(_Clean):
 class SettingsTests(_Clean):
     def test_the_options_sit_in_the_book_apps_panel(self):
         panel = self.plugin.contribute_settings_panel()
-        self.assertEqual((panel.label, panel.category), ('Books', 'storefront'))
+        self.assertEqual((panel.label, panel.category), ('Books', 'products'))
         props = set((panel.schema or {}).get('properties', {}))
         self.assertTrue(
             {
