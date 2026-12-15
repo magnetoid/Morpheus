@@ -43,7 +43,7 @@ MORPHEUS_THEMES_DIR = BASE_DIR / 'themes' / 'library'
 MORPHEUS_ACTIVE_THEME = config('MORPHEUS_ACTIVE_THEME', default='dot_books')
 
 # Display version next to the logo in the admin sidebar.
-MORPHEUS_VERSION = config('MORPHEUS_VERSION', default='v0.218.1')
+MORPHEUS_VERSION = config('MORPHEUS_VERSION', default='v0.219.0')
 
 # The release stage shown beside the version (the dashboard, the README badge, the
 # GitHub Release title) while Morpheus is not finalized; '' once it is. The version
@@ -374,6 +374,9 @@ MIDDLEWARE = [
     'api.permissions.AgentAuthMiddleware',
     'api.rate_limit.RateLimitMiddleware',
     'core.ratelimit.RateLimitMiddleware',
+    # `Idempotency-Key` on /graphql/ and /v1/ writes: after the limiters, so a
+    # replayed answer is still metered.
+    'api.idempotency.IdempotencyMiddleware',
     # GraphQL cache runs AFTER the rate limiters (request phase is top-down), so
     # a cache HIT is still metered — before this it short-circuited the limiter.
     # Stays below MarketMiddleware/Auth so request.market + request.user are set

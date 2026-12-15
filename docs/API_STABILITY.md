@@ -10,12 +10,13 @@ This document is the stability commitment we make for surfaces that integrators 
 |---|---|---|
 | **GraphQL `Query.cartTotals`** | **STABLE** | Field set, input types, error shape: frozen. Additions only; removals require a deprecation cycle. |
 | **GraphQL `Query.product*`, `Query.products`, `Query.category*`, `Query.collection*`** | **STABLE** | Catalog read surface that the storefront depends on. |
-| **GraphQL `Mutation.checkoutComplete`, `cartAdd`, `cartRemove`, `cartUpdate`** | **STABLE** | Checkout state machine. The state names + transitions are frozen. |
-| **REST `/api/graphql/`** | **STABLE** | Endpoint URL + auth header + content-type. |
-| **REST `/api/health/`, `/api/ready/`** | **STABLE** | For load balancers and uptime monitors. |
+| **GraphQL `Mutation.completeOrder`, `addToCart`, `updateCartItem`, `removeCartItem`** | **STABLE** | Checkout state machine. The state names + transitions are frozen. |
+| **`/graphql/` and `/graphql/agent/`** | **STABLE** | Endpoint URL + auth header + content-type. |
+| **`/healthz`, `/readyz`** | **STABLE** | For load balancers and uptime monitors. |
 | **MCP server at `/mcp/v1/`** | **STABLE** | JSON-RPC 2.0 shape, bearer auth, tool/resource registry. Tool *names* are stable; tool descriptions can be edited. |
 | **Janus for external agents: MCP `janus.ask` / `janus.reply`, GraphQL `askJanus` / `janusTurn`, scope `janus.chat`** | **STABLE** (since v0.96.0) | Names, arguments and the answer fields (`turn`, `conversation`, `status`, `reply`, `error`, `toolCalls`) are frozen; new statuses or fields may be added. Limits (wait time, rate, concurrency) may change. See [`MCP_SERVER.md`](MCP_SERVER.md#external-agents-talk-to-janus-janusask-askjanus). |
-| **Webhook payloads (`order.paid`, `order.cancelled`, …)** | **STABLE** | Event types, top-level keys, HMAC-SHA256 signing. |
+| **Webhook payloads (`order.paid`, `order.cancelled`, …)** | **STABLE** | Event types, top-level keys, HMAC-SHA256 signing (`X-Morpheus-Signature` over the body; since v0.219.0 also `X-Morpheus-Signature-Timestamped` over `<X-Morpheus-Timestamp>.<body>`). |
+| **`Idempotency-Key` on `/graphql/` and `/v1/` writes** | **STABLE** (since v0.219.0) | The header, the 24-hour window, 409 while the first runs, 422 for a different request, `Idempotency-Replayed`. |
 | **`core.hooks.MorpheusEvents.*` constants** | **STABLE** | Plugin hooks the platform fires. Removing one is a breaking change. |
 | **Plugin manifest fields (`name`, `version`, `requires`, `min_morpheus`, `max_morpheus`, `on_upgrade`, `contribute_*`)** | **STABLE** | The plugin contract. |
 | **Python SDK doors (`morpheus`, `morpheus.app` and its submodules, `morpheus.core`, `morpheus.theme`), agent tool names, `MorpheusEvents` values, contribution fields, the app base class** | **STABLE**, gated in CI | `scripts/check_api_stability.py` compares each with `docs/sdk-baseline.json` (all five surfaces since v0.179.0) and fails on a removal; additions pass. |
@@ -23,6 +24,10 @@ This document is the stability commitment we make for surfaces that integrators 
 | **Internal Python imports (`plugins.installed.<x>.services.*`)** | **NOT STABLE** | Subject to refactor. Cross-plugin imports should go through `core.hooks` or `core.agents` instead. |
 | **`agent_metadata` schema on Product/Category/etc.** | **NOT STABLE** | Free-form `JSONField` today. Will gain a schema once the surface is exercised by enough integrators. |
 | **`/dashboard/*` URL paths** | **NOT STABLE** | Admin UI URLs can move (e.g. `/dashboard/start/` → `/dashboard/apps/store_bootstrap/start/` in v0.49). Build dashboard customisations on the plugin contribution APIs, not URL scraping. |
+
+CI compares the whole GraphQL schema with `docs/sdk-baseline.json` (`scripts/check_api_stability.py`): a field,
+argument or type that goes, or changes type, fails the build, and so does a new argument old calls do not send.
+The v0.219.0 edit of this table corrected names and addresses that had never existed; no surface moved.
 
 ## Versioning policy
 

@@ -29,8 +29,10 @@ The snapshot is taken with the default app list only (CI sets no
 deletes an app removes its tools on purpose: refresh the baseline in that
 release with ``--save``.
 
-GraphQL schema stability deserves its own diff tool (Strawberry's schema
-printer); that's a separate follow-up.
+  6. ``graphql``: every type, field, argument, input field and enum value of the
+     schema with its type (v0.219.0). A changed type is a removal, and so is a
+     new argument or input field that existing calls must now send.
+     ``manage.py dump_graphql_schema`` prints the schema itself.
 
 Usage:
     python scripts/check_api_stability.py                  # diff against baseline
@@ -72,7 +74,7 @@ SDK_MODULES = [
 ]
 
 #: The surfaces beyond module symbols, each a function returning sorted names.
-EXTRA_SURFACES = ('events', 'agent_tools', 'contribution_fields', 'app_manifest')
+EXTRA_SURFACES = ('events', 'agent_tools', 'contribution_fields', 'app_manifest', 'graphql')
 
 DEFAULT_BASELINE = Path(__file__).resolve().parent.parent / 'docs' / 'sdk-baseline.json'
 
@@ -157,12 +159,57 @@ def _app_manifest() -> list[str]:
     return sorted(name for name in vars(MorpheusPlugin) if not name.startswith('_'))
 
 
+def graphql_surface(schema) -> list[str]:
+    """One line per thing a client can name, with its type; see `compare`."""
+    from graphql import is_enum_type, is_input_object_type, is_required_argument, is_union_type
+    from graphql.type import is_required_input_field
+
+    out: list[str] = []
+    for name, kind in schema.type_map.items():
+        if name.startswith('__'):
+            continue
+        out.append(f'type {name}')
+        if is_enum_type(kind):
+            out += [f'{name}.{value}' for value in kind.values]
+        elif is_union_type(kind):
+            out += [f'{name} | {member.name}' for member in kind.types]
+        elif is_input_object_type(kind):
+            for field, spec in kind.fields.items():
+                need = ' REQUIRED' if is_required_input_field(spec) else ''
+                out.append(f'{name}.{field}: {spec.type}{need}')
+        else:
+            for field, spec in (getattr(kind, 'fields', None) or {}).items():
+                out.append(f'{name}.{field}: {spec.type}')
+                for arg, arg_spec in spec.args.items():
+                    need = ' REQUIRED' if is_required_argument(arg_spec) else ''
+                    out.append(f'{name}.{field}({arg}): {arg_spec.type}{need}')
+    return sorted(out)
+
+
+def _graphql() -> list[str]:
+    from api.schema import build_schema
+
+    return graphql_surface(build_schema()._schema)
+
+
+def _newly_required(line: str, base: set[str]) -> bool:
+    """A required argument or input field added to something clients already use."""
+    if not line.endswith(' REQUIRED'):
+        return False
+    place = line.split(': ', 1)[0]
+    if '(' in place:
+        field = place.split('(', 1)[0]
+        return any(b.startswith(f'{field}: ') for b in base)
+    return f'type {place.split(".", 1)[0]}' in base
+
+
 def snapshot() -> dict[str, list[str]]:
     current = {m: _public_symbols(m) for m in SDK_MODULES}
     current['events'] = _events()
     current['agent_tools'] = _agent_tools()
     current['contribution_fields'] = _contribution_fields()
     current['app_manifest'] = _app_manifest()
+    current['graphql'] = _graphql()
     return current
 
 
@@ -178,6 +225,9 @@ def compare(
         for sym in sorted(base - curr):
             removals.append(f'{surface}: {sym}')
         for sym in sorted(curr - base):
+            if surface == 'graphql' and _newly_required(sym, base):
+                removals.append(f'{surface}: {sym} (old calls do not send it)')
+                continue
             additions.append(f'{surface}: {sym}')
     return removals, additions
 

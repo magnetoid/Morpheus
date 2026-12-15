@@ -93,6 +93,20 @@ class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
     search_fields = ['name']
 
 
+class ReadsOrders(permissions.BasePermission):
+    """A signed-in person, or an API key that holds `read:orders`.
+
+    An API key leaves `request.user` anonymous, so `IsAuthenticated` refused every
+    key before `get_queryset` could read its scope.
+    """
+
+    def has_permission(self, request: Any, view: Any) -> bool:
+        api_key = getattr(request, '_morpheus_api_key', None)
+        if api_key is not None:
+            return api_key.has_scope('read:orders')
+        return bool(request.user and request.user.is_authenticated)
+
+
 class OrderViewSet(viewsets.ReadOnlyModelViewSet):
     """
     Authenticated customers see only their own orders.
@@ -100,7 +114,7 @@ class OrderViewSet(viewsets.ReadOnlyModelViewSet):
     """
 
     serializer_class = OrderSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [ReadsOrders]
 
     def get_queryset(self) -> Any:
         request = self.request

@@ -1,4 +1,4 @@
-"""Webhook delivery celery task with exponential-backoff retries + DLQ."""
+"""Webhook delivery: one attempt per task, retries from a schedule, then dead-letter."""
 
 from __future__ import annotations
 
@@ -12,9 +12,18 @@ from morph.celery import app
 logger = logging.getLogger('morpheus.webhooks_ui')
 
 
-# Backoff schedule per attempt (seconds). Attempt 7 = DLQ.
-_BACKOFF_SECONDS = (1, 2, 4, 8, 16, 30)
-_MAX_ATTEMPTS = len(_BACKOFF_SECONDS) + 1  # 7 — last attempt before DLQ
+#: Minutes to wait before each retry; after the last one the delivery is dead.
+RETRY_MINUTES = (1, 5, 30, 120, 360, 720, 1440)
+
+
+def _retry_waits() -> list[timedelta]:
+    from plugins.registry import app_registry
+
+    app_ = app_registry.get('webhooks_ui')
+    raw = app_.get_config_value('retry_minutes', None) if app_ else None
+    if not isinstance(raw, list):
+        raw = RETRY_MINUTES
+    return [timedelta(minutes=int(m)) for m in raw if str(m).isdigit() and int(m) > 0]
 
 
 def _mark_refused(d, error) -> None:
@@ -28,13 +37,11 @@ def _mark_refused(d, error) -> None:
 
 @app.task(name='webhooks_ui.deliver', acks_late=True, time_limit=20, soft_time_limit=10)
 def deliver_webhook(delivery_id: str) -> None:
-    """Single delivery attempt. Schedules itself again on transient failure;
-    moves to status='dlq' after _MAX_ATTEMPTS."""
+    """Single delivery attempt. A failure sets when `send_due_retries` sends it again;
+    moves to status='dlq' after the last wait of `retry_minutes`."""
+    from core.tasks import webhook_signature_headers
     from plugins.installed.webhooks_ui.models import WebhookDelivery
-    from plugins.installed.webhooks_ui.services import (
-        build_signed_request_body,
-        sign_payload,
-    )
+    from plugins.installed.webhooks_ui.services import build_signed_request_body
 
     try:
         d = WebhookDelivery.objects.select_related('endpoint').get(id=delivery_id)
@@ -61,7 +68,7 @@ def deliver_webhook(delivery_id: str) -> None:
     headers = {
         'Content-Type': 'application/json',
         'X-Morpheus-Event': d.event_name,
-        'X-Morpheus-Signature': sign_payload(d.endpoint.secret or '', body),
+        **webhook_signature_headers(d.endpoint.secret or '', body),
         'X-Morpheus-Delivery': str(d.id),
         'X-Morpheus-Attempt': str(d.attempts),
     }
@@ -110,10 +117,12 @@ def deliver_webhook(delivery_id: str) -> None:
         return
 
     # Failure: either schedule another attempt or DLQ.
-    if d.attempts < _MAX_ATTEMPTS:
-        delay = _BACKOFF_SECONDS[d.attempts - 1]
+    waits = _retry_waits()
+    if d.attempts <= len(waits):
+        # Never a Celery countdown: Redis hands out an unacknowledged task again
+        # after its visibility timeout (an hour), and the receiver gets it twice.
         d.status = 'retrying'
-        d.next_retry_at = timezone.now() + timedelta(seconds=delay)
+        d.next_retry_at = timezone.now() + waits[d.attempts - 1]
         d.save(
             update_fields=[
                 'status',
@@ -123,10 +132,6 @@ def deliver_webhook(delivery_id: str) -> None:
                 'next_retry_at',
             ]
         )
-        try:
-            deliver_webhook.apply_async(args=[str(d.id)], countdown=delay)
-        except Exception as e:  # noqa: BLE001
-            logger.warning('webhooks_ui: retry schedule failed: %s', e)
     else:
         d.status = 'dlq'
         d.next_retry_at = None
@@ -147,22 +152,28 @@ def deliver_webhook(delivery_id: str) -> None:
         )
 
 
-@app.task(name='webhooks_ui.replay')
-def replay_delivery(delivery_id: str) -> None:
-    """Reset a failed/DLQ delivery and re-enqueue. Triggered by the
-    'Replay' button in the delivery log UI."""
+#: Rows one sweep sends; the next minute takes the rest.
+_SWEEP = 200
+
+
+@app.task(name='webhooks_ui.send_due_retries', time_limit=60, soft_time_limit=50)
+def send_due_retries() -> dict:
+    """Queue every delivery whose wait is over. Each row is claimed by its own
+    update, so overlapping sweeps send it once."""
     from plugins.installed.webhooks_ui.models import WebhookDelivery
 
-    try:
-        d = WebhookDelivery.objects.get(id=delivery_id)
-    except WebhookDelivery.DoesNotExist:
-        return
-    d.attempts = 0
-    d.status = 'queued'
-    d.error_message = ''
-    d.response_status = None
-    d.response_body = ''
-    d.delivered_at = None
-    d.next_retry_at = None
-    d.save()
-    deliver_webhook.delay(str(d.id))
+    # The claim asks for the due time too: a row another sweep already sent may have
+    # failed again and be waiting for its next time.
+    rows = WebhookDelivery.objects.filter(status='retrying', next_retry_at__lte=timezone.now())
+    sent = 0
+    for pk in list(rows.order_by('next_retry_at').values_list('pk', flat=True)[:_SWEEP]):
+        if not rows.filter(pk=pk).update(status='queued'):
+            continue
+        try:
+            deliver_webhook.delay(str(pk))
+        except Exception as e:  # noqa: BLE001 — the queue is down: the next sweep tries
+            logger.warning('webhooks_ui: retry enqueue failed: %s', e)
+            WebhookDelivery.objects.filter(pk=pk, status='queued').update(status='retrying')
+            break
+        sent += 1
+    return {'sent': sent}

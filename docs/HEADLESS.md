@@ -6,8 +6,9 @@ Yes, you can. The bundled `dot_books` theme is optional. Everything in it is rep
 
 ## What you get on the headless path
 
-- **GraphQL endpoint**: `https://your.shop/api/graphql/`
-- **REST endpoints**: `/api/health/`, `/api/ready/`, `/api/payments/stripe/webhook/`, `/api/agents/*`
+- **GraphQL endpoint**: `https://your.shop/graphql/` (with an API token that must be present: `/graphql/agent/`)
+- **REST endpoints**: `/v1/products/`, `/v1/categories/`, `/v1/orders/`, and `/healthz` and `/readyz` for monitors
+- **The schema** for your type generator: `manage.py dump_graphql_schema > schema.graphql` (production refuses introspection on `/graphql/`)
 - **MCP endpoint** for AI clients: `/mcp/v1/`
 - **Agent-readable surface**: `/llms.txt`, `/llms-full.txt`, `/md/products/<slug>`
 - **Sitemap + SEO surfaces**: `/sitemap.xml`, `/sitemap-images.xml`, `/sitemap-news.xml`, `/robots.txt`, `/manifest.json`, `/opensearch.xml`
@@ -23,77 +24,94 @@ The theme is loaded by `ThemeLoader` in `themes/`. To run truly headless:
 
 ## Minimal GraphQL operations
 
+Each of these is checked against the schema by `core/tests/test_graphql_contract.py`.
+
 ### Read the catalogue
 
 ```graphql
 query Products($first: Int!, $category: String) {
   products(first: $first, category: $category) {
-    edges {
-      node {
-        id
-        slug
-        name
-        price { amount currency }
-        compareAtPrice { amount currency }
-        primaryImage { url altText }
-        images { url altText sortOrder isPrimary }
-      }
-    }
-    pageInfo { hasNextPage endCursor }
+    id
+    slug
+    name
+    price { amount currency }
+    compareAtPrice { amount currency }
+    primaryImage { url altText }
   }
 }
 ```
 
-### Authoritative cart totals (NEVER compute these client-side)
+### Fill the basket
 
 ```graphql
-query CartTotals($input: CartTotalsInput!) {
-  cartTotals(input: $input) {
-    subtotal { amount currency }
-    tax { amount currency }
-    shipping { amount currency }
-    discount { amount currency }
-    total { amount currency }
-    lines { rateName ratePercent amount { amount currency } }
-  }
-}
-```
-
-Compute on the client only for display speed; the value you charge must come from this query (or `Mutation.checkoutComplete` which calls it server-side).
-
-### Complete checkout
-
-```graphql
-mutation Checkout($input: CheckoutCompleteInput!) {
-  checkoutComplete(input: $input) {
-    order {
-      id
-      orderNumber
-      status
-      paymentStatus
-      total { amount currency }
-    }
-    paymentIntent {
-      clientSecret
-    }
+mutation Add($input: AddToCartInput!) {
+  addToCart(input: $input) {
+    cart { id itemCount subtotal { amount currency } }
     errors { field message code }
   }
 }
 ```
 
-Bind the `clientSecret` to Stripe Elements on the frontend, confirm card, done.
+`updateCartItem` and `removeCartItem` take the line's `itemId` and answer in the same shape.
+
+### Cart totals (never compute these client-side)
+
+```graphql
+query Totals($cartId: ID!, $address: AddressInput, $rate: String) {
+  cartTotals(cartId: $cartId, address: $address, shippingRateId: $rate) {
+    subtotal { amount currency }
+    discount { amount currency }
+    shipping { amount currency }
+    tax { amount currency }
+    total { amount currency }
+  }
+}
+```
+
+### Place the order
+
+```graphql
+mutation Checkout($input: CompleteOrderInput!) {
+  completeOrder(input: $input) {
+    orderNumber
+    paymentClientSecret
+    paymentRedirectUrl
+    errors { field message code }
+  }
+}
+```
+
+Bind `paymentClientSecret` to Stripe Elements, or send the shopper to `paymentRedirectUrl` when the
+gateway gives one. Both are empty for a method paid later.
+
+## Send a write once
+
+Give each mutation you POST to `/graphql/` an `Idempotency-Key` of your own (a UUID, at most 255
+characters). If the connection drops, send the same request with the same key: for 24 hours you get
+the first answer back, marked `Idempotency-Replayed: true`, and nothing runs twice.
+
+| Answer | Meaning |
+|---|---|
+| 409 | The first request with this key is still running. Wait and ask again. |
+| 422 | The key was already used for a different request. |
+| 403 | What your token or sign-in may do has changed since the first request. |
+
+Only a success is remembered, so a request that failed can be retried with the same key. Always ask for
+the mutation's `errors` (or `error`, `success`, `ok`): that is how the store knows it failed. A query is
+never remembered. The key is yours alone: it is tied to your token or session, and a caller with
+neither gets no protection.
 
 ## Auth
 
 - **Customers**: cookie-session by default, JWT optional. Set `Authorization: Bearer <token>` once authenticated.
-- **Staff / agents**: bearer token from `/dashboard/staff/account/` → "API tokens".
+- **Staff / agents**: bearer token from `/dashboard/apps/agent_mcp/tokens/`. A `core.APIKey` works on `/graphql/` and `/v1/` with the scopes written on it (`read:orders` lists orders).
 - **MCP clients**: bearer token with the `agent` scope.
 
 ## Webhooks for state sync
 
 Don't poll. Subscribe to:
 
-- `order.placed`, `order.paid`, `order.cancelled`, `order.refunded`
+- `order.placed`, `order.paid`, `order.cancelled`, `payment.refunded`
 - `product.created`, `product.updated`, `product.low_stock`
 - `customer.registered`, `customer.login`
 

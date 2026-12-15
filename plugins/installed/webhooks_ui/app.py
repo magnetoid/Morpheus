@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from morpheus.app import DashboardPage, Plugin
+from morpheus.app import DashboardPage, Plugin, SettingsPanel
 from morpheus.core import events
 
 
@@ -28,6 +28,7 @@ class WebhooksUiPlugin(Plugin):
         'dispatcher makes, so every attempt is logged and replayable.'
     )
     has_models = True
+    config_fresh_s = 60  # the worker follows a changed retry schedule
 
     def ready(self) -> None:
         self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
@@ -37,6 +38,11 @@ class WebhooksUiPlugin(Plugin):
             namespace='webhooks_ui',
         )
         self.register_celery_tasks('plugins.installed.webhooks_ui.tasks')
+
+        self.register_celery_beat(
+            'webhooks_ui.send_due_retries',
+            {'task': 'webhooks_ui.send_due_retries', 'schedule': 60},
+        )
 
         # Core's dispatcher is the only trigger (after commit, honours '*');
         # this app takes each delivery so the merchant keeps the log and replay.
@@ -61,6 +67,40 @@ class WebhooksUiPlugin(Plugin):
             hint=lambda w: w.url,
             url=lambda w: f'/dashboard/webhooks/{w.pk}/edit/',
         )
+
+    def get_config_schema(self) -> dict:
+        from plugins.installed.webhooks_ui.tasks import RETRY_MINUTES
+
+        return {
+            'type': 'object',
+            'properties': {
+                'retry_minutes': {
+                    'type': 'array',
+                    'items': {'type': 'integer', 'minimum': 1, 'maximum': 10080},
+                    'maxItems': 12,
+                    'default': list(RETRY_MINUTES),
+                    'title': 'Minutes to wait before each retry',
+                    'description': (
+                        'A delivery the other system did not accept is sent again after '
+                        'each of these waits, then marked as dead. Leave it empty to '
+                        'send once only.'
+                    ),
+                },
+            },
+        }
+
+    def contribute_settings_panel(self):
+        return SettingsPanel(
+            label='Webhook retries',
+            description='How long to keep sending a delivery the other system did not accept.',
+            schema=self.get_config_schema(),
+            category='developer',
+        )
+
+    def contribute_agent_tools(self) -> list:
+        from plugins.installed.webhooks_ui.agent_tools import replay_tool
+
+        return [replay_tool]
 
     def contribute_dashboard_pages(self) -> list:
         return [

@@ -14,8 +14,9 @@ Create an [endpoint](page:endpoints) with a name, the address to send to, and wh
 
 - Create, edit or delete an endpoint.
 - Watch the [delivery log](page:deliveries) to see what was sent and how the other side responded.
-- Replay a failed delivery once the problem on the other end is fixed.
+- Filter the log by endpoint, event or status.
+- Replay one failed delivery, or all the filtered ones at once, when the other end works again. Linda can do it for you.
 
 ## Good to know
 
-A failed delivery is retried automatically several times over about a minute before it is marked as dead; replaying it afterwards starts that same process over. Each message is signed with the endpoint's own secret so the other system can confirm it really came from your store. The destination must be a normal public web address, not a private or internal one.
+A failed delivery is sent again after 1 minute, then after longer and longer waits for about two days, before it is marked as dead. You can change the waits in this app's settings. Replaying starts the same process over. An event name that does not exist is refused, with the closest real one. Each message is signed with the endpoint's own secret so the other system can confirm it really came from your store. The destination must be a normal public web address, not a private or internal one.

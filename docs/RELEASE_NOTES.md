@@ -15,6 +15,17 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.219.0 — 2026-12-15
+
+**Webhooks retry for two days, and a repeated API request runs once**
+
+- A webhook the other system does not accept is sent again for about two days (1 minute, 5 minutes, 30 minutes, then hours), where it used to give up after about a minute. The waits are a setting of the Webhooks app.
+- The delivery log filters by endpoint, event and status, and sends one or every failed delivery again; a delivery marked dead had no Replay button. Linda does the same with webhooks.replay.
+- An event name that does not exist is refused with the closest real one, instead of being saved and never heard from. Each webhook also carries a signature that covers the time, so a receiver can refuse an old copy; the existing signature is unchanged.
+- An API client can send an Idempotency-Key with a write to /graphql/ or /v1/ and repeat it safely: the first answer comes back and nothing runs twice.
+- An API key is judged by its own scopes on /graphql/, and one with read:orders can list /v1/orders/, which refused every key.
+- The build fails when a GraphQL field, type or argument that clients use goes or changes. The headless and webhook guides named addresses, mutations and events that never existed; they are corrected and tested.
+
 ## v0.218.1 — 2026-12-15
 
 **Store policies show the right currency, and no phone number**

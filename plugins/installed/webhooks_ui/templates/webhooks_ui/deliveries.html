@@ -3,6 +3,35 @@
 
 {% block content %}
 <h1 class="text-xl font-semibold mb-4">Webhook deliveries</h1>
+<div class="flex flex-wrap items-end gap-3 mb-4">
+  <form method="get" class="flex flex-wrap items-end gap-3">
+    <label class="text-sm">Endpoint
+      <select name="endpoint" class="input">
+        <option value="">All</option>
+        {% for e in endpoints %}<option value="{{ e.pk }}"{% if chosen.endpoint == e.pk|stringformat:"s" %} selected{% endif %}>{{ e.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="text-sm">Event
+      <input type="text" name="event" value="{{ chosen.event }}" class="input" placeholder="order.paid">
+    </label>
+    <label class="text-sm">Status
+      <select name="status" class="input">
+        <option value="">All</option>
+        {% for value, label in statuses %}<option value="{{ value }}"{% if chosen.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <button type="submit" class="btn btn-secondary">Filter</button>
+  </form>
+  {% if replayable %}
+  <form method="post" action="{% url 'webhooks_ui:deliveries_replay' %}" data-confirm="Send {{ replayable }} failed deliveries again?" data-confirm-title="Replay failed deliveries" data-confirm-cta="Send again">
+    {% csrf_token %}
+    <input type="hidden" name="endpoint" value="{{ chosen.endpoint }}">
+    <input type="hidden" name="event" value="{{ chosen.event }}">
+    <input type="hidden" name="status" value="{{ chosen.status }}">
+    <button type="submit" class="btn btn-secondary">Replay failed ({{ replayable }})</button>
+  </form>
+  {% endif %}
+</div>
 <div class="card">
   <table class="morph-table">
     <thead>
@@ -15,12 +44,13 @@
         <td>{{ d.endpoint.name }}</td>
         <td><code style="font-size:.8rem;">{{ d.event_name }}</code></td>
         <td>
-          <span class="pill {% if d.status == 'delivered' %}pill-success{% elif d.status == 'failed' %}pill-danger{% else %}pill-neutral{% endif %}">{{ d.status }}</span>
+          <span class="pill {% if d.status == 'delivered' %}pill-success{% elif d.status == 'failed' or d.status == 'dlq' %}pill-danger{% else %}pill-neutral{% endif %}">{{ d.get_status_display }}</span>
+          {% if d.status == 'retrying' and d.next_retry_at %}<span class="text-xs text-[color:var(--text-muted)]">next {{ d.next_retry_at|date:"M j, H:i" }}</span>{% endif %}
         </td>
         <td>{{ d.response_status|default:"—" }}</td>
         <td>{{ d.attempts }}</td>
         <td>
-          {% if d.status == 'failed' %}
+          {% if d.status == 'failed' or d.status == 'dlq' %}
           <form method="post" action="{% url 'webhooks_ui:delivery_replay' d.id %}" style="display:inline;">{% csrf_token %}<button type="submit" class="btn-link">Replay</button></form>
           {% endif %}
         </td>

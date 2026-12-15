@@ -182,7 +182,6 @@
     "plugins.installed.tiktok_commerce.views:ads_dashboard",
     "plugins.installed.tiktok_commerce.views:dashboard",
     "plugins.installed.tracking.views:settings_page",
-    "plugins.installed.webhooks_ui.views:delivery_replay",
     "plugins.installed.webhooks_ui.views:endpoint_create",
     "plugins.installed.webhooks_ui.views:endpoint_delete",
     "plugins.installed.webhooks_ui.views:endpoint_edit",
