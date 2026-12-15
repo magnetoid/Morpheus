@@ -243,3 +243,24 @@ def _store_node(graph) -> dict | None:
         if isinstance(node, dict) and str(node.get('@id', '')).endswith('#organization'):
             return node
     return None
+
+
+def on_store_facts(value, **kwargs):
+    """STORE_FACTS: the return window and who pays the postage, while the store ships goods."""
+    if not store_ships_goods():
+        return value
+    from core.store_facts import fact
+
+    days = window_days()
+    if not days:
+        return [*value, fact('returns', 'Returns', 'Not accepted')]
+    text = f'Within {days} days of delivery'
+    config = _config()
+    fees = str(config.get('return_fees') or 'not_stated')
+    if fees == 'free':
+        text += '; return shipping is free'
+    elif fees == 'customer_pays':
+        text += '; the customer pays return shipping'
+    elif fees == 'fixed_fee' and _amount(config.get('return_shipping_fee')):
+        text += f'; return shipping costs {_amount(config.get("return_shipping_fee")):.2f} {_store_currency()}'
+    return [*value, fact('returns', 'Returns', text)]

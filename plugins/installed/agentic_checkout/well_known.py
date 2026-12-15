@@ -19,7 +19,20 @@ from plugins.installed.agentic_checkout.auth import ACP_SCOPE
 
 @require_http_methods(['GET'])
 def acp_manifest(request: HttpRequest) -> JsonResponse:
+    from plugins.installed.agentic_checkout.views import _payments_enabled
+
     base = request.build_absolute_uri('/').rstrip('/')
+    # An agent can complete a checkout, and pay with a shared token, only while the
+    # store has switched the money path on; the manifest used to claim both always.
+    paying = _payments_enabled()
+    operations = [
+        'createCheckoutSession',
+        'getCheckoutSession',
+        'updateCheckoutSession',
+        'cancelCheckoutSession',
+    ]
+    if paying:
+        operations.append('completeCheckoutSession')
     return JsonResponse(
         {
             'protocolVersion': ACP_API_VERSION,
@@ -27,19 +40,13 @@ def acp_manifest(request: HttpRequest) -> JsonResponse:
             'description': f'Agentic Commerce Protocol — {store_name()} storefront.',
             'checkout': {
                 'base_url': f'{base}/acp/checkout_sessions',
-                'operations': [
-                    'createCheckoutSession',
-                    'getCheckoutSession',
-                    'updateCheckoutSession',
-                    'cancelCheckoutSession',
-                    'completeCheckoutSession',
-                ],
+                'operations': operations,
             },
             'feed': {
                 'url': f'{base}/acp/feed.json',
             },
             'capabilities': {
-                'payment_handlers': ['stripe_shared_payment_token'],
+                'payment_handlers': ['stripe_shared_payment_token'] if paying else [],
                 'currencies_minor_units': True,
             },
             'auth': {

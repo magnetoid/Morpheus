@@ -18,6 +18,7 @@ class OrdersPlugin(Plugin):
 
     def ready(self) -> None:
         self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
+        self.register_hook(events.STORE_FACTS, self.on_store_facts, priority=60)
         self.register_graphql_extension('plugins.installed.orders.graphql.queries')
         self.register_graphql_extension('plugins.installed.orders.graphql.mutations')
         # NB: no PAYMENT_CAPTURED subscriber here. The gateways confirm the
@@ -131,6 +132,16 @@ class OrdersPlugin(Plugin):
         self.register_hook(events.DASHBOARD_SETUP_STEPS, dashboard.on_setup_steps, priority=20)
         # Register signals on import.
         from plugins.installed.orders import signals  # noqa: F401, PLC0415
+
+    def on_store_facts(self, value, **kwargs):
+        """STORE_FACTS: whether a shopper can check out without an account."""
+        from core.store_facts import fact
+
+        guests = bool(self.get_config_value('allow_guest_checkout', True))
+        return [
+            *value,
+            fact('guest_checkout', 'Guest checkout', 'Available' if guests else 'Sign-in required'),
+        ]
 
     def on_dashboard_search(self, value, query='', words=None, **kwargs):
         """Orders (by number, email, tracking number, coupon, or the name on the

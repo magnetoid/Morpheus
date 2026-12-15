@@ -2192,6 +2192,13 @@ part whole. Guarded by `shipping/tests/test_organization_shipping.py`,
 `seo/tests/test_schema_editor.py`, `test_article_markup.py`, `test_sitemap_images.py` and
 `booking_marketplace/tests/test_listing_claims.py`.
 
+**Convention — a store fact comes from the app that owns it (v0.218.0).** `core/store_facts.py:collect()`
+fires `STORE_FACTS`; returns_portal (return window and postage), shipping (countries and delivery days),
+payments (methods offered) and orders (guest checkout) each add theirs from their own settings and nothing
+while the source is empty. llms.txt and agents.md print it as "Store policies" and Linda reads it with
+`store.facts`, so the three cannot disagree. The ACP manifest names `completeCheckoutSession` and a payment
+handler only while `payments_enabled` is on. Guarded by `core/tests/test_store_facts.py`.
+
 **Convention — the audit checks what the markup claims (v0.164.0).** The site audit
 (`seo/services/site_audit.py`, nightly and on demand) renders every sitemap URL and reads each
 Product node's offer back against the page and its owners:

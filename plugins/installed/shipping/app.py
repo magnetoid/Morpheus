@@ -24,6 +24,9 @@ class ShippingPlugin(Plugin):
         from morpheus import events  # noqa: PLC0415
 
         self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
+        from plugins.installed.shipping.seo_graph import on_store_facts
+
+        self.register_hook(events.STORE_FACTS, on_store_facts, priority=40)
 
         self.register_graphql_extension('plugins.installed.shipping.graphql.queries')
         # Tax must run BEFORE shipping (so shipping doesn't get taxed unless

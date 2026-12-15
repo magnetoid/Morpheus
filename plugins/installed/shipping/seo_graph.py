@@ -472,3 +472,33 @@ def _product_offers(graph) -> list[dict]:
         if isinstance(node, dict) and 'Product' in str(node.get('@type', '')):
             collect(node)
     return found
+
+
+def on_store_facts(value, **kwargs):
+    """STORE_FACTS: the countries a rate reaches and its delivery days, while goods ship."""
+    if not _store_ships_goods():
+        return value
+    from core.store_facts import fact
+    from plugins.installed.shipping.models import ShippingRate
+
+    # Checkout offers switched-on rates only, so only those are stated.
+    rates = list(ShippingRate.objects.filter(is_active=True).select_related('zone'))
+    if not rates:
+        return value
+    countries: list[str] = []
+    for rate in rates:
+        for raw in rate.zone.countries or []:
+            code = str(raw).strip().upper()
+            if code and code not in countries:
+                countries.append(code)
+    out = list(value)
+    if countries:
+        where = 'Worldwide' if '*' in countries else ', '.join(sorted(countries))
+        out.append(fact('ships_to', 'Ships to', where))
+    spans = [s for s in (_span(r.estimated_days_min, r.estimated_days_max) for r in rates) if s]
+    if spans:
+        lo, hi = min(s[0] for s in spans), max(s[1] for s in spans)
+        out.append(
+            fact('delivery_days', 'Delivery', f'{lo}–{hi} days' if lo != hi else f'{lo} days')
+        )
+    return out

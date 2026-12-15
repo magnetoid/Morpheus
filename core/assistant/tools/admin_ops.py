@@ -339,6 +339,28 @@ def store_brand_tool() -> ToolResult:
 
 
 @tool(
+    name='store.facts',
+    description=(
+        "The store's facts as agents and AI crawlers read them (read-only): contact, "
+        'currency, returns, where it ships and how long delivery takes, payment methods '
+        'and guest checkout. Each comes from the settings of the app that owns it; a fact '
+        'whose setting is empty is not listed.'
+    ),
+    scopes=['system.read'],
+    schema={'type': 'object', 'properties': {}},
+)
+def store_facts_tool() -> ToolResult:
+    from core.store_facts import collect  # noqa: PLC0415
+
+    facts = collect()
+    return ToolResult(
+        output={'facts': facts},
+        display='; '.join(f'{f["label"]}: {f["value"]}' for f in facts)
+        or 'No store facts are set.',
+    )
+
+
+@tool(
     name='store.set_brand_image',
     description=(
         "Set or remove one of the store's brand images. `kind` is logo, symbol or favicon. "

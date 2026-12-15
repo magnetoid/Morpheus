@@ -39,6 +39,9 @@ class ReturnsPortalPlugin(Plugin):
         # app used to publish a complete policy — 30 days, free, by mail, US —
         # assembled from constants in its own source, on every store.
         self.register_hook(events.SEO_JSONLD_GRAPH, self.on_seo_jsonld_graph, priority=50)
+        from plugins.installed.returns_portal.seo_graph import on_store_facts
+
+        self.register_hook(events.STORE_FACTS, on_store_facts, priority=30)
         # The same window for the pages: a theme says "30-day returns" from
         # `return_window_days`, never from its own copy.
         from plugins.installed.returns_portal.context_processors import (  # noqa: PLC0415

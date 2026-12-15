@@ -26,6 +26,7 @@ class PaymentsPlugin(Plugin):
     def ready(self):
         # Register hooks for order payment
         self.register_hook(events.ORDER_PLACED, self.on_order_placed, priority=20)
+        self.register_hook(events.STORE_FACTS, self.on_store_facts, priority=50)
         # Refunds: when the dashboard records a Refund row it fires this
         # event so the gateway can actually return the money.
         self.register_hook('refund.requested', self.on_refund_requested, priority=20)
@@ -327,6 +328,25 @@ class PaymentsPlugin(Plugin):
         from plugins.installed.payments.services.routing import picker_gateways  # noqa: PLC0415
 
         return picker_gateways(user=user, ships=ships)
+
+    def on_store_facts(self, value, **kwargs):
+        """STORE_FACTS: the payment methods a shopper is offered at checkout.
+
+        A store that ships nothing never offers cash on delivery.
+        """
+        from django.apps import apps
+
+        from core.store_facts import fact
+        from plugins.installed.payments.gateway import gateway_registry
+
+        product = apps.get_model('catalog', 'Product')
+        ships = product.objects.shoppable().filter(requires_shipping=True).exists()
+        labels = [g.label for g in gateway_registry.enabled_gateways(ships=ships) if g.label]
+        return (
+            [*value, fact('payment_methods', 'Payment methods', ', '.join(labels))]
+            if labels
+            else value
+        )
 
     def on_order_placed(self, order, **kwargs):
         """
