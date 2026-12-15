@@ -1,0 +1,72 @@
+{% extends "admin_dashboard/base.html" %}
+{% block title %}{{ company.name }} · Companies · Morpheus{% endblock %}
+
+{% block content %}
+<div class="space-y-4">
+  <div>
+    <h1 class="text-xl font-semibold tracking-tight">{{ company.name }}</h1>
+    <p class="text-sm text-[color:var(--text-muted)]">{% for pl in company.price_lists.all %}{% if forloop.first %}On {% endif %}<a class="underline" href="{% url 'b2b_dashboard:pricelist_detail' pl.pk %}">{{ pl.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}On no price list.{% endfor %}</p>
+  </div>
+
+  <div class="card card-padded space-y-3">
+    <h2 class="text-sm font-semibold">Buyers</h2>
+    {% for person in people %}
+    <form method="post" class="flex flex-wrap items-center justify-between gap-2 text-sm">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="remove_person">
+      <input type="hidden" name="email" value="{{ person.email }}">
+      <span>{{ person.email }}{% if not person.confirmed %} <span class="pill pill-warn">Email not confirmed</span>{% endif %}</span>
+      <button class="btn btn-ghost text-xs" type="submit" data-confirm="Take {{ person.email }} off {{ company.name }}? They lose its prices and payment terms.">Remove</button>
+    </form>
+    {% empty %}
+    <p class="text-sm text-[color:var(--text-muted)]">Nobody buys for this company yet.</p>
+    {% endfor %}
+    <p class="text-xs text-[color:var(--text-muted)]">A buyer can pay later only once their email is confirmed: they sign in with the code the shop emails them.</p>
+    <form method="post" class="flex flex-wrap items-end gap-3">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_people">
+      <label class="text-sm flex-1"><span class="block text-xs text-[color:var(--text-muted)] mb-1">Emails to add</span><input name="emails" required class="input"></label>
+      <button class="btn btn-primary text-sm" type="submit">Add buyers</button>
+    </form>
+  </div>
+
+  <div class="card card-padded">
+    <h2 class="text-sm font-semibold mb-3">Payment terms</h2>
+    {% if terms_off %}
+    <p class="text-sm mb-3"><strong>Paying later is switched off.</strong> <a class="underline" href="{% url 'admin_dashboard:plugin_settings' 'b2b' %}#f-b2b-net_terms_enabled">Switch it on</a> to offer these terms at checkout.</p>
+    {% endif %}
+    <form method="post" class="grid gap-3 sm:grid-cols-2">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="terms">
+      <label class="text-sm"><span class="block text-xs text-[color:var(--text-muted)] mb-1">Pays within</span>
+        <select name="net_days" class="input">{% for days, label in day_choices %}<option value="{{ days }}"{% if agreement.net_days == days or not agreement and days == 30 %} selected{% endif %}>{{ days }} days</option>{% endfor %}</select></label>
+      <label class="text-sm"><span class="block text-xs text-[color:var(--text-muted)] mb-1">Credit limit in {{ currency }} (empty: no limit)</span><input name="credit_limit" type="number" step="0.01" min="0" value="{% if agreement.credit_limit is not None %}{{ agreement.credit_limit.amount|stringformat:"s" }}{% endif %}" class="input"></label>
+      <label class="text-sm flex items-center gap-2 sm:col-span-2"><input type="checkbox" name="is_active"{% if agreement.is_active %} checked{% endif %}> <span>This company may order now and pay later</span></label>
+      <div class="sm:col-span-2"><button class="btn btn-primary text-sm" type="submit">Save terms</button></div>
+    </form>
+  </div>
+
+  <div class="card overflow-hidden">
+    <div class="card-padded"><h2 class="text-sm font-semibold">Orders to be paid: {{ owed|floatformat:2 }} {{ currency }}</h2></div>
+    {% if owing %}
+    <div class="overflow-x-auto">
+    <table class="morph-table morph-table-zebra">
+      <thead><tr><th>Order</th><th>Placed</th><th>Due</th><th class="text-right">Total</th></tr></thead>
+      <tbody>
+        {% for row in owing %}
+        <tr>
+          <td class="font-medium"><a class="hover:underline" href="/dashboard/orders/{{ row.order.order_number }}/">#{{ row.order.order_number }}</a></td>
+          <td class="text-xs text-[color:var(--text-muted)]">{{ row.order.placed_at|date:"Y-m-d" }}</td>
+          <td>{{ row.due|date:"Y-m-d" }}{% if row.overdue %} <span class="pill pill-danger">Overdue</span>{% endif %}</td>
+          <td class="text-right font-mono">{{ row.order.total }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <div class="card-padded text-sm text-[color:var(--text-muted)]">Nothing to be paid.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

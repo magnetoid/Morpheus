@@ -75,7 +75,9 @@ def picker_gateways(user=None, ships: bool = True) -> list[dict]:
 
     out: list[dict] = []
     for g in gateway_registry.enabled_gateways(user=user, ships=ships):
-        if g.supports_webhooks:
+        if g.on_credit:
+            capability = 'On your company account'
+        elif g.supports_webhooks:
             capability = 'Pay securely online'
         elif g.supports_refunds:
             capability = 'Sandbox / test payment'
@@ -84,7 +86,8 @@ def picker_gateways(user=None, ships: bool = True) -> list[dict]:
         out.append(
             {
                 'slug': g.slug,
-                'label': g.label,
+                'label': g.label_for(user),
+                'on_credit': g.on_credit,
                 'capability': capability,
                 'instructions': instructions_by_slug.get(g.slug, ''),
                 'is_default': g.slug == default_slug,
@@ -105,6 +108,8 @@ def resolve_gateway(selected_slug: str | None, *, user=None, ships: bool = True)
 
     default = gateway_registry.default(user=user, ships=ships)
     slug = (selected_slug or '').strip()
+    if default is not None and default.on_credit and slug != default.slug:
+        default = None  # credit is spent only when it was chosen
     if not slug:
         return default
     try:
@@ -145,7 +150,8 @@ def create_payment_intent_for(order, selected_slug: str | None = None) -> dict:
             'complete your order.',
         }
 
-    _record_gateway_slug(order, gateway.slug)
+    if not gateway.on_credit:  # it writes itself once the order is within its limit
+        _record_gateway_slug(order, gateway.slug)
 
     if _amount_moved_while_starting(order, gateway.slug):
         return {

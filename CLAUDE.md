@@ -2017,6 +2017,21 @@ be paid. Stripe hands a second attempt the same intent through its idempotency k
 `notes`. Guarded by `payments/tests/test_pay_link.py`, `test_failed_payment_email.py`,
 `orders/tests/test_payment_deadline.py` and `draft_orders/tests/test_payment_link.py`.
 
+**Convention — a quote becomes an order through one door, and credit needs a confirmed email (v0.223.0).**
+An order nobody checked out (a converted draft, an accepted quote) is placed by
+`orders/placement.py:place_order` and nothing else: agreed prices, the sale-country rule, the stock
+reservation, the payment hold and ORDER_PLACED. A sent quote is locked; accepting names the version the
+customer read (`quotes.version`), so an open page never accepts a changed one, and it leads to `/pay/<token>/`.
+`net_terms` (b2b) is a payment gateway with `on_credit`: its app switches it on, `offered_to(user)`
+decides, the pay page shows it only to the order's own signed-in customer, and it writes
+`payment_gateway` itself once the limit is checked under the agreement's lock. Routing must never write
+that slug first: it is in `OFFLINE_GATEWAYS`, so a refused order carrying it would deliver its downloads; and it is never a fallback for another slug.
+An order on account keeps its lines (`ORDER_EDIT_BLOCKERS`), since the limit is checked once.
+What a company owes is every open unpaid order with its id in `metadata['net_terms']`, whatever gateway
+is tried later. Whatever trusts a person because of their address asks `core/auth/verified.py`, which
+keeps the proof per address (an emailed code or a confirmed link); `Customer.is_verified` has no writer.
+Guarded by `b2b/tests/test_quotes.py`, `test_net_terms.py` and `core/tests/test_verified_email.py`.
+
 **Convention — a market prices in its own currency from one function, and a rate the merchant typed wins (v0.165.0).**
 `markets/pricing.py:market_price(product, market, variant=None)` answers what a product costs in a market: the store
 price when the market uses the store currency; else a price fixed for that market (`ProductMarketPrice`), else one typed

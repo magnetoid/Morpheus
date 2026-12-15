@@ -62,6 +62,7 @@ PRIVATE_PATH_PREFIXES = (
     '/order/',
     '/account/',
     '/pay/',
+    '/quotes/',
     '/digital/',
     '/wishlist/',
     '/withdraw/',

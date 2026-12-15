@@ -29,11 +29,11 @@ logger = logging.getLogger('morpheus.orders')
 #: checkouts doesn't hold a small merchant's stock hostage for a day.
 DEFAULT_EXPIRY_MINUTES = 60
 
-#: Gateways whose orders are paid later by design — on delivery, or by a bank
-#: transfer the merchant reconciles by hand. The sweep is for abandoned card
+#: Gateways whose orders are paid later by design — on delivery, by a bank
+#: transfer the merchant reconciles by hand, or on a company's account (b2b). The sweep is for abandoned card
 #: checkouts; it used to cancel every cash-on-delivery order after an hour on a
 #: store whose only payment method was cash on delivery.
-OFFLINE_GATEWAYS = ('cod', 'manual')
+OFFLINE_GATEWAYS = ('cod', 'manual', 'net_terms')
 
 #: An order whose card was charged, or authorized and held until it ships
 #: (payments' capture_mode), is not an abandoned checkout.

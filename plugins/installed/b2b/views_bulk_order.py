@@ -7,6 +7,8 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_http_methods
 
+from core.sale_countries import connection_country
+
 MAX_UPLOAD_BYTES = 64 * 1024  # 64 KB — anything bigger isn't a CSV reorder
 
 
@@ -58,7 +60,9 @@ def bulk_order(request: HttpRequest) -> HttpResponse:
         session_key=request.session.session_key or '',
         customer=request.user,
     )
-    result = apply_to_cart(cart=cart, parsed_rows=parsed)
+    result = apply_to_cart(
+        cart=cart, parsed_rows=parsed, connection_country=connection_country(request)
+    )
 
     return render(
         request,

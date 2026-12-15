@@ -142,7 +142,7 @@ AVAILABLE_SCOPES: dict[str, tuple[str, str]] = {
     ),
     # B2B
     'b2b.read': ('B2B · read', 'View B2B quotes, price lists + accounts.'),
-    'b2b.write': ('B2B · write', 'Set net terms and price lists, manage B2B quotes.'),
+    'b2b.write': ('B2B · write', 'Set payment terms and price lists, write and send quotes.'),
     # Affiliates
     'affiliates.read': ('Affiliates · read', 'List affiliates + pending payouts.'),
     'affiliates.write': (

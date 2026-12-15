@@ -1,0 +1,46 @@
+{% extends "admin_dashboard/base.html" %}
+{% block title %}Companies · Morpheus{% endblock %}
+
+{% block content %}
+<div class="space-y-4">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-semibold tracking-tight">Companies</h1>
+      <p class="text-sm text-[color:var(--text-muted)]">Who buys for each company, and the terms it pays on.</p>
+    </div>
+    <a data-modal="#company-form" data-modal-follow href="?add=1#company-form" class="btn btn-primary"><i data-lucide="plus" class="h-4 w-4"></i> New company</a>
+  </div>
+
+  <div class="card card-padded" id="company-form"{% if not request.GET.add %} hidden{% endif %}>
+    <h2 class="text-sm font-semibold mb-3">New company</h2>
+    <form method="post" class="grid gap-3 sm:grid-cols-2">
+      {% csrf_token %}
+      <label class="text-sm"><span class="block text-xs text-[color:var(--text-muted)] mb-1">Company</span><input name="company" required maxlength="200" class="input"></label>
+      <label class="text-sm"><span class="block text-xs text-[color:var(--text-muted)] mb-1">Emails of the customers who buy for it</span><input name="emails" class="input"></label>
+      <div class="sm:col-span-2"><button class="btn btn-primary text-sm" type="submit">Add company</button></div>
+    </form>
+  </div>
+
+  <div class="card overflow-hidden">
+    {% if companies %}
+    <div class="overflow-x-auto">
+    <table class="morph-table morph-table-zebra">
+      <thead><tr><th>Company</th><th class="text-right">Buyers</th><th>Price lists</th><th>Payment terms</th></tr></thead>
+      <tbody>
+        {% for company in companies %}
+        <tr>
+          <td class="font-medium"><a class="hover:underline" href="{% url 'b2b_dashboard:company_detail' company.pk %}">{{ company.name }}</a></td>
+          <td class="text-right font-mono">{{ company.people }}</td>
+          <td>{% for pl in company.price_lists.all %}{{ pl.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+          <td>{% if company.net_terms.is_active %}{{ company.net_terms.net_days }} days{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <div class="card-padded text-sm text-[color:var(--text-muted)]">No companies yet.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

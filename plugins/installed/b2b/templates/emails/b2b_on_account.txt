@@ -1,0 +1,7 @@
+Hi{% if order.customer.first_name %} {{ order.customer.first_name }}{% endif %},
+
+Order #{{ order.order_number }} is on your company account. Please pay {{ order.total }} by {{ due|date:"F j, Y" }}.
+
+See the order: {{ pay_url }}
+
+— The team

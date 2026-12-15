@@ -100,6 +100,17 @@ class Quote(models.Model):
     total = MoneyField(max_digits=14, decimal_places=2, default_currency='USD', default=0)
 
     valid_until = models.DateField(null=True, blank=True)
+    # Who it is emailed to; ``contact`` is that person's account, when they have one.
+    contact_email = models.EmailField(blank=True, default='', db_default='')
+    # Where it goes: {'country': 'DE', 'state': ''}. Tax and the sale rules read it.
+    destination = models.JSONField(null=True, blank=True)
+    # In the quote's currency. Empty is no shipping charge.
+    shipping_amount = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    # The tax app's answer for these lines, kept for the order's invoice.
+    tax_detail = models.JSONField(null=True, blank=True)
+    # The customer's link (``/quotes/<token>/``), made when the quote is first sent.
+    token = models.CharField(max_length=64, null=True, blank=True, unique=True)
+
     note_to_customer = models.TextField(blank=True)
     internal_note = models.TextField(blank=True)
 

@@ -18,9 +18,8 @@ Returns a structured result:
         'subtotal_estimate': Money | None,
     }
 
-Idempotent at the row level — duplicate SKUs in the same upload sum,
-and re-uploading the same CSV updates existing CartItems rather than
-creating duplicates.
+Duplicate SKUs in one upload are summed, and a second upload adds to the lines
+already in the cart.
 """
 
 from __future__ import annotations
@@ -35,6 +34,8 @@ logger = logging.getLogger('morpheus.b2b.bulk_order')
 
 # Sanity cap — anything larger is almost certainly a paste error.
 MAX_LINES = 500
+#: Units of one product in one upload; more is a typing mistake.
+MAX_QUANTITY = 100_000
 # Skip blank lines + obvious header rows.
 HEADER_TOKENS = {'sku', 'product', 'item', 'qty', 'quantity', 'amount'}
 
@@ -93,87 +94,71 @@ def parse_csv(raw: str) -> list[tuple[int, str, int]]:
     return out
 
 
-def apply_to_cart(*, cart, parsed_rows: list[tuple[int, str, int]]) -> BulkOrderResult:
-    """Materialise parsed rows into CartItem records on `cart`.
+def apply_to_cart(
+    *, cart, parsed_rows: list[tuple[int, str, int]], connection_country: str = ''
+) -> BulkOrderResult:
+    """Add parsed rows to ``cart`` the way a product page does.
 
-    Each line costs what the cart charges this customer, their company's price
-    list included.
+    ``CartService.add_item`` decides every line: what is for sale, what is in stock,
+    where it may be sold and what this customer pays. A row it refuses is reported
+    with the reason and the others are still added.
     """
-    from plugins.installed.catalog.models import (  # noqa: PLC0415
-        Product,
-        ProductVariant,
-    )
-    from plugins.installed.orders.models import CartItem  # noqa: PLC0415
-    from plugins.installed.orders.services import _resolve_unit_price  # noqa: PLC0415
+    from plugins.installed.catalog.models import Product, ProductVariant  # noqa: PLC0415
+    from plugins.installed.catalog.variants import has_only_default_variant  # noqa: PLC0415
+    from plugins.installed.orders.services import CartService  # noqa: PLC0415
 
     result = BulkOrderResult(cart_id=str(cart.id))
-    if not parsed_rows:
-        return result
 
-    # Aggregate duplicate SKUs (procurement CSVs often list the same
-    # item twice when a clerk consolidated subtotals).
-    merged: dict[str, int] = {}
-    fail_order: list[tuple[int, str]] = []
-    for row_num, sku, qty in parsed_rows:
+    def refuse(row, sku, qty, reason):
+        result.lines_failed.append({'row': row, 'sku': sku, 'qty': qty, 'reason': reason})
+
+    # A SKU listed twice is one line; it is reported under its first row.
+    merged: dict[str, list[int]] = {}
+    for row, sku, qty in parsed_rows:
         if not sku:
-            result.lines_failed.append(
-                {'row': row_num, 'sku': '', 'qty': qty, 'reason': 'empty SKU'}
-            )
-            continue
-        if qty <= 0:
-            result.lines_failed.append(
-                {'row': row_num, 'sku': sku, 'qty': qty, 'reason': 'invalid quantity'}
-            )
-            continue
-        merged[sku] = merged.get(sku, 0) + qty
-        if sku not in {k for _, k in fail_order}:
-            fail_order.append((row_num, sku))
+            refuse(row, '', qty, 'empty SKU')
+        elif qty <= 0:
+            refuse(row, sku, qty, 'invalid quantity')
+        elif sku in merged:
+            merged[sku][1] += qty
+        else:
+            merged[sku] = [row, qty]
 
-    if not merged:
-        return result
-
-    # Resolve every SKU to either a variant or a product in one pass.
-    variants = {
-        v.sku: v
-        for v in ProductVariant.objects.filter(sku__in=merged.keys()).select_related('product')
+    editions = {
+        v.sku: v for v in ProductVariant.objects.filter(sku__in=merged).select_related('product')
     }
-    skus_left = set(merged) - set(variants)
-    products = {p.sku: p for p in Product.objects.filter(sku__in=skus_left, status='active')}
+    products = {p.sku: p for p in Product.objects.filter(sku__in=set(merged) - set(editions))}
 
-    subtotal = Decimal('0')
-    currency_hint = None
-
-    for sku, qty in merged.items():
-        variant = variants.get(sku)
-        product = variant.product if variant is not None else products.get(sku)
-        if product is None or getattr(product, 'status', 'active') != 'active':
-            result.lines_failed.append(
-                {'row': '?', 'sku': sku, 'qty': qty, 'reason': 'unknown SKU'}
-            )
+    for sku, (row, qty) in merged.items():
+        edition = editions.get(sku)
+        product = edition.product if edition is not None else products.get(sku)
+        if product is None:
+            refuse(row, sku, qty, 'unknown SKU')
             continue
-        unit_price = _resolve_unit_price(
-            variant or product, None, fallback=product, customer=cart.customer
-        )
-
-        item, created = CartItem.objects.get_or_create(
-            cart=cart,
-            product=product,
-            variant=variant,
-            defaults={'quantity': qty, 'unit_price': unit_price},
-        )
-        if not created:
-            item.quantity += qty
-            item.save(update_fields=['quantity'])
+        if qty > MAX_QUANTITY:
+            refuse(row, sku, qty, f'at most {MAX_QUANTITY} of one product')
+            continue
+        if edition is None and product.product_type == 'variable':
+            choices = list(product.variants.all())
+            if not has_only_default_variant(product, choices):
+                refuse(row, sku, qty, 'comes in several editions: use the SKU of the edition')
+                continue
+        try:
+            line = CartService.add_item(
+                cart,
+                str(product.pk),
+                quantity=qty,
+                variant_id=str(edition.pk) if edition is not None else None,
+                connection_country=connection_country,
+            )
+        except ValueError as e:  # NotSoldInCountry is one too
+            refuse(row, sku, qty, str(e))
+            continue
         result.lines_added += 1
+        result.subtotal_estimate = (
+            result.subtotal_estimate or Decimal('0')
+        ) + line.unit_price.amount * qty
 
-        if unit_price is not None:
-            try:
-                subtotal += Decimal(str(getattr(unit_price, 'amount', unit_price))) * qty
-                currency_hint = str(getattr(unit_price, 'currency', '')) or currency_hint
-            except Exception:  # noqa: BLE001, S110 — best-effort subtotal estimate
-                pass
-
-    result.subtotal_estimate = subtotal if currency_hint else None
     logger.info(
         'b2b.bulk_order: cart %s lines_added=%s failed=%s',
         cart.id,

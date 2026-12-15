@@ -1,0 +1,5 @@
+<div class="space-y-1 text-sm">
+  <p>{% if not open %}<span class="pill pill-neutral">Closed</span>{% elif overdue %}<span class="pill pill-danger">Overdue</span>{% else %}<span class="pill pill-warn">To be paid</span>{% endif %}
+    <a class="underline" href="/dashboard/b2b/companies/{{ terms.account }}/">{{ terms.company }}</a> pays within {{ terms.days }} days: by {{ due|date:"j M Y" }}.</p>
+  {% if open %}<p class="text-xs text-[color:var(--text-muted)]">Mark the order paid when the money arrives. It then no longer counts against the company's credit limit.</p>{% endif %}
+</div>

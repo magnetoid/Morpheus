@@ -152,7 +152,7 @@ Rather not run it yourself? Your store can be set up, themed, moved over from Sh
 | **Built in, not bought** | 98 apps: loyalty, reviews, memberships, affiliates, a marketplace, returns, nine ad channels, four dropshipping suppliers | Many through apps, often paid | Many through extensions, often paid | Modules and recipes you assemble |
 | **EU rules (Omnibus, GPSR, AI Act, consent, withdrawal)** | Built in | Partly, plus apps | Plugins | Not built in |
 | **Parcels, labels, delayed card capture, payment links, returns** | Yes | Yes | Mostly, some through plugins | Mostly |
-| **Editing a paid order, B2B price lists, checkout in the shopper's currency** | **Not yet**, in the plan below | Yes | Through plugins | Mostly |
+| **Editing a paid order, checkout in the shopper's currency** | **Not yet**, in the plan below | Yes | Through plugins | Mostly |
 
 Morpheus is ahead on store ownership, the AI operator and EU compliance. Its order engine caught up during November:
 
@@ -218,7 +218,7 @@ You would find these on day two, so here they are now:
   - No theme shows a parcel's tracking on the customer's order page yet; the shipping email carries it.
 - **Money:**
   - Checkout charges in the store's currency. Markets work out each market's prices and exchange rates, but shoppers do not see them yet.
-  - B2B price lists, quotes and net terms exist but do not change what a customer is charged. The working B2B part is quick reorder from a list of SKUs.
+  - B2B has company price lists, quotes a customer accepts as an order, payment terms with a credit limit, and quick reorder from a list of SKUs. Each is off until you switch it on (the reorder page always works). It has no VAT ID check and no reminders for overdue orders.
 - **Travel bookings:** the travel marketplace takes enquiries, not payment for a booking.
 - **Apps that do less than their names suggest** (each one says so in its own guide):
   - `rails`, `media_3d`, `ai_stylist`, `discovery_quiz` and `drops` show nothing to shoppers yet.

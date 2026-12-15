@@ -15,6 +15,17 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.223.0 — 2026-12-15
+
+**Quotes, and companies that pay later**
+
+- Quotes (Orders → Quotes): write one, email it, and the customer accepts it as an order at the quoted total. Off until you switch it on in the B2B settings.
+- Companies (Customers → Companies): see who buys for each company, what it owes and which orders are overdue.
+- Payment terms: an approved company orders now and pays within 15 to 90 days, up to its credit limit. Only a signed-in buyer with a confirmed email can use them. Off until you switch them on.
+- Bulk reorder follows the cart's own rules: stock, currency, where a product may be sold and what is for sale. A refused row says why.
+- Linda writes and sends quotes and sets payment terms. Sending and terms need your approval.
+- A confirmed email address is now remembered when someone signs in with an emailed code.
+
 ## v0.222.0 — 2026-12-15
 
 **Every page shows the price the customer pays**

@@ -1,0 +1,17 @@
+{% extends "emails/_layout.html" %}
+{% block title %}Your quote {{ quote.quote_number }}{% endblock %}
+{% block preheader %}Quote {{ quote.quote_number }}: {{ quote.total }}.{% endblock %}
+{% block body %}
+  <p>Hi{% if quote.contact.first_name %} {{ quote.contact.first_name }}{% endif %},</p>
+  <p>Here is your quote <strong>{{ quote.quote_number }}</strong>. Open it to read it in full and accept it.</p>
+  {% if quote.note_to_customer %}<p>{{ quote.note_to_customer|linebreaksbr }}</p>{% endif %}
+  <table class="items" role="presentation" cellspacing="0" cellpadding="0" border="0">
+    {% for line in lines %}<tr><td>{{ line.quantity }}× {{ line.description }}</td><td class="right">{{ line.line_total }}</td></tr>{% endfor %}
+  </table>
+  <table class="totals" role="presentation" cellspacing="0" cellpadding="0" border="0">
+    <tr class="grand"><td>Total</td><td class="right">{{ quote.total }}</td></tr>
+  </table>
+  <p style="margin-top:18px;"><a href="{{ quote_url }}" style="display:inline-block;background:#0e0e0e;color:#f6f1e7;text-decoration:none;padding:12px 22px;border-radius:9999px;font-size:14px;font-weight:600;">Open the quote</a></p>
+  <p class="muted">Or open this link: {{ quote_url }}</p>
+  {% if quote.valid_until %}<p class="muted">It is open until {{ quote.valid_until|date:"F j, Y" }}.</p>{% endif %}
+{% endblock %}

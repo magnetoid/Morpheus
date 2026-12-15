@@ -122,6 +122,7 @@ _PRIVATE_PREFIXES = (
     '/auth/',
     '/order/',
     '/pay/',
+    '/quotes/',
     '/wishlist/',
     '/returns/portal/',
 )

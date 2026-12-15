@@ -44,6 +44,9 @@ only the form's POST starts a payment.
       {% if error %}
       <p role="alert" style="border: 1px solid var(--rule); border-radius: 6px; padding: .75rem 1rem; margin-bottom: 1.25rem;">{{ error }}</p>
       {% endif %}
+      {% if sign_in_for_terms %}
+      <p class="meta" style="margin-bottom: 1.25rem;"><a href="{% url 'core_auth:otp_request' %}?next={{ request.path|urlencode }}">{% trans "Sign in" %}</a> {% trans "to pay on your company's terms." %}</p>
+      {% endif %}
       {% if payment_methods %}
       <form method="post" action="">
         {% csrf_token %}
