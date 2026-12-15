@@ -43,6 +43,24 @@ def _manager_only(view):
     return wrapped
 
 
+def _manager_or(capability: str):
+    """Opens for whoever may manage the team, and for whoever holds ``capability``."""
+
+    def decorator(view):
+        guarded = require_capability(capability)(view)
+
+        @wraps(view)
+        def wrapped(request, *args, **kwargs):
+            from plugins.installed.rbac.services import can_manage
+
+            opened = view if can_manage(request.user) else guarded
+            return opened(request, *args, **kwargs)
+
+        return wrapped
+
+    return decorator
+
+
 def _label(capability: str) -> str:
     area, _, verb = capability.partition('.')
     return f'{_VERBS.get(verb, verb)} {_area(area)}'
@@ -71,7 +89,7 @@ def _summary(capabilities) -> str:
 
 
 @staff_member_required
-@require_capability('system.write')
+@_manager_or('system.write')
 def roles_page(request):
     from core.models import StoreChannel
     from plugins.installed.rbac.models import Role
