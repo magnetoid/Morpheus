@@ -13,6 +13,9 @@ urlpatterns = [
     # Literal before converter (CLAUDE.md): `subscribe/` is exact, so the
     # uuid routes below cannot swallow it.
     path('membership/subscribe/', v.subscribe_view, name='subscribe'),
+    path('membership/cancel/', v.cancel_view, name='cancel'),
+    path('membership/pause/', v.pause_view, name='pause'),
+    path('membership/resume/', v.resume_view, name='resume'),
     path('membership/subscribe/<uuid:plan_id>/', v.subscribe_start_view, name='subscribe_start'),
     path(
         'membership/subscribe/<uuid:plan_id>/confirm/',

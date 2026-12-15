@@ -59,6 +59,13 @@ class SubscriptionsPlugin(Plugin):
             },
         )
         self.register_celery_beat(
+            'subscriptions.end_lapsed_cancellations',
+            {
+                'task': 'plugins.installed.subscriptions.tasks.end_lapsed_cancellations',
+                'schedule': 60 * 60,  # hourly; perks already stop at the period end
+            },
+        )
+        self.register_celery_beat(
             'subscriptions.prerenewal',
             {
                 'task': 'plugins.installed.subscriptions.tasks.send_renewal_reminders',
@@ -183,6 +190,23 @@ class SubscriptionsPlugin(Plugin):
                     'title': 'Dunning step schedule (days since payment failed)',
                     'items': {'type': 'integer', 'minimum': 0},
                     'default': [0, 3, 7],
+                },
+                'customer_can_cancel': {
+                    'type': 'boolean',
+                    'title': 'Customers can cancel their own subscription',
+                    'description': 'Adds a Cancel button to the membership page.',
+                    'default': False,
+                },
+                'cancel_takes_effect': {
+                    'type': 'string',
+                    'title': "When a customer's cancellation takes effect",
+                    'enum': ['period_end', 'now'],
+                    'default': 'period_end',
+                },
+                'customer_can_pause': {
+                    'type': 'boolean',
+                    'title': 'Customers can pause and resume their own subscription',
+                    'default': False,
                 },
                 'require_marketing_consent': {
                     'type': 'boolean',

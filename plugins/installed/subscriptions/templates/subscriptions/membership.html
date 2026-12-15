@@ -19,6 +19,32 @@
   </div>
   {% endif %}
 
+  {% if mine %}
+  <div style="max-width:34rem;margin:0 auto 2rem;text-align:center;">
+    {% if mine.state == 'paused' %}
+    <p data-membership-paused style="margin:0 0 .75rem;">Your <strong>{{ mine.plan.name }}</strong> membership is paused: you are not billed and member prices do not apply.</p>
+    {% elif mine.cancel_at_period_end %}
+    <p data-membership-ends style="margin:0 0 .75rem;">Your membership ends{% if mine.current_period_end %} on {{ mine.current_period_end|date:"j F Y" }}{% else %} at the end of the current period{% endif %}.</p>
+    {% endif %}
+    <div style="display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap;">
+      {% if can_pause and mine.state == 'paused' %}
+      <form method="post" action="/membership/resume/" data-self-service="resume">{% csrf_token %}<input type="hidden" name="subscription_id" value="{{ mine.id }}"><button type="submit" style="padding:.55rem 1rem;border:0;border-radius:10px;background:#111;color:#fff;cursor:pointer;">Resume membership</button></form>
+      {% elif can_pause and mine.state == 'active' and not mine.cancel_at_period_end or can_pause and mine.state == 'trialing' and not mine.cancel_at_period_end %}
+      <form method="post" action="/membership/pause/" data-self-service="pause">{% csrf_token %}<input type="hidden" name="subscription_id" value="{{ mine.id }}"><button type="submit" style="padding:.55rem 1rem;border:1px solid #ccc;border-radius:10px;background:#fff;cursor:pointer;">Pause membership</button></form>
+      {% endif %}
+      {% if can_cancel and not mine.cancel_at_period_end %}
+      <details data-self-service="cancel" style="text-align:left;">
+        <summary style="cursor:pointer;padding:.55rem 1rem;border:1px solid #ccc;border-radius:10px;list-style:none;">Cancel membership</summary>
+        <form method="post" action="/membership/cancel/" style="margin-top:.75rem;">{% csrf_token %}<input type="hidden" name="subscription_id" value="{{ mine.id }}">
+          <p style="margin:0 0 .5rem;color:#666;">Are you sure? You will no longer be billed{% if mine.plan.member_discount_percent %} and member prices will stop{% endif %}.</p>
+          <button type="submit" style="padding:.55rem 1rem;border:0;border-radius:10px;background:#b42318;color:#fff;cursor:pointer;">Confirm cancellation</button>
+        </form>
+      </details>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1.25rem;">
     {% for plan in plans %}
     <div style="border:1px solid #e5e5e5;border-radius:14px;padding:1.5rem;display:flex;flex-direction:column;">
@@ -29,7 +55,7 @@
       {% endif %}
       {% if plan.description %}<p style="color:#666;flex:1;">{{ plan.description }}</p>{% endif %}
       {% if plan.trial_days %}<p style="color:#888;font-size:.85rem;">{{ plan.trial_days }}-day free trial</p>{% endif %}
-      {% if not current %}
+      {% if not mine %}
       {% if plan.signup_mode == 'stripe' and request.user.is_authenticated %}
       {# Paid Stripe plan: card collection first (SetupIntent + Payment Element), then the subscription starts. #}
       <a href="/membership/subscribe/{{ plan.id }}/" data-signup="stripe" style="display:block;text-align:center;margin-top:1rem;padding:.7rem;border-radius:10px;background:#111;color:#fff;font-size:1rem;text-decoration:none;">

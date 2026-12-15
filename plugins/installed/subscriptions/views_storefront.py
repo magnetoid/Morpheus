@@ -49,6 +49,79 @@ def _current_membership(user):
     )
 
 
+def _own_subscription(user):
+    """The customer's subscription that is still running (a paused one too), or None."""
+    from plugins.installed.subscriptions.models import Subscription
+
+    if not getattr(user, 'is_authenticated', False):
+        return None
+    return (
+        Subscription.objects.filter(
+            customer=user, state__in=('active', 'trialing', 'past_due', 'paused')
+        )
+        .select_related('plan')
+        .first()
+    )
+
+
+def _setting(key: str, default):
+    from plugins.registry import app_registry
+
+    plugin = app_registry.get('subscriptions')
+    return plugin.get_config_value(key, default) if plugin else default
+
+
+def _self_service(request, action: str, allowed_setting: str, done: str, **kwargs):
+    from django.http import Http404
+    from django.shortcuts import get_object_or_404
+
+    from plugins.installed.subscriptions import self_service
+    from plugins.installed.subscriptions.models import Subscription
+
+    if not _setting(allowed_setting, False):
+        raise Http404
+    sub = get_object_or_404(
+        Subscription, pk=request.POST.get('subscription_id') or None, customer=request.user
+    )
+    result = getattr(self_service, action)(sub, by='customer', **kwargs)
+    if result.ok:
+        messages.success(request, done)
+    else:
+        messages.error(request, result.reason)
+    return redirect(_MEMBERSHIP)
+
+
+@login_required
+@require_http_methods(['POST'])
+def cancel_view(request):
+    """The customer ends their subscription: at the end of its period, or now if the store says so."""
+    at_period_end = _setting('cancel_takes_effect', 'period_end') != 'now'
+    done = (
+        'Your membership will end at the end of the current period.'
+        if at_period_end
+        else 'Your membership has been cancelled.'
+    )
+    return _self_service(
+        request, 'cancel', 'customer_can_cancel', done, at_period_end=at_period_end
+    )
+
+
+@login_required
+@require_http_methods(['POST'])
+def pause_view(request):
+    return _self_service(
+        request, 'pause', 'customer_can_pause', 'Your membership is paused. Resume it any time.'
+    )
+
+
+@login_required
+@require_http_methods(['POST'])
+def resume_view(request):
+    return _self_service(
+        request, 'resume', 'customer_can_pause', 'Your membership is running again.'
+    )
+
+
 def _stripe_signup_available() -> bool:
     """A paid plan can only be sold online when Stripe is configured on both
     ends: a secret key (payments) to mint the SetupIntent and a publishable
@@ -78,6 +151,9 @@ def membership_view(request):
         {
             'plans': plans,
             'current': _current_membership(request.user),
+            'mine': _own_subscription(request.user),
+            'can_cancel': bool(_setting('customer_can_cancel', False)),
+            'can_pause': bool(_setting('customer_can_pause', False)),
             # With no plan to join the page is empty: keep it out of search.
             'seo_noindex_reason': '' if plans else 'no membership plans',
         },
@@ -105,8 +181,8 @@ def subscribe_view(request):
         messages.error(request, 'That plan is no longer available.')
         return redirect(_MEMBERSHIP)
 
-    if _current_membership(request.user) is not None:
-        messages.info(request, 'You already have an active membership.')
+    if _own_subscription(request.user) is not None:
+        messages.info(request, 'You already have a membership.')
         return redirect(_MEMBERSHIP)
 
     if _is_paid(plan):
@@ -145,8 +221,8 @@ def _paid_stripe_plan_or_redirect(request, plan_id):
     if plan is None:
         messages.error(request, 'That plan is no longer available.')
         return None, redirect(_MEMBERSHIP)
-    if _current_membership(request.user) is not None:
-        messages.info(request, 'You already have an active membership.')
+    if _own_subscription(request.user) is not None:
+        messages.info(request, 'You already have a membership.')
         return None, redirect(_MEMBERSHIP)
     if not _is_paid(plan) or plan.provider != 'stripe' or not _stripe_signup_available():
         messages.error(request, 'Online sign-up is not available for that plan.')

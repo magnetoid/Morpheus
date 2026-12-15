@@ -15,7 +15,8 @@ Create at least one plan from the [Subscriptions](page:subscriptions) page: a na
 - Create a plan, change a plan's member discount, or deactivate it.
 - See current subscriptions and recent invoices.
 - Check membership performance on [Subscriptions](page:analytics) — revenue, cancellations, and how many trials convert.
-- Ask Linda to list, pause, resume, or cancel a customer's subscription.
+- Let customers cancel, pause or resume their own membership: switch it on in the [settings](settings:subscriptions), and choose whether a cancellation ends now or at the end of the paid period.
+- Ask Linda to list, pause, resume, or cancel a customer's subscription; each change reaches Stripe before the store records it.
 
 ## Good to know
 

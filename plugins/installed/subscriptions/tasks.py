@@ -292,3 +292,22 @@ def _parse_dt(raw):
     if timezone.is_naive(dt):
         dt = timezone.make_aware(dt, timezone.get_current_timezone())
     return dt
+
+
+@shared_task(bind=True, time_limit=120, soft_time_limit=90)
+def end_lapsed_cancellations(self=None) -> dict:
+    """End the subscriptions cancelled at period end whose period is over and that no
+    billing provider will end (free or manually billed). Stripe ends its own rows by
+    webhook, so a row with a provider id is left alone."""
+    from django.utils import timezone
+
+    from plugins.installed.subscriptions.models import Subscription
+
+    now = timezone.now()
+    ended = Subscription.objects.filter(
+        provider_subscription_id='',
+        cancel_at_period_end=True,
+        current_period_end__lte=now,
+        state__in=('active', 'trialing', 'past_due', 'paused'),
+    ).update(state='cancelled', cancelled_at=now, cancel_at_period_end=False)
+    return {'ended': ended}

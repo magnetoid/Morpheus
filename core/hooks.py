@@ -471,6 +471,12 @@ class MorpheusEvents:
     FULFILLMENT_CREATED = 'fulfillment.created'
     FULFILLMENT_TRACKING_ADDED = 'fulfillment.tracking_added'
     ORDER_WITHDRAWAL_REQUESTED = 'order.withdrawal_requested'
+    # SUBSCRIPTION_CANCELLED / _PAUSED / _RESUMED — action, kwargs: subscription,
+    #   by ('customer' | 'staff' | 'agent'), at_period_end (cancel only). Fired by
+    #   subscriptions.self_service after commit, once the provider (if any) agreed.
+    SUBSCRIPTION_CANCELLED = 'subscription.cancelled'
+    SUBSCRIPTION_PAUSED = 'subscription.paused'
+    SUBSCRIPTION_RESUMED = 'subscription.resumed'
 
     # ── Stock gate (filter, fail-closed) ───────────────────────────────────
     # ORDER_RESERVE_STOCK — value=int, kwargs: order=Order. Fired via
