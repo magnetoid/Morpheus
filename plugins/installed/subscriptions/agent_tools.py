@@ -69,6 +69,19 @@ def _get(subscription_id: str):
     )
 
 
+def _apply(subscription_id: str, change, done: str, **kwargs) -> ToolResult:
+    """Run one ``self_service`` change, which reaches the billing provider first."""
+    from plugins.installed.subscriptions import self_service
+
+    sub = _get(subscription_id)
+    if sub is None:
+        return ToolResult(output={'error': f'no subscription {subscription_id!r}'})
+    result = getattr(self_service, change)(sub, by='agent', **kwargs)
+    if not result.ok:
+        return ToolResult(output={'error': result.reason}, display=result.reason)
+    return ToolResult(output=_brief(sub), display=done)
+
+
 @tool(
     name='subscriptions.pause',
     description='Pause an active or trialing subscription. Reversible with subscriptions.resume.',
@@ -80,14 +93,7 @@ def _get(subscription_id: str):
     },
 )
 def subscriptions_pause_tool(*, subscription_id: str) -> ToolResult:
-    sub = _get(subscription_id)
-    if sub is None:
-        return ToolResult(output={'error': f'no subscription {subscription_id!r}'})
-    if sub.state not in ('active', 'trialing'):
-        return ToolResult(output={'error': f'cannot pause from state {sub.state!r}'})
-    sub.state = 'paused'
-    sub.save(update_fields=['state'])
-    return ToolResult(output=_brief(sub), display=f'Paused {_plan_name(sub)}.')
+    return _apply(subscription_id, 'pause', 'Paused; billing stops until it is resumed.')
 
 
 @tool(
@@ -101,14 +107,7 @@ def subscriptions_pause_tool(*, subscription_id: str) -> ToolResult:
     },
 )
 def subscriptions_resume_tool(*, subscription_id: str) -> ToolResult:
-    sub = _get(subscription_id)
-    if sub is None:
-        return ToolResult(output={'error': f'no subscription {subscription_id!r}'})
-    if sub.state != 'paused':
-        return ToolResult(output={'error': f'cannot resume from state {sub.state!r}'})
-    sub.state = 'active'
-    sub.save(update_fields=['state'])
-    return ToolResult(output=_brief(sub), display=f'Resumed {_plan_name(sub)}.')
+    return _apply(subscription_id, 'resume', 'Resumed; billing starts again.')
 
 
 @tool(
@@ -130,21 +129,5 @@ def subscriptions_resume_tool(*, subscription_id: str) -> ToolResult:
     requires_approval=True,
 )
 def subscriptions_cancel_tool(*, subscription_id: str, at_period_end: bool = True) -> ToolResult:
-    from django.utils import timezone
-
-    sub = _get(subscription_id)
-    if sub is None:
-        return ToolResult(output={'error': f'no subscription {subscription_id!r}'})
-    if sub.state in ('cancelled', 'expired'):
-        return ToolResult(output={'error': f'already {sub.state}'})
-    if at_period_end:
-        sub.cancel_at_period_end = True
-        sub.save(update_fields=['cancel_at_period_end'])
-        msg = 'Will cancel at period end.'
-    else:
-        sub.state = 'cancelled'
-        sub.cancelled_at = timezone.now()
-        sub.cancel_at_period_end = False
-        sub.save(update_fields=['state', 'cancelled_at', 'cancel_at_period_end'])
-        msg = 'Cancelled immediately.'
-    return ToolResult(output=_brief(sub), display=msg)
+    done = 'Ends at the end of its period.' if at_period_end else 'Cancelled now.'
+    return _apply(subscription_id, 'cancel', done, at_period_end=at_period_end)

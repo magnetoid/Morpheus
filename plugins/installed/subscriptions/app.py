@@ -184,6 +184,23 @@ class SubscriptionsPlugin(Plugin):
                     'items': {'type': 'integer', 'minimum': 0},
                     'default': [0, 3, 7],
                 },
+                'customer_can_cancel': {
+                    'type': 'boolean',
+                    'title': 'Customers can cancel their own subscription',
+                    'description': 'Adds a Cancel button to the membership page.',
+                    'default': False,
+                },
+                'cancel_takes_effect': {
+                    'type': 'string',
+                    'title': "When a customer's cancellation takes effect",
+                    'enum': ['period_end', 'now'],
+                    'default': 'period_end',
+                },
+                'customer_can_pause': {
+                    'type': 'boolean',
+                    'title': 'Customers can pause and resume their own subscription',
+                    'default': False,
+                },
                 'require_marketing_consent': {
                     'type': 'boolean',
                     'title': 'Only email customers with marketing consent',

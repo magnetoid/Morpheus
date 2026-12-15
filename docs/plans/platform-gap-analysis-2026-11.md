@@ -6,6 +6,8 @@
 
 ## Order of work from 2026-11-18
 
+**Superseded on 2026-12-15** by [completion-roadmap-2026-12.md](completion-roadmap-2026-12.md), which re-checked every open row against v0.216.0 and orders what is left.
+
 **Owner's decision (2026-11-18).** The trends research of 2026-11-18 is accepted, and its order is the plan. Morpheus is a product any store runs, so every row ships inside Morpheus as an app or a setting, for any store. Nothing is built for one of the five stores or fixed by hand on one: they switch a feature on the way any other store would. The rule of 2026-11-12 still holds for each choice:
 - a setting in the owning app's schema, with today's behaviour as the default;
 - its reader and its Linda tool in the same change.
@@ -289,7 +291,7 @@ Each row is an option inside Morpheus for any store. Its owner app is named belo
 | F3 | Online withdrawal function | an order-keyed, guest-reachable "Withdraw from contract here" with a timestamped acknowledgement | M 3 | A10a | v0.181.0, live |
 | F4 | Regional card gateway app | cards for stores whose entity Stripe does not serve; Monri first | M 3–4 | — | planned, order #11 |
 | F5 | Delivery estimate at checkout | the rate's estimated days at checkout and in the order email | S 1 | — | shipped v0.190.1 |
-| F6 | Subscription cancel and pause by the customer | self-serve in the account | S–M 2 | — | planned, order #14 |
+| F6 | Subscription cancel and pause by the customer | self-serve in the account | S–M 2 | — | v0.217.0 (R1 of `completion-roadmap-2026-12.md`) |
 | F7 | Origin and HS code | customs data on products; an import-charges notice | S–M 2 | — | later |
 
 **F1 · AI marks on translations and images (minor, S).**

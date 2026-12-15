@@ -15,6 +15,15 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.217.0 — 2026-12-15
+
+**Customers can cancel or pause their own membership**
+
+- A store can let customers cancel, pause and resume their membership from the membership page (Settings, Subscription billing; off by default). A cancellation ends at the end of the paid period, or at once if the store chooses.
+- Linda's pause, resume and cancel now reach Stripe before the store records the change. They used to change only the store's copy, so a member Linda cancelled went on being billed.
+- Every door goes through one path and fires subscription.cancelled, subscription.paused or subscription.resumed once the change is made.
+- The roadmap of what is still missing is in docs/plans/completion-roadmap-2026-12.md.
+
 ## v0.216.0 — 2026-12-13
 
 **A dashboard where everything is where you would look for it**
