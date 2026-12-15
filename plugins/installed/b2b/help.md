@@ -1,15 +1,23 @@
 ---
-summary: Lets signed-in customers reorder many products at once from a pasted list of SKUs and quantities.
+summary: Gives companies their own prices and lets signed-in customers reorder many products at once from a pasted list.
 ---
 
 ## What it's for
 
-This app adds a bulk-reorder option for your signed-in customers: instead of adding products to the cart one at a time, they can paste or upload a list of SKUs and quantities and have them all added to the cart at once, at your regular catalog prices.
+A price list holds the prices you agreed with a company. Once its people sign in, they see those prices on every page and pay them at checkout. The app also has a bulk-reorder page at `/b2b/bulk-order/`, where a signed-in customer pastes SKUs and quantities instead of adding products one at a time.
 
 ## Common tasks
 
-- Point a wholesale or repeat customer to your store's bulk-reorder page so they can reorder many items in one paste.
+- Make a price list under [Price lists](page:pricelists), then open it and add prices by SKU. A product's own SKU prices every edition of it; an edition's SKU prices that edition alone.
+- Add a company to the list with the emails of the customers who buy for it. Each needs an account in your shop first.
+- Choose how the shop uses the lists in the app's [settings](settings:b2b). They are off until you do.
+- Ask Linda to add a price or a company to a list.
 
 ## Good to know
 
-This app also has price lists, quotes, and net-payment terms for business accounts, built from the [Price lists](page:pricelists) page and Linda. None of these currently change what a customer is charged or how an order is invoiced — a price list isn't yet linked to any account, and quotes and payment terms have no effect at checkout today.
+- "lowest" gives a company its list price only when that is below the shop price. "agreed" always gives the list price.
+- When a company is on several lists, the lowest price counts. A list marked default serves every company that has no list of its own.
+- A list price comes after your other price rules, so a rule never changes what you agreed. Coupons and promotions still apply to it.
+- Product feeds and search engines always get your public price.
+- A cart filled before signing in takes the company's prices once the customer signs in. A line already in a signed-in cart keeps the price it was added at.
+- Quotes and payment terms do not change an order yet.

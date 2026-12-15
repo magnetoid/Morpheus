@@ -1110,16 +1110,20 @@ def _related_products(current_slug: str, limit: int = 4, *, request=None) -> lis
             )
     except Exception:  # noqa: BLE001
         return []
+    from plugins.installed.catalog.shopper_price import shopper_price, signed_in
+
+    customer = signed_in(request)
     out = []
     for p in rows:
         primary = p.primary_image
+        price = shopper_price(p, customer=customer)
         out.append(
             {
                 'id': str(p.id),
                 'name': p.name,
                 'slug': p.slug,
-                'price': {'amount': str(p.price.amount), 'currency': str(p.price.currency)}
-                if p.price
+                'price': {'amount': str(price.amount), 'currency': str(price.currency)}
+                if price
                 else None,
                 'primaryImage': {
                     'url': primary.image.url if primary and primary.image else '',
@@ -1789,7 +1793,7 @@ def quick_search(request):
     """
     from django.http import JsonResponse
 
-    from core.pricing import apply_price_filter
+    from plugins.installed.catalog.shopper_price import shopper_price, signed_in
     from plugins.installed.storefront import search_suggest
 
     q = (request.GET.get('q') or '').strip()[:100]
@@ -1819,12 +1823,10 @@ def quick_search(request):
             except Exception:  # noqa: BLE001
                 img = ''
         price_str = ''
-        # display_price is the cheapest active variant for a variable product
-        # (its own `price` column is the parent's $0 placeholder) — same seam
-        # the PDP and product card quote, so the dropdown never over/undersells.
-        price = p.display_price
+        # The price the PDP and the cart give this shopper, so the dropdown
+        # never over/undersells.
+        price = shopper_price(p, customer=signed_in(request))
         if price:
-            price = apply_price_filter(price, product=p)
             try:
                 price_str = (
                     f'${price.amount:.2f}'

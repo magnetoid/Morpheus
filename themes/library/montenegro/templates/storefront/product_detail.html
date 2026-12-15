@@ -305,7 +305,7 @@ POST: /cart/add/{{ product.id }}/  ·  /back-in-stock/subscribe/{{ product.id }}
 {% endif %}
 {% endcache %}
 
-{% cache 1800 pdp_related product.id product.updated_at|default:"0" %}
+{% cache 1800 pdp_related product.id product.updated_at|default:"0" request.user.pk|default:"0" request.LANGUAGE_CODE %}
 {% if related_products %}
 <section id="related" class="container mx-auto px-4 mt-12 sm:mt-16 mb-12 scroll-mt-20">
   <p class="text-xs font-semibold uppercase tracking-wider text-primary mb-1">{% trans "You might also like" %}</p>

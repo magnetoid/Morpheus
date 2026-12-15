@@ -1170,15 +1170,26 @@ date or a translation leaves it incomplete. Guarded by
 `seo/tests/test_sale_regions_markup.py`.
 
 **Landmine — a price seam must fire on BOTH the displayed and charged price.**
-`PRODUCT_CALCULATE_PRICE` is applied in exactly two places — catalog's GraphQL
-`Product.price` (display) and orders' `_resolve_unit_price` (charge) — and both
+`PRODUCT_CALCULATE_PRICE` is applied in exactly two places — catalog's
+`shopper_price.py:shopper_price` (display) and orders' `_resolve_unit_price` (charge) — and both
 go through `core/pricing.py:apply_price_filter` so validation can't drift.
 Fire only one and the shopper is quoted $8 and billed $10. The helper lives in
 **core** because a shared helper in either plugin would be a plugin→plugin
 import. It is fail-soft in every direction (non-`Money`, negative, currency
 swap → keep the original): a merchant's pricing rule is untrusted input on the
 money path, and a currency swap would breach the single-currency cart invariant.
-Guarded by `core/tests/test_price_filter.py`.
+Guarded by `core/tests/test_price_filter.py`. Since v0.222.0 both ends pass the same `customer`
+and `variant`: the display passed no customer, so a rule that looks at the buyer was charged and
+never shown, and nine cards printed `display_price` raw. A page asks `shopper_price(product,
+variant=, customer=signed_in(request))`, a card `{% storefront_price product %}`, never the column;
+a feed passes no customer. Handlers run merchant rules first (50), then the company's price list
+(b2b, 90), so an agreed price is the last word (b2b's `price_lists`: `off`, the default, `lowest`
+or `agreed`). Signing in reprices a guest's cart lines that still hold the public price
+(`reprice_for_customer`). **A `{% cache %}` around a price carries `request.user.pk` in its key**:
+"You might also like" was kept 30 minutes per product, which would have shown one company's price to
+every visitor. Guarded by `catalog/tests/test_shopper_price.py`,
+`storefront/tests/test_customer_price_shown.py`, `orders/tests/test_customer_price_cart.py` and
+`b2b/tests/test_price_lists.py`.
 
 **Landmine — SEO markup written into a template is invisible when it's wrong.**
 As of v0.46 the storefront `<head>` is a *document*, not markup: core seeds

@@ -2,14 +2,10 @@
 
 from __future__ import annotations
 
-import logging
-
 from django.contrib.auth.decorators import login_required
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_http_methods
-
-logger = logging.getLogger('morpheus.b2b.views_bulk_order')
 
 MAX_UPLOAD_BYTES = 64 * 1024  # 64 KB — anything bigger isn't a CSV reorder
 
@@ -62,25 +58,10 @@ def bulk_order(request: HttpRequest) -> HttpResponse:
         session_key=request.session.session_key or '',
         customer=request.user,
     )
-    account = _resolve_account_for(request.user)
-    result = apply_to_cart(cart=cart, parsed_rows=parsed, account=account)
+    result = apply_to_cart(cart=cart, parsed_rows=parsed)
 
     return render(
         request,
         'b2b/bulk_order.html',
         {'result': result, 'cart': cart},
     )
-
-
-def _resolve_account_for(user):
-    """Resolve a CRM Account for the user; None if no link exists."""
-    try:
-        from django.apps import apps  # noqa: PLC0415
-
-        Account = apps.get_model('crm', 'Account')
-        if Account is None:
-            return None
-        return Account.objects.filter(customer_email=getattr(user, 'email', '')).first()
-    except Exception:  # noqa: BLE001
-        logger.debug('b2b.bulk_order: account lookup failed', exc_info=True)
-        return None

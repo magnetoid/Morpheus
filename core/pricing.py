@@ -7,8 +7,11 @@ pricing rule a merchant wrote was silently inert until v0.38.
 It is fired from exactly two places, and they must agree or the shopper sees one
 price and is charged another:
 
-* ``catalog`` — the displayed price (GraphQL ``Product.price``)
+* ``catalog`` — the displayed price (``shopper_price``, which every page asks)
 * ``orders``  — the charged price (``_resolve_unit_price`` at cart-add)
+
+Handlers run in priority order: merchant rules at 50 (ai_assistant), then a
+company's price list at 90 (b2b), so an agreed price is the last word.
 
 Both go through :func:`apply_price_filter` so the validation can't drift apart.
 Lives in core because the hook contract is core's; a shared helper in either
@@ -26,8 +29,10 @@ from djmoney.money import Money
 logger = logging.getLogger('morpheus.pricing')
 
 
-def apply_price_filter(price: Money, *, product=None, customer=None) -> Money:
+def apply_price_filter(price: Money, *, product=None, customer=None, variant=None) -> Money:
     """Run ``PRODUCT_CALCULATE_PRICE`` over ``price`` and validate the result.
+
+    ``variant`` is the edition being priced; None for a product sold without one.
 
     Fail-soft in every direction — a broken or hostile pricing rule must never
     break a product page or a cart-add, so anything unexpected keeps the
@@ -48,6 +53,7 @@ def apply_price_filter(price: Money, *, product=None, customer=None) -> Money:
             value=price,
             product=product,
             customer=customer,
+            variant=variant,
         )
     except Exception:  # noqa: BLE001 — pricing rules never break the page
         logger.warning('PRODUCT_CALCULATE_PRICE filter failed', exc_info=True)

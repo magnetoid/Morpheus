@@ -97,7 +97,7 @@ class DisplayMatchesChargeTests(TestCase):
         fn = getattr(resolver, 'base_resolver', None) or resolver
         wrapped = getattr(fn, 'wrapped_func', None) or getattr(fn, 'func', None)
         with _Sub(lambda value, **kw: _usd(8)):
-            shown = (wrapped or fn)(self.product)
+            shown = (wrapped or fn)(self.product, None)
         self.assertEqual(str(shown.amount), '8')
 
 
