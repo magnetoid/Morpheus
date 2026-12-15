@@ -15,6 +15,17 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.222.0 — 2026-12-15
+
+**Every page shows the price the customer pays**
+
+- A signed-in customer now sees the price they will be charged on every page: product pages, cards, search, the home page, the wishlist and the recently viewed shelf. Some of them showed the public price while the cart charged another.
+- Price lists work. Put a company on a list with the customers who buy for it, set prices by SKU, and choose in the B2B app's settings whether its people pay the lower of the two prices or always the agreed one. It is off until you choose, so nothing changes on its own.
+- An agreed price comes after every other price rule, so automatic pricing never changes it. Feeds and search engines always get the public price.
+- A cart filled before signing in takes the customer's own prices when they sign in.
+- Linda reads price lists and, with your approval, sets a price or puts a company on a list.
+- Fixed: "You might also like" was remembered per product for 30 minutes, so a customer's own price, or the other language's text, could have shown to the next visitor. A product sold in several editions now shows its price there.
+
 ## v0.221.0 — 2026-12-15
 
 **Search finds everything in the dashboard**

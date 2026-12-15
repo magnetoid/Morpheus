@@ -317,7 +317,7 @@ Each app below is described by the one-line summary in its own guide (`help.md`)
 | `loyalty_points` | Shoppers earn points on paid orders and can spend them for a discount at checkout, at a rate you set. |
 | `subscriptions` | Lets customers join a free or paid membership plan and bills them automatically, with reminders when a payment fails. |
 | `markets` | Defines markets by country, currency and locale and converts your prices into each market's currency at an exchange rate. |
-| `b2b` | Lets signed-in customers reorder many products at once from a pasted list of SKUs and quantities. |
+| `b2b` | Gives companies their own prices and lets signed-in customers reorder many products at once from a pasted list. |
 
 </details>
 

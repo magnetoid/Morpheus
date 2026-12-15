@@ -601,7 +601,7 @@ class MorpheusEvents:
     #                            channel, customer. CANONICAL cart pricing
     #                            event. Subscribers (promotions, shipping,
     #                            tax) layer their components onto the dict.
-    # PRODUCT_CALCULATE_PRICE  — value=Money, kwargs: product, customer.
+    # PRODUCT_CALCULATE_PRICE  — value=Money, kwargs: product, customer, variant.
     #                            Lets AI dynamic pricing / B2B price lists
     #                            adjust the displayed price.
     # CART_CALCULATE_TOTAL     — DEPRECATED. Predecessor to BREAKDOWN.

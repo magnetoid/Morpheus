@@ -23,9 +23,9 @@ class DynamicPricingService:
             return base_money
 
         try:
-            # Extremely fast DB read (often cached by Django query cache)
-            rule = DynamicPriceRule.objects.get(product=product)
-            multiplier = rule.multiplier
+            # Read through the product, which keeps the answer: a variable product
+            # asks once per edition.
+            multiplier = product.dynamic_price_rule.multiplier
         except DynamicPriceRule.DoesNotExist:
             multiplier = Decimal('1.0000')
 

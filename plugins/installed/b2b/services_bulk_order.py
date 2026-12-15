@@ -93,20 +93,18 @@ def parse_csv(raw: str) -> list[tuple[int, str, int]]:
     return out
 
 
-def apply_to_cart(
-    *, cart, parsed_rows: list[tuple[int, str, int]], account=None
-) -> BulkOrderResult:
+def apply_to_cart(*, cart, parsed_rows: list[tuple[int, str, int]]) -> BulkOrderResult:
     """Materialise parsed rows into CartItem records on `cart`.
 
-    Pricing is resolved via b2b.services.resolve_price_for_account so
-    account-specific PriceList overrides apply.
+    Each line costs what the cart charges this customer, their company's price
+    list included.
     """
-    from plugins.installed.b2b.services import resolve_price_for_account  # noqa: PLC0415
     from plugins.installed.catalog.models import (  # noqa: PLC0415
         Product,
         ProductVariant,
     )
     from plugins.installed.orders.models import CartItem  # noqa: PLC0415
+    from plugins.installed.orders.services import _resolve_unit_price  # noqa: PLC0415
 
     result = BulkOrderResult(cart_id=str(cart.id))
     if not parsed_rows:
@@ -153,14 +151,9 @@ def apply_to_cart(
                 {'row': '?', 'sku': sku, 'qty': qty, 'reason': 'unknown SKU'}
             )
             continue
-        try:
-            unit_price = resolve_price_for_account(
-                product=product, account=account, variant=variant
-            )
-        except Exception:  # noqa: BLE001
-            unit_price = getattr(variant or product, 'price', None) or getattr(
-                product, 'price', None
-            )
+        unit_price = _resolve_unit_price(
+            variant or product, None, fallback=product, customer=cart.customer
+        )
 
         item, created = CartItem.objects.get_or_create(
             cart=cart,

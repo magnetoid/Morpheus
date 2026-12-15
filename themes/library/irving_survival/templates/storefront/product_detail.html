@@ -668,7 +668,7 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
 {% endif %}
 {% endcache %}
 
-{% cache 1800 pdp_related product.id product.updated_at|default:"0" %}
+{% cache 1800 pdp_related product.id product.updated_at|default:"0" request.user.pk|default:"0" request.LANGUAGE_CODE %}
 {% if related_products %}
 <section id="related" style="padding: 3rem 0 4rem; scroll-margin-top: 80px;">
   <div class="wrap">

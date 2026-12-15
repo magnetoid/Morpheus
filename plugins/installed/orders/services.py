@@ -231,6 +231,25 @@ class CartService:
         return item
 
 
+def reprice_for_customer(cart: Cart, customer) -> None:
+    """Give the lines a guest added the price ``customer`` is shown once signed in.
+
+    Only a line that still holds the public price changes: any other price was
+    agreed or set some other way, and stays.
+    """
+    for item in cart.items.select_related('product', 'variant__product'):
+        target = item.variant or item.product
+        # None first: the price add_item gives a cart with no chosen currency.
+        for currency in (None, str(item.unit_price.currency)):
+            if _resolve_unit_price(target, currency, fallback=item.product) != item.unit_price:
+                continue
+            price = _resolve_unit_price(target, currency, fallback=item.product, customer=customer)
+            if price != item.unit_price:
+                item.unit_price = price
+                item.save(update_fields=['unit_price', 'unit_price_currency'])
+            break
+
+
 @transaction.atomic
 def merge_carts(*, source_cart: Cart, target_cart: Cart) -> Cart:
     """Move items from ``source_cart`` into ``target_cart`` and delete the source.
@@ -341,18 +360,23 @@ def _resolve_unit_price(target, currency: str | None, *, fallback, customer=None
 
     A copy given away (``ProductVariant.is_free``) costs 0 in every currency: the
     product's own per-currency prices are the book's, not the copy's."""
+    variant = target if target is not fallback else None
+
+    def ruled(price: Money) -> Money:
+        return apply_price_filter(price, product=fallback, customer=customer, variant=variant)
+
     if getattr(target, 'is_free', False):
         price = getattr(target, 'effective_price', None)  # Money(0) is falsy
         if price is None:
             price = target.price
         code = (currency or str(price.currency)).upper()
-        return apply_price_filter(Money(0, code), product=fallback, customer=customer)
+        return ruled(Money(0, code))
     default_price = (
         target.effective_price if hasattr(target, 'effective_price') else target.price
     ) or fallback.price
 
     if not currency:
-        return apply_price_filter(default_price, product=fallback, customer=customer)
+        return ruled(default_price)
 
     overrides = getattr(target, 'localized_prices', None) or {}
     raw = overrides.get(currency) or overrides.get(currency.upper())
@@ -361,13 +385,13 @@ def _resolve_unit_price(target, currency: str | None, *, fallback, customer=None
         overrides = getattr(fallback, 'localized_prices', None) or {}
         raw = overrides.get(currency) or overrides.get(currency.upper())
     if raw is None:
-        return apply_price_filter(default_price, product=fallback, customer=customer)
+        return ruled(default_price)
     try:
         localized = Money(Decimal(str(raw)), currency.upper())
     except Exception:  # noqa: BLE001 — bad data shouldn't break checkout
         logger.warning('orders: malformed localized_prices entry %r=%r', currency, raw)
-        return apply_price_filter(default_price, product=fallback, customer=customer)
-    return apply_price_filter(localized, product=fallback, customer=customer)
+        return ruled(default_price)
+    return ruled(localized)
 
 
 def _add_gift_lines(order, breakdown: dict, currency: str, buyer: dict) -> None:
@@ -917,6 +941,7 @@ def merge_session_cart_on_login(request, user) -> None:
     if session_cart is None:
         return
 
+    reprice_for_customer(session_cart, user)
     customer_cart = Cart.objects.filter(customer=user).first()
 
     if customer_cart is None:

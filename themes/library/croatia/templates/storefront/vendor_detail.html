@@ -1,5 +1,5 @@
 {% extends "storefront/base.html" %}
-{% load morph %}{% load seo %}{% load caching %}{% load i18n %}{% load booking_tags %}
+{% load morph %}{% load seo %}{% load caching %}{% load i18n pricing %}{% load booking_tags %}
 {% comment %}Public host page — Adriatic Tailwind 1:1 port of pages/VendorProfile.tsx.
 Header (logo/monogram + name + stats + bio), then everything the host offers:
 the sections other apps contribute (`vendor_sections` — a host's experiences,
@@ -82,7 +82,7 @@ Title, breadcrumbs and the ItemList are the head's (no tags of our own).{% endco
             {% if listing_mode %}
               <span class="text-sm font-medium text-primary">{% trans "Contact for price" %}</span>
             {% else %}
-              <span class="font-bold text-foreground">{% if p.price_starts_from %}<span class="text-sm font-normal text-muted-foreground">{% trans "From" %} </span>{% endif %}{% if p.display_price %}{{ p.display_price|money }}{% elif p.price %}{{ p.price|money }}{% endif %}</span>
+              <span class="font-bold text-foreground">{% if p.price_starts_from %}<span class="text-sm font-normal text-muted-foreground">{% trans "From" %} </span>{% endif %}{% storefront_price p as card_price %}{% if card_price %}{{ card_price|money }}{% endif %}</span>
             {% endif %}
             {% if p.category %}<span class="inline-flex items-center rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground shrink-0">{{ p.category.name }}</span>{% endif %}
           </div>

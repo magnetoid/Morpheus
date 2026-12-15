@@ -1,4 +1,4 @@
-{% load morph %}{% load caching %}{% load i18n %}{% load seo %}
+{% load morph %}{% load caching %}{% load i18n pricing %}{% load seo %}
 {% comment %}
 Shared product card — Adriatic 4:3 aesthetic, mirrors booking_marketplace/_experience_card.html.
 Cover + title link to the PDP. In marketplace mode an inline Add-to-cart form is shown
@@ -53,7 +53,7 @@ product.id is a raw UUID in both (the PDP posts the GraphQL id to /cart/add/<uui
         <p class="text-sm">
           {% if product.price_starts_from or product.priceStartsFrom %}<span class="text-muted-foreground">{% trans "From" %} </span>{% endif %}
           {% if product.is_on_sale or product.isOnSale %}{% if product.compare_at_price %}<span class="text-muted-foreground line-through mr-1.5">{{ product.compare_at_price|money }}</span>{% elif product.compareAtPrice %}<span class="text-muted-foreground line-through mr-1.5">{{ product.compareAtPrice|money }}</span>{% endif %}{% endif %}
-          <span class="font-semibold text-foreground">{% if product.display_price %}{{ product.display_price|money }}{% elif product.price %}{{ product.price|money }}{% endif %}</span>
+          <span class="font-semibold text-foreground">{% storefront_price product as card_price %}{% if card_price %}{{ card_price|money }}{% endif %}</span>
         </p>
         <form method="post" action="/cart/add/{{ product.id }}/" class="mt-2.5">
           {% csrf_token %}

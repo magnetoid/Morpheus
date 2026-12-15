@@ -1,7 +1,7 @@
 {% comment %}A dynamics block's own card, for a grid, or for a carousel that hides the
    title or price or shows a reason (the theme's card always shows a title and a
    price). Inputs: `product`, `show_title`, `show_price`, `reason`.{% endcomment %}
-{% load seo %}
+{% load seo pricing %}
 <a href="/products/{{ product.slug }}/" class="book">
   <div class="cover-wrap">
     {% if product.primary_image %}
@@ -22,7 +22,7 @@
     {% if reason %}<p class="reason" style="font-size:.72rem; opacity:.65; margin:.25rem 0 0;">{{ reason }}</p>{% endif %}
     {% if show_price or show_price == None %}
     <p class="price">
-      {% if product.price_starts_from %}From {% endif %}{{ product.display_price }}
+      {% if product.price_starts_from %}From {% endif %}{% storefront_price product as card_price %}{{ card_price }}
     </p>
     {% endif %}
   </div>

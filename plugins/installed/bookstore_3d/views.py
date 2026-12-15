@@ -79,6 +79,7 @@ def _image_url(request, product) -> str:
 def _books(request, cfg: dict) -> list[dict]:
     """Up to ``max_books`` active products as plain dicts for the template."""
     from plugins.installed.catalog.models import Product
+    from plugins.installed.catalog.shopper_price import shopper_price, signed_in
 
     try:
         limit = int(cfg.get('max_books') or _DEFAULTS['max_books'])
@@ -107,7 +108,7 @@ def _books(request, cfg: dict) -> list[dict]:
 
     books = []
     for p in qs:
-        price = p.display_price
+        price = shopper_price(p, customer=signed_in(request))
         books.append(
             {
                 'title': p.name,

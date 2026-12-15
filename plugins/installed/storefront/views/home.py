@@ -10,7 +10,7 @@ from morpheus.core import MorpheusEvents, hook_registry
 from plugins.registry import app_registry
 
 
-def _serialize_product(p) -> dict:
+def _serialize_product(p, customer=None) -> dict:
     """ORM Product → the GraphQL-shaped dict the home template renders.
 
     Used when a merchandising takeover (STOREFRONT_PRODUCTS) returns ORM
@@ -20,9 +20,9 @@ def _serialize_product(p) -> dict:
     # Same PRODUCT_CALCULATE_PRICE seam the PDP and cart use — the home
     # merchandising cards would otherwise quote the raw list price while the
     # PDP quoted the rule-adjusted one.
-    from core.pricing import apply_price_filter
+    from plugins.installed.catalog.shopper_price import shopper_price
 
-    price = apply_price_filter(getattr(p, 'price', None), product=p)
+    price = shopper_price(p, customer=customer)
     compare = getattr(p, 'compare_at_price', None)
     on_sale = bool(
         price and compare and getattr(compare, 'amount', None) and compare.amount > price.amount
@@ -41,7 +41,7 @@ def _serialize_product(p) -> dict:
             'amount': float(price.amount) if price else 0.0,
             'currency': price.currency.code if price else 'USD',
         },
-        'priceStartsFrom': False,
+        'priceStartsFrom': bool(p.price_starts_from),
         'isFree': bool(getattr(p, 'is_free', False)),
         'isForSale': bool(getattr(p, 'is_for_sale', False)),
         'primaryImage': (
@@ -167,12 +167,15 @@ def home(request):
     # Templates use snake_case; GraphQL returns camelCase. Normalise.
     data.setdefault('featured_products', data.get('featuredProducts', []) or [])
 
+    from plugins.installed.catalog.shopper_price import signed_in
+
+    customer = signed_in(request)
     # Merchandising takeover: a dynamics surface block bound to
     # 'home_featured' fully controls the grid (free pick). Otherwise the
     # featured selection stands and personalisation reorders it per-visitor.
     taken = _surface_products(request, 'home_featured', value=None, limit=8)
     if taken:
-        data['featured_products'] = [_serialize_product(p) for p in taken]
+        data['featured_products'] = [_serialize_product(p, customer) for p in taken]
     else:
         # Per-visitor reorder of the featured grid via PRODUCT_LIST_REORDER —
         # personalisation subscribes; disabled/absent, the order passes through.
@@ -186,7 +189,7 @@ def home(request):
     # Hero: its own takeover surface (free pick); default = top 4 of featured.
     hero_taken = _surface_products(request, 'home_hero', value=None, limit=4)
     if hero_taken:
-        data['hero_products'] = [_serialize_product(p) for p in hero_taken]
+        data['hero_products'] = [_serialize_product(p, customer) for p in hero_taken]
     else:
         data['hero_products'] = list(data['featured_products'][:4])
     # The window shows books with real covers — applied after BOTH paths, so a

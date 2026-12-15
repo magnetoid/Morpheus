@@ -1,5 +1,5 @@
 {# Single product card for the recently-viewed rail. Looked up by slug. #}
-{% load advanced_ecommerce morph %}
+{% load advanced_ecommerce morph pricing %}
 {% recently_viewed_product slug as product %}
 {% if product %}
 <a href="/products/{{ product.slug }}/" class="book">
@@ -12,7 +12,7 @@
   </div>
   <div>
     <p class="title">{{ product.name }}</p>
-    <p class="price">{{ product.price|money }}</p>
+    <p class="price">{% storefront_price product as card_price %}{{ card_price|money }}</p>
   </div>
 </a>
 {% endif %}

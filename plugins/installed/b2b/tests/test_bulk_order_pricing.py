@@ -41,7 +41,7 @@ class BulkOrderVariantPricingTests(TestCase):
         self.cart = Cart.objects.create(customer=self.customer)
 
     def test_variant_sku_is_priced_at_the_variant_price(self):
-        apply_to_cart(cart=self.cart, parsed_rows=[(1, 'ATLAS-HC', 2)], account=None)
+        apply_to_cart(cart=self.cart, parsed_rows=[(1, 'ATLAS-HC', 2)])
 
         line = CartItem.objects.get(cart=self.cart, variant=self.hardcover)
         # Used to be the PARENT price (0.00 here) — a free hardcover.
@@ -54,7 +54,7 @@ class BulkOrderVariantPricingTests(TestCase):
             product=self.product, name='Paperback', sku='ATLAS-PB', price=None
         )
 
-        apply_to_cart(cart=self.cart, parsed_rows=[(1, 'ATLAS-PB', 1)], account=None)
+        apply_to_cart(cart=self.cart, parsed_rows=[(1, 'ATLAS-PB', 1)])
 
         line = CartItem.objects.get(cart=self.cart, variant=paperback)
         self.assertEqual(line.unit_price, Money(Decimal('18.00'), 'USD'))

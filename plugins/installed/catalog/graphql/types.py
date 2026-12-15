@@ -84,7 +84,23 @@ class AttributeValueType:
 
 
 from core.graphql.types import MoneyType  # noqa: E402 — deliberate late import
-from core.pricing import apply_price_filter  # noqa: E402 — same late-import block
+from plugins.installed.catalog.shopper_price import (  # noqa: E402 — same late-import block
+    shopper_price,
+    signed_in,
+)
+
+
+def _customer(info):
+    """The signed-in customer asking, or None."""
+    context = getattr(info, 'context', None)
+    if isinstance(context, dict):
+        return signed_in(context.get('request'))
+    return signed_in(getattr(context, 'request', None))
+
+
+def _money(price) -> MoneyType:
+    return MoneyType(amount=str(price.amount), currency=str(price.currency))
+
 
 # schema.org availability values a shopper can still act on (buy, back-order,
 # pre-order) — `agentMetadata.inStock` is True for these only.
@@ -158,22 +174,15 @@ class ProductVariantType:
     @strawberry.field(
         description='Price of the variant. Falls back to Product.price when the variant has no override (Shopify-parity behaviour).'
     )
-    def price(self) -> MoneyType | None:
+    def price(self, info: strawberry.Info) -> MoneyType | None:
         # Route through the price seam like ProductType.price + the charged leg
         # (orders/services._resolve_unit_price): a merchant pricing rule must
         # move the variant picker too, or the shopper is quoted one price on the
         # PDP headline and another in the variant selector (displayed≠charged).
-        parent = getattr(self, 'product', None)
-        free = self.is_free
-        own = self.effective_price if free else self.price
-        if own or free:
-            adj = apply_price_filter(own, product=parent)
-            return MoneyType(amount=str(adj.amount), currency=str(adj.currency))
-        parent_price = getattr(parent, 'price', None) if parent else None
-        if parent_price:
-            adj = apply_price_filter(parent_price, product=parent)
-            return MoneyType(amount=str(adj.amount), currency=str(adj.currency))
-        return None
+        base = self.effective_price
+        if base is None or (not base.amount and not self.is_free):
+            return None
+        return _money(shopper_price(self.product, variant=self, customer=_customer(info)))
 
     @strawberry.field(
         description="True for a copy given away: a download whose own price is 0, or, where the store gives print away (catalog's give_away_print), a printed copy with no price above 0 of a product priced 0. On any other variant that ships, 0 means it takes the product price."
@@ -413,20 +422,9 @@ class ProductType:
     @strawberry.field(
         description="Display price. For Variable products with active variants returns the LOWEST variant.effective_price (so storefronts can render 'From $X' without a per-template min() reduction). For Simple / Digital / Bundle returns the parent price. Always non-null — falls back to Money(0, USD) when there is genuinely no price."
     )
-    def price(self) -> MoneyType:
-        if getattr(self, 'product_type', '') == 'variable':
-            # Python-filter the prefetched variants — `.filter()` here re-queries
-            # per product (N+1 down a product list); `.all()` uses the cache.
-            # A free download counts only when every edition is free.
-            cheapest = models.cheapest_variant_price(x for x in self.variants.all() if x.is_active)
-            if cheapest is not None:
-                adj = apply_price_filter(cheapest, product=self)
-                return MoneyType(amount=str(adj.amount), currency=str(adj.currency))
-        own = self.price
-        if own:
-            adj = apply_price_filter(own, product=self)
-            return MoneyType(amount=str(adj.amount), currency=str(adj.currency))
-        return MoneyType(amount='0', currency='USD')
+    def price(self, info: strawberry.Info) -> MoneyType:
+        price = shopper_price(self, customer=_customer(info))
+        return _money(price) if price is not None else MoneyType(amount='0', currency='USD')
 
     @strawberry.field(
         description="True when the displayed price is the minimum of multiple variants — storefronts should prefix with 'From '. False for Simple / Digital products."
@@ -499,7 +497,7 @@ class ProductType:
             "so they don't have to scrape the product page."
         )
     )
-    def agent_metadata(self) -> 'AgentProductMetadata':
+    def agent_metadata(self, info: strawberry.Info) -> 'AgentProductMetadata':
         from plugins.feed_mapping import availability_to_schema
         from plugins.installed.catalog.graphql.types import AgentProductMetadata
 
@@ -507,10 +505,7 @@ class ProductType:
         primary_image_url = primary.image.url if primary and primary.image else ''
         # Agent feed must quote the SAME price seam as the PDP + checkout, or an
         # AI buyer is told one price and charged another (displayed≠charged).
-        # `display_price`, not `price`: a variable product's own price is 0 and
-        # its offer is the cheapest active variant — what `ProductType.price` shows.
-        base = self.display_price
-        _priced = apply_price_filter(base, product=self) if base else None
+        _priced = shopper_price(self, customer=_customer(info))
         return AgentProductMetadata(
             id=str(self.id),
             sku=self.sku or '',
