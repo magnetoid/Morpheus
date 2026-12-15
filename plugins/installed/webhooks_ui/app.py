@@ -52,7 +52,25 @@ class WebhooksUiPlugin(Plugin):
         """Webhook endpoints (by name or address) in the dashboard's search box."""
         from core.models import WebhookEndpoint
         from plugins import dashboard_search as ds
+        from plugins.installed.webhooks_ui.models import WebhookDelivery
 
+        ds.add(
+            value,
+            WebhookDelivery.objects.select_related('endpoint').order_by('-created_at'),
+            query,
+            words,
+            fields=('event_name', 'error_message'),
+            section='Webhooks',
+            kind='webhook_delivery',
+            icon='send',
+            capability='system.read',
+            label=lambda d: d.event_name,
+            hint=lambda d: ' · '.join(x for x in ('Delivery', d.status, d.error_message[:80]) if x),
+            url=lambda d: ds.one('/dashboard/webhooks/deliveries/', d),
+        )
+        ds.create(
+            value, words, 'New webhook', '/dashboard/webhooks/new/', capability='system.write'
+        )
         return ds.add(
             value,
             WebhookEndpoint,

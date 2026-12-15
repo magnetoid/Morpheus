@@ -35,6 +35,7 @@ from plugins.installed.seo.services import (
     store_audit,
     suggest_redirect,
 )
+from plugins import dashboard_search as ds
 from plugins.installed.seo.services import site_audit
 from plugins.installed.seo.services.launch import hidden_until_launch
 from plugins.installed.seo.services.feeds import (
@@ -710,7 +711,9 @@ def not_found_log(request):
         messages.success(request, f'Suggested targets for {n} path(s).')
         return redirect('seo_dashboard:not_found')
 
-    rows = NotFoundLog.objects.filter(is_resolved=False).order_by('-hit_count')[:200]
+    rows = ds.only(request, NotFoundLog.objects.filter(is_resolved=False).order_by('-hit_count'))[
+        :200
+    ]
     return render(
         request,
         'seo/not_found.html',
@@ -787,7 +790,7 @@ def keywords_page(request):
         return redirect('seo_dashboard:keywords')
     from plugins.installed.seo import search_console
 
-    rows = list(TrackedKeyword.objects.all().order_by('keyword'))
+    rows = list(ds.only(request, TrackedKeyword.objects.order_by('keyword')))
     figures = search_console.keyword_figures([r.keyword for r in rows])
     for row in rows:
         row.google = figures.get(row.keyword.strip().lower())

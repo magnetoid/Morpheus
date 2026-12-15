@@ -16,6 +16,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from core.authz import require_capability
+from plugins import dashboard_search as ds
 
 #: Linda's tool for each change these pages make (ADR 0039, scripts/check_agent_coverage.py).
 AGENT_TOOLS = {
@@ -53,7 +54,7 @@ def subscribers_view(request):
         request,
         'newsletter/dashboard/subscribers.html',
         {
-            'subscribers': qs.select_related('customer')[:200],
+            'subscribers': ds.only(request, qs.select_related('customer'))[:200],
             'counts': counts,
             'total': sum(counts.values()),
             'status': status,

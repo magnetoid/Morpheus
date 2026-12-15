@@ -19,6 +19,7 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods
 
 from morpheus.app.views import staff_member_required
+from plugins import dashboard_search as ds
 from plugins.installed.notifications_center import services
 from plugins.installed.notifications_center.models import LEVEL_CHOICES, LEVELS, Notification
 
@@ -55,6 +56,10 @@ def notifications_list(request: HttpRequest) -> HttpResponse:
     level = (request.GET.get('level') or '').strip()
     kind = (request.GET.get('kind') or '').strip()
     qs = services.listing(user, tab)
+    # From the search box: any of the person's own, whichever tab it is on.
+    shown = ds.only(request, services.listing(user, 'all'))
+    if getattr(request, 'search_only', False):
+        qs = shown
     if level in LEVELS:
         qs = qs.filter(level=level)
     if kind:

@@ -18,6 +18,7 @@ from django.utils import timezone
 
 from core.authz import require_capability
 from morpheus.app import dashboard_trail
+from plugins import dashboard_search as ds
 from plugins.installed.marketplace import balances, services
 
 AGENT_TOOLS = {
@@ -103,7 +104,7 @@ def applications_list(request):
     qs = VendorApplication.objects.select_related('user')
     if status_filter:
         qs = qs.filter(status=status_filter)
-    apps = list(qs.order_by('-submitted_at')[:200])
+    apps = list(ds.only(request, qs).order_by('-submitted_at')[:200])
 
     counts = dict(
         VendorApplication.objects.values_list('status')
@@ -398,7 +399,7 @@ def payouts(request):
     if request.GET.get('export') == 'csv':
         return _payouts_csv_response(qs)
 
-    rows = list(qs.order_by('-requested_at')[:200])
+    rows = list(ds.only(request, qs).order_by('-requested_at')[:200])
     counts = dict(
         VendorPayout.objects.values_list('status')
         .annotate(c=Count('id'))

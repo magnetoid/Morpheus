@@ -228,16 +228,16 @@
         <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">{{ field.title }}</label>
         {% if field.description %}<p class="text-xs text-[color:var(--text-muted)]">{{ field.description }}</p>{% endif %}
         {% if field.kind == 'boolean' %}
-        <label class="inline-flex items-center gap-2 text-sm"><input type="hidden" name="_booleans" value="{{ field.key }}"><input type="checkbox" name="{{ field.key }}" {% if field.value %}checked{% endif %}> Enabled</label>
+        <label class="inline-flex items-center gap-2 text-sm"><input type="hidden" name="_booleans" value="{{ field.key }}"><input type="checkbox" id="f-ai_assistant-{{ field.key }}" name="{{ field.key }}" {% if field.value %}checked{% endif %}> Enabled</label>
         {% elif field.kind == 'enum' %}
-        <select name="{{ field.key }}" class="input">{% for option in field.enum %}<option value="{{ option }}" {% if option == field.value %}selected{% endif %}>{{ option }}</option>{% endfor %}</select>
+        <select id="f-ai_assistant-{{ field.key }}" name="{{ field.key }}" class="input">{% for option in field.enum %}<option value="{{ option }}" {% if option == field.value %}selected{% endif %}>{{ option }}</option>{% endfor %}</select>
         {% elif field.kind == 'password' %}
         {# Write-only secret: no pre-filled value; blank submit keeps the stored secret. #}
-        <input type="password" autocomplete="new-password" name="{{ field.key }}" class="input" placeholder="{% if field.has_value %}••••••• (unchanged){% endif %}">
+        <input type="password" autocomplete="new-password" id="f-ai_assistant-{{ field.key }}" name="{{ field.key }}" class="input" placeholder="{% if field.has_value %}••••••• (unchanged){% endif %}">
         {% elif field.kind == 'text_long' or field.key == 'brand_voice_guidelines' %}
-        <textarea name="{{ field.key }}" class="input" rows="3" placeholder="{{ field.placeholder|default:'' }}">{{ field.value }}</textarea>
+        <textarea id="f-ai_assistant-{{ field.key }}" name="{{ field.key }}" class="input" rows="3" placeholder="{{ field.placeholder|default:'' }}">{{ field.value }}</textarea>
         {% else %}
-        <input type="text" name="{{ field.key }}" class="input" value="{{ field.value }}" placeholder="{{ field.placeholder|default:'' }}">
+        <input type="text" id="f-ai_assistant-{{ field.key }}" name="{{ field.key }}" class="input" value="{{ field.value }}" placeholder="{{ field.placeholder|default:'' }}">
         {% endif %}
       </div>
       {% endfor %}

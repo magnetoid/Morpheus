@@ -8,21 +8,53 @@ itself, and ranks every hit by ``score()``.
 
 Text the store keeps in Python (page names, settings, guides) folds case and
 accents and forgives one typo in a word of five letters or more. A database row
-matches each word as typed, case aside, in any of the fields its app names: the
-databases the stores run cannot fold accents without an extension.
+matches each word in any of the ``fields`` its app names, accents and case aside
+(a pattern spells the accents out: the databases the stores run cannot fold them
+without an extension), then in its longer ``text``, which is quoted in the hit and
+ranks below a name.
+
+A record with no page of its own opens its list showing just that record:
+``one()`` writes that address and ``only()`` narrows the list's rows to it.
 """
 
 from __future__ import annotations
 
 import re
 import unicodedata
+from contextlib import contextmanager
+from contextvars import ContextVar
 
+from django.core.exceptions import ValidationError
 from django.db.models import Q
 
-#: Rows one app lists per kind of record.
+#: Rows a section shows; an app is asked for one more, so the box knows there are more.
 LIMIT = 5
+_rows: ContextVar[int] = ContextVar('dashboard_search_rows', default=LIMIT + 1)
 #: A record the database matched ranks at least this well, whatever its label says.
 RECORD_FLOOR = 30
+#: One found only by the text inside it.
+TEXT_FLOOR = 20
+#: Letters a query must have before text inside records is read.
+_MIN_TEXT_QUERY = 3
+_SNIPPET = 90
+#: A plain letter and the accented ones a store's languages write for it.
+_ACCENTED = {
+    'a': 'àáâãäåāąă',
+    'c': 'çćč',
+    'd': 'đď',
+    'e': 'èéêëēęě',
+    'g': 'ğ',
+    'i': 'ìíîïī',
+    'l': 'ł',
+    'n': 'ñńň',
+    'o': 'òóôõöøő',
+    'r': 'ř',
+    's': 'śšşș',
+    't': 'ťţț',
+    'u': 'ùúûüűů',
+    'y': 'ýÿ',
+    'z': 'źžż',
+}
 _TOKEN = re.compile(r'\w+')
 
 
@@ -99,18 +131,91 @@ def score(query_words: list[str], label, *more) -> int:  # noqa: PLR0911 — one
     return 0
 
 
-def matching(query: str, fields) -> Q:
-    """Rows where every word of ``query``, as typed, is in one of ``fields``; a
-    leading ``#`` is dropped, so "#1042" finds order 1042."""
+def limit() -> int:
+    """How many rows an app lists per kind of record now."""
+    return _rows.get()
+
+
+@contextmanager
+def rows(count: int):
+    """Ask every app for up to ``count`` rows ("More in …")."""
+    token = _rows.set(count)
+    try:
+        yield
+    finally:
+        _rows.reset(token)
+
+
+def _pattern(word: str) -> str:
+    """``word`` as a regular expression that takes its letters with any accent."""
+    out = []
+    for letter in fold(word):
+        accented = _ACCENTED.get(letter)
+        out.append(
+            f'[{letter}{letter.upper()}{accented}{accented.upper()}]'
+            if accented
+            else re.escape(letter)
+        )
+    return ''.join(out)
+
+
+def matching(query: str, fields, text=()) -> Q:
+    """Rows where every word of ``query`` is in one of ``fields`` (accents aside)
+    or of ``text`` (as typed); a leading ``#`` is dropped, so "#1042" finds order
+    1042."""
     condition = Q()
     for word in (w.lstrip('#') for w in query.split()):
         if not word:
             continue
         either = Q()
         for field in fields:
+            either |= (
+                Q(**{f'{field}__icontains': word})
+                if word.isdigit()
+                else Q(**{f'{field}__iregex': _pattern(word)})
+            )
+        for field in text:
             either |= Q(**{f'{field}__icontains': word})
         condition &= either
     return condition
+
+
+def _values(row, path: str):
+    """What ``path`` (``items__product_name``) holds on ``row``: a relation to many
+    gives each of its rows' values."""
+    head, _, rest = path.partition('__')
+    value = row.get(head) if isinstance(row, dict) else getattr(row, head, None)
+    if not rest:
+        return [value] if value else []
+    if hasattr(value, 'all'):
+        return [v for child in value.all()[:50] for v in _values(child, rest)]
+    return _values(value, rest) if value is not None else []
+
+
+def clipped(value) -> str:
+    """The start of a long or HTML text, for a label."""
+    from core.text import clip, plain_text
+
+    return clip(plain_text(str(value or '')), _SNIPPET)
+
+
+def _snippet(row, text, query_words) -> str:
+    """The words around the first match inside ``row``'s text."""
+    from core.text import plain_text
+
+    for path in text:
+        for value in _values(row, path):
+            body = ' '.join(plain_text(str(value)).split())
+            folded = fold(body)
+            at = min((p for p in (folded.find(w) for w in query_words) if p >= 0), default=-1)
+            if at < 0:
+                continue
+            start = max(0, at - _SNIPPET // 3)
+            if start:
+                start = body.find(' ', start, at) + 1 or start
+            cut = body[start : start + _SNIPPET]
+            return ('…' if start else '') + cut + ('…' if start + _SNIPPET < len(body) else '')
+    return ''
 
 
 def add(
@@ -127,29 +232,113 @@ def add(
     hint=None,
     icon: str = 'circle',
     capability: str = '',
-    limit: int = LIMIT,
+    text=(),
 ) -> list:
-    """Append to ``value`` the first ``limit`` of ``rows`` (a model or a queryset)
-    where every word of ``query`` is in one of ``fields``. ``label``, ``url`` and
-    ``hint`` take a row."""
+    """Append to ``value`` the first rows of ``rows`` (a model or a queryset) where
+    every word of ``query`` is in one of ``fields``, then those that only have it in
+    their longer ``text``, with the passage quoted. ``label``, ``url`` and ``hint``
+    take a row."""
     condition = matching(query, fields)
     if not condition:  # nothing but "#": no word to look for
         return value
     queryset = rows._default_manager.all() if isinstance(rows, type) else rows
-    for row in queryset.filter(condition)[:limit]:
+    most = limit()
+    found: dict = {}
+    # A match in a relation to many (an order's items) repeats its row.
+    for row in queryset.filter(condition)[: most * 4]:
+        if len(found) < most:
+            found.setdefault(row.pk, (row, False))
+    if text and len(found) < most and len(query.replace(' ', '')) >= _MIN_TEXT_QUERY:
+        inside = queryset.exclude(pk__in=list(found)).filter(matching(query, fields, text))
+        for row in inside[: most * 4]:
+            if len(found) < most:
+                found.setdefault(row.pk, (row, True))
+    for row, quoted in found.values():
+        made = hit(
+            section=section,
+            kind=kind,
+            label=label(row),
+            url=url(row),
+            hint=hint(row) if hint else '',
+            icon=icon,
+            capability=capability,
+            query_words=query_words,
+            floor=TEXT_FLOOR if quoted else RECORD_FLOOR,
+        )
+        if quoted and (passage := _snippet(row, text, query_words or words(query))):
+            made['hint'] = ' · '.join(x for x in (made['hint'], f'“{passage}”') if x)
+        value.append(made)
+    return value
+
+
+def create(value: list, query_words, label: str, url: str, *, capability: str = '') -> list:
+    """Append a "New …" page when the words ask for it ("new coupon", "add coupon")."""
+    asked = score(query_words or [], label, 'create add make')
+    if asked:
         value.append(
-            hit(
-                section=section,
-                kind=kind,
-                label=label(row),
-                url=url(row),
-                hint=hint(row) if hint else '',
-                icon=icon,
-                capability=capability,
-                query_words=query_words,
-            )
+            {
+                'section': 'Create',
+                'kind': 'create',
+                'label': label,
+                'hint': '',
+                'url': url,
+                'icon': 'plus',
+                'capability': capability,
+                'score': asked,
+            }
         )
     return value
+
+
+def settings(
+    value: list, query_words, schema: dict | None, *, title: str, url: str, prefix: str, also=''
+) -> list:
+    """Append every field of a settings ``schema`` the words name, by its label,
+    description, key or one of its choices, linked to the field itself
+    (``#f-<prefix>-<key>``). ``title`` and ``also`` narrow ("audiobooks voice") but
+    never list a field on their own."""
+    for key, prop in ((schema or {}).get('properties') or {}).items():
+        field = prop.get('title') or key.replace('_', ' ').title()
+        choices = ' '.join(str(c).replace('_', ' ') for c in prop.get('enum') or ())
+        own = (field, prop.get('description') or '', key.replace('_', ' '), choices)
+        if not any(score([w], *own) for w in query_words or []):
+            continue
+        asked = score(query_words, *own, title, also)
+        if asked:
+            value.append(
+                {
+                    'section': 'Settings',
+                    'kind': 'setting',
+                    'label': field,
+                    'hint': f'{title} settings',
+                    'url': f'{url}#f-{prefix}-{key}',
+                    'icon': 'sliders-horizontal',
+                    'capability': '',
+                    'score': asked,
+                }
+            )
+    return value
+
+
+def one(path: str, row) -> str:
+    """The address of list page ``path`` showing only ``row``."""
+    return f'{path}{"&" if "?" in path else "?"}only={row.pk}'
+
+
+def only(request, queryset):
+    """``queryset`` narrowed to the row ``?only=`` names, for a list page the search
+    links to; the whole list when it names none, or one that is gone."""
+    asked = (request.GET.get('only') or '').strip()
+    if not asked or request.method != 'GET':
+        return queryset
+    try:
+        narrowed = queryset.filter(pk=asked)
+        if narrowed.exists():
+            request.search_only = True  # base.html offers the whole list
+            return narrowed
+    except (ValueError, ValidationError):
+        pass
+    return queryset
 
 
 def hit(

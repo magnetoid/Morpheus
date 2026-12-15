@@ -63,6 +63,13 @@ class GiftCardsPlugin(Plugin):
         from plugins import dashboard_search as ds
         from plugins.installed.gift_cards.models import GiftCard
 
+        ds.create(
+            value,
+            words,
+            'New gift card',
+            '/dashboard/gift-cards/new/',
+            capability='gift_cards.write',
+        )
         return ds.add(
             value,
             GiftCard,

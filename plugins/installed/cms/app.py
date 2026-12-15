@@ -73,7 +73,7 @@ class CmsPlugin(Plugin):
     def on_dashboard_search(self, value, query='', words=None, **kwargs):
         """Pages (by title, address or excerpt) and menus in the dashboard's search box."""
         from plugins import dashboard_search as ds
-        from plugins.installed.cms.models import Menu, Page
+        from plugins.installed.cms.models import Block, Form, Menu, Page
 
         ds.add(
             value,
@@ -81,6 +81,7 @@ class CmsPlugin(Plugin):
             query,
             words,
             fields=('title', 'slug', 'excerpt'),
+            text=('body',),
             section='Content',
             kind='page',
             icon='file-text',
@@ -88,6 +89,35 @@ class CmsPlugin(Plugin):
             hint=lambda p: f'/{p.slug} · {p.state}',
             url=lambda p: f'/dashboard/cms/pages/{p.pk}/edit/',
         )
+        ds.add(
+            value,
+            Block,
+            query,
+            words,
+            fields=('key', 'label'),
+            text=('body', 'cta_label'),
+            section='Content',
+            kind='block',
+            icon='layout-grid',
+            label=lambda b: b.label or b.key,
+            hint=lambda b: f'Block · {b.key}',
+            url=lambda b: ds.one('/dashboard/apps/cms/blocks/', b),
+        )
+        ds.add(
+            value,
+            Form,
+            query,
+            words,
+            fields=('key', 'label', 'notify_email'),
+            section='Content',
+            kind='form',
+            icon='file-text',
+            label=lambda f: f.label or f.key,
+            hint=lambda f: f'Form · {f.key}',
+            url=lambda f: ds.one('/dashboard/apps/cms/forms/', f),
+        )
+        ds.create(value, words, 'New page', '/dashboard/cms/pages/new/', capability='cms.write')
+        ds.create(value, words, 'New menu', '/dashboard/cms/menus/new/', capability='cms.write')
         return ds.add(
             value,
             Menu,

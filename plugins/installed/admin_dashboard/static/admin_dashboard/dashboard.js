@@ -397,18 +397,21 @@
     _activeIdx: 0,
     _hits: [],
     _debounce: null,
-    _fetch: function (q) {
+    _asked: 0,
+    // `section` asks for everything in one section ("More in Orders").
+    _fetch: function (q, section) {
       clearTimeout(this._debounce);
       const self = this;
+      const asked = ++this._asked;  // a slow answer to an earlier word is dropped
       this._debounce = setTimeout(function () {
-        fetch('/dashboard/palette/search/?q=' + encodeURIComponent(q), {
+        fetch('/dashboard/palette/search/?q=' + encodeURIComponent(q) + (section ? '&section=' + encodeURIComponent(section) : ''), {
           credentials: 'same-origin',
           headers: { 'X-Requested-With': 'XMLHttpRequest' },
         })
           .then(function (r) { return r.json(); })
-          .then(function (data) { self._render(data.hits || []); })
-          .catch(function () { self._render([]); });
-      }, 120);
+          .then(function (data) { if (asked === self._asked) self._render(data.hits || []); })
+          .catch(function () { if (asked === self._asked) self._render([]); });
+      }, section ? 0 : 120);
     },
     _render: function (hits) {
       const root = document.getElementById('morph-palette');
@@ -453,9 +456,7 @@
       const self = this;
       out.querySelectorAll('.mp-row').forEach(function (row) {
         row.addEventListener('mouseenter', function () { self._highlight(parseInt(row.dataset.idx)); });
-        row.addEventListener('click', function () {
-          window.location.href = row.dataset.url;
-        });
+        row.addEventListener('click', function () { self._go(row); });
       });
     },
     _highlight: function (idx) {
@@ -479,7 +480,17 @@
       if (!root) return;
       const rows = root.querySelectorAll('.mp-row');
       const active = rows[this._activeIdx];
-      if (active) window.location.href = active.dataset.url;
+      if (active) this._go(active);
+    },
+    _go: function (row) {
+      const hit = this._hits[parseInt(row.dataset.idx)];
+      if (hit && hit.kind === 'more') {
+        const input = document.querySelector('#mp-input');
+        input.focus();
+        this._fetch(input.value, hit.section);
+        return;
+      }
+      window.location.href = row.dataset.url;
     },
   };
 

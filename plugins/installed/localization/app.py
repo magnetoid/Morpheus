@@ -13,6 +13,7 @@ from __future__ import annotations
 import logging
 
 from morpheus.app import DashboardPage, Plugin, StorefrontBlock
+from morpheus.core import MorpheusEvents
 
 logger = logging.getLogger('morpheus.localization')
 
@@ -30,6 +31,7 @@ class LocalizationPlugin(Plugin):
     requires = ['catalog', 'admin_dashboard']
 
     def ready(self) -> None:
+        self.register_hook(MorpheusEvents.DASHBOARD_SEARCH, self.on_dashboard_search)
         self.register_urls(
             'plugins.installed.localization.urls',
             prefix='dashboard/apps/localization/',
@@ -39,6 +41,36 @@ class LocalizationPlugin(Plugin):
         # so external translators + tools can read/write translations by API.
         self.register_graphql_extension('plugins.installed.localization.graphql.queries')
         self.register_graphql_extension('plugins.installed.localization.graphql.mutations')
+
+    def on_dashboard_search(self, value, query='', words=None, **kwargs):
+        """Translated text, in any language, in the dashboard's search box."""
+        from django.contrib.contenttypes.models import ContentType
+
+        from core.i18n import services as i18n
+        from core.i18n.models import Translation
+        from plugins import dashboard_search as ds
+        from plugins.installed.localization.views import editor_url
+
+        languages = i18n.target_languages()
+        kinds = {
+            ContentType.objects.get_for_model(s['model']).pk: s for s in i18n.translatable_specs()
+        }
+        if not languages or not kinds:
+            return value
+        return ds.add(
+            value,
+            Translation.objects.filter(content_type__in=list(kinds), language_code__in=languages),
+            query,
+            words,
+            fields=('value',),
+            section='Translations',
+            kind='translation',
+            icon='languages',
+            capability='system.read',
+            label=lambda t: ds.clipped(t.value),
+            hint=lambda t: f'{i18n.language_name(t.language_code)} · {t.field.replace("_", " ")}',
+            url=lambda t: editor_url(kinds[t.content_type_id]['key'], t.object_id, t.language_code),
+        )
 
     def contribute_storefront_blocks(self) -> list:
         # Language switcher — renders only when >1 language is routable

@@ -76,8 +76,27 @@ class SubscriptionsPlugin(Plugin):
     def on_dashboard_search(self, value, query='', words=None, **kwargs):
         """Subscription plans (by name) in the dashboard's search box."""
         from plugins import dashboard_search as ds
-        from plugins.installed.subscriptions.models import Plan
+        from plugins.installed.subscriptions.models import Plan, Subscription
 
+        ds.add(
+            value,
+            Subscription.objects.select_related('customer', 'plan').order_by('-started_at'),
+            query,
+            words,
+            fields=(
+                'customer__email',
+                'customer__first_name',
+                'customer__last_name',
+                'plan__name',
+                'provider_subscription_id',
+            ),
+            section='Subscriptions',
+            kind='subscription',
+            icon='repeat',
+            label=lambda s: s.customer.email,
+            hint=lambda s: f'{s.plan.name} · {s.state}',
+            url=lambda s: ds.one('/dashboard/subscriptions/', s),
+        )
         return ds.add(
             value,
             Plan,

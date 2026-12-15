@@ -48,7 +48,37 @@ class MarketplacePlugin(Plugin):
         """Vendors (by name or slug) in the dashboard's search box."""
         from plugins import dashboard_search as ds
         from plugins.installed.catalog.models import Vendor
+        from plugins.installed.marketplace.models import VendorApplication, VendorPayout
 
+        ds.add(
+            value,
+            VendorPayout.objects.select_related('vendor').order_by('-requested_at'),
+            query,
+            words,
+            fields=('external_reference', 'vendor__name', 'notes'),
+            section='Vendors',
+            kind='vendor_payout',
+            icon='banknote',
+            capability='system.write',
+            label=lambda p: f'{p.amount} to {p.vendor.name}',
+            hint=lambda p: ' · '.join(x for x in ('Payout', p.status, p.external_reference) if x),
+            url=lambda p: ds.one('/dashboard/apps/marketplace/payouts/', p),
+        )
+        ds.add(
+            value,
+            VendorApplication.objects.order_by('-submitted_at'),
+            query,
+            words,
+            fields=('business_name', 'contact_email', 'tax_id'),
+            text=('description',),
+            section='Vendors',
+            kind='vendor_application',
+            icon='store',
+            capability='system.write',
+            label=lambda a: a.business_name,
+            hint=lambda a: f'Application · {a.status}',
+            url=lambda a: ds.one('/dashboard/apps/marketplace/applications/', a),
+        )
         return ds.add(
             value,
             Vendor,

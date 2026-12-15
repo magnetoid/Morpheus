@@ -129,6 +129,13 @@ class DynamicsPlugin(Plugin):
         from plugins import dashboard_search as ds
         from plugins.installed.dynamics.models import DynamicBlock
 
+        ds.create(
+            value,
+            words,
+            'New product block',
+            '/dashboard/dynamics/new/',
+            capability='marketing.write',
+        )
         return ds.add(
             value,
             DynamicBlock,

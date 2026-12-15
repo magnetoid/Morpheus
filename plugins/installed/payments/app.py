@@ -25,6 +25,7 @@ class PaymentsPlugin(Plugin):
 
     def ready(self):
         # Register hooks for order payment
+        self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
         self.register_hook(events.ORDER_PLACED, self.on_order_placed, priority=20)
         self.register_hook(events.STORE_FACTS, self.on_store_facts, priority=50)
         # Refunds: when the dashboard records a Refund row it fires this
@@ -129,6 +130,29 @@ class PaymentsPlugin(Plugin):
             )
         except Exception as e:  # noqa: BLE001
             logger.warning('payments: gateway config-sync wiring failed: %s', e)
+
+    def on_dashboard_search(self, value, query='', words=None, **kwargs):
+        """Payments (by the gateway's own number or its error) in the dashboard's
+        search box; one opens its order."""
+        from plugins import dashboard_search as ds
+        from plugins.installed.payments.models import PaymentTransaction
+
+        return ds.add(
+            value,
+            PaymentTransaction.objects.select_related('order')
+            .exclude(order=None)
+            .order_by('-order__placed_at'),
+            query,
+            words,
+            fields=('provider_transaction_id', 'error_message'),
+            section='Payments',
+            kind='payment',
+            icon='credit-card',
+            capability='orders.read',
+            label=lambda t: f'{t.amount} for #{t.order.order_number}',
+            hint=lambda t: f'{t.provider} · {t.status} · {t.provider_transaction_id}',
+            url=lambda t: f'/dashboard/orders/{t.order.order_number}/',
+        )
 
     @staticmethod
     def _on_own_config_saved(sender, instance, **kwargs):

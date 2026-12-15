@@ -25,6 +25,7 @@ from plugins import dashboard_search as ds
 #: The apps that answer (booking_marketplace is opt-in; its own suite covers it).
 ANSWERING = {
     'affiliates',
+    'agent_core',
     'audiobooks',
     'b2b',
     'book_product',
@@ -39,20 +40,29 @@ ANSWERING = {
     'gift_cards',
     'inventory',
     'live_commerce',
+    'localization',
     'marketing',
     'marketplace',
     'markets',
     'media',
+    'metafields',
     'newsletter',
+    'notifications_center',
+    'observability',
     'orders',
+    'payments',
+    'product_videos',
     'promotions',
     'rbac',
     'release_notes',
+    'reviews',
     'seo',
     'shipping',
+    'storefront',
     'subscriptions',
     'tax',
     'webhooks_ui',
+    'webstories',
     'workflows',
 }
 
@@ -184,7 +194,7 @@ class RecordsOpenTheirPageTests(TestCase):
         Lead.objects.create(email='zq.lead@example.com', company='Zebrafinch ltd')
         account = MailAccount.objects.create(label='Shop', email_address='shop@example.com')
         mail = MailMessage.objects.create(
-            account=account, direction='inbound', from_address='a@example.com', subject='ZQ query'
+            account=account, direction='in', from_address='a@example.com', subject='ZQ query'
         )
         chat = ChatThread.objects.create(email='chat@example.com', subject='Zebrafinch chat')
         self.assertFinds('zebrafinch ltd', 'CRM', '/dashboard/crm/leads/?q=zq.lead%40example.com')

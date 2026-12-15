@@ -6,13 +6,17 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import render
 
 from core.authz import require_capability
+from plugins import dashboard_search as ds
 from plugins.installed.booking_marketplace.models import BookableService, Booking
 
 
 @staff_member_required
 def bookings_list(request):
-    bookings = Booking.objects.select_related('service', 'service__vendor').order_by(
-        '-booking_date', '-created_at'
+    bookings = ds.only(
+        request,
+        Booking.objects.select_related('service', 'service__vendor').order_by(
+            '-booking_date', '-created_at'
+        ),
     )[:100]
     return render(
         request,
@@ -112,6 +116,13 @@ def enquiries_list(request):
     if status != 'all':
         experiences = experiences.filter(status=status)
         stays = stays.filter(status=status)
+    experiences = ds.only(request, experiences)
+    if getattr(request, 'search_only', False):
+        stays = stays.none()
+    else:
+        stays = ds.only(request, stays)
+        if getattr(request, 'search_only', False):
+            experiences = experiences.none()
     rows = sorted(
         [_enquiry_row(e) for e in experiences[:200]] + [_stay_enquiry_row(e) for e in stays[:200]],
         key=lambda row: row['created_at'],
@@ -140,7 +151,9 @@ def stays_list(request):
 
     from plugins.installed.booking_marketplace.models import StayBooking
 
-    stays = StayBooking.objects.select_related('property', 'room_type').order_by('-check_in')[:200]
+    stays = ds.only(
+        request, StayBooking.objects.select_related('property', 'room_type').order_by('-check_in')
+    )[:200]
     upcoming = StayBooking.objects.filter(
         status='confirmed', check_out__gte=timezone.localdate()
     ).count()

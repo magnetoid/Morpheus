@@ -12,6 +12,8 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import redirect, render
 from django.utils.text import slugify
 
+from plugins import dashboard_search as ds
+
 
 def _handle_plan_post(request) -> None:
     """Create a plan, or update its membership discount / active flag."""
@@ -67,7 +69,9 @@ def subscriptions_dashboard(request):
 
     plans = list(Plan.objects.all().order_by('-is_active', 'name'))
     subs = list(
-        Subscription.objects.select_related('customer', 'plan').order_by('-started_at')[:100]
+        ds.only(
+            request, Subscription.objects.select_related('customer', 'plan').order_by('-started_at')
+        )[:100]
     )
     invoices = list(
         SubscriptionInvoice.objects.select_related(

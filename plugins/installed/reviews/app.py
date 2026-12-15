@@ -33,7 +33,30 @@ class ReviewsPlugin(Plugin):
         )
 
         # Contribute new-review activity to the dashboard home feed.
+        self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
         self.register_hook(events.ACTIVITY_FEED, self.on_activity_feed, priority=40)
+
+    def on_dashboard_search(self, value, query='', words=None, **kwargs):
+        """Reviews (by title, text, product or who wrote them) in the dashboard's
+        search box."""
+        from plugins import dashboard_search as ds
+        from plugins.installed.catalog.models import Review
+
+        return ds.add(
+            value,
+            Review.objects.select_related('product', 'customer').order_by('-created_at'),
+            query,
+            words,
+            fields=('title', 'product__name', 'customer__email'),
+            text=('body',),
+            section='Reviews',
+            kind='review',
+            icon='star',
+            capability='cms.read',
+            label=lambda r: r.title or f'{r.rating} stars',
+            hint=lambda r: f'{r.product.name} · {r.rating} of 5',
+            url=lambda r: ds.one('/dashboard/reviews/', r),
+        )
 
     def on_activity_feed(self, value, limit=20, **kwargs):
         """Fold recent reviews into the dashboard home feed

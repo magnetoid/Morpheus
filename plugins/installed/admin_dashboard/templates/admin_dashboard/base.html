@@ -1147,7 +1147,7 @@
             style="cursor: text; color: var(--text-muted); display: flex; align-items: center; gap: .35rem;">
       <i data-lucide="search" class="h-4 w-4"></i>
       {# One line at any width: the long label wrapped to three lines on a phone. #}
-      <span class="flex-1 min-w-0 truncate"><span class="sm:hidden">Search</span><span class="hidden sm:inline">Search orders, products, customers…</span></span>
+      <span class="flex-1 min-w-0 truncate"><span class="sm:hidden">Search</span><span class="hidden sm:inline">Search everything…</span></span>
       <kbd class="hidden sm:inline" style="font-size: .7rem; padding: .1rem .35rem; border: 1px solid var(--border); border-radius: 4px; background: var(--surface);">⌘K</kbd>
     </button>
     {% comment %}Theme toggle moved into the user dropdown — 3 explicit choices (light / dark / system) instead of a topbar cycle button.{% endcomment %}
@@ -1303,6 +1303,7 @@
     {% block section_tabs %}{% include "admin_dashboard/_section_tabs.html" %}{% endblock %}
     {% comment %}The breadcrumb: the page's place in the menu, then the record it adds (context_processors.page_trail). Not on a tab's own page, where the tab strip already says it. A page that adds its own crumbs overrides the block with the breadcrumb tag, never with markup.{% endcomment %}
     {% block breadcrumb %}{% if not dashboard_nav.tab_root %}{% breadcrumb %}{% endif %}{% endblock %}
+    {% if request.search_only %}<p class="text-sm text-[color:var(--text-muted)] mb-3">Showing the one you searched for. <a href="{{ request.path }}" class="underline">Show all</a></p>{% endif %}
     {% block content %}{% endblock %}
    </div>
   </main>

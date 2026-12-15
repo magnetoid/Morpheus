@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 
 from morpheus.app import DashboardPage, Plugin
+from morpheus.core import MorpheusEvents
 
 logger = logging.getLogger('morpheus.notifications_center')
 
@@ -22,6 +23,7 @@ class NotificationsCenterPlugin(Plugin):
     has_models = True
 
     def ready(self) -> None:
+        self.register_hook(MorpheusEvents.DASHBOARD_SEARCH, self.on_dashboard_search)
         self.register_urls(
             'plugins.installed.notifications_center.urls',
             prefix='dashboard/notifications/',
@@ -46,10 +48,31 @@ class NotificationsCenterPlugin(Plugin):
             logger.debug('notifications_center: agent events unavailable: %s', e)
         # The shell renders the bell's frame; everything else this app adds to
         # every dashboard page arrives through these seams and leaves with it.
-        from morpheus.core import MorpheusEvents
 
         self.register_hook(MorpheusEvents.DASHBOARD_USER_MENU, self.on_user_menu)
         self.register_hook(MorpheusEvents.DASHBOARD_BODY_END, self.on_body_end)
+
+    def on_dashboard_search(self, value, query='', words=None, user=None, **kwargs):
+        """The person's own notifications in the dashboard's search box."""
+        from plugins import dashboard_search as ds
+        from plugins.installed.notifications_center.models import Notification
+
+        if user is None:
+            return value
+        return ds.add(
+            value,
+            Notification.objects.filter(user=user).order_by('-created_at'),
+            query,
+            words,
+            fields=('title',),
+            text=('body',),
+            section='Notifications',
+            kind='notification',
+            icon='bell',
+            label=lambda n: n.title,
+            hint=lambda n: '',
+            url=lambda n: ds.one('/dashboard/apps/notifications_center/all/', n),
+        )
 
     def on_user_menu(self, value, **kwargs):
         value.append(

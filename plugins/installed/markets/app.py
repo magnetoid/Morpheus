@@ -81,6 +81,7 @@ class MarketsPlugin(Plugin):
         from plugins import dashboard_search as ds
         from plugins.installed.markets.models import Market
 
+        ds.create(value, words, 'New market', '/dashboard/markets/new/', capability='system.write')
         return ds.add(
             value,
             Market,

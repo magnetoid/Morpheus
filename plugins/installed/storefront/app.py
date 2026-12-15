@@ -28,6 +28,7 @@ class StorefrontPlugin(Plugin):
         # NOTE: order-confirmation email is owned by the core transactional spine
         # (core/emails/handlers.on_order_placed). The storefront used to subscribe
         # ORDER_PLACED to send a second, duplicate copy — removed.
+        self.register_hook(MorpheusEvents.DASHBOARD_SEARCH, self.on_dashboard_search)
         self.register_hook(MorpheusEvents.SEO_ROBOTS_RULES, self.on_robots_rules)
         # The storefront's own index/content pages, listed only while they have
         # something on them — seo cannot know that, the owner can.
@@ -41,6 +42,24 @@ class StorefrontPlugin(Plugin):
         # one url per page (cms 301s /p/<slug>/ here, the sitemap lists these).
         self.register_hook(MorpheusEvents.CMS_PAGE_PATH, claim_cms_page_path, priority=50)
         self.register_hook(MorpheusEvents.HEALTH_CHECKS, self.on_health_checks, priority=40)
+
+    def on_dashboard_search(self, value, query='', words=None, **kwargs):
+        """The active theme's own settings in the dashboard's search box."""
+        from plugins import dashboard_search as ds
+        from themes.registry import theme_registry
+
+        theme = theme_registry.active
+        if theme is None:
+            return value
+        return ds.settings(
+            value,
+            words,
+            theme.get_config_schema(),
+            title='Theme',
+            url='/dashboard/apps/storefront/theme/',
+            prefix='theme',
+            also=theme.label,
+        )
 
     def on_health_checks(self, value, **kwargs):
         """HEALTH_CHECKS: the pages a purchase goes through load for a visitor."""

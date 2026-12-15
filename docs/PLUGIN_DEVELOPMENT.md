@@ -1064,6 +1064,13 @@ def on_dashboard_search(self, value, query='', words=None, **kwargs):
     )
 ```
 
+Long text goes in `text=('description',)`: it is searched from three letters on,
+ranked after the names, and the hit quotes the passage. A record without a page of
+its own links the list it is on, `url=lambda r: ds.one('/dashboard/reviews/', r)`,
+and that list shows it alone with `rows = ds.only(request, rows)` before the slice.
+`ds.create(value, words, 'New coupon', '/dashboard/marketing/coupons/new/',
+capability='marketing.write')` offers a form when someone types "new coupon".
+
 The link must be a dashboard address (`/…`; anything else is dropped) and the
 icon a name the dashboard draws (`base.html`'s glyph map).
 

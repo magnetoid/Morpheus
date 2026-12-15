@@ -22,6 +22,13 @@ class MarketingPlugin(Plugin):
         from plugins import dashboard_search as ds
         from plugins.installed.marketing.models import Coupon
 
+        ds.create(
+            value,
+            words,
+            'New coupon',
+            '/dashboard/marketing/coupons/new/',
+            capability='marketing.write',
+        )
         return ds.add(
             value,
             Coupon,

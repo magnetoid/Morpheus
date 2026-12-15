@@ -6,6 +6,7 @@ import secrets
 
 from core.authz import require_capability
 from morpheus.app.views import get_object_or_404, redirect, render, staff_member_required
+from plugins import dashboard_search as ds
 from plugins.installed.webhooks_ui.services import REPLAYABLE, replay, unknown_events
 
 #: What Linda calls for each of these (scripts/check_agent_coverage.py).
@@ -127,7 +128,7 @@ def deliveries_list(request):
     from core.models import WebhookEndpoint
     from plugins.installed.webhooks_ui.models import WebhookDelivery
 
-    rows = _filtered(request.GET)
+    rows = ds.only(request, _filtered(request.GET))
     return render(
         request,
         'webhooks_ui/deliveries.html',

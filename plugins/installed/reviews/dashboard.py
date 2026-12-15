@@ -14,6 +14,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from core.authz import require_capability
+from plugins import dashboard_search as ds
 
 AGENT_TOOLS = {'review_action': 'reviews.hide'}  # reviews.approve publishes one
 
@@ -39,7 +40,7 @@ def reviews_list(request):
         qs = qs.filter(is_approved=False)
     elif selected == 'low_star':
         qs = qs.filter(rating__lte=2)
-    rows = list(qs[:200])
+    rows = list(ds.only(request, qs)[:200])
 
     counts = {
         'all': Review.objects.count(),
