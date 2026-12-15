@@ -4,9 +4,9 @@ summary: The dashboard shell itself — the sidebar, Settings, the Apps catalogu
 
 ## What it's for
 
-The dashboard you work in: a sidebar down the left, a search box and your account menu across the top, and the page in the middle where each part of the store shows its own screens.
+The dashboard you work in: a sidebar down the left, a search box and your account menu across the top and the page in the middle.
 
-The sidebar is organised into sections: [Home](section:home), [Linda](section:ai), [Orders](section:orders), [Products](section:products), [Customers](section:customers), [CRM](section:crm), [Vendors](section:vendors), [Affiliates](section:affiliates), [Marketing](section:marketing), [Sales channels](section:channels), [Content](section:content), [Analytics](section:analytics) and [SEO](section:seo). Home, Linda, Orders, Products, Customers and Analytics are always there; the rest appear only once an app that uses them is switched on. Open a section and its own pages show as tabs along the top.
+The sidebar is organised into sections: [Home](section:home), [Linda](section:ai), [Orders](section:orders), [Products](section:products), [Customers](section:customers), [CRM](section:crm), [Vendors](section:vendors), [Affiliates](section:affiliates), [Marketing](section:marketing), [Sales channels](section:channels), [Content](section:content), [Analytics](section:analytics) and [SEO](section:seo). Home, Linda, Orders, Products, Customers and Analytics are always there; the rest appear only once an app that uses them is switched on. A section's pages show as tabs along the top.
 
 Settings, near the bottom of the sidebar, is where every app's settings live, in categories such as Products, Payments & checkout, Storefront, Sales channels, SEO & analytics, AI, Team & security and Developer — a category shows once something is in it. The Apps catalogue, reached from the bottom of the Settings sidebar, lists every installed app, what it adds, and whether it is switched on, plus a Browse tab of apps not yet installed, with the command to install each.
 
