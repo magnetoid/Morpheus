@@ -16,6 +16,7 @@ from django.utils.text import slugify
 
 from core.authz import require_capability
 from morpheus.app import dashboard_trail
+from plugins import dashboard_search as ds
 
 
 def _trail(*items):
@@ -275,7 +276,7 @@ def payouts_list(request):
     if request.GET.get('export') == 'csv':
         return _payouts_csv_response(qs)
 
-    rows = list(qs.order_by('-requested_at')[:200])
+    rows = list(ds.only(request, qs).order_by('-requested_at')[:200])
     totals = {
         'pending': AffiliatePayout.objects.filter(status='pending').count(),
         'processing': AffiliatePayout.objects.filter(status='processing').count(),
@@ -443,7 +444,7 @@ def links_list(request):
     if request.GET.get('export') == 'csv':
         return _links_csv_response(qs)
 
-    rows = list(qs.order_by(sort_field)[:200])
+    rows = list(ds.only(request, qs).order_by(sort_field)[:200])
     affiliates = list(Affiliate.objects.select_related('user').order_by('handle')[:200])
     programs = list(AffiliateProgram.objects.order_by('name'))
     return render(

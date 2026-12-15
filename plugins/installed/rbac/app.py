@@ -52,6 +52,7 @@ class RbacPlugin(Plugin):
         from plugins import dashboard_search as ds
         from plugins.installed.rbac.models import Role
 
+        ds.create(value, words, 'New role', '/dashboard/team/roles/new/', capability='team.manage')
         return ds.add(
             value,
             Role,

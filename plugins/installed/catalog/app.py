@@ -113,6 +113,7 @@ class CatalogPlugin(Plugin):
             query,
             words,
             fields=('name', 'sku', 'slug', 'variants__sku', 'variants__barcode'),
+            text=('short_description', 'description', 'tags__name'),
             section='Products',
             kind='product',
             icon='package',
@@ -134,6 +135,16 @@ class CatalogPlugin(Plugin):
             label=lambda c: c.name,
             hint=lambda c: 'Category',
             url=lambda c: f'/dashboard/categories/{c.pk}/edit/',
+        )
+        ds.create(
+            value, words, 'New category', '/dashboard/categories/new/', capability='catalog.write'
+        )
+        ds.create(
+            value,
+            words,
+            'New collection',
+            '/dashboard/collections/new/',
+            capability='catalog.write',
         )
         return ds.add(
             value,

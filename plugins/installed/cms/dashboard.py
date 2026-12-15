@@ -10,6 +10,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.utils.text import slugify
 from django.views.decorators.http import require_http_methods
+from plugins import dashboard_search as ds
 
 # Where the Pages list lives (the contribute_dashboard_pages route). The CRUD
 # views below redirect here on success.
@@ -26,12 +27,13 @@ AGENT_TOOLS = {
 }
 
 
-def _safe_list(model_path, *, order_by='-updated_at', limit=200):
+def _safe_list(model_path, *, order_by='-updated_at', limit=200, request=None):
     try:
         from django.apps import apps
 
         app_label, model_name = model_path.split('.')
-        return list(apps.get_model(app_label, model_name).objects.all().order_by(order_by)[:limit])
+        rows = apps.get_model(app_label, model_name).objects.order_by(order_by)
+        return list((ds.only(request, rows) if request else rows)[:limit])
     except Exception:  # noqa: BLE001
         return []
 
@@ -81,7 +83,7 @@ def pages_list(request):
 
 @staff_member_required
 def blocks_list(request):
-    rows = _safe_list('cms.Block', order_by='key')
+    rows = _safe_list('cms.Block', order_by='key', request=request)
     return render(request, 'cms/dashboard/blocks.html', {'rows': rows, 'active_nav': 'cms'})
 
 
@@ -93,7 +95,7 @@ def menus_list(request):
 
 @staff_member_required
 def forms_list(request):
-    rows = _safe_list('cms.Form', order_by='key')
+    rows = _safe_list('cms.Form', order_by='key', request=request)
     return render(request, 'cms/dashboard/forms.html', {'rows': rows, 'active_nav': 'cms'})
 
 

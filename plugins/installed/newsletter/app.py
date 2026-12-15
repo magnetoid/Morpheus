@@ -59,8 +59,45 @@ class NewsletterPlugin(Plugin):
     def on_dashboard_search(self, value, query='', words=None, **kwargs):
         """Sign-up popups (by name or headline) in the dashboard's search box."""
         from plugins import dashboard_search as ds
-        from plugins.installed.newsletter.models import SignupPopup
+        from plugins.installed.marketing.models import EmailCampaign
+        from plugins.installed.newsletter.models import NewsletterSubscriber, SignupPopup
 
+        ds.add(
+            value,
+            NewsletterSubscriber,
+            query,
+            words,
+            fields=('email',),
+            section='Newsletter',
+            kind='subscriber',
+            icon='mail',
+            capability='marketing.read',
+            label=lambda s: s.email,
+            hint=lambda s: f'Subscriber · {s.status}',
+            url=lambda s: ds.one('/dashboard/newsletter/', s),
+        )
+        ds.add(
+            value,
+            EmailCampaign.objects.order_by('-created_at'),
+            query,
+            words,
+            fields=('name', 'subject'),
+            text=('html_body', 'text_body'),
+            section='Newsletter',
+            kind='campaign',
+            icon='send',
+            capability='marketing.read',
+            label=lambda c: c.name,
+            hint=lambda c: f'Campaign · {c.status}',
+            url=lambda c: f'/dashboard/newsletter/campaigns/{c.pk}/',
+        )
+        ds.create(
+            value,
+            words,
+            'New campaign',
+            '/dashboard/newsletter/campaigns/new/',
+            capability='marketing.write',
+        )
         return ds.add(
             value,
             SignupPopup,

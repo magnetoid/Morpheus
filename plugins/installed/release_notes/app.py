@@ -139,7 +139,7 @@ class ReleaseNotesPlugin(Plugin):
         from plugins import dashboard_search as ds
         from plugins.installed.release_notes.help_search import search
 
-        for row in search(query, limit=ds.LIMIT):
+        for row in search(query, limit=ds.limit()):
             off = '' if row['active'] else ' · switched off'
             value.append(
                 ds.hit(

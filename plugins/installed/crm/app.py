@@ -64,7 +64,14 @@ class CrmPlugin(Plugin):
         from urllib.parse import quote
 
         from plugins import dashboard_search as ds
-        from plugins.installed.crm.models import ChatThread, Lead, MailMessage
+        from plugins.installed.crm.models import (
+            ChatThread,
+            CrmTask,
+            CustomerNote,
+            Deal,
+            Lead,
+            MailMessage,
+        )
 
         ds.add(
             value,
@@ -82,10 +89,11 @@ class CrmPlugin(Plugin):
         )
         ds.add(
             value,
-            MailMessage.objects.order_by('-created_at'),
+            MailMessage.objects.filter(removed_at=None).order_by('-created_at'),
             query,
             words,
             fields=('subject', 'from_address'),
+            text=('body_text',),
             section='CRM',
             kind='mail',
             icon='mail',
@@ -94,12 +102,62 @@ class CrmPlugin(Plugin):
             hint=lambda m: f'Email · {m.from_address}',
             url=lambda m: f'/dashboard/crm/inbox/{m.pk}/',
         )
+        ds.add(
+            value,
+            Deal.objects.select_related('account', 'stage').filter(closed_at=None),
+            query,
+            words,
+            fields=('name', 'account__name'),
+            section='CRM',
+            kind='deal',
+            icon='target',
+            capability='crm.read',
+            label=lambda d: d.name,
+            hint=lambda d: ' · '.join(
+                str(x) for x in ('Deal', d.account and d.account.name, d.stage, d.value) if x
+            ),
+            url=lambda d: ds.one('/dashboard/crm/pipeline/', d),
+        )
+        ds.add(
+            value,
+            CrmTask.objects.filter(completed_at=None),
+            query,
+            words,
+            fields=('title',),
+            text=('description',),
+            section='CRM',
+            kind='task',
+            icon='check-square',
+            capability='crm.read',
+            label=lambda t: t.title,
+            hint=lambda t: 'Task',
+            url=lambda t: ds.one('/dashboard/crm/tasks/', t),
+        )
+        ds.add(
+            value,
+            CustomerNote.objects.select_related('customer'),
+            query,
+            words,
+            fields=('customer__email',),
+            text=('body',),
+            section='CRM',
+            kind='note',
+            icon='file-text',
+            capability='crm.read',
+            label=lambda n: f'Note on {n.customer.email}',
+            hint=lambda n: '',
+            url=lambda n: f'/dashboard/customers/{n.customer_id}/',
+        )
+        ds.create(
+            value, words, 'New email', '/dashboard/crm/inbox/compose/', capability='crm.write'
+        )
         return ds.add(
             value,
             ChatThread.objects.order_by('-created_at'),
             query,
             words,
             fields=('email', 'subject'),
+            text=('messages__body',),
             section='CRM',
             kind='chat',
             icon='message-circle',

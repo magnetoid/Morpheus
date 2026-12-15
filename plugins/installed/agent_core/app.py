@@ -121,9 +121,63 @@ class AgentCorePlugin(Plugin):
         )
         # Contribute recent agent runs to the dashboard home feed, and the
         # run-count half of the home page's ai_summary box.
+        self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
         self.register_hook(events.ACTIVITY_FEED, self.on_activity_feed, priority=30)
         self.register_hook(events.DASHBOARD_HOME_PANELS, self.on_dashboard_panels, priority=40)
         self._register_beat_schedule()
+
+    def on_dashboard_search(self, value, query='', words=None, user=None, **kwargs):
+        """The person's own Linda chats (by title or what was said), automations and
+        reports in the dashboard's search box."""
+        from core.assistant.models import AssistantConversation, CodeProposal
+        from plugins import dashboard_search as ds
+        from plugins.installed.agent_core.models import BackgroundAgent
+
+        if user is not None:
+            ds.add(
+                value,
+                AssistantConversation.objects.filter(user=user).order_by('-updated_at'),
+                query,
+                words,
+                fields=('title',),
+                text=('messages__content',),
+                section='Linda',
+                kind='chat',
+                icon='sparkles',
+                label=lambda c: c.title or 'Chat',
+                hint=lambda c: 'Your chat',
+                url=lambda c: f'/dashboard/assistant/?c={c.pk}',
+            )
+        ds.add(
+            value,
+            BackgroundAgent,
+            query,
+            words,
+            fields=('name',),
+            text=('prompt',),
+            section='Linda',
+            kind='automation',
+            icon='clock',
+            capability='system.write',
+            label=lambda b: b.name,
+            hint=lambda b: f'Automation · {b.state}',
+            url=lambda b: ds.one('/dashboard/agents/background/', b),
+        )
+        return ds.add(
+            value,
+            CodeProposal,
+            query,
+            words,
+            fields=('title', 'area'),
+            text=('problem', 'fix'),
+            section='Linda',
+            kind='report',
+            icon='file-text',
+            capability='system.read',
+            label=lambda r: r.title,
+            hint=lambda r: f'Report · {r.status}',
+            url=lambda r: ds.one('/dashboard/agents/reports/', r),
+        )
 
     def on_dashboard_panels(self, value, date_range=None, **kwargs):
         """Fold active-agent and recent-run counts into ai_summary."""

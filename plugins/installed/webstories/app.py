@@ -43,12 +43,35 @@ class WebstoriesPlugin(Plugin):
         from morpheus.core import MorpheusEvents
         from plugins.installed.webstories.sitemap import contribute_sitemap_urls
 
+        self.register_hook(MorpheusEvents.DASHBOARD_SEARCH, self.on_dashboard_search)
         self.register_hook(MorpheusEvents.SITEMAP_URLS, contribute_sitemap_urls, priority=50)
         self.register_hook(
             MorpheusEvents.PRODUCT_FORM_CARDS, self.on_product_form_cards, priority=86
         )
         self.register_hook(
             MorpheusEvents.PRODUCT_FORM_SAVED, self.on_product_form_saved, priority=86
+        )
+
+    def on_dashboard_search(self, value, query='', words=None, **kwargs):
+        """Web stories (by title) in the dashboard's search box: a story is edited on
+        its product."""
+        from plugins import dashboard_search as ds
+        from plugins.installed.webstories.models import WebStory
+
+        return ds.add(
+            value,
+            WebStory.objects.select_related('product'),
+            query,
+            words,
+            fields=('title',),
+            text=('summary',),
+            section='Stories',
+            kind='web_story',
+            icon='image',
+            capability='catalog.write',
+            label=lambda s: s.title or s.product.name,
+            hint=lambda s: 'Web story' if s.is_published else 'Web story · hidden',
+            url=lambda s: f'/dashboard/products/{s.product_id}/#webstory-card',
         )
 
     def on_product_form_cards(self, value, product=None, **kwargs):

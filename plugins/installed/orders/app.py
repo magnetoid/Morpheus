@@ -144,8 +144,8 @@ class OrdersPlugin(Plugin):
         ]
 
     def on_dashboard_search(self, value, query='', words=None, **kwargs):
-        """Orders (by number, email, tracking number, coupon, or the name on the
-        order or its customer) and returns (by RMA or order number), in the
+        """Orders (by number, email, tracking number, coupon, the name, phone or address
+        on the order, what is in it or a note) and returns (by RMA or order number), in the
         dashboard's search box."""
         from plugins import dashboard_search as ds
         from plugins.installed.orders.models import Order
@@ -171,6 +171,18 @@ class OrdersPlugin(Plugin):
                 'shipping_address__name',
                 'customer__first_name',
                 'customer__last_name',
+                'shipping_address__phone',
+                'fulfillments__tracking_number',
+                'items__product_name',
+                'items__sku',
+            ),
+            text=(
+                'staff_notes',
+                'customer_notes',
+                'shipping_address__city',
+                'shipping_address__address_line1',
+                'refunds__reason',
+                'refunds__notes',
             ),
             section='Orders',
             kind='order',

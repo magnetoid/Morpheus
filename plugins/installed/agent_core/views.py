@@ -28,6 +28,7 @@ from morpheus.app.views import (
     staff_member_required,
 )
 from morpheus.core import agent_registry
+from plugins import dashboard_search as ds
 from plugins.installed.agent_core.services import (
     history_for_conversation,
     run_agent,
@@ -719,7 +720,7 @@ def background_agents_view(request):
             messages.error(request, str(e))
         return redirect('/dashboard/agents/background/')
 
-    rows = list(BackgroundAgent.objects.all().order_by('-updated_at')[:200])
+    rows = list(ds.only(request, BackgroundAgent.objects.order_by('-updated_at'))[:200])
     # Each Linda automation's chat — linked for its owner, the only one who may open it.
     from core.assistant.gates import automation_key
     from core.assistant.models import AssistantConversation
@@ -869,7 +870,7 @@ _REPORTS_URL = '/dashboard/agents/reports/'
 def reports_list_view(request):
     from core.assistant.models import CodeProposal
 
-    rows = list(CodeProposal.objects.select_related('reported_by')[:200])
+    rows = list(ds.only(request, CodeProposal.objects.select_related('reported_by'))[:200])
     order = {'new': 0, 'sent': 1, 'dismissed': 2}
     rows.sort(key=lambda r: order.get(r.status, 3))
     return render(

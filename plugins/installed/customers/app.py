@@ -60,6 +60,7 @@ class CustomersPlugin(Plugin):
             query,
             words,
             fields=('email', 'first_name', 'last_name', 'username', 'phone', 'company'),
+            text=('addresses__address_line1', 'addresses__city', 'addresses__phone'),
             section='Customers',
             kind='customer',
             icon='user',

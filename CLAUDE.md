@@ -314,7 +314,13 @@ filtering in log mode hid every record from staff without a role, and pages deny
 v0.151.0 the box read the menu and six models, so an app's name, its settings, its guide and every
 other app's records found nothing. Guarded by `admin_dashboard/tests/test_dashboard_search.py` and
 `test_dashboard_search_records.py`, which call each handler directly (the bus swallows a FieldError)
-and resolve every link.
+and resolve every link. Since v0.221.0 a new model staff work with answers the search in the same
+change: short columns in `fields` (any accent), long text in `text` (from three letters, listed after
+the names, its passage quoted in the hit). A record with no page of its own links its list as
+`?only=<pk>` (`ds.one`), and that list narrows with `ds.only(request, queryset)` before it slices. A
+"New …" page is one `ds.create()`; a schema that is no app's settings (a theme's) is `ds.settings()`.
+A person's own rows (chats, notifications) filter on the `user` the hook passes, and a log that grows
+without end is searched 90 days back. Guarded by `test_search_everything.py`.
 
 **Convention — a search suggestion is what was typed (v0.131.0).** The storefront's search
 dropdown (`/api/quick-search/`, `storefront/search_suggest.py`) suggests products only when every word

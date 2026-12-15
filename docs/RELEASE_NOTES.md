@@ -15,6 +15,17 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.221.0 — 2026-12-15
+
+**Search finds everything in the dashboard**
+
+- Cmd+K (the box at the top of the dashboard) now searches every part of it. New in the results: reviews, payments, subscriptions, refunds, campaigns, newsletter subscribers, deals, tasks, customer notes, content blocks, forms, custom fields, product videos, web stories, translations, affiliate links and payouts, vendor applications and payouts, 404s, tracked keywords, webhook deliveries, notifications, your Linda chats, automations, reports, errors and the audit log. Travel stores also find bookings, stays, enquiries, places, hotels and events.
+- It reads inside things: a product's description, an order's notes, items, phone and tracking number, a page's text, an email's body. The result quotes the passage.
+- It finds settings it used to miss: the store's own (email server, permalinks), the theme's and the AI page's.
+- Type "new coupon" or "new page" to open the form. "More in Products" lists up to 50 results of one group, and the last rows ask Linda or search the shop with your words.
+- A slow answer to an earlier word no longer replaces the newer one, letters match with or without accents, and staff see only what their role may open once roles are enforced.
+- Fixed: the subscriptions page showed a blank status, and the reviews list now shows each review's title.
+
 ## v0.220.0 — 2026-12-15
 
 **Give staff their roles**

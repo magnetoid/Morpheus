@@ -131,9 +131,79 @@ class BookingMarketplacePlugin(Plugin):
     def on_dashboard_search(self, value, query='', words=None, **kwargs):
         """Experiences and stays (by name, address, place or region) in the
         dashboard's search box: a listing that has its catalog product opens there."""
-        from plugins import dashboard_search as ds
-        from plugins.installed.booking_marketplace.models import BookableService
+        from django.urls import reverse
 
+        from plugins import dashboard_search as ds
+        from plugins.installed.booking_marketplace.models import (
+            BookableService,
+            Booking,
+            Enquiry,
+            Event,
+            Place,
+            Property,
+            StayBooking,
+            StayEnquiry,
+        )
+
+        base = '/dashboard/apps/booking_marketplace'
+        person = ('customer_name', 'customer_email', 'customer_phone')
+        for model, of, page, kind in (
+            (Booking, 'service', 'bookings', 'Booking'),
+            (StayBooking, 'property', 'stays', 'Stay'),
+        ):
+            ds.add(
+                value,
+                model.objects.select_related(of).order_by('-created_at'),
+                query,
+                words,
+                fields=(*person, f'{of}__name'),
+                text=('notes',),
+                section='Bookings',
+                kind='booking',
+                icon='calendar',
+                label=lambda b: b.customer_name or b.customer_email,
+                hint=lambda b, of=of, kind=kind: f'{kind} · {getattr(b, of)} · {b.status}',
+                url=lambda b, page=page: ds.one(f'{base}/{page}/', b),
+            )
+        for model, of in ((Enquiry, 'service'), (StayEnquiry, 'property')):
+            ds.add(
+                value,
+                model.objects.select_related(of).order_by('-created_at'),
+                query,
+                words,
+                fields=('name', 'email', 'phone', f'{of}__name'),
+                text=('message',),
+                section='Bookings',
+                kind='enquiry',
+                icon='message-circle',
+                label=lambda e: e.name or e.email,
+                hint=lambda e, of=of: f'Enquiry · {getattr(e, of)} · {e.status}',
+                url=lambda e: ds.one(f'{base}/enquiries/?status=all', e),
+            )
+        # No dashboard page edits these yet: the hit opens the page guests see.
+        for model, kind, page in (
+            (Place, 'Place', 'place'),
+            (Property, 'Hotel or apartment', 'stay_detail'),
+            (Event, 'Event', 'event'),
+        ):
+            ds.add(
+                value,
+                model,
+                query,
+                words,
+                fields=('name', 'slug', 'region'),
+                text=('description',),
+                section='Travel guide',
+                kind='travel_page',
+                icon='map-pin',
+                capability='catalog.read',
+                label=lambda x: x.name,
+                hint=lambda x, kind=kind: f"{kind} · opens the shop's page",
+                url=lambda x, page=page: reverse(f'booking_marketplace:{page}', args=[x.slug]),
+            )
+        ds.create(
+            value, words, 'New listing', '/dashboard/listings/new/', capability='catalog.write'
+        )
         return ds.add(
             value,
             BookableService,

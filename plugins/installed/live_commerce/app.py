@@ -42,6 +42,7 @@ class LiveCommercePlugin(Plugin):
         from plugins import dashboard_search as ds
         from plugins.installed.live_commerce.models import LiveEvent
 
+        ds.create(value, words, 'New live event', '/dashboard/live/new/', capability='cms.write')
         return ds.add(
             value,
             LiveEvent,

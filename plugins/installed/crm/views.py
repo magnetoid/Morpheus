@@ -7,6 +7,7 @@ import re
 
 from core.authz import require_capability
 from morpheus.app.views import render, staff_member_required
+from plugins import dashboard_search as ds
 
 logger = logging.getLogger('morpheus.crm.views')
 
@@ -95,11 +96,14 @@ def pipeline_board(request):
     from plugins.installed.crm.models import Deal, Pipeline
 
     pipeline = Pipeline.objects.filter(is_default=True).first() or Pipeline.objects.first()
+    open_deals = ds.only(request, Deal.objects.filter(closed_at__isnull=True))
+    if getattr(request, 'search_only', False):  # the board the deal is on
+        pipeline = open_deals.first().pipeline
     stages = []
     if pipeline:
         for stage in pipeline.stages.all().order_by('order'):
             deals = list(
-                Deal.objects.filter(pipeline=pipeline, stage=stage, closed_at__isnull=True)
+                open_deals.filter(pipeline=pipeline, stage=stage)
                 .select_related('account', 'owner')
                 .order_by('-created_at')[:50]
             )
@@ -120,7 +124,9 @@ def pipeline_board(request):
 def tasks_list(request):
     from plugins.installed.crm.models import CrmTask
 
-    open_tasks = CrmTask.objects.filter(completed_at__isnull=True).order_by('due_at')[:200]
+    open_tasks = ds.only(
+        request, CrmTask.objects.filter(completed_at__isnull=True).order_by('due_at')
+    )[:200]
     return render(request, 'crm/tasks.html', {'tasks': open_tasks, 'active_nav': 'crm'})
 
 

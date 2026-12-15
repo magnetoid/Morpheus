@@ -53,7 +53,12 @@ class AffiliatesPlugin(Plugin):
         """Affiliates (by handle, name, company or payout email) and programs in the
         dashboard's search box."""
         from plugins import dashboard_search as ds
-        from plugins.installed.affiliates.models import Affiliate, AffiliateProgram
+        from plugins.installed.affiliates.models import (
+            Affiliate,
+            AffiliateLink,
+            AffiliatePayout,
+            AffiliateProgram,
+        )
 
         ds.add(
             value,
@@ -68,6 +73,41 @@ class AffiliatesPlugin(Plugin):
             label=lambda a: a.display_name or a.handle,
             hint=lambda a: f'@{a.handle} · {a.status}',
             url=lambda a: f'/dashboard/affiliates/affiliates/{a.pk}/',
+        )
+        ds.add(
+            value,
+            AffiliateLink.objects.select_related('affiliate'),
+            query,
+            words,
+            fields=('code', 'label', 'coupon_code', 'landing_url'),
+            section='Affiliates',
+            kind='affiliate_link',
+            icon='link',
+            capability='affiliates.write',
+            label=lambda k: k.label or k.code,
+            hint=lambda k: f'Link · {k.code} · @{k.affiliate.handle}',
+            url=lambda k: ds.one('/dashboard/apps/affiliates/links/', k),
+        )
+        ds.add(
+            value,
+            AffiliatePayout.objects.select_related('affiliate').order_by('-requested_at'),
+            query,
+            words,
+            fields=('external_reference', 'affiliate__handle', 'notes'),
+            section='Affiliates',
+            kind='affiliate_payout',
+            icon='banknote',
+            capability='affiliates.write',
+            label=lambda p: f'{p.amount} to @{p.affiliate.handle}',
+            hint=lambda p: ' · '.join(x for x in ('Payout', p.status, p.external_reference) if x),
+            url=lambda p: ds.one('/dashboard/apps/affiliates/payouts/', p),
+        )
+        ds.create(
+            value,
+            words,
+            'New affiliate program',
+            '/dashboard/affiliates/programs/new/',
+            capability='affiliates.write',
         )
         return ds.add(
             value,

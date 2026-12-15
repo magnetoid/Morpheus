@@ -41,6 +41,9 @@ class WorkflowsPlugin(Plugin):
         from plugins import dashboard_search as ds
         from plugins.installed.workflows.models import Workflow
 
+        ds.create(
+            value, words, 'New workflow', '/dashboard/workflows/new/', capability='system.write'
+        )
         return ds.add(
             value,
             Workflow,

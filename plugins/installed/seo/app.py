@@ -147,8 +147,36 @@ class SeoPlugin(Plugin):
     def on_dashboard_search(self, value, query='', words=None, **kwargs):
         """Redirects (by either address or the note) in the dashboard's search box."""
         from plugins import dashboard_search as ds
-        from plugins.installed.seo.models import Redirect
+        from plugins.installed.seo.models import NotFoundLog, Redirect, TrackedKeyword
 
+        ds.add(
+            value,
+            NotFoundLog.objects.filter(is_resolved=False).order_by('-hit_count'),
+            query,
+            words,
+            fields=('path', 'referrer', 'suggested_target'),
+            section='SEO',
+            kind='not_found',
+            icon='link',
+            capability='seo.read',
+            label=lambda n: n.path,
+            hint=lambda n: f'Page not found · {n.hit_count} times',
+            url=lambda n: ds.one('/dashboard/seo/not-found/', n),
+        )
+        ds.add(
+            value,
+            TrackedKeyword,
+            query,
+            words,
+            fields=('keyword', 'target_url', 'notes'),
+            section='SEO',
+            kind='keyword',
+            icon='search',
+            capability='seo.read',
+            label=lambda k: k.keyword,
+            hint=lambda k: 'Tracked keyword',
+            url=lambda k: ds.one('/dashboard/seo/keywords/', k),
+        )
         return ds.add(
             value,
             Redirect,

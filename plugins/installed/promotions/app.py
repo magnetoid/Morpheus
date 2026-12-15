@@ -51,6 +51,13 @@ class PromotionsPlugin(Plugin):
         from plugins import dashboard_search as ds
         from plugins.installed.promotions.models import Promotion
 
+        ds.create(
+            value,
+            words,
+            'New promotion',
+            '/dashboard/promotions/new/',
+            capability='marketing.write',
+        )
         return ds.add(
             value,
             Promotion,
