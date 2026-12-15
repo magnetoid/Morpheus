@@ -109,6 +109,12 @@ one gets its own short plan file when it starts (the code will have moved by the
 - **Tests**: `core/tests/test_store_facts.py`, `seo/tests/test_llms_store_facts.py` (both
   directions: configured → published; unconfigured → absent), `agent_mcp/tests/test_ucp_profile.py`.
 
+**Built in v0.218.0 (ruling, 2026-12-15):** the facts seam, the four owners' answers (tax left out: not a
+priority), the llms.txt and agents.md section, `store.facts` and the ACP manifest fix. Moved to a later
+patch, **R2b**: the feed re-push on product change, the crawler-class setting, openai_shopping reading
+returns and countries from the facts, and UCP profile hygiene. They are independent and each changes
+what is sent to an outside service. The ACP `enabled` key stays: the readers test accepts it.
+
 ## R3 — API contract repair and webhook hardening (v0.219.0)
 
 - **SDL in CI**: new `manage.py dump_graphql_schema` (uses `api/schema.py:get_schema()` +

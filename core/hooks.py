@@ -1153,6 +1153,11 @@ class MorpheusEvents:
     #   only ever advertises surfaces that actually exist. Mirrors the
     #   DASHBOARD_KPIS list-accumulator shape.
     AGENT_READINESS_SECTIONS = 'agent.readiness_sections'  # filter
+    # STORE_FACTS — filter, value=list[dict], no kwargs. The store's facts for agents
+    #   (core/store_facts.py): each owner appends {'key', 'label', 'value'} from its own
+    #   settings, and nothing while its source is empty. Read by llms.txt, agents.md
+    #   and Linda's store.facts.
+    STORE_FACTS = 'store.facts'  # filter
 
     # SITEMAP_URLS — filter, value=list[dict], no kwargs. The seo plugin's
     #   sitemap renderer builds its own native URL list (catalog, CMS pages,

@@ -15,6 +15,14 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.218.0 — 2026-12-15
+
+**AI assistants can read the store's policies**
+
+- llms.txt and agents.md now end with a Store policies section: contact, currency, the return window and who pays return postage, the countries the store ships to and how many days delivery takes, the payment methods offered and whether a guest can check out.
+- Each line comes from the settings of the app that owns it, and a line whose setting is empty is left out, so a store never publishes a default as its policy. Linda reads the same list with store.facts.
+- The agent checkout manifest no longer claims an agent can pay while agent payments are switched off.
+
 ## v0.217.0 — 2026-12-15
 
 **Customers can cancel or pause their own membership**

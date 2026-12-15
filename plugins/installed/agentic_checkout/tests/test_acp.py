@@ -367,7 +367,19 @@ class AcpManifestTests(TestCase):
         self.assertIn('checkout', data)
         self.assertIn('feed', data)
         self.assertIn('acp.checkout', data['auth']['scopes'])
+        # Payments are off by default, so nothing claims an agent can pay (v0.218.0).
+        self.assertEqual(data['capabilities']['payment_handlers'], [])
+        self.assertNotIn('completeCheckoutSession', data['checkout']['operations'])
+
+    def test_the_manifest_names_payment_once_payments_are_on(self):
+        from plugins.models import PluginConfig
+
+        row, _ = PluginConfig.objects.get_or_create(plugin_name='agentic_checkout')
+        row.config = {**(row.config or {}), 'payments_enabled': True}
+        row.save()
+        data = self.c.get('/.well-known/acp.json').json()
         self.assertIn('stripe_shared_payment_token', data['capabilities']['payment_handlers'])
+        self.assertIn('completeCheckoutSession', data['checkout']['operations'])
 
 
 class AcpFeedTests(TestCase):
