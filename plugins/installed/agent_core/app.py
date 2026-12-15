@@ -136,9 +136,7 @@ class AgentCorePlugin(Plugin):
         if user is not None:
             ds.add(
                 value,
-                AssistantConversation.objects.filter(user=user, key__contains=':chat:').order_by(
-                    '-updated_at'
-                ),
+                AssistantConversation.objects.filter(user=user).order_by('-updated_at'),
                 query,
                 words,
                 fields=('title',),

@@ -213,6 +213,28 @@ class OnlyInAListTests(SearchCase):
 
 
 class OrderAndMoneyTests(SearchCase):
+    def test_one_order_with_many_items_does_not_hide_the_others(self):
+        from plugins.installed.orders.models import OrderItem
+
+        orders = [
+            self.order(order_number=f'M{n}', email=f'n{n}@zebrafinch.test', staff_notes='Marmot')
+            for n in range(3)
+        ]
+        for o in orders:  # whichever is listed first
+            OrderItem.objects.bulk_create(
+                OrderItem(
+                    order=o,
+                    product_name=f'Thing {n}',
+                    quantity=1,
+                    unit_price=Money(1, 'USD'),
+                    total_price=Money(1, 'USD'),
+                )
+                for n in range(30)
+            )
+        for q in ('zebrafinch', 'marmot'):  # a field, then the text pass
+            found = {h['url'] for h in search(self.client, q) if h['section'] == 'Orders'}
+            self.assertEqual(len(found), 3, q)
+
     def test_an_order_by_what_is_in_it_or_written_on_it(self):
         from plugins.installed.orders.models import Fulfillment, OrderItem
 
@@ -328,6 +350,16 @@ class LindaAndSystemTests(SearchCase):
             )
         self.assertFinds('zebrafinch', 'Linda', f'/dashboard/assistant/?c={mine.pk}')
         self.assertNotIn(str(theirs.pk), str(search(self.client, 'zebrafinch')))
+
+    def test_the_floating_windows_chat_is_yours_too(self):
+        from core.assistant.chats import running_thread
+        from core.assistant.models import AssistantMessage
+
+        chat = running_thread(self.user)
+        AssistantMessage.objects.create(
+            conversation=chat, role='user', content='Order a zebrafinch'
+        )
+        self.assertFinds('zebrafinch', 'Linda', f'/dashboard/assistant/?c={chat.pk}')
 
     def test_automations_and_reports(self):
         from core.assistant.models import CodeProposal

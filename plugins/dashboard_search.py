@@ -244,15 +244,15 @@ def add(
     queryset = rows._default_manager.all() if isinstance(rows, type) else rows
     most = limit()
     found: dict = {}
-    # A match in a relation to many (an order's items) repeats its row.
-    for row in queryset.filter(condition)[: most * 4]:
-        if len(found) < most:
-            found.setdefault(row.pk, (row, False))
+    # Matched in a subquery: a join to many (an order's items) repeats its row, and one
+    # order with thirty items would fill the limit by itself.
+    for row in queryset.filter(pk__in=queryset.order_by().filter(condition).values('pk'))[:most]:
+        found[row.pk] = (row, False)
     if text and len(found) < most and len(query.replace(' ', '')) >= _MIN_TEXT_QUERY:
-        inside = queryset.exclude(pk__in=list(found)).filter(matching(query, fields, text))
-        for row in inside[: most * 4]:
-            if len(found) < most:
-                found.setdefault(row.pk, (row, True))
+        inside = queryset.order_by().filter(matching(query, fields, text)).values('pk')
+        rest = queryset.exclude(pk__in=list(found)).filter(pk__in=inside)
+        for row in rest[: most - len(found)]:
+            found[row.pk] = (row, True)
     for row, quoted in found.values():
         made = hit(
             section=section,
