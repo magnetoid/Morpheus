@@ -481,7 +481,8 @@ def on_store_facts(value, **kwargs):
     from core.store_facts import fact
     from plugins.installed.shipping.models import ShippingRate
 
-    rates = list(ShippingRate.objects.select_related('zone'))
+    # Checkout offers switched-on rates only, so only those are stated.
+    rates = list(ShippingRate.objects.filter(is_active=True).select_related('zone'))
     if not rates:
         return value
     countries: list[str] = []

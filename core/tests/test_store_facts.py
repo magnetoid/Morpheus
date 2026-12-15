@@ -100,6 +100,17 @@ class ShippingFactTests(TestCase):
         self.assertEqual(facts['ships_to']['value'], 'HR, SI')
         self.assertEqual(facts['delivery_days']['value'], '2–4 days')
 
+    def test_a_switched_off_rate_is_not_published(self):
+        from plugins.installed.shipping.models import ShippingRate
+
+        _goods()
+        self._zone(['HR'], 2, 3)
+        self._zone(['*'], 1, 1)
+        ShippingRate.objects.filter(zone__countries=['*']).update(is_active=False)
+        facts = _facts()
+        self.assertEqual(facts['ships_to']['value'], 'HR')
+        self.assertEqual(facts['delivery_days']['value'], '2–3 days')
+
     def test_everywhere(self):
         _goods()
         self._zone(['*'])
@@ -116,6 +127,23 @@ class PaymentFactTests(TestCase):
             return_value=methods,
         ):
             self.assertEqual(_facts()['payment_methods']['value'], 'Card, Bank transfer')
+
+    def test_paid_on_delivery_is_left_out_when_nothing_ships(self):
+        calls = []
+
+        def offered(**kwargs):
+            calls.append(kwargs)
+            return [SimpleNamespace(label='Card')]
+
+        with mock.patch(
+            'plugins.installed.payments.gateway.gateway_registry.enabled_gateways',
+            side_effect=offered,
+        ):
+            _facts()
+            self.assertEqual(calls[-1], {'ships': False})
+            _goods()
+            _facts()
+            self.assertEqual(calls[-1], {'ships': True})
 
     def test_none_when_nothing_is_offered(self):
         with mock.patch(

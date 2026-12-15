@@ -330,11 +330,18 @@ class PaymentsPlugin(Plugin):
         return picker_gateways(user=user, ships=ships)
 
     def on_store_facts(self, value, **kwargs):
-        """STORE_FACTS: the payment methods a shopper is offered at checkout."""
+        """STORE_FACTS: the payment methods a shopper is offered at checkout.
+
+        A store that ships nothing never offers cash on delivery.
+        """
+        from django.apps import apps
+
         from core.store_facts import fact
         from plugins.installed.payments.gateway import gateway_registry
 
-        labels = [g.label for g in gateway_registry.enabled_gateways() if g.label]
+        product = apps.get_model('catalog', 'Product')
+        ships = product.objects.shoppable().filter(requires_shipping=True).exists()
+        labels = [g.label for g in gateway_registry.enabled_gateways(ships=ships) if g.label]
         return (
             [*value, fact('payment_methods', 'Payment methods', ', '.join(labels))]
             if labels
