@@ -22,6 +22,7 @@ class CatalogPlugin(Plugin):
 
     def ready(self):
         self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
+        self.register_hook(events.STORE_FACTS, self.on_store_facts, priority=20)
         self.register_graphql_extension('plugins.installed.catalog.graphql.queries')
         # GDPR slice: contribute this plugin's data to the export/erasure.
         from plugins.installed.catalog import gdpr  # noqa: PLC0415
@@ -77,6 +78,28 @@ class CatalogPlugin(Plugin):
                 'url': lambda category: f'/category/{category.slug}/',
             },
         ]
+
+    def on_store_facts(self, value, **kwargs):
+        """STORE_FACTS: the currency most active products sell in, none without one.
+
+        Asked of ``display_price``, so a variable product counts at its variants'
+        price, never its parent's placeholder. The newest 200 decide.
+        """
+        from collections import Counter
+
+        from core.store_facts import fact
+        from plugins.installed.catalog.models import Product
+
+        products = (
+            Product.objects.filter(status='active')
+            .defer('description', 'short_description')
+            .prefetch_related('variants')
+            .order_by('-created_at')[:200]
+        )
+        seen = Counter(str(p.display_price.currency) for p in products if p.display_price)
+        if not seen:  # every one is free: the price still names a currency
+            seen = Counter(str(p.price.currency) for p in products if p.price is not None)
+        return [*value, fact('currency', 'Prices in', seen.most_common(1)[0][0])] if seen else value
 
     def on_dashboard_search(self, value, query='', words=None, **kwargs):
         """Products (by name, SKU, slug, or a variant's SKU or barcode), categories

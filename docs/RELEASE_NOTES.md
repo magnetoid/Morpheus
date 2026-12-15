@@ -15,6 +15,13 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.218.1 — 2026-12-15
+
+**Store policies show the right currency, and no phone number**
+
+- The currency in llms.txt and agents.md is the one the store's products are priced in. It came from a setting that starts as USD, so a euro store said it sold in dollars.
+- The support phone from Settings is no longer listed there: it is kept for invoices and legal pages.
+
 ## v0.218.0 — 2026-12-15
 
 **AI assistants can read the store's policies**

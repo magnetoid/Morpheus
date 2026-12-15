@@ -29,10 +29,9 @@ def _own_facts() -> list[dict]:
     out = []
     if (row.contact_email or '').strip():
         out.append(fact('contact_email', 'Contact email', row.contact_email.strip()))
-    if (row.support_phone or '').strip():
-        out.append(fact('contact_phone', 'Contact phone', row.support_phone.strip()))
-    if (row.primary_currency or '').strip():
-        out.append(fact('currency', 'Prices in', row.primary_currency.strip().upper()))
+    # Never `support_phone`: the merchant gave it for invoices and legal pages, and no
+    # page publishes it. Never `primary_currency`: it defaults to USD on every store,
+    # so catalog answers with what the products are priced in.
     return out
 
 
