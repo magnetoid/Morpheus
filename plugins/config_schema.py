@@ -346,35 +346,39 @@ def form_fields(target, schema: dict) -> list[dict]:
     return fields
 
 
-def save_posted(target, schema: dict, post, *, ajax: bool) -> list[str]:
-    """Store the settings a posted form carries; return the keys it saved.
+def read_posted(schema: dict, post, *, ajax: bool) -> dict[str, Any]:
+    """The settings a posted form carries, each read as its schema type.
 
-    Each declared key is read as its schema type. An unticked box submits
-    nothing, so an absent boolean is saved as off only when the form rendered
-    it: every AJAX panel form renders all of its booleans (`ajax`), and a regular
-    post names its boxes in `_booleans`. A page that posts only some keys names
-    none, so it never switches off a box it did not show. A blank or masked
-    secret means "leave it unchanged", and a value its type cannot be read as is
-    skipped.
+    An unticked box submits nothing, so an absent boolean is read as off only when
+    the form rendered it: every AJAX panel form renders all of its booleans
+    (`ajax`), and a regular post names its boxes in `_booleans`. A page that posts
+    only some keys names none, so it never switches off a box it did not show. A
+    blank or masked secret means "leave it unchanged", and a value its type cannot
+    be read as is skipped.
     """
-    saved: list[str] = []
+    posted: dict[str, Any] = {}
     shown_booleans = post.getlist('_booleans')
     for key, prop in (schema.get('properties') or {}).items():
         if key not in post:
             if prop.get('type') == 'boolean' and (ajax or key in shown_booleans):
-                target.set_config(key, False)
-                saved.append(key)
+                posted[key] = False
             continue
         raw = post[key]
         if is_secret(key, prop) and (raw or '').strip() in ('', PASSWORD_MASK):
             continue
         try:
-            value = coerce(prop, raw)
+            posted[key] = coerce(prop, raw)
         except SettingError:
             continue
+    return posted
+
+
+def save_posted(target, schema: dict, post, *, ajax: bool) -> list[str]:
+    """Store what `read_posted` reads; return the keys it saved."""
+    posted = read_posted(schema, post, ajax=ajax)
+    for key, value in posted.items():
         target.set_config(key, value)
-        saved.append(key)
-    return saved
+    return list(posted)
 
 
 _DESCRIBED_KEYWORDS = {

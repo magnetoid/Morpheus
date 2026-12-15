@@ -120,8 +120,26 @@ def check(user, capability: str, *, channel=None, target: str = '') -> bool:
     return mode != MODE_ENFORCE
 
 
+def _recorded_today(user, capability: str) -> bool:
+    """Whether "log only" already noted this person and capability today.
+
+    One page can ask several times and a busy day asked thousands, which buried the
+    list it is meant to give. A cache that is down records every one, as before.
+    """
+    from django.core.cache import cache
+    from django.utils import timezone
+
+    key = f'authz:would_deny:{getattr(user, "pk", None)}:{capability}:{timezone.localdate()}'
+    try:
+        return not cache.add(key, 1, 24 * 60 * 60) and cache.get(key) is not None
+    except Exception:  # noqa: BLE001 — noting a denial must never break the request
+        return False
+
+
 def _audit_denial(user, capability: str, *, target: str, enforced: bool) -> None:
     """Record a denial (or a would-be denial) — never raise from the audit path."""
+    if not enforced and _recorded_today(user, capability):
+        return
     verb = 'denied' if enforced else 'would deny'
     logger.warning(
         'authz: %s %s for user=%s capability=%s target=%s',

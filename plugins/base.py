@@ -392,6 +392,14 @@ class MorpheusPlugin:
         """
         return []
 
+    def refuse_settings(self, changes: dict[str, Any], user) -> str:
+        """Why `user` may not save these values from the settings form, or ''.
+
+        For a setting whose value depends on more than its schema: rbac refuses
+        a change of enforcement by someone roles are meant to limit.
+        """
+        return ''
+
     def contribute_settings_panel(self):
         """Return a `SettingsPanel` (or `None`).
 

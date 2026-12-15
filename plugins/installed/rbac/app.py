@@ -24,6 +24,9 @@ class RbacPlugin(Plugin):
 
     def ready(self) -> None:
         self.register_hook(MorpheusEvents.DASHBOARD_SEARCH, self.on_dashboard_search)
+        self.register_urls(
+            'plugins.installed.rbac.urls', prefix='dashboard/team/', namespace='rbac'
+        )
         # Bootstrap default roles after migrate runs at boot.
         try:
             from django.db import DatabaseError
@@ -81,6 +84,14 @@ class RbacPlugin(Plugin):
             logger.warning('rbac: capability lookup failed for %s', capability, exc_info=True)
             return value
 
+    def refuse_settings(self, changes: dict, user) -> str:
+        """Whoever roles limit must not switch them off from the settings form."""
+        from plugins.installed.rbac.services import enforcement_refusal
+
+        if 'enforcement_mode' not in changes:
+            return ''
+        return enforcement_refusal(user, changes['enforcement_mode'])
+
     def get_config_schema(self) -> dict:
         return {
             'type': 'object',
@@ -95,8 +106,8 @@ class RbacPlugin(Plugin):
                     'description': (
                         'How role capabilities are applied. '
                         '"Log only" (default) records what would be blocked without '
-                        'blocking anything — start here, review Settings → Audit, then '
-                        'switch to "Enforce". "Enforce" actually denies. "Off" skips the '
+                        'blocking anything: start here, see under Roles & users who would '
+                        'lose what, then switch to "Enforce", which actually denies. "Off" skips the '
                         'check entirely. Owners/superusers always pass, so you cannot '
                         'lock yourself out.'
                     ),

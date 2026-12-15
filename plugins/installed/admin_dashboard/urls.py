@@ -16,11 +16,13 @@ from __future__ import annotations
 import importlib
 from typing import Any
 
+from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect
 from django.urls import path
 
+from core.authz import enforce
 from plugins.installed.admin_dashboard import views
 
 app_name = 'admin_dashboard'
@@ -56,6 +58,35 @@ def plugin_page_router(request: HttpRequest, plugin: str, slug: str) -> HttpResp
     raise Http404('No such plugin page.')
 
 
+def _save_panel(request: HttpRequest, instance, panel) -> HttpResponse:
+    # Merchant-form save: each declared key read as its schema type and
+    # stored through plugin.set_config (plugins.config_schema.save_posted
+    # says how an unticked box and a blank secret are treated).
+    from django.http import JsonResponse
+
+    from plugins import config_schema
+
+    if (denied := enforce(request, 'system.write')) is not None:
+        return denied
+    is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+    changes = config_schema.read_posted(panel.schema, request.POST, ajax=is_ajax)
+    if why := instance.refuse_settings(changes, request.user):
+        if is_ajax:
+            return JsonResponse({'ok': False, 'error': why}, status=400)
+        messages.error(request, why)
+        return redirect(request.path)
+    saved = config_schema.save_posted(instance, panel.schema, request.POST, ajax=is_ajax)
+    if is_ajax:
+        return JsonResponse({'ok': True, 'saved': saved})
+    # Honor `_next` so a custom landing page (e.g. /dashboard/settings/ai/)
+    # can post into this generic save endpoint and bounce the user
+    # back to itself instead of the legacy plugin-settings page.
+    next_url = (request.POST.get('_next') or '').strip()
+    if next_url.startswith('/'):
+        return redirect(next_url)
+    return redirect(request.path)
+
+
 @staff_member_required
 def plugin_settings_view(request: HttpRequest, plugin: str) -> HttpResponse:
     from plugins.registry import app_registry
@@ -67,24 +98,7 @@ def plugin_settings_view(request: HttpRequest, plugin: str) -> HttpResponse:
         raise Http404('Plugin settings panel not found.')
 
     if request.method == 'POST':
-        # Merchant-form save: each declared key read as its schema type and
-        # stored through plugin.set_config (plugins.config_schema.save_posted
-        # says how an unticked box and a blank secret are treated).
-        from django.http import JsonResponse
-
-        from plugins import config_schema
-
-        is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
-        saved = config_schema.save_posted(instance, panel.schema, request.POST, ajax=is_ajax)
-        if is_ajax:
-            return JsonResponse({'ok': True, 'saved': saved})
-        # Honor `_next` so a custom landing page (e.g. /dashboard/settings/ai/)
-        # can post into this generic save endpoint and bounce the user
-        # back to itself instead of the legacy plugin-settings page.
-        next_url = (request.POST.get('_next') or '').strip()
-        if next_url.startswith('/'):
-            return redirect(next_url)
-        return redirect(request.path)
+        return _save_panel(request, instance, panel)
 
     from plugins.installed.admin_dashboard.views_split.settings import _build_panel_fields
 
