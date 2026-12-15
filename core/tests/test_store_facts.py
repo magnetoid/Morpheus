@@ -65,6 +65,21 @@ class CurrencyFactTests(TestCase):
         _goods()
         self.assertEqual(_facts()['currency']['value'], 'EUR')
 
+    def test_a_variable_product_counts_at_its_variants_price(self):
+        from plugins.installed.catalog.models import Product, ProductVariant
+
+        book = Product.objects.create(
+            name='Novel',
+            slug='novel',
+            price=Money(0, 'USD'),
+            status='active',
+            product_type='variable',
+        )
+        ProductVariant.objects.create(
+            product=book, name='Paperback', sku='NOVEL-P', price=Money(12, 'EUR')
+        )
+        self.assertEqual(_facts()['currency']['value'], 'EUR')
+
     def test_a_store_of_services_states_it_too(self):
         from plugins.installed.catalog.models import Product
 

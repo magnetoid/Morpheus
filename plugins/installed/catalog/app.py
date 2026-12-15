@@ -80,22 +80,26 @@ class CatalogPlugin(Plugin):
         ]
 
     def on_store_facts(self, value, **kwargs):
-        """STORE_FACTS: the currency most active products are priced in, none without one."""
-        from django.db.models import Count
+        """STORE_FACTS: the currency most active products sell in, none without one.
+
+        Asked of ``display_price``, so a variable product counts at its variants'
+        price, never its parent's placeholder. The newest 200 decide.
+        """
+        from collections import Counter
 
         from core.store_facts import fact
         from plugins.installed.catalog.models import Product
 
-        code = (
+        products = (
             Product.objects.filter(status='active')
-            .order_by()
-            .values_list('price_currency')
-            .annotate(n=Count('pk'))
-            .order_by('-n', 'price_currency')
-            .values_list('price_currency', flat=True)
-            .first()
+            .defer('description', 'short_description')
+            .prefetch_related('variants')
+            .order_by('-created_at')[:200]
         )
-        return [*value, fact('currency', 'Prices in', code)] if code else value
+        seen = Counter(str(p.display_price.currency) for p in products if p.display_price)
+        if not seen:  # every one is free: the price still names a currency
+            seen = Counter(str(p.price.currency) for p in products if p.price is not None)
+        return [*value, fact('currency', 'Prices in', seen.most_common(1)[0][0])] if seen else value
 
     def on_dashboard_search(self, value, query='', words=None, **kwargs):
         """Products (by name, SKU, slug, or a variant's SKU or barcode), categories
