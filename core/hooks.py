@@ -471,6 +471,14 @@ class MorpheusEvents:
     FULFILLMENT_CREATED = 'fulfillment.created'
     FULFILLMENT_TRACKING_ADDED = 'fulfillment.tracking_added'
     ORDER_WITHDRAWAL_REQUESTED = 'order.withdrawal_requested'
+    # Fired by name until v0.219.0, so nothing could list them. Kwargs: return_request
+    #   (or refund), actor; fired by orders/refunds.py. DIGITAL_TOKENS_ISSUED: order, tokens.
+    RETURN_REQUESTED = 'return.requested'
+    RETURN_APPROVED = 'return.approved'
+    RETURN_REJECTED = 'return.rejected'
+    RETURN_REFUNDED = 'return.refunded'
+    REFUND_REQUESTED = 'refund.requested'
+    DIGITAL_TOKENS_ISSUED = 'digital.tokens_issued'
     # SUBSCRIPTION_CANCELLED / _PAUSED / _RESUMED — action, kwargs: subscription,
     #   by ('customer' | 'staff' | 'agent'), at_period_end (cancel only). Fired by
     #   subscriptions.self_service after commit, once the provider (if any) agreed.

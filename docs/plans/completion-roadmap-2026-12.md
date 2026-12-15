@@ -137,6 +137,11 @@ what is sent to an outside service. The ACP `enabled` key stays: the readers tes
 - **Tests**: `api/tests_sdl_baseline.py`, `api/tests_idempotency.py`,
   `webhooks_ui/tests/test_signature_timestamp.py`, `test_retry_schedule.py`, `test_event_names.py`.
 
+**Built in v0.219.0 (rulings, 2026-12-15).** (1) The timestamped signature is a header of its own:
+`X-Morpheus-Signature` is listed as stable, and changing what it covers would break every receiver.
+(2) The schema lives in `docs/sdk-baseline.json` with the other surfaces, not in a second committed file;
+`dump_graphql_schema` prints it. (3) Retries are sent by a beat sweep, not by long countdowns.
+
 ## R4 — Role grants and an enforce dry-run (v0.220.0)
 
 - **Grant screen** in `rbac/dashboard.py` (DashboardPage stays under Settings → Team & security):

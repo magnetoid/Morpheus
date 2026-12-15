@@ -21,6 +21,26 @@ from strawberry.django.views import GraphQLView
 logger = logging.getLogger('morpheus.api.graphql')
 
 
+def attach_api_key(request: HttpRequest) -> None:
+    """Put the active `core.APIKey` a Bearer header names on the request.
+
+    `has_scope` judges such a caller by the key's own scopes; /v1/ does the same
+    through `core.authentication`. Until v0.219.0 only /graphql/agent/ read them.
+    """
+    scheme, _, token = (request.headers.get('Authorization') or '').partition(' ')
+    if scheme.lower() != 'bearer' or not token.strip():
+        return
+    from core.models import APIKey, hash_api_key
+
+    key = (
+        APIKey.objects.select_related('channel')
+        .filter(key_hash=hash_api_key(token.strip()), is_active=True)
+        .first()
+    )
+    if key is not None:
+        request._morpheus_api_key = key
+
+
 class MorpheusGraphQLView(GraphQLView):
     """GraphQL view with extra hardening."""
 
@@ -37,7 +57,8 @@ class MorpheusGraphQLView(GraphQLView):
         try:
             from plugins.installed.agent_mcp.auth import apply_bearer_user
 
-            apply_bearer_user(request)
+            if not apply_bearer_user(request):
+                attach_api_key(request)
         except Exception as e:  # noqa: BLE001 — never block the request on auth resolver
             logger.warning('agent_mcp: bearer auth resolver failed: %s', e, exc_info=True)
 

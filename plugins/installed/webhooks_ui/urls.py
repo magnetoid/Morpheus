@@ -10,5 +10,6 @@ urlpatterns = [
     path('<uuid:endpoint_id>/edit/', views.endpoint_edit, name='endpoint_edit'),
     path('<uuid:endpoint_id>/delete/', views.endpoint_delete, name='endpoint_delete'),
     path('deliveries/', views.deliveries_list, name='deliveries_list'),
+    path('deliveries/replay/', views.deliveries_replay, name='deliveries_replay'),
     path('deliveries/<uuid:delivery_id>/replay/', views.delivery_replay, name='delivery_replay'),
 ]

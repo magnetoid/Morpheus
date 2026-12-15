@@ -9,15 +9,20 @@
   {% csrf_token %}
   <div style="margin-bottom: 1rem;">
     <label class="block text-sm font-medium mb-1">Name</label>
-    <input type="text" name="name" required value="{{ endpoint.name|default:'' }}" class="input">
+    <input type="text" name="name" required value="{% if typed %}{{ typed.name }}{% else %}{{ endpoint.name|default:'' }}{% endif %}" class="input">
   </div>
   <div style="margin-bottom: 1rem;">
     <label class="block text-sm font-medium mb-1">URL</label>
-    <input type="url" name="url" required value="{{ endpoint.url|default:'' }}" class="input">
+    <input type="url" name="url" required value="{% if typed %}{{ typed.url }}{% else %}{{ endpoint.url|default:'' }}{% endif %}" class="input">
   </div>
   <div style="margin-bottom: 1rem;">
-    <label class="block text-sm font-medium mb-1">Events <span class="text-xs text-[color:var(--text-muted)]">(comma-separated, e.g. order.placed, payment.captured)</span></label>
-    <input type="text" name="events" value="{{ endpoint.events|join:', ' }}" class="input">
+    <label class="block text-sm font-medium mb-1">Events <span class="text-xs text-[color:var(--text-muted)]">(comma-separated, e.g. order.placed, order.paid; * for every event)</span></label>
+    <input type="text" name="events" value="{% if typed %}{{ typed.events }}{% else %}{{ endpoint.events|join:', ' }}{% endif %}" class="input"{% if unknown_events %} aria-invalid="true" aria-describedby="events-error"{% endif %}>
+    {% if unknown_events %}
+    <div id="events-error" role="alert" class="text-sm mt-1" style="color: var(--danger);">
+      {% for name, close in unknown_events.items %}<p>There is no event called <code>{{ name }}</code>.{% if close %} Did you mean <code>{{ close }}</code>?{% endif %}</p>{% endfor %}
+    </div>
+    {% endif %}
   </div>
   {% if endpoint %}
   <div style="margin-bottom: 1rem;">

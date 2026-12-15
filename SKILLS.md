@@ -277,7 +277,7 @@ agent to do work in this repo.
 ### Skill: dispatch a remote webhook
 **Steps:**
 1. Create a `WebhookEndpoint` (admin) with `events=['order.placed']` and a `secret`.
-2. Receivers verify with `core.tasks.verify_hmac_signature(secret, request.body, request.headers['X-Morpheus-Signature'])`.
+2. Receivers verify with `core.tasks.verify_webhook(secret, request.body, request.headers)` (timestamped, refuses a request over 5 minutes old).
 **Validate:** the round-trip test in [`api/tests.py`](api/tests.py) (`WebhookSignatureTests`) passes.
 
 ---

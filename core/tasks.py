@@ -9,6 +9,7 @@ import hmac
 import json
 import logging
 import os
+import time
 from typing import Any
 
 import requests
@@ -41,6 +42,44 @@ def verify_hmac_signature(secret: str, payload_bytes: bytes, provided_signature:
     return hmac.compare_digest(expected, provided_signature or '')
 
 
+#: A receiver refuses a signed time further than this from its own clock.
+WEBHOOK_TOLERANCE_S = 5 * 60
+
+
+def webhook_signature_headers(secret: str, body: bytes, *, now: float | None = None) -> dict:
+    """The headers that prove a webhook is ours.
+
+    `X-Morpheus-Signature` covers the body and is a stable surface, so it stays as
+    it is. A captured request could be sent again for ever with it; the second
+    signature covers "<timestamp>.<body>", so a receiver can refuse an old one.
+    """
+    stamp = str(int(time.time() if now is None else now))
+    key = (secret or '').encode('utf-8')
+    plain = hmac.new(key, body, hashlib.sha256).hexdigest()
+    timed = hmac.new(key, f'{stamp}.'.encode() + body, hashlib.sha256).hexdigest()
+    return {
+        'X-Morpheus-Signature': f'sha256={plain}',
+        'X-Morpheus-Timestamp': stamp,
+        'X-Morpheus-Signature-Timestamped': f'sha256={timed}',
+    }
+
+
+def verify_webhook(
+    secret: str, body: bytes, headers, *, now: float | None = None, tolerance_s=WEBHOOK_TOLERANCE_S
+) -> bool:
+    """For a receiver: the timestamped signature is ours and the time is recent."""
+    stamp = headers.get('X-Morpheus-Timestamp') or ''
+    if not (stamp.isascii() and stamp.isdigit()):
+        return False
+    if abs((time.time() if now is None else now) - int(stamp)) > tolerance_s:
+        return False
+    expected = webhook_signature_headers(secret, body, now=int(stamp))
+    return hmac.compare_digest(
+        expected['X-Morpheus-Signature-Timestamped'].encode(),
+        (headers.get('X-Morpheus-Signature-Timestamped') or '').encode(),
+    )
+
+
 @shared_task(
     bind=True,
     max_retries=3,
@@ -68,9 +107,7 @@ def dispatch_webhook(
         'User-Agent': 'Morpheus-Webhook/1.0',
     }
     if secret:
-        headers['X-Morpheus-Signature'] = (
-            'sha256=' + hmac.new(secret.encode('utf-8'), body, hashlib.sha256).hexdigest()
-        )
+        headers.update(webhook_signature_headers(secret, body))
 
     # Same egress gate as the webhooks_ui deliverer — this task takes a URL
     # from the caller, so it is an SSRF sink too.
