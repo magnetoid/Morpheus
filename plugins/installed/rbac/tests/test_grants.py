@@ -98,6 +98,18 @@ class GrantTests(RolesCase):
         self.assertContains(page, 'staff@x.test')
         self.assertNotContains(page, '/grant/')
 
+    def test_managing_the_team_opens_the_page_once_roles_are_enforced(self):
+        # Giving roles needs `team.manage`, not the right to change app settings.
+        Role.objects.create(slug='hr', name='HR', capabilities=['team.manage', 'orders.read'])
+        hr, seller = self.person('hr'), self.person('seller')
+        grant(hr, 'hr')
+        grant(seller, 'analyst')
+        set_mode('enforce')
+        self.client.force_login(hr)
+        self.assertContains(self.client.get('/dashboard/apps/rbac/roles/'), 'seller@x.test')
+        self.client.force_login(seller)
+        self.assertEqual(self.client.get('/dashboard/apps/rbac/roles/').status_code, 403)
+
 
 class RoleEditorTests(RolesCase):
     def test_a_role_is_summed_up_in_words(self):
