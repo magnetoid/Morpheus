@@ -46,6 +46,7 @@ class B2bPlugin(Plugin):
 
         # It answers "not set up" while this app or its payment terms are off.
         gateway_registry.register(NetTermsGateway())
+        self.register_hook(events.OFFLINE_GATEWAYS, self.on_offline_gateways)
         self.register_hook(events.ORDER_EDIT_BLOCKERS, self.on_order_edit_blockers, priority=50)
         self.register_hook(events.ORDER_DETAIL_PANELS, self.on_order_panels, priority=20)
 
@@ -117,6 +118,12 @@ class B2bPlugin(Plugin):
             hint=lambda p: 'Price list',
             url=lambda p: f'/dashboard/b2b/pricelists/{p.pk}/',
         )
+
+    def on_offline_gateways(self, value, **kwargs):
+        """OFFLINE_GATEWAYS: an order on a company's account is paid later by design."""
+        from plugins.installed.b2b.net_terms import SLUG
+
+        return [*(value or []), SLUG]
 
     def on_order_edit_blockers(self, value, order=None, **kwargs):
         """ORDER_EDIT_BLOCKERS: the credit limit was checked for the total as placed."""

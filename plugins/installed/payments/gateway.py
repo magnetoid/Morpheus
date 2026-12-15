@@ -135,6 +135,10 @@ class GatewayRegistry:
             and _offered(g, user)
         ]
 
+    def sells_on_credit(self) -> bool:
+        """Whether some customer may pay later here; says nothing about who."""
+        return any(g.on_credit and _configured(g) for g in self._gateways.values())
+
     def default(self, *, user=None, ships: bool = True) -> PaymentGateway | None:
         """Stripe when it can take payments, else the first working method.
 

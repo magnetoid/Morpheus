@@ -82,7 +82,7 @@ def is_closed(order) -> bool:
 
 
 def is_delivered(order) -> bool:
-    from plugins.installed.orders.tasks import OFFLINE_GATEWAYS
+    from plugins.installed.orders.offline import is_offline
 
     if is_closed(order):
         return False
@@ -90,11 +90,7 @@ def is_delivered(order) -> bool:
         # A card held, not charged (payments' capture_mode), or given back:
         # the download waits for the money, whatever has shipped.
         return False
-    return (
-        order.payment_status == 'paid'
-        or order.status in DELIVERED_STATUSES
-        or order.payment_gateway in OFFLINE_GATEWAYS
-    )
+    return order.payment_status == 'paid' or order.status in DELIVERED_STATUSES or is_offline(order)
 
 
 def is_digital(item) -> bool:

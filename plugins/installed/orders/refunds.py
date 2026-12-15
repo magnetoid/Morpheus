@@ -143,10 +143,10 @@ def default_settle(order) -> str:
     otherwise: through the payment method, except for an order paid offline
     (cash on delivery, bank transfer), where orders' ``offline_refund_default``
     decides ('later' leaves it to settle by hand). A guest has no store credit."""
-    from plugins.installed.orders.tasks import OFFLINE_GATEWAYS  # noqa: PLC0415
+    from plugins.installed.orders.offline import is_offline  # noqa: PLC0415
     from plugins.registry import app_registry  # noqa: PLC0415
 
-    if (getattr(order, 'payment_gateway', '') or '') not in OFFLINE_GATEWAYS:
+    if not is_offline(order):
         return ''
     plugin = app_registry.get('orders')
     try:

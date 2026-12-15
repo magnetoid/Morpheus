@@ -246,6 +246,18 @@ class CaptureTriggerTests(CaptureTestBase):
             self._ship(order)  # the second parcel finds nothing held
         capture.assert_not_called()
 
+    def test_a_card_held_after_everything_shipped_is_charged_at_once(self):
+        # Bought on credit and paid from its link later: no parcel is left to ask for it.
+        for mode in ('first_parcel', 'all_shipped'):
+            with self.subTest(mode=mode), self._captured() as capture:
+                self._mode(mode)
+                order = self._order(status='processing')
+                self._ship(order)
+                with self.captureOnCommitCallbacks(execute=True):
+                    self._hold(_fresh(order), f'pi_{mode}')
+                capture.assert_called_once()
+                self.assertEqual(_fresh(order).payment_status, 'paid')
+
     def test_all_shipped_waits_for_the_last_parcel(self):
         self._mode('all_shipped')
         order = self._order((self.mug, 2), (self.lamp, 1))

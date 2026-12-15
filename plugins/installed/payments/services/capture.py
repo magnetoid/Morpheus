@@ -312,6 +312,15 @@ def schedule_capture(order) -> None:
     transaction.on_commit(lambda: capture_held_payment.delay(order_id))
 
 
+def capture_if_shipped(order) -> None:
+    """Charge a hold whose parcel has already left: an order bought on credit is paid after it
+    shipped, so nothing would ask for the money until the hold ran out."""
+    mode = stored_mode(order)
+    gone = order.status in ('fulfilled', 'shipped', 'delivered')
+    if mode in PARCEL_MODES and (gone or (mode == 'first_parcel' and order.fulfillments.exists())):
+        schedule_capture(order)
+
+
 def schedule_release(order, reason: str, tx=None) -> None:
     """Give back ``tx``'s hold (else the order's) once the current transaction commits."""
     if tx is None and held_transaction(order) is None:

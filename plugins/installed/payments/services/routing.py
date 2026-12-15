@@ -196,9 +196,9 @@ def _amount_moved_while_starting(order, slug: str) -> bool:
     An offline method asks nobody for an amount, and an unsaved order has no row.
     """
     from plugins.installed.orders.models import Order
-    from plugins.installed.orders.tasks import OFFLINE_GATEWAYS
+    from plugins.installed.orders.offline import offline_gateways
 
-    if slug in OFFLINE_GATEWAYS or getattr(order, 'pk', None) is None:
+    if slug in offline_gateways() or getattr(order, 'pk', None) is None:
         return False
     with transaction.atomic():
         row = (

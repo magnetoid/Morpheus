@@ -141,6 +141,7 @@ def put_on_account(order):
             'days': chosen.net_days,
             'due': due.isoformat(),
         },
+        pay_link.ON_CREDIT: True,  # still payable from its link once it has shipped
         PAY_BY: None,  # whatever way to pay is tried later, the sweep leaves it
     }
     Order.objects.filter(pk=row.pk).update(payment_gateway=SLUG, metadata=metadata)

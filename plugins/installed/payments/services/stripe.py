@@ -754,6 +754,7 @@ class PaymentService:
         from django.utils import timezone  # noqa: PLC0415
 
         from plugins.installed.payments.services.capture import (  # noqa: PLC0415
+            capture_if_shipped,
             schedule_release,
             surplus_reason,
         )
@@ -788,6 +789,7 @@ class PaymentService:
             else:
                 order.save(update_fields=['payment_status'])
             order.log_event('PAYMENT_AUTHORIZED', message=f'{tx.amount} held on the card')
+            capture_if_shipped(order)
 
     @classmethod
     def _mark_transaction_released(cls, intent_id, reason: str = ''):

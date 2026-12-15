@@ -4,18 +4,23 @@ from __future__ import annotations
 
 from datetime import timedelta
 from decimal import Decimal
+from unittest import mock
 
 from django.core import mail
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 from djmoney.money import Money
 
 from core.auth import verified
+from core.auth.services import issue_otp
+from core.hooks import hook_registry
 from plugins.installed.b2b import companies, net_terms
 from plugins.installed.b2b.tests.test_quotes import switch
 from plugins.installed.customers.models import Customer
 from plugins.installed.orders.editing import editable_reason
 from plugins.installed.orders.models import Order
+from plugins.installed.orders.offline import offline_gateways
 from plugins.installed.orders.services import mark_paid_by_hand
 from plugins.installed.orders.tasks import expire_pending_orders
 from plugins.installed.payments.gateway import gateway_registry
@@ -168,6 +173,13 @@ class OnAccountTests(TermsCase):
         self.assertEqual(net_terms.owed(self.company, 'USD'), Decimal('0'))
 
 
+class OfflineGatewayTests(TermsCase):
+    def test_the_app_that_owns_the_method_says_it_is_paid_later(self):
+        self.assertEqual(offline_gateways(), ('cod', 'manual', 'net_terms'))
+        with mock.patch.object(hook_registry, '_active_check', lambda name: name != 'b2b'):
+            self.assertEqual(offline_gateways(), ('cod', 'manual'))
+
+
 class PayLinkTests(TermsCase):
     def pay(self, order, **data):
         return self.client.post(
@@ -186,6 +198,51 @@ class PayLinkTests(TermsCase):
         )
         self.pay(order)
         self.assertNotEqual(Order.objects.get().payment_gateway, 'net_terms')
+
+    def test_an_order_on_account_can_be_paid_after_it_arrived(self):
+        order = self.order(80)
+        self.take(order)
+        for status in ('shipped', 'delivered'):
+            Order.objects.update(status=status)
+            self.assertContains(
+                self.client.get(f'/pay/{order.public_token}/'), 'value="manual"', msg_prefix=status
+            )
+        Order.objects.update(payment_status='paid')
+        self.assertNotContains(self.client.get(f'/pay/{order.public_token}/'), 'value="manual"')
+        Order.objects.update(payment_status='unpaid', status='cancelled')
+        self.assertNotContains(self.client.get(f'/pay/{order.public_token}/'), 'value="manual"')
+
+    def test_another_order_cannot(self):
+        order = self.order(80)
+        Order.objects.update(status='shipped')
+        self.assertNotContains(self.client.get(f'/pay/{order.public_token}/'), 'value="manual"')
+
+    def test_a_buyer_who_confirms_their_email_afterwards_gets_the_terms(self):
+        # A quote accepted before that is a guest order: nothing proves whose it is.
+        buyer = self.person('leo@acme.example', confirmed=False)
+        self.company.customers.add(buyer)
+        order = Order.objects.create(
+            email=buyer.email, subtotal=Money(80, 'USD'), total=Money(80, 'USD')
+        )
+        path = f'/pay/{order.public_token}/'
+        self.assertContains(self.client.get(path), '/auth/otp/')
+        code, _ = issue_otp(buyer.email)
+        session = self.client.session
+        session['morph_otp_email'] = buyer.email
+        session.save()
+        self.client.post(reverse('core_auth:otp_verify'), {'code': code})
+        self.assertContains(self.client.get(path), 'value="net_terms"')
+        self.pay(order)
+        self.assertEqual(net_terms.owed(self.company, 'USD'), Decimal('80'))
+
+    def test_no_hint_where_nobody_pays_later(self):
+        switch(self, net_terms_enabled=False)
+        order = Order.objects.create(
+            email='a@b.example', total=Money(8, 'USD'), subtotal=Money(8, 'USD')
+        )
+        self.assertNotContains(
+            self.client.get(f'/pay/{order.public_token}/'), "on your company's terms"
+        )
 
     def test_the_customer_can(self):
         order = self.order(80)
