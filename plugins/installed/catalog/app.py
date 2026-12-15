@@ -22,6 +22,7 @@ class CatalogPlugin(Plugin):
 
     def ready(self):
         self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
+        self.register_hook(events.STORE_FACTS, self.on_store_facts, priority=20)
         self.register_graphql_extension('plugins.installed.catalog.graphql.queries')
         # GDPR slice: contribute this plugin's data to the export/erasure.
         from plugins.installed.catalog import gdpr  # noqa: PLC0415
@@ -77,6 +78,24 @@ class CatalogPlugin(Plugin):
                 'url': lambda category: f'/category/{category.slug}/',
             },
         ]
+
+    def on_store_facts(self, value, **kwargs):
+        """STORE_FACTS: the currency most active products are priced in, none without one."""
+        from django.db.models import Count
+
+        from core.store_facts import fact
+        from plugins.installed.catalog.models import Product
+
+        code = (
+            Product.objects.filter(status='active')
+            .order_by()
+            .values_list('price_currency')
+            .annotate(n=Count('pk'))
+            .order_by('-n', 'price_currency')
+            .values_list('price_currency', flat=True)
+            .first()
+        )
+        return [*value, fact('currency', 'Prices in', code)] if code else value
 
     def on_dashboard_search(self, value, query='', words=None, **kwargs):
         """Products (by name, SKU, slug, or a variant's SKU or barcode), categories

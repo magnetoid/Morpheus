@@ -38,7 +38,7 @@ class CoreFactTests(TestCase):
             self.assertEqual(set(fact), {'key', 'label', 'value'})
             self.assertTrue(all(isinstance(fact[k], str) and fact[k] for k in fact))
 
-    def test_contact_only_when_set(self):
+    def test_the_contact_email_only_when_set_and_never_the_phone(self):
         from core.models import StoreSettings
 
         self.assertNotIn('contact_email', _facts())
@@ -48,7 +48,34 @@ class CoreFactTests(TestCase):
         row.save()
         facts = _facts()
         self.assertEqual(facts['contact_email']['value'], 'help@example.test')
-        self.assertEqual(facts['contact_phone']['value'], '+385 1 234 5678')
+        self.assertNotIn('+385 1 234 5678', [f['value'] for f in facts.values()])
+
+
+class CurrencyFactTests(TestCase):
+    """The currency is what the products are priced in: the settings column
+    defaults to USD, and a euro store published "Prices in: USD" (v0.218.1)."""
+
+    def test_the_settings_default_is_never_published(self):
+        from core.models import StoreSettings
+
+        StoreSettings.objects.first() or StoreSettings.objects.create()
+        self.assertNotIn('currency', _facts())
+
+    def test_what_the_products_are_priced_in(self):
+        _goods()
+        self.assertEqual(_facts()['currency']['value'], 'EUR')
+
+    def test_a_store_of_services_states_it_too(self):
+        from plugins.installed.catalog.models import Product
+
+        Product.objects.create(
+            name='Kayak trip',
+            slug='kayak-trip',
+            price=Money(45, 'EUR'),
+            status='active',
+            product_type='service',
+        )
+        self.assertEqual(_facts()['currency']['value'], 'EUR')
 
 
 class ReturnsFactTests(TestCase):
