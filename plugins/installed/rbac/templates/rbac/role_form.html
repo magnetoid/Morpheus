@@ -1,0 +1,42 @@
+{% extends "admin_dashboard/base.html" %}
+{% block title %}{% if role %}Edit role{% else %}New role{% endif %} · Morpheus{% endblock %}
+
+{% block content %}
+<div class="space-y-4">
+  <h1 class="text-xl font-semibold tracking-tight">{% if role %}Edit role{% else %}New role{% endif %}</h1>
+  {% if error %}<p role="alert" class="text-sm" style="color:var(--danger);">{{ error }}</p>{% endif %}
+  <form method="post" class="space-y-4" data-morph-dirty>
+    {% csrf_token %}
+    <div class="card card-padded grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div>
+        <label for="role-name" class="block text-sm font-medium mb-1">Name</label>
+        <input id="role-name" type="text" name="name" class="input" maxlength="120" required value="{{ name }}">
+      </div>
+      <div>
+        <label for="role-description" class="block text-sm font-medium mb-1">Description</label>
+        <input id="role-description" type="text" name="description" class="input" maxlength="300" value="{{ description }}">
+      </div>
+    </div>
+    <div class="card">
+      <table class="morph-table">
+        <thead><tr><th>Area</th><th>Allowed</th></tr></thead>
+        <tbody>
+        {% for area, items in areas.items %}
+        <tr>
+          <td>{{ area }}</td>
+          <td><div class="flex flex-wrap gap-4">
+            {% for c in items %}
+            <label class="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="capabilities" value="{{ c.key }}"{% if c.on %} checked{% endif %}{% if not c.yours %} disabled{% endif %}> {{ c.label }}
+            </label>
+            {% endfor %}
+          </div></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <button type="submit" class="btn btn-primary">Save role</button>
+  </form>
+</div>
+{% endblock %}

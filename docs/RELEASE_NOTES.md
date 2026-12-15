@@ -15,6 +15,15 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.220.0 — 2026-12-15
+
+**Give staff their roles**
+
+- Roles & users (Settings → Team & security) gives a staff member a role or takes it away, for the whole store or one channel. Until now that needed a developer.
+- You can write roles of your own by ticking what each may see and change. Nobody can give a role that can do more than they can.
+- Before you switch roles on, the page lists what each person did in the last seven days that their role does not allow, and who has no role yet. Switching on is refused while someone has none, unless you accept it.
+- Only the owner or a store-wide Admin can change how roles are enforced, including from the settings form. Once roles are on, an app's settings need permission to change the system.
+
 ## v0.219.0 — 2026-12-15
 
 **Webhooks retry for two days, and a repeated API request runs once**

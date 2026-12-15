@@ -214,6 +214,18 @@ Guarded by `core/tests/test_authz.py::CapabilityVocabularyTests`, which scans
 every `@require_capability` on disk against the vocabulary. When gating a new
 view, use an existing capability or add it to the templates in the same change.
 
+**Convention — who may give a role is never judged by the enforcement mode (v0.220.0).** In `log`
+mode `authz.check` passes everyone, so a grant page gated on it would let any staff member make
+themselves admin before roles are switched on. `rbac/services.py:can_manage` (a superuser, or
+`team.manage` held on every channel) gates the grants, the role editor and the enforcement switch in
+every mode, and `may_give` refuses a role holding more than the giver does. The settings form saves
+the same switch, so it asks the app first: `MorpheusPlugin.refuse_settings(changes, user)` returns why
+not (an app overrides it for a value that depends on more than its schema), and every app's settings
+save needs `system.write` once roles are enforced. `ensure_system_roles` adds a release's new
+capabilities to the stored built-in roles; until then an existing store's admin never got one. A
+would-be denial is noted once a day per person and capability; a real one always. Guarded by
+`rbac/tests/`.
+
 **Convention — one word for the merchant ("app"), one shape in the tree.**
 The merchant-facing vocabulary is **Apps**, everywhere: nav, page titles,
 settings category, empty states. The code matches it at every seam a plugin

@@ -274,6 +274,7 @@ The contribution surfaces an app may use:
 | **Dashboard page** | `contribute_dashboard_pages()` | a tab of a dashboard section, or a tool card on a settings category | ✅ |
 | **Dashboard card** | `contribute_dashboard_cards()` | a widget on a section's landing page, beside other apps' cards | ✅ |
 | **Settings panel** | `contribute_settings_panel()` | `/dashboard/settings/<category>/` form | ✅ |
+| **Settings veto** | `refuse_settings(changes, user)` | returns why the form may not save these values, or `''` (rbac guards its enforcement switch) | ✅ |
 | **Email template** | `contribute_email_templates()` | central list at Settings → Email templates | ✅ |
 | **Agent command** | `contribute_agent_tools()` | Linda's tool catalogue (the agent runtime + MCP) | ✅ |
 | **Agent skill** | `contribute_skills()` | a named tool bundle Linda opts into | ✅ |

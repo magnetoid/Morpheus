@@ -51,6 +51,10 @@ _DEFAULT_TEMPLATES = {
         'marketing.write',
         'system.read',
         'system.write',
+        'content.read',
+        'content.write',
+        # Who does what: roles, and whether they are enforced.
+        'team.manage',
     ],
     'marketing_manager': [
         'catalog.read',
@@ -120,9 +124,13 @@ class Role(models.Model):
 
     @classmethod
     def ensure_system_roles(cls):
-        """Create the standard role templates if missing."""
+        """Create the standard roles, and give each what a release added to it.
+
+        Only ever adds: a store made before a capability existed kept an admin
+        role without it, and what someone else put on a role stays.
+        """
         for slug, caps in _DEFAULT_TEMPLATES.items():
-            cls.objects.get_or_create(
+            role, created = cls.objects.get_or_create(
                 slug=slug,
                 defaults={
                     'name': slug.replace('_', ' ').title(),
@@ -130,6 +138,15 @@ class Role(models.Model):
                     'is_system': True,
                 },
             )
+            missing = [c for c in caps if c not in (role.capabilities or [])]
+            if not created and role.is_system and missing:
+                role.capabilities = [*(role.capabilities or []), *missing]
+                role.save(update_fields=['capabilities', 'updated_at'])
+
+
+def vocabulary() -> list[str]:
+    """Every capability a role can hold."""
+    return sorted({c for caps in _DEFAULT_TEMPLATES.values() for c in caps})
 
 
 class RoleBinding(models.Model):

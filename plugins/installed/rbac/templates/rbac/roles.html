@@ -1,43 +1,155 @@
 {% extends "admin_dashboard/base.html" %}
-{% block title %}Roles · Morpheus{% endblock %}
+{% block title %}Roles &amp; users · Morpheus{% endblock %}
 
 {% block content %}
-<h1 class="text-xl font-semibold mb-4">Roles &amp; permissions</h1>
+<div class="space-y-6">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-semibold tracking-tight">Roles &amp; users</h1>
+      <p class="text-sm text-[color:var(--text-muted)] mt-1">Who can do what in the dashboard. The owner can always do everything.</p>
+    </div>
+    {% if can_manage %}<a data-modal href="{% url 'rbac:role_new' %}" class="btn btn-primary"><i data-lucide="plus" class="h-4 w-4"></i> New role</a>{% endif %}
+  </div>
 
-<h2 class="text-base font-semibold mb-2">Roles</h2>
-<div class="card mb-6">
-  <table class="morph-table">
-    <thead><tr><th>Slug</th><th>Name</th><th>Capabilities</th><th>System</th></tr></thead>
-    <tbody>
-    {% for r in roles %}
-    <tr>
-      <td><code>{{ r.slug }}</code></td><td>{{ r.name }}</td>
-      <td><code style="font-size:.75rem;">{{ r.capabilities|join:", " }}</code></td>
-      <td>{% if r.is_system %}<span class="pill pill-info">system</span>{% endif %}</td>
-    </tr>
-    {% empty %}
-    <tr><td colspan="4" style="text-align:center;padding:2rem;color:var(--text-muted);">No roles.</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-</div>
+  <section class="card">
+    <div class="px-4 py-3"><h2 class="text-base font-semibold">People</h2></div>
+    <div class="overflow-x-auto">
+    <table class="morph-table">
+      <thead><tr><th>Person</th><th>Roles</th>{% if can_manage %}<th>Give a role</th>{% endif %}</tr></thead>
+      <tbody>
+      {% for p in people %}
+      <tr>
+        <td>{{ p.user.email }}</td>
+        <td>
+          {% if p.user.is_superuser %}<span class="pill pill-info">Owner</span>{% endif %}
+          {% for b in p.bindings %}
+          <span class="inline-flex items-center gap-1">
+            <span class="pill">{{ b.row.role.name }}{% if b.row.channel %} · {{ b.row.channel.name }}{% endif %}</span>
+            {% if b.removable %}
+            <form method="post" action="{% url 'rbac:revoke' b.row.pk %}" data-confirm="Take the role {{ b.row.role.name }} from {{ p.user.email }}?">
+              {% csrf_token %}
+              <button class="btn btn-ghost text-xs" aria-label="Take the role {{ b.row.role.name }} from {{ p.user.email }}">Remove</button>
+            </form>
+            {% endif %}
+          </span>
+          {% empty %}
+          {% if not p.user.is_superuser %}<span class="text-sm text-[color:var(--text-muted)]">No role</span>{% endif %}
+          {% endfor %}
+        </td>
+        {% if can_manage %}
+        <td>
+          {% if not p.user.is_superuser %}
+          <form method="post" action="{% url 'rbac:grant' p.user.pk %}" class="flex flex-wrap items-center gap-2">
+            {% csrf_token %}
+            <select name="role" class="input" style="width:auto;" required aria-label="Role for {{ p.user.email }}">
+              <option value="">Choose a role</option>
+              {% for role in givable %}<option value="{{ role.slug }}">{{ role.name }}</option>{% endfor %}
+            </select>
+            {% if channels %}
+            <select name="channel" class="input" style="width:auto;" aria-label="Where the role of {{ p.user.email }} applies">
+              <option value="">Every channel</option>
+              {% for channel in channels %}<option value="{{ channel.pk }}">{{ channel.name }}</option>{% endfor %}
+            </select>
+            {% endif %}
+            <button class="btn btn-secondary">Give</button>
+          </form>
+          {% endif %}
+        </td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
 
-<h2 class="text-base font-semibold mb-2">Recent bindings</h2>
-<div class="card">
-  <table class="morph-table">
-    <thead><tr><th>User</th><th>Role</th><th>Channel</th><th>When</th></tr></thead>
-    <tbody>
-    {% for b in bindings %}
-    <tr>
-      <td>{{ b.user.email }}</td>
-      <td>{{ b.role.name }}</td>
-      <td>{% if b.channel %}{{ b.channel.slug }}{% else %}<span class="meta">(all)</span>{% endif %}</td>
-      <td>{{ b.created_at|date:"M j" }}</td>
-    </tr>
-    {% empty %}
-    <tr><td colspan="4" style="text-align:center;padding:2rem;color:var(--text-muted);">No bindings yet — grant via the agent or the Django admin.</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
+  <section class="card card-padded space-y-4">
+    <div>
+      <h2 class="text-base font-semibold">How roles apply</h2>
+      <p class="text-sm text-[color:var(--text-muted)] mt-1">
+        {% if mode == 'enforce' %}Roles are switched on: anyone without the right role is refused.
+        {% elif mode == 'log' %}Roles are being tried out: nobody is refused, and what would have been is noted here.
+        {% else %}Roles are switched off: every staff member can do everything.{% endif %}
+      </p>
+    </div>
+
+    {% if mode != 'enforce' %}
+    <div>
+      <h3 class="text-sm font-semibold mb-2">Who would lose what (last {{ lost_days }} days)</h3>
+      {% if lost %}
+      <div class="overflow-x-auto">
+      <table class="morph-table">
+        <thead><tr><th>Person</th><th>Could no longer</th><th>Days used</th><th>Last</th></tr></thead>
+        <tbody>
+        {% for p in lost %}{% for c in p.capabilities %}
+        <tr>
+          <td>{% if forloop.first %}{{ p.user.email }}{% endif %}</td>
+          <td>{{ c.label }}</td>
+          <td>{{ c.days }}</td>
+          <td>{{ c.last|date:"M j" }}</td>
+        </tr>
+        {% endfor %}{% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}
+      <p class="text-sm text-[color:var(--text-muted)]">{% if mode == 'off' %}Nothing is noted while roles are switched off.{% else %}Nobody used anything their role does not allow.{% endif %}</p>
+      {% endif %}
+      {% if without_role %}
+      <p class="text-sm mt-3">Without a role, so refused almost everywhere once roles are on: {% for u in without_role %}{{ u.email }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if can_manage %}
+    <form method="post" action="{% url 'rbac:enforcement' %}" class="space-y-3">
+      {% csrf_token %}
+      <div class="flex flex-wrap items-center gap-2">
+        <select name="mode" class="input" style="width:auto;" aria-label="How roles apply">
+          <option value="log"{% if mode == 'log' %} selected{% endif %}>Try out: refuse nobody, note it</option>
+          <option value="enforce"{% if mode == 'enforce' %} selected{% endif %}>On: refuse what a role does not allow</option>
+          <option value="off"{% if mode == 'off' %} selected{% endif %}>Off: do not check</option>
+        </select>
+        <button class="btn btn-secondary">Save</button>
+      </div>
+      {% if without_role and mode != 'enforce' %}
+      <label class="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="accept"> Switch on even though {{ without_role|length }} staff member{{ without_role|length|pluralize:" has,s have" }} no role
+      </label>
+      {% endif %}
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="px-4 py-3"><h2 class="text-base font-semibold">Roles</h2></div>
+    <div class="overflow-x-auto">
+    <table class="morph-table">
+      <thead><tr><th>Role</th><th>Can</th><th>People</th><th></th></tr></thead>
+      <tbody>
+      {% for r in roles %}
+      <tr id="{{ r.row.slug }}">
+        <td>{{ r.row.name }}{% if r.row.is_system %} <span class="pill pill-info">Built in</span>{% endif %}
+          {% if r.row.description %}<div class="text-xs text-[color:var(--text-muted)]">{{ r.row.description }}</div>{% endif %}</td>
+        <td class="text-sm text-[color:var(--text-muted)]">{{ r.summary }}</td>
+        <td>{{ r.held }}</td>
+        <td>
+          {% if r.editable %}
+          <div class="flex items-center gap-2">
+            <a data-modal href="{% url 'rbac:role_edit' r.row.pk %}" class="btn btn-ghost text-xs">Edit</a>
+            <form method="post" action="{% url 'rbac:role_delete' r.row.pk %}" data-confirm="Delete the role {{ r.row.name }}?">
+              {% csrf_token %}<button class="btn btn-ghost text-xs">Delete</button>
+            </form>
+          </div>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" class="text-sm">No roles.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
 </div>
 {% endblock %}
