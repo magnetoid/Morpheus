@@ -17,6 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from django.db import transaction
+from django.utils import timezone
 
 from morpheus.core import events, hook_registry
 
@@ -57,6 +58,14 @@ def cancel(subscription, *, by: str, at_period_end: bool = True) -> Result:
             return Result(False, f'This subscription is already {sub.get_state_display().lower()}.')
         if at_period_end and sub.cancel_at_period_end:
             return Result(False, 'This subscription already ends at the end of its period.')
+        # Nothing ends a providerless row at its period end but our own task, and a row
+        # with no paid-until date (a free plan) has no end to wait for.
+        if (
+            at_period_end
+            and not sub.provider_subscription_id
+            and (sub.current_period_end is None or sub.current_period_end <= timezone.now())
+        ):
+            at_period_end = False
         outcome = _adapter().cancel_subscription(sub, at_period_end=at_period_end)
         if not outcome.get('success'):
             return Result(False, outcome.get('error') or 'The billing provider refused the change.')

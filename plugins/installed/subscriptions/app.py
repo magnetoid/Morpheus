@@ -59,6 +59,13 @@ class SubscriptionsPlugin(Plugin):
             },
         )
         self.register_celery_beat(
+            'subscriptions.end_lapsed_cancellations',
+            {
+                'task': 'plugins.installed.subscriptions.tasks.end_lapsed_cancellations',
+                'schedule': 60 * 60,  # hourly; perks already stop at the period end
+            },
+        )
+        self.register_celery_beat(
             'subscriptions.prerenewal',
             {
                 'task': 'plugins.installed.subscriptions.tasks.send_renewal_reminders',

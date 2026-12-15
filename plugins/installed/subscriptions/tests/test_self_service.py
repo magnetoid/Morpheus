@@ -221,3 +221,87 @@ class MembershipPageTests(_Base):
         resp = self.client.post('/membership/cancel/', {'subscription_id': str(self.sub.id)})
         self.assertEqual(resp.status_code, 302)
         self.assertIn('login', resp['Location'])
+
+
+class PauseSurvivesWebhookTests(_Base):
+    """Stripe keeps a paused subscription's status 'active' and reports the pause in
+    ``pause_collection``; the update webhook used to put the row back to active."""
+
+    def test_the_update_webhook_keeps_a_paused_row_paused(self):
+        from plugins.installed.subscriptions.webhooks import _handle_subscription_updated
+
+        with mock.patch('stripe.Subscription.modify'):
+            self_service.pause(self.sub, by='customer')
+        _handle_subscription_updated(
+            {'id': 'sub_123', 'status': 'active', 'pause_collection': {'behavior': 'void'}}
+        )
+        self.sub.refresh_from_db()
+        self.assertEqual(self.sub.state, 'paused')
+        self.assertNotIn(self.sub, entitling_subscriptions(self.cust))
+
+    def test_a_cleared_pause_reads_active(self):
+        from plugins.installed.subscriptions.webhooks import _handle_subscription_updated
+
+        self.sub.state = 'paused'
+        self.sub.save()
+        _handle_subscription_updated(
+            {'id': 'sub_123', 'status': 'active', 'pause_collection': None}
+        )
+        self.sub.refresh_from_db()
+        self.assertEqual(self.sub.state, 'active')
+
+
+class NoProviderCancelTests(_Base):
+    """A free or manually billed membership has no provider to end it at period end."""
+
+    def setUp(self):
+        super().setUp()
+        self.sub.provider_subscription_id = ''
+        self.sub.save()
+
+    def test_without_a_period_end_it_ends_now(self):
+        self.sub.current_period_end = None
+        self.sub.save()
+        self.assertTrue(self_service.cancel(self.sub, by='customer', at_period_end=True).ok)
+        self.sub.refresh_from_db()
+        self.assertEqual(self.sub.state, 'cancelled')
+
+    def test_with_a_period_end_it_ends_there(self):
+        from plugins.installed.subscriptions.models import SubscriptionInvoice
+        from plugins.installed.subscriptions.tasks import end_lapsed_cancellations
+
+        SubscriptionInvoice.objects.create(  # offline billing the merchant recorded
+            subscription=self.sub,
+            period_start=timezone.now() - timedelta(days=20),
+            period_end=self.sub.current_period_end,
+            amount=Money(5, 'USD'),
+            state='paid',
+        )
+
+        self.assertTrue(self_service.cancel(self.sub, by='customer', at_period_end=True).ok)
+        self.sub.refresh_from_db()
+        self.assertEqual(self.sub.state, 'active')
+        self.assertIn(self.sub, entitling_subscriptions(self.cust))
+        end_lapsed_cancellations()
+        self.sub.refresh_from_db()
+        self.assertEqual(self.sub.state, 'active')
+
+        self.sub.current_period_end = timezone.now() - timedelta(minutes=1)
+        self.sub.save()
+        self.assertNotIn(self.sub, entitling_subscriptions(self.cust))
+        end_lapsed_cancellations()
+        self.sub.refresh_from_db()
+        self.assertEqual(self.sub.state, 'cancelled')
+        self.assertIsNotNone(self.sub.cancelled_at)
+
+    def test_the_task_leaves_stripe_rows_to_stripe(self):
+        from plugins.installed.subscriptions.tasks import end_lapsed_cancellations
+
+        Subscription.objects.filter(pk=self.sub.pk).update(
+            provider_subscription_id='sub_123',
+            cancel_at_period_end=True,
+            current_period_end=timezone.now() - timedelta(minutes=1),
+        )
+        end_lapsed_cancellations()
+        self.sub.refresh_from_db()
+        self.assertEqual(self.sub.state, 'active')

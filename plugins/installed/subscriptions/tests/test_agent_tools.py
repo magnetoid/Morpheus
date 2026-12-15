@@ -57,6 +57,12 @@ class SubscriptionAgentToolTests(TestCase):
         self.assertIn('error', out)
 
     def test_cancel_at_period_end_default(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        self.sub.current_period_end = timezone.now() + timedelta(days=5)
+        self.sub.save()
         out = subscriptions_cancel_tool.invoke({'subscription_id': str(self.sub.id)}).output
         self.assertTrue(out['cancel_at_period_end'])
         self.assertEqual(out['state'], 'active')  # still active until period end

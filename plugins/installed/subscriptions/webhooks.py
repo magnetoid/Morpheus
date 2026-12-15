@@ -162,6 +162,9 @@ def _handle_subscription_updated(obj) -> None:
         return
 
     new_state = _map_state(_get(obj, 'status') or '', default=sub.state)
+    # A paused collection keeps Stripe's status 'active'; the pause is its own field.
+    if new_state in ('active', 'trialing') and _get(obj, 'pause_collection'):
+        new_state = 'paused'
     start, end = _period(obj)
     now = timezone.now()
 

@@ -42,6 +42,7 @@ def entitling_subscriptions(customer):
       * a paid invoice is on file — offline billing the merchant recorded.
     """
     from django.db.models import Q
+    from django.utils import timezone
 
     from plugins.installed.subscriptions.models import Subscription, SubscriptionInvoice
 
@@ -50,8 +51,13 @@ def entitling_subscriptions(customer):
         | ~Q(provider_subscription_id='')
         | Q(pk__in=SubscriptionInvoice.objects.filter(state='paid').values('subscription_id'))
     )
-    return Subscription.objects.filter(customer=customer, state__in=_ENTITLING_STATES).filter(
-        paid_evidence
+    # A cancellation that has reached its period end entitles nobody, even before
+    # Stripe's webhook or end_lapsed_cancellations moves the row.
+    lapsed = Q(cancel_at_period_end=True, current_period_end__lte=timezone.now())
+    return (
+        Subscription.objects.filter(customer=customer, state__in=_ENTITLING_STATES)
+        .filter(paid_evidence)
+        .exclude(lapsed)
     )
 
 
