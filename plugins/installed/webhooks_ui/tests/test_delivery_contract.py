@@ -106,6 +106,24 @@ class RetryTests(_Base):
             self.assertEqual(tasks.send_due_retries(), {'sent': 0})
         delay.assert_called_once_with(str(due.pk))
 
+    def test_a_slow_sweep_leaves_a_row_that_was_put_back_to_wait(self):
+        now = timezone.now()
+        first, second = (
+            self._delivery(status='retrying', next_retry_at=now - timedelta(minutes=m))
+            for m in (2, 1)
+        )
+
+        def another_sweep_sent_the_second(_pk):
+            WebhookDelivery.objects.filter(pk=second.pk).update(
+                next_retry_at=now + timedelta(hours=1)
+            )
+
+        with mock.patch.object(
+            tasks.deliver_webhook, 'delay', side_effect=another_sweep_sent_the_second
+        ) as delay:
+            self.assertEqual(tasks.send_due_retries(), {'sent': 1})
+        delay.assert_called_once_with(str(first.pk))
+
     def test_a_refused_enqueue_is_tried_again(self):
         now = timezone.now()
         due = self._delivery(status='retrying', next_retry_at=now - timedelta(minutes=1))

@@ -86,7 +86,7 @@ gateway gives one. Both are empty for a method paid later.
 
 ## Send a write once
 
-Give each POST to `/graphql/` or `/v1/` an `Idempotency-Key` of your own (a UUID, at most 255
+Give each mutation you POST to `/graphql/` an `Idempotency-Key` of your own (a UUID, at most 255
 characters). If the connection drops, send the same request with the same key: for 24 hours you get
 the first answer back, marked `Idempotency-Replayed: true`, and nothing runs twice.
 
@@ -94,9 +94,12 @@ the first answer back, marked `Idempotency-Replayed: true`, and nothing runs twi
 |---|---|
 | 409 | The first request with this key is still running. Wait and ask again. |
 | 422 | The key was already used for a different request. |
+| 403 | What your token or sign-in may do has changed since the first request. |
 
-Only a success is remembered, so a request that failed can be retried with the same key. The key is
-yours alone: it is tied to your token or session, and a caller with neither gets no protection.
+Only a success is remembered, so a request that failed can be retried with the same key. Always ask for
+the mutation's `errors` (or `error`, `success`, `ok`): that is how the store knows it failed. A query is
+never remembered. The key is yours alone: it is tied to your token or session, and a caller with
+neither gets no protection.
 
 ## Auth
 

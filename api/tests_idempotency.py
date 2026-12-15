@@ -27,6 +27,7 @@ class IdempotencyTests(SimpleTestCase):
     def setUp(self):
         cache.clear()
         self.calls = 0
+        self.standing = {'a': 'scopes-a', 'b': 'scopes-b'}
         self.answer = lambda: JsonResponse({'data': {'n': self.calls}})
 
     def _view(self, request):
@@ -47,7 +48,8 @@ class IdempotencyTests(SimpleTestCase):
             extra['HTTP_AUTHORIZATION'] = f'Bearer {bearer}'
         request = RequestFactory().post(path, body, content_type='application/json', **extra)
         request.session = _Session(session)
-        return IdempotencyMiddleware(self._view)(request)
+        with mock.patch('api.idempotency._bearer_standing', side_effect=self.standing.get):
+            return IdempotencyMiddleware(self._view)(request)
 
     def test_a_retry_gets_the_first_answer_and_runs_once(self):
         first, second = self._post(), self._post()
@@ -98,6 +100,10 @@ class IdempotencyTests(SimpleTestCase):
             lambda: HttpResponse('x', status=500),
             lambda: HttpResponse('x', status=429),
             lambda: JsonResponse({'data': None, 'errors': [{'message': 'x'}]}),
+            lambda: JsonResponse({'data': {'completeOrder': {'errors': [{'message': 'x'}]}}}),
+            lambda: JsonResponse({'data': {'updateProduct': {'error': 'x'}}}),
+            lambda: JsonResponse({'data': {'createPaymentIntent': {'success': False}}}),
+            lambda: JsonResponse({'data': {'setTranslation': {'ok': False}}}),
         ):
             cache.clear()
             self.calls = 0
@@ -105,6 +111,27 @@ class IdempotencyTests(SimpleTestCase):
             self._post()
             self._post()
             self.assertEqual(self.calls, 2)
+
+    def test_a_read_is_never_remembered(self):
+        for query in ('{orders{id}}', 'query Q{orders{id}}', 'not graphql'):
+            self.calls = 0
+            self._post(key=query, body=json.dumps({'query': query}))
+            self._post(key=query, body=json.dumps({'query': query}))
+            self.assertEqual(self.calls, 2, query)
+
+    def test_a_token_whose_access_changed_reads_nothing_back(self):
+        self._post()
+        self.standing['a'] = 'fewer-scopes'
+        response = self._post()
+        self.assertEqual(response.status_code, 403)
+        self.assertNotIn(b'"n"', response.content)
+        self.assertEqual(self.calls, 1)
+
+    def test_a_revoked_token_reads_nothing_back(self):
+        self._post()
+        self.standing['a'] = None
+        self.answer = lambda: HttpResponse('refused by the view', status=401)
+        self.assertEqual(self._post().status_code, 401)
 
     def test_a_crash_frees_the_key(self):
         def boom():
@@ -159,3 +186,26 @@ class IdempotencyEndToEndTests(TestCase):
 
         self.assertEqual(post().json(), {'data': {'ping': 'pong'}})
         self.assertEqual(post()['Idempotency-Replayed'], 'true')
+
+    def test_a_revoked_or_narrowed_key_cannot_read_its_old_answer(self):
+        from django.test import Client
+
+        from core.models import APIKey
+
+        for change in ({'is_active': False}, {'scopes': []}):
+            cache.clear()
+            key = APIKey.objects.create(name='k', scopes=['orders.write'])
+
+            def post(key=key):
+                return Client().post(
+                    '/graphql/',
+                    json.dumps({'query': 'mutation { ping }'}),
+                    content_type='application/json',
+                    HTTP_AUTHORIZATION=f'Bearer {key._raw_key}',
+                    HTTP_IDEMPOTENCY_KEY='revoked-1',
+                )
+
+            post()
+            self.assertEqual(post().get('Idempotency-Replayed'), 'true')
+            APIKey.objects.filter(pk=key.pk).update(**change)
+            self.assertIsNone(post().get('Idempotency-Replayed'), change)

@@ -162,10 +162,12 @@ def send_due_retries() -> dict:
     update, so overlapping sweeps send it once."""
     from plugins.installed.webhooks_ui.models import WebhookDelivery
 
+    # The claim asks for the due time too: a row another sweep already sent may have
+    # failed again and be waiting for its next time.
     rows = WebhookDelivery.objects.filter(status='retrying', next_retry_at__lte=timezone.now())
     sent = 0
     for pk in list(rows.order_by('next_retry_at').values_list('pk', flat=True)[:_SWEEP]):
-        if not WebhookDelivery.objects.filter(pk=pk, status='retrying').update(status='queued'):
+        if not rows.filter(pk=pk).update(status='queued'):
             continue
         try:
             deliver_webhook.delay(str(pk))
