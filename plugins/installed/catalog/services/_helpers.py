@@ -155,10 +155,11 @@ def _unique_sku(suggested: str, *, fallback_base: str) -> str:
     base = re.sub(r'[^A-Za-z0-9._-]', '', (suggested or '')).upper().strip('-_.')
     if not base:
         base = ('BOOK-' + re.sub(r'[^A-Z0-9]', '', slugify(fallback_base).upper()))[:32]
-    candidate = base
+    limit = Product._meta.get_field('sku').max_length
+    candidate = base[:limit]
     n = 2
     while Product.objects.filter(sku=candidate).exists():
-        candidate = f'{base}-{n}'
+        candidate = f'{base[: limit - len(str(n)) - 1]}-{n}'  # the number always fits
         n += 1
         if n > 200:
             raise PublishError('could not allocate a unique SKU')

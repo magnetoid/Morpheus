@@ -13,6 +13,7 @@ from django.test import TestCase
 from djmoney.money import Money
 
 from plugins.installed.catalog.models import Product, Review
+from plugins.registry import app_registry
 
 
 class _Case(TestCase):
@@ -48,6 +49,16 @@ class ReplyTests(_Case):
         page = self.client.get('/products/lamp/')
         self.assertContains(page, 'data-review-reply', count=1)
         self.assertContains(page, 'Sorry! &lt;b&gt;A new one&lt;/b&gt; is on its way.')
+
+    def test_replies_leave_with_the_app(self):
+        Review.objects.filter(pk=self.review.pk).update(merchant_reply='Thanks')
+        self.assertContains(self.client.get('/products/lamp/'), 'data-review-reply')
+        cache.clear()
+        app_registry._active.discard('reviews')
+        self.addCleanup(app_registry._active.add, 'reviews')
+        page = self.client.get('/products/lamp/')
+        self.assertContains(page, 'The lamp hums.')
+        self.assertNotContains(page, 'data-review-reply')
 
     def test_an_empty_reply_removes_it(self):
         self.client.force_login(self.staff)

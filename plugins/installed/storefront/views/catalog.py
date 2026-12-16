@@ -855,6 +855,7 @@ def _published_reviews(slug: str, limit: int = 4, *, product_row=None) -> list[d
         )
     except Exception:  # noqa: BLE001
         return []
+    replies = app_registry.is_active('reviews')
     out = []
     for r in rows:
         full_name = ''
@@ -867,7 +868,8 @@ def _published_reviews(slug: str, limit: int = 4, *, product_row=None) -> list[d
                 'author_name': full_name or 'A reader',
                 'created_at': r.created_at,
                 'updated_at': r.updated_at,
-                'reply': r.merchant_reply,
+                # Replying is the reviews app's; the review itself is the catalog's.
+                'reply': r.merchant_reply if replies else '',
             }
         )
     return out

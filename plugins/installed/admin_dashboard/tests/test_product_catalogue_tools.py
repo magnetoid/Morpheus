@@ -166,3 +166,12 @@ class BlankSkuTests(_Case):
             self.assertEqual(response.status_code, 302, name)
         skus = set(Product.objects.values_list('sku', flat=True))
         self.assertEqual(len(skus), 3)
+
+    def test_a_long_name_whose_sku_is_taken(self):
+        Product.objects.create(name='x', slug='x', sku='A' * 100, price=Money(1, 'EUR'))
+        response = self.client.post(
+            '/dashboard/products/new/',
+            {'name': 'a' * 150, 'status': 'draft', 'product_type': 'simple', 'price': '5'},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Product.objects.get(name='a' * 150).sku, 'A' * 98 + '-2')

@@ -246,7 +246,7 @@ class ProductForm(forms.Form):
 
         if not product._state.adding and Product.objects.filter(pk=product.pk, sku='').exists():
             return ''
-        return _unique_sku(self.cleaned_data['name'], fallback_base=self.cleaned_data['name'])[:100]
+        return _unique_sku(self.cleaned_data['name'], fallback_base=self.cleaned_data['name'])
 
     def save(self) -> Any:
         from plugins.installed.catalog.models import Product, Category, Vendor
