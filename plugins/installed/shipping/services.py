@@ -7,6 +7,8 @@ from decimal import Decimal
 
 from djmoney.money import Money
 
+from core.utils.countries import normalise_country
+
 logger = logging.getLogger('morpheus.shipping')
 
 # 6 x 4 x 2 in: what EasyPost is asked about when neither a product nor the store says.
@@ -16,6 +18,9 @@ _EASYPOST_BOX_CM = (Decimal('15.24'), Decimal('10.16'), Decimal('5.08'))
 def _matching_zones(country: str, region: str = ''):
     from plugins.installed.shipping.models import ShippingZone  # noqa: PLC0415
 
+    # 'United Kingdom' → 'GB'. A name nobody can read is no country: its first two
+    # letters used to count, so 'Germany' was priced as Georgia.
+    country = normalise_country(country)
     matches = []
     for zone in ShippingZone.objects.all():
         if zone.matches(country, region):
@@ -350,6 +355,13 @@ def has_live_rate(country: str, region: str = '') -> bool:
         zone.rates.filter(is_active=True, computation__startswith='carrier_').exists()
         for zone in _matching_zones(country, region)
     )
+
+
+def has_rates() -> bool:
+    """Whether the store charges for delivery anywhere."""
+    from plugins.installed.shipping.models import ShippingRate  # noqa: PLC0415
+
+    return ShippingRate.objects.filter(is_active=True).exists()
 
 
 def list_available_rates(

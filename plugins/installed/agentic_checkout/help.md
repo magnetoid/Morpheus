@@ -12,4 +12,4 @@ Switch the app on from Apps. To also accept a charge from an agent, turn on "Acc
 
 ## Good to know
 
-A completed agent order shows up in your normal orders list like any other order, so there is no separate screen to watch for them. A single product can be kept out of agent checkout entirely using a custom field on it, set from [Metafields](app:metafields). An agent's checkout session expires after an hour by default, which you can change.
+A completed agent order shows up in your normal orders list like any other order, so there is no separate screen to watch for them. A single product can be kept out of agent checkout entirely using a custom field on it, set from [Metafields](app:metafields). An agent sees the same delivery choices and prices as your checkout, and its total always includes one. An agent's checkout session expires after an hour by default, which you can change.

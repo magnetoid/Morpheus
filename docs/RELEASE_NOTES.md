@@ -15,6 +15,14 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.226.1 — 2026-12-16
+
+**Every order carries a delivery price**
+
+- Fixed: an order sent through the API without a delivery choice, or with a country the store could not read, went through with free delivery. Where your store has shipping rates, such an order is now refused with the reason, and the cart is kept.
+- AI shopping agents now see the same delivery choices and prices as your checkout, and their total includes delivery.
+- A country written out in an API order, such as United Kingdom, is now read as its code for shipping and tax.
+
 ## v0.226.0 — 2026-12-16
 
 **Parcels: real sizes, customs forms and live rates**

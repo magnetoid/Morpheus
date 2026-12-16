@@ -113,9 +113,83 @@ def _get_cart(session_id: str):
     return cart
 
 
+def _ships(cart) -> bool:
+    from plugins.installed.orders.services import line_ships
+
+    return any(line_ships(i) for i in cart.items.select_related('product', 'variant'))
+
+
+def _refresh_delivery(cart) -> None:
+    """Offer the store's delivery choices for the address, the same ones its checkout has,
+    and keep the agent's choice while it is offered, else the first: the totals the agent
+    reads always hold a delivery price."""
+    from plugins.installed.orders.services import delivery_options
+
+    meta = dict(cart.metadata or {})
+    address = (meta.get('acp_fulfillment') or {}).get('address')
+    rates: list[dict] = []
+    if address and _ships(cart):
+        found = delivery_options(cart, address)
+        if found is None:
+            currency = str(cart.items.first().unit_price.currency)
+            found = [
+                {
+                    'id': 'standard',
+                    'label': 'Standard delivery',
+                    'amount': 0,
+                    'currency': currency,
+                }
+            ]
+        rates = found
+    offered = [str(r['id']) for r in rates]
+    chosen = str(meta.get('shipping_rate_id') or '')
+    if chosen not in offered:
+        chosen = offered[0] if offered else ''
+    meta['acp_fulfillment_options'] = [ser.delivery_option(r) for r in rates]
+    meta['shipping_rate_id'] = chosen
+    if meta != cart.metadata:
+        cart.metadata = meta
+        # No `updated_at`: a read must not extend the session TTL.
+        cart.save(update_fields=['metadata'])
+
+
+def _apply_delivery_choice(cart, selected) -> list[dict]:
+    """Keep the agent's ``selected_fulfillment_options``; [] or the reason it cannot be."""
+    if not selected:
+        return []
+    rows = selected if isinstance(selected, list) else []
+    ids = {str(row.get('option_id') or '') for row in rows if isinstance(row, dict)}
+    _refresh_delivery(cart)
+    offered = {o['id'] for o in (cart.metadata or {}).get('acp_fulfillment_options') or []}
+    # One parcel, one choice: the store prices delivery for the whole order.
+    if len(ids) != 1 or not ids <= offered:
+        return [
+            ser.message_error(
+                'invalid',
+                'Choose one of the fulfillment_options for the whole order.',
+                param='selected_fulfillment_options',
+            )
+        ]
+    cart.metadata = {**cart.metadata, 'shipping_rate_id': ids.pop()}
+    cart.save(update_fields=['metadata', 'updated_at'])
+    return []
+
+
+def _no_delivery(cart) -> bool:
+    """An address is given and the store can price no delivery to it."""
+    meta = cart.metadata or {}
+    return (
+        bool((meta.get('acp_fulfillment') or {}).get('address'))
+        and not meta.get('acp_fulfillment_options')
+        and _ships(cart)
+    )
+
+
 def _breakdown(cart):
     from plugins.installed.orders.services import OrderService
 
+    if cart.items.exists():
+        _refresh_delivery(cart)
     meta = cart.metadata or {}
     address = meta.get('acp_fulfillment', {}).get('address') if isinstance(meta, dict) else None
     return OrderService.calculate_cart_breakdown(
@@ -141,7 +215,7 @@ def _derive_status(cart, breakdown) -> str:
     has_address = bool(fulfillment.get('address'))
     total = breakdown.get('total')
     has_total = total is not None and total.amount > 0
-    if has_buyer and has_address and has_total:
+    if has_buyer and has_address and has_total and not _no_delivery(cart):
         return ser.STATUS_READY
     return ser.STATUS_NOT_READY
 
@@ -192,6 +266,15 @@ def _serialize(
         breakdown = _breakdown(cart)
     status = _derive_status(cart, breakdown)
     messages = _availability_messages(cart)
+    if _no_delivery(cart):
+        messages.append(
+            ser.message_error(
+                'invalid',
+                'No delivery price for this address. Check the country (a two-letter code) '
+                'and the postal code.',
+                param='fulfillment_details.address',
+            )
+        )
     if extra_messages:
         messages = messages + extra_messages
     session = ser.serialize_session(
@@ -405,6 +488,7 @@ def create_checkout_session(request: HttpRequest) -> HttpResponse:
     _apply_buyer(cart, body.get('buyer'))
     fulfillment = body.get('fulfillment_details') or body.get('fulfillment')
     _apply_fulfillment(cart, fulfillment)
+    messages += _apply_delivery_choice(cart, body.get('selected_fulfillment_options'))
 
     session = _serialize(cart, request, extra_messages=messages)
     return _with_version(JsonResponse(session, status=201))
@@ -453,6 +537,7 @@ def checkout_session_detail(request: HttpRequest, session_id: str) -> HttpRespon
     fulfillment = body.get('fulfillment_details') or body.get('fulfillment')
     if fulfillment is not None:
         _apply_fulfillment(cart, fulfillment)
+    messages += _apply_delivery_choice(cart, body.get('selected_fulfillment_options'))
 
     return _with_version(JsonResponse(_serialize(cart, request, extra_messages=messages)))
 

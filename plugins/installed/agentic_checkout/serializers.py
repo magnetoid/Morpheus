@@ -97,6 +97,20 @@ def breakdown_to_totals(breakdown: dict, currency: str) -> list[dict[str, Any]]:
     return rows
 
 
+def delivery_option(rate: dict) -> dict[str, Any]:
+    """One ACP ``FulfillmentOptionShipping`` from a CHECKOUT_SHIPPING_RATES row."""
+    amount = amount_to_minor(Decimal(str(rate.get('amount') or 0)), str(rate.get('currency')))
+    return {
+        'type': 'shipping',
+        'id': str(rate['id']),
+        'title': str(rate.get('label') or rate['id']),
+        'totals': [
+            _total('fulfillment', 'Shipping', amount),
+            _total('total', 'Total', amount),
+        ],
+    }
+
+
 def _availability_status(item) -> str:
     """ACP ``availability_status`` for a cart line.
 
@@ -226,6 +240,15 @@ def serialize_session(
         'created_at': cart.created_at.isoformat() if cart.created_at else None,
         'updated_at': cart.updated_at.isoformat() if cart.updated_at else None,
     }
+    chosen = str(meta.get('shipping_rate_id') or '')
+    if chosen:
+        session['selected_fulfillment_options'] = [
+            {
+                'type': 'shipping',
+                'option_id': chosen,
+                'item_ids': [line['id'] for line in line_items],
+            }
+        ]
     if buyer is not None:
         session['buyer'] = buyer
     if fulfillment is not None:
