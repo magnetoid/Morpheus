@@ -960,10 +960,15 @@ def _tag_list(raw: str) -> list[str]:
 def products_bulk_edit(request: HttpRequest) -> HttpResponse:
     """One change to the products ticked in the list. The first POST (the list's Edit
     button) shows the form; the form's own POST carries ``apply`` and makes the change."""
-    import secrets
     from decimal import InvalidOperation
 
-    from plugins.installed.catalog.bulk_edit import ROUNDINGS, BulkEditError, bulk_edit
+    from plugins.installed.catalog.bulk_edit import (
+        ROUNDINGS,
+        BulkEditError,
+        PricesChanged,
+        bulk_edit,
+        price_stamp,
+    )
     from plugins.installed.catalog.models import Category, Product
 
     if request.method != 'POST':
@@ -980,14 +985,7 @@ def products_bulk_edit(request: HttpRequest) -> HttpResponse:
         return redirect('admin_dashboard:products')
 
     error = ''
-    # One form makes one change: a second click on Apply would move the prices twice.
-    token = (request.POST.get('token') or '')[:64] or secrets.token_urlsafe(16)
     if request.POST.get('apply'):
-        key = f'products:bulk-edit:{request.user.pk}:{token}'
-        # False only when the key is there: a cache that cannot answer stops nobody.
-        if cache.add(key, 1, 24 * 3600) is False:
-            messages.info(request, 'That change was already made.')
-            return redirect('admin_dashboard:products')
         try:
             raw = (request.POST.get('price_percent') or '').strip().replace(',', '.').rstrip('% ')
             chosen = {
@@ -1001,16 +999,20 @@ def products_bulk_edit(request: HttpRequest) -> HttpResponse:
                 rounding=request.POST.get('rounding') or 'exact',
                 add_tags=_tag_list(request.POST.get('add_tags')),
                 remove_tags=_tag_list(request.POST.get('remove_tags')),
+                # A second click on Apply would move the prices twice.
+                seen_prices=request.POST.get('seen_prices') or '',
                 **chosen,
             )
         except InvalidOperation:
             error = 'Enter the price change as a number, for example 10 or -15.'
+        except PricesChanged as e:
+            messages.warning(request, str(e))
+            return redirect('admin_dashboard:products')
         except BulkEditError as e:
             error = str(e)
         else:
             messages.success(request, str(result))
             return redirect('admin_dashboard:products')
-        cache.delete(key)  # nothing was changed, so the corrected form may go
 
     categories, _vendors = _product_form_choices()
     return render(
@@ -1020,7 +1022,7 @@ def products_bulk_edit(request: HttpRequest) -> HttpResponse:
             'products': products.only('id', 'name', 'sku'),
             'categories': categories,
             'roundings': ROUNDINGS,
-            'token': token,
+            'seen_prices': price_stamp(products),
             'typed': request.POST if error else {},
             'error': error,
             'active_nav': 'products',

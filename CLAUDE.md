@@ -1933,6 +1933,19 @@ leave it wrong. Payouts change status through `services.set_payout_status` alone
 the vendor page shows too; the split read another column, so the rate set there did nothing. Guarded by
 `marketplace/tests/test_vendor_credit_timing.py`.
 
+**Convention — many products change through one function, and a copy is a draft of its own (v0.225.0).**
+`catalog/bulk_edit.py:bulk_edit` (the list's Edit… page, Linda's `products.bulk_edit`) saves each product, never
+`QuerySet.update()`, so price history, search and feeds hear of it, and it changes all or nothing. The form carries
+`price_stamp`, the prices it was opened on, and a percentage is refused once they moved: the first guard was a mark
+in the cache, which the product save itself cleared, so a double click raised the prices twice.
+`catalog/duplicate.py` makes a draft with its own address and photo files and without SKU, barcode, stock or publish
+date; an app copies its own data on `PRODUCT_DUPLICATED`. `Product.publish_at` is for drafts only
+(`catalog.publish_due`, every minute) and any other status clears it. A reply to a review is
+`Review.merchant_reply`, written by `reviews/replies.py` and shown through `storefront/_review_reply.html` in every
+theme; it was a custom field no page read. Guarded by `catalog/tests/test_bulk_edit.py`, `test_duplicate.py`,
+`test_scheduled_publish.py`, `reviews/tests/test_replies.py` and
+`admin_dashboard/tests/test_product_catalogue_tools.py`.
+
 **Convention — stock has one write path, and a product sold in one form counts it on a default variant
 (v0.152.0).** Units on hand change only through `InventoryService.set_quantity` / `adjust` / `transfer`
 (`inventory/services.py`): the product page's Stock card, the Stock page (Products → Inventory, v0.166.0),

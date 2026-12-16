@@ -82,7 +82,8 @@ class BulkEditViewTests(_Case):
     def test_a_second_click_does_not_raise_the_price_again(self):
         data = self._page() | {'price_percent': ['10']}
         self.client.post(self.url, data)
-        self.client.post(self.url, data)
+        again = self.client.post(self.url, data, follow=True)
+        self.assertContains(again, 'your change was made once')
         self.product.refresh_from_db()
         self.assertEqual(self.product.price, Money(11, 'EUR'))
 

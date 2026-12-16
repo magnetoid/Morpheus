@@ -5,7 +5,7 @@
 <form method="post" id="bulk-edit-form" action="{% url 'admin_dashboard:products_bulk_edit' %}" class="space-y-4">
   {% csrf_token %}
   <input type="hidden" name="apply" value="1">
-  <input type="hidden" name="token" value="{{ token }}">
+  <input type="hidden" name="seen_prices" value="{{ seen_prices }}">
   {% for p in products %}<input type="hidden" name="ids" value="{{ p.id }}">{% endfor %}
 
   <div class="flex flex-wrap items-center justify-between gap-3">

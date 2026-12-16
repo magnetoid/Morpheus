@@ -1,6 +1,6 @@
 # Catalogue 1 (R7): duplicate, bulk edit, scheduled publishing, replies to reviews
 
-Roadmap row R7 (`completion-roadmap-2026-12.md`), in two releases. This file is the first one, v0.224.0.
+Roadmap row R7 (`completion-roadmap-2026-12.md`), in two releases. This file is the first one, v0.225.0.
 Customs fields and parcel sizes (gap row F7) ship next on their own: a field needs a reader in the same
 change, and theirs are the carrier quotes and labels.
 
@@ -20,4 +20,5 @@ Decisions:
 - Publishing at a time is for drafts only. Any other status clears the date, so a draft made later from
   an archived product is not published by an old date.
 - Bulk price change is a percentage of the price each product and variant has; 0 stays 0, and a price
-  never rounds down to 0. One page submission is applied once.
+  never rounds down to 0. The form carries a stamp of the prices it was opened
+  on, and a percentage is refused once they moved, so a double click changes them once.

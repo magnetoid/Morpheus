@@ -1,4 +1,4 @@
-"""Copy the replies to reviews typed before v0.224.0 into ``Review.merchant_reply``.
+"""Copy the replies to reviews typed before v0.225.0 into ``Review.merchant_reply``.
 
 They were kept as custom fields and shown nowhere. The table belongs to the metafields
 app, which a store may not have, so it is read by name and only when it is there.

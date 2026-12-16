@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from importlib import import_module
+from types import SimpleNamespace
 
 from django.apps import apps
 from django.contrib.auth import get_user_model
@@ -88,8 +89,7 @@ class EarlierRepliesTests(_Case):
         ):
             Metafield.objects.set(self.review, namespace='reviews', key=key, value=value)
         migration = import_module('plugins.installed.catalog.migrations.0024_copy_review_replies')
-        with connection.schema_editor() as editor:
-            migration.copy_replies(apps, editor)
+        migration.copy_replies(apps, SimpleNamespace(connection=connection))
         self.review.refresh_from_db()
         self.assertEqual(self.review.merchant_reply, 'We fixed it.')
         self.assertEqual(self.review.merchant_reply_at.isoformat(), '2026-10-01T10:00:00+00:00')

@@ -157,7 +157,6 @@
     "plugins.installed.product_stories.dashboard:stories_product",
     "plugins.installed.reddit_ads.views:ads_dashboard",
     "plugins.installed.release_notes.restore_views:restore_backup",
-    "plugins.installed.reviews.dashboard:review_respond",
     "plugins.installed.seo.views:audit_page",
     "plugins.installed.seo.views:bulk_meta",
     "plugins.installed.seo.views:index_rules_page",

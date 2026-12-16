@@ -15,9 +15,10 @@ Choose which signals show, and how much data each one needs first, in [](setting
 ## Common tasks
 
 - Approve or hide a review from the [Reviews](page:reviews) page, filtered by status or by a low star rating.
-- Ask Linda to list reviews, or to approve or hide one.
+- Reply to a review from the same page. The reply shows under the review, with your store's name.
+- Ask Linda to list reviews, approve or hide one, or write a reply you approve.
 - Ask Linda to change one of the settings above, for example to hide the purchases line.
 
 ## Good to know
 
-Only approved reviews count toward a product's star rating and review count, and only approved reviews show on the product page. The verified-buyer share also needs at least 5 approved reviews, and shows only when at least half of them are from buyers. A moderation decision can take up to ten minutes to show up on the storefront, because product pages and these numbers are cached for a short time. You can also save a written reply to a review from the moderation page, but it isn't shown anywhere yet. Turning this app off stops shoppers from writing new reviews and removes the signals under the price, but existing reviews and ratings keep showing on the storefront.
+Only approved reviews count toward a product's star rating and review count, and only approved reviews show on the product page. The verified-buyer share also needs at least 5 approved reviews, and shows only when at least half of them are from buyers. A moderation decision can take up to ten minutes to show up on the storefront, because product pages and these numbers are cached for a short time. Saving an empty reply removes it. Turning this app off stops shoppers from writing new reviews and removes the signals under the price, but existing reviews and ratings keep showing on the storefront.

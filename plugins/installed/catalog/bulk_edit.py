@@ -6,6 +6,7 @@ feeds and caches all hear of a product from its save. All of it or none of it.
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -25,6 +26,26 @@ MIN_PERCENT, MAX_PERCENT = Decimal('-95'), Decimal('1000')
 
 class BulkEditError(Exception):
     """Why the change was refused, in words for the merchant. Nothing was changed."""
+
+
+class PricesChanged(BulkEditError):
+    """The prices are no longer the ones the merchant saw when they chose the percentage."""
+
+
+def price_stamp(products) -> str:
+    """The prices ``products`` have now, as one short text. A percentage applied twice
+    (a double click, two people at once) is caught by comparing it, with no mark to lose:
+    saving a product drops cached entries, so a mark kept in the cache is gone at once."""
+    from plugins.installed.catalog.models import ProductVariant
+
+    ids = [pk for (pk,) in products.order_by('pk').values_list('pk')]
+    rows = [
+        *products.order_by('pk').values_list('pk', 'price', 'price_currency'),
+        *ProductVariant.objects.filter(product__in=ids)
+        .order_by('pk')
+        .values_list('pk', 'price', 'price_currency'),
+    ]
+    return hashlib.sha256(repr([tuple(map(str, row)) for row in rows]).encode()).hexdigest()[:32]
 
 
 @dataclass
@@ -80,11 +101,13 @@ def bulk_edit(  # noqa: PLR0912, PLR0913
     remove_tags=(),
     category=None,
     also_in=None,
+    seen_prices: str = '',
 ) -> BulkResult:
     """Apply the same change to each of ``products`` (a Product queryset).
 
     ``category`` becomes the primary category; ``also_in`` is added beside it. Prices
     fixed for one market, and scheduled price changes, are left as they are.
+    ``seen_prices`` is the ``price_stamp`` the percentage was chosen on.
     """
     from plugins.installed.catalog.models import Product
 
@@ -102,7 +125,15 @@ def bulk_edit(  # noqa: PLR0912, PLR0913
         with transaction.atomic():
             ids = list(products.values_list('pk', flat=True))
             # Locked, in one order: two edits at once move a price one after the other.
-            rows = Product.objects.select_for_update(of=('self',)).filter(pk__in=ids).order_by('pk')
+            rows = list(
+                Product.objects.select_for_update(of=('self',)).filter(pk__in=ids).order_by('pk')
+            )
+            now = Product.objects.filter(pk__in=ids)
+            if price_percent and seen_prices and seen_prices != price_stamp(now):
+                raise PricesChanged(
+                    'These prices changed after you opened the form, so nothing more was '
+                    'changed. If you clicked Apply twice, your change was made once.'
+                )
             for product in rows:
                 fields = {'updated_at'}
                 if price_percent:
