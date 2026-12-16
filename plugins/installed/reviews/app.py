@@ -182,6 +182,7 @@ class ReviewsPlugin(Plugin):
             reviews_hide_tool,
             reviews_list_pending_tool,
             reviews_list_tool,
+            reviews_reply_tool,
         )
 
         return [
@@ -189,5 +190,6 @@ class ReviewsPlugin(Plugin):
             reviews_list_pending_tool,
             reviews_approve_tool,
             reviews_hide_tool,
+            reviews_reply_tool,
             reviews_delete_tool,
         ]

@@ -10,13 +10,15 @@ from __future__ import annotations
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from core.authz import require_capability
 from plugins import dashboard_search as ds
 
-AGENT_TOOLS = {'review_action': 'reviews.hide'}  # reviews.approve publishes one
+AGENT_TOOLS = {
+    'review_action': 'reviews.hide',  # reviews.approve publishes one
+    'review_respond': 'reviews.reply',
+}
 
 _FILTER_CHOICES = (
     ('all', 'All'),
@@ -89,25 +91,14 @@ def review_action(request, review_id):
 @require_capability('cms.write')
 @require_POST
 def review_respond(request, review_id):
-    """Add a public merchant reply. Stored as a metafield on the Review
-    so we don't need a schema migration. Renders on the PDP via the
-    same `reviews` template once we surface it (TODO).
-    """
+    """Save the shop's public reply, shown under the review on the product page; an
+    empty one removes it."""
     from plugins.installed.catalog.models import Review
+    from plugins.installed.reviews.replies import set_reply
 
     review = get_object_or_404(Review, pk=review_id)
-    body = (request.POST.get('body') or '').strip()
-    if not body:
-        messages.error(request, 'Response body is required.')
-        return redirect('/dashboard/reviews/')
-    try:
-        from plugins.installed.metafields.models import Metafield
-
-        Metafield.objects.set(review, namespace='reviews', key='merchant_reply', value=body[:2000])
-        Metafield.objects.set(
-            review, namespace='reviews', key='merchant_reply_at', value=timezone.now().isoformat()
-        )
-        messages.success(request, f'Posted response on {review.product.name}.')
-    except Exception as e:  # noqa: BLE001
-        messages.error(request, f"Couldn't save response: {e}")
+    if set_reply(review, request.POST.get('body') or ''):
+        messages.success(request, f'Posted your reply on {review.product.name}.')
+    else:
+        messages.success(request, f'Removed the reply on {review.product.name}.')
     return redirect('/dashboard/reviews/')

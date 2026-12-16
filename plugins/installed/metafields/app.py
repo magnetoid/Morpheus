@@ -24,11 +24,38 @@ class MetafieldsPlugin(Plugin):
 
     def ready(self) -> None:
         self.register_hook(MorpheusEvents.DASHBOARD_SEARCH, self.on_dashboard_search)
+        self.register_hook(MorpheusEvents.PRODUCT_DUPLICATED, self.on_product_duplicated)
         self.register_urls(
             'plugins.installed.metafields.urls',
             prefix='dashboard/metafields/',
             namespace='metafields',
         )
+
+    def on_product_duplicated(self, source=None, product=None, **kwargs):
+        """PRODUCT_DUPLICATED: the copy takes the product's custom fields, an AI-written
+        mark included (its text is copied too), but never its codes (an ISBN names one
+        product) nor answers drawn from the original's reviews (`seo`)."""
+        from django.contrib.contenttypes.models import ContentType
+        from django.db import transaction
+
+        from plugins.installed.metafields.models import Metafield
+
+        rows = Metafield.objects.filter(
+            content_type=ContentType.objects.get_for_model(type(source)), object_id=str(source.pk)
+        ).exclude(namespace__in=('identifiers', 'seo'))
+        with transaction.atomic():
+            for row in rows:
+                Metafield.objects.update_or_create(
+                    content_type=row.content_type,
+                    object_id=str(product.pk),
+                    namespace=row.namespace,
+                    key=row.key,
+                    defaults={
+                        'value': row.value,
+                        'value_type': row.value_type,
+                        'description': row.description,
+                    },
+                )
 
     def on_dashboard_search(self, value, query='', words=None, **kwargs):
         """Custom fields (by name or what they hold) in the dashboard's search box."""

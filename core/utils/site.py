@@ -64,6 +64,23 @@ def store_timezone():
         return ZoneInfo(settings.TIME_ZONE)
 
 
+def parse_local_datetime(raw: str):
+    """A ``datetime-local`` value ('YYYY-MM-DDTHH:MM') on the store's clock → aware UTC,
+    None when it is not one."""
+    from datetime import UTC, datetime
+
+    try:
+        naive = datetime.strptime((raw or '').strip(), '%Y-%m-%dT%H:%M')
+    except ValueError:
+        return None
+    return naive.replace(tzinfo=store_timezone()).astimezone(UTC)
+
+
+def local_input_value(when) -> str:
+    """The reverse, for re-filling a form."""
+    return when.astimezone(store_timezone()).strftime('%Y-%m-%dT%H:%M') if when else ''
+
+
 def store_today():
     """Today's date on the store's clock."""
     from django.utils import timezone

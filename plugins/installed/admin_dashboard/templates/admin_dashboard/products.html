@@ -131,7 +131,7 @@
           <td class="whitespace-nowrap text-[color:var(--text-muted)]" data-col="added" title="{{ p.created_at|date:'j M Y, H:i' }}">{{ p.created_at|date:"j M Y" }}</td>
           <td>
             {% if p.status == 'active' %}<span class="pill pill-success">Active</span>
-            {% elif p.status == 'draft' %}<span class="pill pill-warn">Draft</span>
+            {% elif p.status == 'draft' %}<span class="pill pill-warn">Draft</span>{% if p.publish_local %}<div class="text-xs whitespace-nowrap text-[color:var(--text-muted)] mt-0.5" title="Goes live by itself">{{ p.publish_local|date:"j M Y, H:i" }}</div>{% endif %}
             {% else %}<span class="pill pill-neutral">{{ p.get_status_display }}</span>{% endif %}
           </td>
           <td class="text-right font-medium">{{ p.price }}</td>

@@ -1210,6 +1210,9 @@ class MorpheusEvents:
     #                     shows a translation (the product as stored).
     # PRODUCT_CREATED   — kwargs: product=Product.
     # PRODUCT_UPDATED   — kwargs: product=Product.
+    # PRODUCT_DUPLICATED — kwargs: source=Product, product=Product (the copy).
+    #                     Fires once the copy is stored, from catalog/duplicate.py:
+    #                     an app copies what it keeps about the product.
     # CATEGORY_UPDATED  — kwargs: category=Category.
     # COLLECTION_UPDATED — kwargs: collection=Collection. Was a free string
     #                     ('collection.updated') declared module-locally in
@@ -1219,6 +1222,7 @@ class MorpheusEvents:
     PRODUCT_VIEWED = 'product.viewed'
     PRODUCT_CREATED = 'product.created'
     PRODUCT_UPDATED = 'product.updated'
+    PRODUCT_DUPLICATED = 'product.duplicated'
     CATEGORY_UPDATED = 'category.updated'
     COLLECTION_UPDATED = 'collection.updated'
 

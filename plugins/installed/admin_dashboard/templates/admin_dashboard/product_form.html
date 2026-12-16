@@ -18,6 +18,12 @@
         <i data-lucide="external-link" class="h-4 w-4"></i> View on storefront
       </a>
       {% endif %}
+      {% if product and product.product_type != 'service' %}
+      <form method="post" action="{% url 'admin_dashboard:product_duplicate' product_id=product.id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn" title="Copy the saved product as a new draft"><i data-lucide="copy" class="h-4 w-4"></i> Duplicate</button>
+      </form>
+      {% endif %}
       {% if product %}
       <form method="post" action="{% url 'admin_dashboard:product_delete' product_id=product.id %}"
             data-confirm="Delete this product? This cannot be undone." data-confirm-title="Delete product" data-confirm-cta="Delete" data-confirm-danger>
@@ -798,6 +804,12 @@
         Active products are visible on the storefront. Drafts and archived
         products are hidden from shoppers.
       </p>
+      <div>
+        <label class="block text-sm font-medium mb-1" for="product-publish-at">Publish a draft on</label>
+        <input type="datetime-local" id="product-publish-at" name="publish_at" form="product-form" class="input" value="{{ form.publish_at.value|default:'' }}">
+        {% if form.publish_at.errors %}<p class="field-error">{{ form.publish_at.errors.0 }}</p>{% endif %}
+        <p class="text-xs text-[color:var(--text-muted)] mt-1">Optional, on the store's clock. A draft goes live by itself at this time; the date is dropped with any other status.</p>
+      </div>
       {% comment %}
         Featured and Taxable apply to every product type, so they live once, here.
         They used to be repeated inside the type-specific cards, which are only

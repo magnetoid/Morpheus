@@ -766,6 +766,9 @@ def product_detail(request, slug):
             'book_specs': _book_specs(slug),
             'product_codes': product_codes,
             'reviews': reviews_list,
+            # In the cache key of the page's reviews: a reply, an edit or a review
+            # hidden by staff shows at once instead of ten minutes later.
+            'reviews_stamp': ','.join(str(r['updated_at'].timestamp()) for r in reviews_list),
             'pdp_faqs': _pdp_faqs(slug, product_row=product_row),
             'breadcrumb_items': breadcrumb_items,
             'last_reviewed': last_reviewed,
@@ -863,6 +866,8 @@ def _published_reviews(slug: str, limit: int = 4, *, product_row=None) -> list[d
                 'body': r.body,
                 'author_name': full_name or 'A reader',
                 'created_at': r.created_at,
+                'updated_at': r.updated_at,
+                'reply': r.merchant_reply,
             }
         )
     return out

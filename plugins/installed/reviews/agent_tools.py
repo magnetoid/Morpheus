@@ -18,6 +18,7 @@ def _brief(r) -> dict:
         'title': r.title,
         'body': (r.body or '')[:280],
         'is_approved': r.is_approved,
+        'reply': r.merchant_reply,
         'verified_purchase': r.is_verified_purchase,
         'created_at': r.created_at.isoformat() if r.created_at else None,
     }
@@ -118,6 +119,34 @@ def reviews_list_tool(*, show: str = 'all', limit: int = 20) -> ToolResult:
     qs = Review.objects.select_related('product').filter(**where).order_by('-created_at')
     rows = [_brief(r) for r in qs[: max(1, min(int(limit or 20), 50))]]
     return ToolResult(output={'reviews': rows}, display=f'{len(rows)} review(s).')
+
+
+@tool(
+    name='reviews.reply',
+    description=(
+        "Write the shop's public reply to a review. It shows under the review on the "
+        'product page, signed with the store name, and replaces an earlier reply; an '
+        'empty `reply` removes it. Never put personal data or order details in it.'
+    ),
+    scopes=['catalog.write'],
+    schema={
+        'type': 'object',
+        'properties': {
+            'review_id': {'type': 'string'},
+            'reply': {'type': 'string', 'maxLength': 2000},
+        },
+        'required': ['review_id', 'reply'],
+    },
+    requires_approval=True,
+)
+def reviews_reply_tool(*, review_id: str, reply: str) -> ToolResult:
+    from plugins.installed.reviews.replies import set_reply
+
+    r = _get(review_id)
+    if r is None:
+        return ToolResult(output={'error': f'no review {review_id!r}'})
+    shown = set_reply(r, reply)
+    return ToolResult(output=_brief(r), display='Reply posted.' if shown else 'Reply removed.')
 
 
 @tool(

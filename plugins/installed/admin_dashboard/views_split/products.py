@@ -10,13 +10,18 @@ from __future__ import annotations
 
 from core.authz import require_capability
 
+import uuid
 from decimal import Decimal
 from typing import Any
 
 from morpheus.app.views import Http404, HttpRequest, HttpResponse, messages, staff_member_required
 from morpheus.app.views import get_object_or_404, redirect, render
+from django.core.cache import cache
 from django.db.models import Sum
+from django.urls import reverse
 from django.utils import timezone
+
+from core.utils.site import store_timezone
 
 from plugins.installed.admin_dashboard.views_split._shared import (
     ajax_form_errors,
@@ -45,6 +50,11 @@ from plugins.installed.admin_dashboard.views_split._shared import (
     paginate_and_sort,
     processor_context,
 )
+
+AGENT_TOOLS = {
+    'product_duplicate': 'products.duplicate',
+    'products_bulk_edit': 'products.bulk_edit',
+}
 
 PRODUCT_STATUS_CHOICES = (
     ('', 'All'),
@@ -102,7 +112,10 @@ def products_list(request: HttpRequest) -> HttpResponse:
     # link-status column. Contributed via the bus so each column (and its bulk
     # action) vanishes when its plugin is disabled (ADR 0023).
     extra_product_columns = _collect_product_list_columns(products, request)
-    extra_bulk_actions = [c['bulk_action'] for c in extra_product_columns if c.get('bulk_action')]
+    extra_bulk_actions = [
+        {'label': 'Edit…', 'icon': 'pencil', 'url': reverse('admin_dashboard:products_bulk_edit')},
+        *(c['bulk_action'] for c in extra_product_columns if c.get('bulk_action')),
+    ]
 
     return render(
         request,
@@ -156,6 +169,12 @@ def _annotate_list_row(product) -> None:
             names.append(c.name)
     product.category_names = names
     product.collection_names = [c.name for c in product.collections.all()]
+    product.publish_local = (
+        # Without its zone: the template's |date would turn it back into UTC.
+        product.publish_at.astimezone(store_timezone()).replace(tzinfo=None)
+        if product.publish_at
+        else None
+    )
 
 
 def _storefront_base() -> str:
@@ -522,6 +541,28 @@ def product_archive(request: HttpRequest, product_id: str) -> HttpResponse:
             product.save(update_fields=['status'])
             messages.success(request, f'Archived "{product.name}".')
         return redirect('admin_dashboard:products')
+    return redirect('admin_dashboard:product_edit', product_id=product.id)
+
+
+@staff_member_required
+@require_capability('catalog.write')
+def product_duplicate(request: HttpRequest, product_id: str) -> HttpResponse:
+    """POST: copy the product as a draft and open the copy."""
+    from plugins.installed.catalog.duplicate import DuplicateError, duplicate_product
+
+    product = _get_product(product_id)
+    if request.method == 'POST':
+        try:
+            copy = duplicate_product(product)
+        except DuplicateError as e:
+            messages.error(request, str(e))
+        else:
+            messages.success(
+                request,
+                f'This is a copy of "{product.name}", saved as a draft. Stock, barcodes, '
+                'product codes and the compare-at price were not copied.',
+            )
+            return redirect('admin_dashboard:product_edit', product_id=copy.id)
     return redirect('admin_dashboard:product_edit', product_id=product.id)
 
 
@@ -910,7 +951,89 @@ def image_set_primary(request: HttpRequest, product_id: str, image_id: str) -> H
 # ── Analytics ─────────────────────────────────────────────────────────────────
 
 
+def _tag_list(raw: str) -> list[str]:
+    return [t.strip() for t in (raw or '').split(',') if t.strip()]
+
+
 @staff_member_required
+@require_capability('catalog.write')
+def products_bulk_edit(request: HttpRequest) -> HttpResponse:
+    """One change to the products ticked in the list. The first POST (the list's Edit
+    button) shows the form; the form's own POST carries ``apply`` and makes the change."""
+    import secrets
+    from decimal import InvalidOperation
+
+    from plugins.installed.catalog.bulk_edit import ROUNDINGS, BulkEditError, bulk_edit
+    from plugins.installed.catalog.models import Category, Product
+
+    if request.method != 'POST':
+        return redirect('admin_dashboard:products')
+    ids = []
+    for raw in _bulk_ids(request):
+        try:
+            ids.append(str(uuid.UUID(raw)))
+        except ValueError:
+            continue
+    products = Product.objects.filter(pk__in=ids).order_by('name')
+    if not products.exists():
+        messages.warning(request, 'No products selected.')
+        return redirect('admin_dashboard:products')
+
+    error = ''
+    # One form makes one change: a second click on Apply would move the prices twice.
+    token = (request.POST.get('token') or '')[:64] or secrets.token_urlsafe(16)
+    if request.POST.get('apply'):
+        key = f'products:bulk-edit:{request.user.pk}:{token}'
+        # False only when the key is there: a cache that cannot answer stops nobody.
+        if cache.add(key, 1, 24 * 3600) is False:
+            messages.info(request, 'That change was already made.')
+            return redirect('admin_dashboard:products')
+        try:
+            raw = (request.POST.get('price_percent') or '').strip().replace(',', '.').rstrip('% ')
+            chosen = {
+                name: get_object_or_404(Category, pk=request.POST[name])
+                for name in ('category', 'also_in')
+                if request.POST.get(name)
+            }
+            result = bulk_edit(
+                products,
+                price_percent=Decimal(raw) if raw else None,
+                rounding=request.POST.get('rounding') or 'exact',
+                add_tags=_tag_list(request.POST.get('add_tags')),
+                remove_tags=_tag_list(request.POST.get('remove_tags')),
+                **chosen,
+            )
+        except InvalidOperation:
+            error = 'Enter the price change as a number, for example 10 or -15.'
+        except BulkEditError as e:
+            error = str(e)
+        else:
+            messages.success(request, str(result))
+            return redirect('admin_dashboard:products')
+        cache.delete(key)  # nothing was changed, so the corrected form may go
+
+    categories, _vendors = _product_form_choices()
+    return render(
+        request,
+        'admin_dashboard/products_bulk_edit.html',
+        {
+            'products': products.only('id', 'name', 'sku'),
+            'categories': categories,
+            'roundings': ROUNDINGS,
+            'token': token,
+            'typed': request.POST if error else {},
+            'error': error,
+            'active_nav': 'products',
+            'breadcrumb_trail': [
+                {'label': 'Products', 'url': '/dashboard/products/'},
+                {'label': 'Edit several products'},
+            ],
+        },
+    )
+
+
+@staff_member_required
+@require_capability('catalog.write')
 def products_bulk(request: HttpRequest) -> HttpResponse:
     """Bulk action endpoint for the products list page.
 

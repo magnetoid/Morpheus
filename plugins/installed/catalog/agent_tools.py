@@ -612,3 +612,192 @@ def products_update_price_tool(
         },
         display=f'{p.name}: {prev} → {amount}',
     )
+
+
+def _find(*, id: str = '', sku: str = '', slug: str = ''):
+    from django.core.exceptions import ValidationError
+
+    from plugins.installed.catalog.models import Product
+
+    for field, value in (('pk', id), ('sku', sku), ('slug', slug)):
+        if value:
+            try:
+                product = Product.objects.filter(**{field: value}).first()
+            except ValidationError:  # an id that is no UUID
+                product = None
+            if product is not None:
+                return product
+    return None
+
+
+_WHICH = {'id': {'type': 'string'}, 'sku': {'type': 'string'}, 'slug': {'type': 'string'}}
+
+
+@tool(
+    name='products.duplicate',
+    description=(
+        'Copy a product as a new draft: text, prices, photos, variants, categories and tags. '
+        'The copy gets its own address and SKU, and no stock, barcode, product codes or '
+        'sale price. Pass `id`, `sku` or `slug`, and a `name` for the copy if you have one.'
+    ),
+    scopes=['catalog.write'],
+    schema={'type': 'object', 'properties': {**_WHICH, 'name': {'type': 'string'}}},
+)
+def products_duplicate_tool(
+    *, id: str = '', sku: str = '', slug: str = '', name: str = ''
+) -> ToolResult:
+    from plugins.installed.catalog.duplicate import DuplicateError, duplicate_product
+
+    product = _find(id=id, sku=sku, slug=slug)
+    if product is None:
+        raise ToolError('product not found — pass id, sku, or slug')
+    try:
+        copy = duplicate_product(product, name=name)
+    except DuplicateError as e:
+        raise ToolError(str(e)) from None
+    return ToolResult(
+        output={
+            'id': str(copy.pk),
+            'name': copy.name,
+            'slug': copy.slug,
+            'sku': copy.sku,
+            'status': copy.status,
+            'edit_url': f'/dashboard/products/{copy.pk}/',
+        },
+        display=f'Copied {product.name} as the draft {copy.name}',
+    )
+
+
+@tool(
+    name='products.schedule_publish',
+    description=(
+        'Set when a draft product goes live by itself. `publish_at` is ISO 8601 '
+        '("2027-01-10T10:00"; without a zone it is the store\'s own clock); an empty string '
+        'cancels the date. Only a draft can be scheduled.'
+    ),
+    scopes=['catalog.write'],
+    schema={
+        'type': 'object',
+        'properties': {**_WHICH, 'publish_at': {'type': 'string'}},
+        'required': ['publish_at'],
+    },
+    requires_approval=True,
+)
+def products_schedule_publish_tool(
+    *, publish_at: str, id: str = '', sku: str = '', slug: str = ''
+) -> ToolResult:
+    from datetime import UTC, datetime
+
+    from django.utils import timezone
+
+    from core.utils.site import store_timezone
+
+    product = _find(id=id, sku=sku, slug=slug)
+    if product is None:
+        raise ToolError('product not found — pass id, sku, or slug')
+    if product.status != 'draft':
+        raise ToolError(f'{product.name} is {product.status}; only a draft can be scheduled.')
+    when = None
+    if publish_at.strip():
+        try:
+            when = datetime.fromisoformat(publish_at.strip())
+        except ValueError:
+            raise ToolError(
+                f'{publish_at!r} is not a date and time like 2027-01-10T10:00'
+            ) from None
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=store_timezone())
+        when = when.astimezone(UTC)
+        if when <= timezone.now():
+            raise ToolError('That time has already passed; use products.update_status to publish.')
+    product.publish_at = when
+    product.save(update_fields=['publish_at', 'updated_at'])
+    shown = f'{when.astimezone(store_timezone()):%-d %b %Y, %H:%M}' if when else ''
+    return ToolResult(
+        output={'name': product.name, 'publish_at': when.isoformat() if when else None},
+        display=f'{product.name} goes live {shown}' if when else f'{product.name}: date cancelled',
+    )
+
+
+@tool(
+    name='products.bulk_edit',
+    description=(
+        'Make the same change to up to 500 products at once: prices by a percentage '
+        '(`price_percent`: 10 raises them, -15 lowers them, on each product and each variant '
+        'with its own price; `rounding`: exact, whole or ninety_nine), `add_tags`, '
+        '`remove_tags`, a new primary `category` and a category they are `also_in` (slugs). '
+        '`products` is a list of slugs, SKUs or ids. One unknown product or one price that '
+        'cannot be stored stops the whole change.'
+    ),
+    scopes=['catalog.write'],
+    schema={
+        'type': 'object',
+        'properties': {
+            'products': {
+                'type': 'array',
+                'items': {'type': 'string'},
+                'minItems': 1,
+                'maxItems': 500,
+            },
+            'price_percent': {'type': 'number'},
+            'rounding': {'type': 'string', 'enum': ['exact', 'whole', 'ninety_nine']},
+            'add_tags': {'type': 'array', 'items': {'type': 'string'}},
+            'remove_tags': {'type': 'array', 'items': {'type': 'string'}},
+            'category': {'type': 'string'},
+            'also_in': {'type': 'string'},
+        },
+        'required': ['products'],
+    },
+    requires_approval=True,
+)
+def products_bulk_edit_tool(  # noqa: PLR0913
+    *,
+    products: list,
+    price_percent: float | None = None,
+    rounding: str = 'exact',
+    add_tags: list | None = None,
+    remove_tags: list | None = None,
+    category: str = '',
+    also_in: str = '',
+) -> ToolResult:
+    from plugins.installed.catalog.bulk_edit import BulkEditError, bulk_edit
+    from plugins.installed.catalog.models import Category, Product
+
+    if not 1 <= len(products) <= 500:
+        raise ToolError('name between 1 and 500 products')
+    found, unknown = set(), []
+    for ref in products:
+        product = _find(id=str(ref), sku=str(ref), slug=str(ref))
+        if product is None:
+            unknown.append(str(ref))
+        else:
+            found.add(product.pk)
+    if unknown:
+        raise ToolError(f'no such product: {", ".join(unknown[:10])}. Nothing was changed.')
+    percent = None if price_percent is None else Decimal(str(price_percent))
+    cap = max_price_change_pct()
+    if percent is not None and cap and abs(percent) > Decimal(str(cap)):
+        raise ToolError(
+            f'a {percent}% price change exceeds the {cap:g}% per-action limit; '
+            'raise the cap in Settings → Agent guardrails'
+        )
+    homes = {}
+    for key, wanted in (('category', category), ('also_in', also_in)):
+        if wanted:
+            homes[key] = Category.objects.filter(slug=wanted).first()
+            if homes[key] is None:
+                raise ToolError(f'no category with the slug {wanted!r}')
+    try:
+        result = bulk_edit(
+            Product.objects.filter(pk__in=found),
+            price_percent=percent,
+            rounding=rounding,
+            add_tags=add_tags or (),
+            remove_tags=remove_tags or (),
+            **homes,
+        )
+    except BulkEditError as e:
+        raise ToolError(str(e)) from None
+    return ToolResult(
+        output={'products': result.products, 'prices': result.prices}, display=str(result)
+    )
