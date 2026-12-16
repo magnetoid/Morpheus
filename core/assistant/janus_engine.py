@@ -111,7 +111,9 @@ from core.assistant.janus_sessions import (  # noqa: F401
     _bill,
     _counted_usage,
     _forget_session_id,
+    _has_earlier_session,
     _home_usage,
+    _is_heavy,
     _recover_reply,
     _remember_session_id,
     _save_session_meta,
@@ -143,7 +145,8 @@ _DEFAULT_TIMEOUT_S = 240
 # JANUS_HOME only (no execution), and is what injects the bundled ecommerce
 # skills into the prompt. ``todo`` is an in-memory plan, and ``session_search``
 # is a full-text search over this conversation's own earlier sessions in its
-# home's state.db (no model call).
+# home's state.db (no model call); it is sent only once there is an earlier session,
+# because its description is the longest of all (1,300 tokens with every call).
 #
 # Kept out on purpose (verified against Janus 0.18.0):
 #   * ``delegation`` — delegate_task passes a model-supplied ``acp_command`` and
@@ -217,8 +220,13 @@ def learns(conversation_key: str = '') -> bool:
 
 
 def turn_toolsets(conversation_key: str = '') -> tuple[str, ...]:
-    """The toolsets a turn loads: the base set, web search and memory while allowed."""
+    """The toolsets a turn loads: the base set, web search and memory while allowed.
+
+    Without a conversation, every toolset a turn may load.
+    """
     toolsets = TURN_TOOLSETS
+    if conversation_key and not _has_earlier_session(_home_of(conversation_key)):
+        toolsets = tuple(t for t in toolsets if t != 'session_search')
     if janus_settings.web_search_enabled():
         toolsets += WEB_SEARCH_TOOLSETS
     if learns(conversation_key):
@@ -262,12 +270,34 @@ def _child_env(overrides: dict[str, str]) -> dict[str, str]:
     return env
 
 
+def _home_of(conversation_key: str) -> Path:
+    return linda_janus_home() / 'conv' / _session_id(conversation_key)
+
+
 def _open_home(conversation_key: str):
     """The conversation's home and its turn lock (None while another turn holds it)."""
-    conv_home = linda_janus_home() / 'conv' / _session_id(conversation_key)
+    conv_home = _home_of(conversation_key)
     conv_home.mkdir(mode=0o700, parents=True, exist_ok=True)
     _maybe_prune_homes(conv_home)
     return conv_home, _lock_home(conv_home)
+
+
+def _start_over_if_heavy(conv_home: Path, conversation_key: str) -> None:
+    """Leave a chat's session behind once every step of it costs too much.
+
+    A session keeps each tool result word for word and sends all of them with every
+    model call, so after one long product list a "thanks" cost as much as the list.
+    The new session gets the recap, and session_search still finds the old one. Not
+    while she awaits an answer: a "yes" has to repeat the refused call's arguments,
+    and only the session holds those.
+    """
+    from core.assistant.gates import awaiting_answer
+
+    if _is_heavy(conv_home, janus_settings.fresh_start_tokens()) and not awaiting_answer(
+        conversation_key
+    ):
+        _forget_session_id(conv_home)
+        _save_session_meta(conv_home, context_tokens=0)
 
 
 def run_janus_turn(**kwargs: Any) -> dict[str, Any]:
@@ -286,7 +316,7 @@ def _cannot_start(problem: Exception) -> str:
     return f'janus cannot run on {problem}'
 
 
-def iter_janus_turn(
+def iter_janus_turn(  # noqa: PLR0915 — one turn, in order
     *,
     message: str,
     conversation_key: str,
@@ -366,6 +396,7 @@ def iter_janus_turn(
             learning=learning,
         )
         _prepare_home(conv_home)
+        _start_over_if_heavy(conv_home, conversation_key)
         progress = activity.ProgressReader(conv_home / activity.PROGRESS_FILE)
         progress.reset()
 
@@ -404,6 +435,8 @@ def iter_janus_turn(
                 progress,
             )
         finally:
+            if payload is not None and progress.last_call_tokens:
+                _save_session_meta(conv_home, context_tokens=progress.last_call_tokens)
             if snapshot is not None:
                 if payload is not None:
                     # Also after a timeout or crash: a note saved before the failure

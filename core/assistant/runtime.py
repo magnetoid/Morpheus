@@ -203,11 +203,11 @@ _OWN_TOOL_LINES = {
 }
 
 
-def _own_tools_prompt() -> str:
+def _own_tools_prompt(conversation_key: str = '') -> str:
     from core.assistant.janus_engine import turn_toolsets
 
     try:
-        toolsets = turn_toolsets()
+        toolsets = turn_toolsets(conversation_key)
     except Exception:  # noqa: BLE001 — the prompt must build even if settings fail
         return ''
     lines = [_OWN_TOOL_LINES[t] for t in _OWN_TOOL_LINES if t in toolsets]
@@ -355,7 +355,21 @@ class Assistant:
         model = args[args.index('-m') + 1] if '-m' in args else ''
         return str(provider), str(model)
 
-    def _system_prompt(self, *, context) -> str:
+    def _everyday_tools(self, *, context, conversation_key: str) -> str:
+        """The common store tools, ready to run (tool search on, a merchant's own chat)."""
+        from core.assistant import everyday_tools, janus_settings
+        from core.assistant.gates import is_external_key
+
+        if not janus_settings.tool_search_enabled() or is_external_key(conversation_key):
+            return ''
+        try:
+            user = context.get('user') if isinstance(context, dict) else None
+            return everyday_tools.prompt(user=user, mode=self._mode(context).slug)
+        except Exception:  # noqa: BLE001 — she finds them with tool_search instead
+            logger.debug('assistant: everyday tools unavailable', exc_info=True)
+            return ''
+
+    def _system_prompt(self, *, context, conversation_key: str = '') -> str:
         """What stays the same from message to message, so the provider can cache it."""
         bits = []
         # The RESOLVED mode, never the raw client slug.
@@ -373,9 +387,12 @@ class Assistant:
         if extra:
             bits.append(f'MERCHANT INSTRUCTIONS (from Settings → AI → Janus):\n{extra}')
         system = build_system_prompt(tools_on_request=janus_settings.tool_search_enabled())
-        own_tools = _own_tools_prompt()
-        if own_tools:
-            system = system + '\n' + own_tools
+        for block in (
+            self._everyday_tools(context=context, conversation_key=conversation_key),
+            _own_tools_prompt(conversation_key),
+        ):
+            if block:
+                system = system + '\n' + block
         if bits:
             system = system + '\n\n' + '\n'.join(bits)
         return system + (
@@ -629,7 +646,7 @@ class Assistant:
         for item in iter_janus_turn(
             message=message,
             conversation_key=conversation_key,
-            system_prompt=self._system_prompt(context=context),
+            system_prompt=self._system_prompt(context=context, conversation_key=conversation_key),
             turn_context=self._turn_context(
                 message=message, context=context, conversation_key=conversation_key
             ),

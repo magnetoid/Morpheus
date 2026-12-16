@@ -65,7 +65,12 @@ CONFIG_KEYS = {
     'agent.reasoning_effort': r'reasoning_effort',
     'agent.api_max_retries': r'api_max_retries',
     'model.context_length': r'_model_cfg\.get\(\s*["\']context_length["\']',
-    'compression.threshold': r'_compression_cfg\.get\(\s*["\']threshold["\']',
+    'agent.task_completion_guidance': r'get\(\s*["\']task_completion_guidance["\']',
+    # Read through `_compression_cfg` until 44b6e4d1, through `section` since the split
+    # of init_agent (496ccd49). Only the float() of it is the engine's own reading.
+    'compression.threshold': (
+        r'float\(\s*(?:_compression_cfg|section)\.get\(\s*["\']threshold["\']'
+    ),
     'memory.memory_char_limit': r'get\(\s*["\']memory_char_limit["\']',
     'memory.user_char_limit': r'get\(\s*["\']user_char_limit["\']',
     'mcp_servers.*.supports_parallel_tool_calls': r'supports_parallel_tool_calls',

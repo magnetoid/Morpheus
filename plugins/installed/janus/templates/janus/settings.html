@@ -188,6 +188,12 @@
         {{ form.compress_at_percent.errors }}
       </div>
       <div class="space-y-1.5">
+        <label for="f-fresh_start_tokens" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Start a chat afresh above (tokens)</label>
+        <input id="f-fresh_start_tokens" name="fresh_start_tokens" type="number" min="0" max="{{ limits.max_fresh_start }}" class="input" value="{{ form.fresh_start_tokens.value|default_if_none:'' }}">
+        <p class="text-xs text-[color:var(--text-muted)]">Every step sends the whole chat again, old results included. Above this size Linda starts over with a recap of the last messages, so the next answers cost less. She never does while a change waits for your yes. 0 means never; otherwise at least 10,000.</p>
+        {{ form.fresh_start_tokens.errors }}
+      </div>
+      <div class="space-y-1.5">
         <label for="f-memory_chars" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Notes about the store (characters)</label>
         <input id="f-memory_chars" name="memory_chars" type="number" min="{{ limits.min_memory }}" max="{{ limits.max_memory }}" class="input" value="{{ form.memory_chars.value|default_if_none:'' }}">
         <p class="text-xs text-[color:var(--text-muted)]">{{ limits.min_memory }} to {{ limits.max_memory }}. Her notes go with every message, so more room costs more tokens.</p>

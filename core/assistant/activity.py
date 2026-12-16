@@ -149,6 +149,8 @@ class ProgressReader:
         self._tokens = 0
         self._cached = 0
         self._calls = 0
+        #: What the newest model call read and wrote: how heavy the chat is now.
+        self.last_call_tokens = 0
 
     def reset(self) -> None:
         """Start the turn with an empty file, so no step from the last turn replays."""
@@ -228,7 +230,9 @@ class ProgressReader:
             self._seq += 1
             events.append({'type': 'say', 'id': f's{self._seq}', 'text': text[:600]})
         tokens = rec.get('tokens')
-        self._tokens += tokens if isinstance(tokens, int) and tokens > 0 else 0
+        if isinstance(tokens, int) and tokens > 0:
+            self._tokens += tokens
+            self.last_call_tokens = tokens
         cached = rec.get('cached')
         self._cached += cached if isinstance(cached, int) and cached > 0 else 0
         self._calls += 1

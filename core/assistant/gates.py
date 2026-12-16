@@ -427,6 +427,36 @@ def latest_human_turn(conversation_key: str) -> tuple[str, float]:
     return '', 0.0
 
 
+def awaiting_answer(conversation_key: str) -> bool:
+    """Whether the newest message answers something Linda left open: a change held
+    for approval, or a question she asked. An unreadable conversation counts as one,
+    so a doubt keeps the chat as it is. An automation's and an external agent's
+    chats never wait: nobody in them can approve.
+    """
+    if is_automation_key(conversation_key) or is_external_key(conversation_key):
+        return False
+    try:
+        from core.assistant.models import AssistantMessage
+
+        rows = AssistantMessage.objects.filter(conversation__key=conversation_key).order_by(
+            '-created_at'
+        )
+        seen_newest = False
+        for role, name, output in rows.values_list('role', 'tool_name', 'tool_output')[:80]:
+            if role == 'user':
+                if seen_newest:
+                    return False
+                seen_newest = True
+            elif role == 'tool' and seen_newest:
+                error = output.get('error') if isinstance(output, dict) else ''
+                if name == 'assistant.ask' or str(error or '').startswith('approval_required'):
+                    return True
+    except Exception:  # noqa: BLE001 — see the docstring
+        logger.debug('assistant: conversation unreadable', exc_info=True)
+        return True
+    return False
+
+
 def first_human_turn_after(conversation_key: str, after: float) -> float | None:
     """When the first ``role='user'`` message sent after ``after`` was stored, or None.
 

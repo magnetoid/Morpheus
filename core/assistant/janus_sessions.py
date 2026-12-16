@@ -62,6 +62,28 @@ def _stored_session_id(conv_home: Path) -> str:
     return sid
 
 
+def _has_earlier_session(conv_home: Path) -> bool:
+    """Whether the home holds a session besides the one the next turn resumes."""
+    db = conv_home / 'state.db'
+    if not db.is_file():
+        return False
+    try:
+        with contextlib.closing(sqlite3.connect(f'file:{db}?mode=ro', uri=True, timeout=2)) as conn:
+            row = conn.execute(
+                'SELECT 1 FROM sessions WHERE id != ? LIMIT 1', (_stored_session_id(conv_home),)
+            ).fetchone()
+    except sqlite3.Error:
+        logger.debug('janus: earlier sessions unreadable', exc_info=True)
+        return False
+    return row is not None
+
+
+def _is_heavy(conv_home: Path, limit: int) -> bool:
+    """Whether the chat's last model call read more than ``limit`` tokens (0: never)."""
+    tokens = _session_meta(conv_home).get('context_tokens')
+    return bool(limit) and isinstance(tokens, int) and tokens > limit
+
+
 def _save_session_meta(conv_home: Path, **changes: Any) -> None:
     with contextlib.suppress(OSError):
         (conv_home / _SESSION_FILE).write_text(
