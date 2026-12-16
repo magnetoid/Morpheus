@@ -285,7 +285,7 @@ POST: /cart/add/{{ product.id }}/  ·  /back-in-stock/subscribe/{{ product.id }}
 </section>
 {% endif %}
 
-{% cache 600 pdp_reviews product.id product.updated_at|default:"0" %}
+{% cache 600 pdp_reviews product.id product.updated_at|default:"0" reviews_stamp|default:"0" request.LANGUAGE_CODE %}
 {% if reviews %}
 <section id="reviews" class="bg-muted/30 mt-12 sm:mt-16 py-12 sm:py-16 scroll-mt-20">
   <div class="container mx-auto px-4">
@@ -297,6 +297,7 @@ POST: /cart/add/{{ product.id }}/  ·  /back-in-stock/subscribe/{{ product.id }}
         <p class="text-rating tracking-wide mb-2">{{ r.stars }}</p>
         <p class="font-display text-lg italic leading-relaxed text-foreground">“{{ r.body|truncatewords:30 }}”</p>
         <p class="text-sm text-muted-foreground mt-4">{{ r.author_name }} · {{ r.created_at|date:"M Y" }}</p>
+        {% include "storefront/_review_reply.html" %}
       </article>
       {% endfor %}
     </div>

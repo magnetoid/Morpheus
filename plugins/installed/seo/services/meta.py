@@ -17,6 +17,8 @@ from typing import Any
 
 from django.conf import settings
 
+from core.text import clip
+
 from ._helpers import ResolvedMeta, site_settings, strip_html
 
 
@@ -418,7 +420,8 @@ def autofill_meta_for(obj: Any) -> 'SeoMeta | None':  # noqa: F821
     if not meta.title:
         # Store the clean page name only — the brand suffix is applied at render
         # by format_document_title() (settings title_template), Yoast-style.
-        meta.title = (getattr(obj, 'name', '') or '').strip()
+        # A product's name may be longer than this column: Postgres refuses the rest.
+        meta.title = clip((getattr(obj, 'name', '') or '').strip(), 200)
     if not meta.description:
         desc = getattr(obj, 'short_description', '') or getattr(obj, 'description', '')
         meta.description = (desc or '')[:300]

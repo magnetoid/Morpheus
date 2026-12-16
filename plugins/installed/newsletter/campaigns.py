@@ -11,11 +11,14 @@ from __future__ import annotations
 
 import html as html_lib
 import re
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 
 from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.html import strip_tags
+
+# The dashboard view reads these two as `campaigns.…`.
+from core.utils.site import local_input_value, parse_local_datetime  # noqa: F401
 
 #: Where each recipient's own unsubscribe link goes. The campaign is rendered once
 #: per batch with this in place, then personalised per recipient.
@@ -184,21 +187,3 @@ def send_campaign_now(campaign) -> None:
     from plugins.installed.newsletter.tasks import send_campaign
 
     send_campaign.delay(str(campaign.pk))
-
-
-def parse_local_datetime(raw: str):
-    """A ``datetime-local`` value ('YYYY-MM-DDTHH:MM') on the store's clock → aware UTC."""
-    from core.utils.site import store_timezone
-
-    try:
-        naive = datetime.strptime((raw or '').strip(), '%Y-%m-%dT%H:%M')
-    except ValueError:
-        return None
-    return naive.replace(tzinfo=store_timezone()).astimezone(UTC)
-
-
-def local_input_value(when) -> str:
-    """The reverse, for re-filling the form."""
-    from core.utils.site import store_timezone
-
-    return when.astimezone(store_timezone()).strftime('%Y-%m-%dT%H:%M') if when else ''

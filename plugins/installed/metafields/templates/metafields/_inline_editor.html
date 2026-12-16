@@ -81,8 +81,8 @@ detection on the host form.
 <script>
 (function () {
   function initEditor(root) {
-    if (root.dataset.mfInit === '1') return;
-    root.dataset.mfInit = '1';
+    if (root._mfInit) return;
+    root._mfInit = true;
 
     var model = root.dataset.mfModel;
     var objectId = root.dataset.mfObjectId;

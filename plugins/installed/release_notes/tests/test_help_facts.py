@@ -26,6 +26,7 @@ class FactsTests(TestCase):
                 'reviews.list_pending': False,
                 'reviews.approve': True,
                 'reviews.hide': True,
+                'reviews.reply': True,
                 'reviews.delete': True,
             },
         )

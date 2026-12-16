@@ -131,7 +131,7 @@
           <td class="whitespace-nowrap text-[color:var(--text-muted)]" data-col="added" title="{{ p.created_at|date:'j M Y, H:i' }}">{{ p.created_at|date:"j M Y" }}</td>
           <td>
             {% if p.status == 'active' %}<span class="pill pill-success">Active</span>
-            {% elif p.status == 'draft' %}<span class="pill pill-warn">Draft</span>
+            {% elif p.status == 'draft' %}<span class="pill pill-warn">Draft</span>{% if p.publish_local %}<div class="text-xs whitespace-nowrap text-[color:var(--text-muted)] mt-0.5" title="Goes live by itself">{{ p.publish_local|date:"j M Y, H:i" }}</div>{% endif %}
             {% else %}<span class="pill pill-neutral">{{ p.get_status_display }}</span>{% endif %}
           </td>
           <td class="text-right font-medium">{{ p.price }}</td>
@@ -192,8 +192,8 @@
 {% endif %}
 {% if extra_bulk_actions %}
 <script>
-  // Plugin-contributed bulk actions (PRODUCT_LIST_COLUMNS) — e.g. bookvault's
-  // "Send to Bookvault". Each button gathers the selected product IDs, appends
+  // Plugin-contributed bulk actions (PRODUCT_LIST_COLUMNS) and our own Edit.
+  // Each button gathers the selected product IDs, appends
   // them as hidden inputs into its sibling form, then submits. Enables/disables
   // in lockstep with the existing bulk-bar selection (data-bulk-row checkboxes).
   (function () {

@@ -6648,3 +6648,8 @@ msgstr "Uvećaj sliku"
 
 msgid "Your email, so we can reply"
 msgstr "Vaš e-mail, da vam možemo odgovoriti"
+
+#: plugins/installed/storefront/templates/storefront/_review_reply.html
+#, python-format
+msgid "Reply from %(store)s"
+msgstr "Odgovor prodavnice %(store)s"

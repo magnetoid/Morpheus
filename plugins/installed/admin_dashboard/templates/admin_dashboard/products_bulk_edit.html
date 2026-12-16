@@ -1,0 +1,81 @@
+{% extends "admin_dashboard/base.html" %}
+{% block title %}Edit several products · Morpheus{% endblock %}
+
+{% block content %}
+<form method="post" id="bulk-edit-form" action="{% url 'admin_dashboard:products_bulk_edit' %}" class="space-y-4">
+  {% csrf_token %}
+  <input type="hidden" name="apply" value="1">
+  <input type="hidden" name="seen_prices" value="{{ seen_prices }}">
+  {% for p in products %}<input type="hidden" name="ids" value="{{ p.id }}">{% endfor %}
+
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-semibold tracking-tight">Edit {{ products|length }} product{{ products|length|pluralize }}</h1>
+      <p class="text-sm text-[color:var(--text-muted)]">Fill in only what should change. Everything left empty stays as it is.</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <a href="{% url 'admin_dashboard:products' %}" class="btn">Cancel</a>
+      <button type="submit" class="btn btn-primary"><i data-lucide="check" class="h-4 w-4"></i> Apply</button>
+    </div>
+  </div>
+
+  {% if error %}<div class="card card-padded form-error-banner" role="alert">{{ error }}</div>{% endif %}
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+    <div class="card card-padded space-y-3">
+      <h2 class="font-semibold text-sm">Price</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-sm font-medium mb-1" for="bulk-percent">Change by (%)</label>
+          <input type="text" inputmode="decimal" id="bulk-percent" name="price_percent" class="input" placeholder="10 or -15" value="{{ typed.price_percent }}">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1" for="bulk-rounding">Round new prices</label>
+          <select id="bulk-rounding" name="rounding" class="input">
+            {% for value, label in roundings %}<option value="{{ value }}" {% if typed.rounding == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <p class="text-xs text-[color:var(--text-muted)]">Moves each product's price, and the price of each variant that has its own. A price of 0 stays 0. Compare-at prices, prices set for one market and scheduled price changes are not touched.</p>
+    </div>
+
+    <div class="card card-padded space-y-3">
+      <h2 class="font-semibold text-sm">Tags</h2>
+      <div>
+        <label class="block text-sm font-medium mb-1" for="bulk-add-tags">Add</label>
+        <input type="text" id="bulk-add-tags" name="add_tags" class="input" placeholder="summer, gift" value="{{ typed.add_tags }}">
+      </div>
+      <div>
+        <label class="block text-sm font-medium mb-1" for="bulk-remove-tags">Remove</label>
+        <input type="text" id="bulk-remove-tags" name="remove_tags" class="input" value="{{ typed.remove_tags }}">
+      </div>
+      <p class="text-xs text-[color:var(--text-muted)]">Separate tags with commas.</p>
+    </div>
+
+    <div class="card card-padded space-y-3">
+      <h2 class="font-semibold text-sm">Categories</h2>
+      <div>
+        <label class="block text-sm font-medium mb-1" for="bulk-category">Move to primary category</label>
+        <select id="bulk-category" name="category" class="input">
+          <option value="">Leave as it is</option>
+          {% for c in categories %}<option value="{{ c.id }}" {% if typed.category == c.id|stringformat:"s" %}selected{% endif %}>{{ c.tree_prefix }}{{ c.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-medium mb-1" for="bulk-also-in">Also list in</label>
+        <select id="bulk-also-in" name="also_in" class="input">
+          <option value="">Leave as it is</option>
+          {% for c in categories %}<option value="{{ c.id }}" {% if typed.also_in == c.id|stringformat:"s" %}selected{% endif %}>{{ c.tree_prefix }}{{ c.name }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="card card-padded space-y-2">
+      <h2 class="font-semibold text-sm">Products</h2>
+      <ul class="text-sm space-y-1 max-h-64 overflow-y-auto">
+        {% for p in products %}<li class="truncate">{{ p.name }}{% if p.sku %} <span class="text-[color:var(--text-muted)]">{{ p.sku }}</span>{% endif %}</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</form>
+{% endblock %}

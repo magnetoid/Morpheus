@@ -240,11 +240,11 @@
   <script>
   (function () {
     var root = document.currentScript.closest('[data-seo-panel]');
-    if (!root || root.dataset.seoSdWired || !window.MorphSchemaBlocks) return;
+    if (!root || root._seoSdWired || !window.MorphSchemaBlocks) return;
     var dialog = root.querySelector('[data-seo-sd-dialog]');
     var opener = root.querySelector('[data-seo-sd-open]');
     if (!dialog || !opener) return;
-    root.dataset.seoSdWired = '1';
+    root._seoSdWired = true;
     // No hidden input: this person may not change the blocks (see the note).
     var hidden = dialog.querySelector('[data-seo-sd-value]');
     var editor = null;
@@ -288,8 +288,8 @@
   <script>
   (function () {
     var root = document.currentScript.closest('[data-seo-panel]');
-    if (!root || root.dataset.seoWired) return;
-    root.dataset.seoWired = '1';
+    if (!root || root._seoWired) return;
+    root._seoWired = true;
     var brand = "{{ seo_brand|escapejs }}";
     var q = function (sel) { return root.querySelector(sel); };
     var titleEl = q('[data-seo-field="title"]');

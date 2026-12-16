@@ -11,6 +11,8 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any
 
+from core.utils.site import local_input_value, parse_local_datetime
+from django.utils import timezone
 from django.utils.text import slugify
 from morpheus.app import forms
 
@@ -44,6 +46,8 @@ class ProductForm(forms.Form):
             ('archived', 'Archived'),
         ]
     )
+    # A datetime-local value on the store's clock: when this draft goes live by itself.
+    publish_at = forms.CharField(required=False)
     product_type = forms.ChoiceField(
         choices=[
             ('simple', 'Simple'),
@@ -131,6 +135,7 @@ class ProductForm(forms.Form):
                 'slug': instance.slug,
                 'sku': instance.sku,
                 'status': instance.status,
+                'publish_at': local_input_value(instance.publish_at),
                 'product_type': instance.product_type,
                 'price': instance.price.amount if instance.price else None,
                 'compare_at_price': (
@@ -187,6 +192,22 @@ class ProductForm(forms.Form):
             raise forms.ValidationError('Another product already uses this SKU.')
         return sku
 
+    def clean_publish_at(self):
+        """The date as UTC; None when there is none. A date that passed while the page
+        was open is kept: the task is about to publish the product."""
+        raw = (self.cleaned_data.get('publish_at') or '').strip()
+        if not raw:
+            return None
+        when = parse_local_datetime(raw)
+        if when is None:
+            raise forms.ValidationError('Enter a date and a time.')
+        stored = getattr(self.instance, 'publish_at', None)
+        if when <= timezone.now() and raw != local_input_value(stored):
+            raise forms.ValidationError(
+                'That time has already passed. To publish now, choose Active.'
+            )
+        return when
+
     def clean_slug(self):
         slug = (self.cleaned_data.get('slug') or '').strip()
         if not slug:
@@ -217,14 +238,27 @@ class ProductForm(forms.Form):
                 self.add_error('price', 'Price is required for this product type.')
         return cleaned
 
+    def _blank_sku(self, product) -> str:
+        """The SKU of a product saved without one. The column is unique, so a second
+        blank one was a server error; a product that already has the blank keeps it."""
+        from plugins.installed.catalog.models import Product
+        from plugins.installed.catalog.services._helpers import _unique_sku
+
+        if not product._state.adding and Product.objects.filter(pk=product.pk, sku='').exists():
+            return ''
+        return _unique_sku(self.cleaned_data['name'], fallback_base=self.cleaned_data['name'])
+
     def save(self) -> Any:
         from plugins.installed.catalog.models import Product, Category, Vendor
 
         cd = self.cleaned_data
         product = self.instance or Product()
         product.name = cd['name']
-        product.sku = cd['sku'] or ''
+        product.sku = cd['sku'] or self._blank_sku(product)
         product.status = cd['status']
+        if 'publish_at' in self.data:
+            # Only a draft keeps it (Product.save).
+            product.publish_at = cd.get('publish_at')
         product.product_type = cd['product_type']
         # Prices stay in the product's own currency (a new one takes the store's):
         # _money() alone means USD, which re-priced every EUR product on save.

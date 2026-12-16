@@ -417,50 +417,47 @@ def analytics_summary(zone, days: int = 7) -> dict:
     }
 
 
-def purge_for_product_update(product) -> list:
-    """Auto-purge cache for any zone with `auto_purge_on_product_update=True`.
+# Cloudflare takes at most 30 targets in one purge on every plan.
+_PURGE_BATCH = 30
 
-    Fires TWO purges per zone:
 
-      1. URL purge for /p/<slug> and /products/<slug> — invalidates the
-         storefront PDP HTML responses CF cached.
-      2. Tag purge for `product:<slug>` (and `product:<id>`) —
-         invalidates every GraphQL response that mentioned this product
-         identifier. The tags come from
-         MorpheusGraphQLView._extract_entity_tags, which emits
-         `Cache-Tag: product:<slug>` on every query whose AST resolved
-         a productBySlug / productById field referencing this product.
+def purge_for_product_updates(products) -> list:
+    """Auto-purge ``products`` on any zone with `auto_purge_on_product_update=True`.
+
+    Two kinds of purge per zone, in batches:
+
+      1. URLs, `/products/<slug>/`: the storefront page Cloudflare cached.
+      2. Tags, `product:<slug>` and `product:<id>`: every GraphQL response that
+         mentioned the product (MorpheusGraphQLView._extract_entity_tags writes
+         `Cache-Tag: product:<slug>` on them).
     """
     from plugins.installed.cloudflare.models import CloudflareZone
 
-    invalidations = []
-    qs = CloudflareZone.objects.filter(
+    zones = CloudflareZone.objects.filter(
         is_active=True,
         auto_purge_on_product_update=True,
     ).select_related('account')
-    # The routes the storefront actually serves. This used to purge
-    # `/p/<slug>` and `/products/<slug>` — the first is the CMS page route and
-    # the second is missing its trailing slash — and a Cloudflare file purge is
-    # exact-URL, so product HTML had effectively never been purged.
-    paths = [f'/products/{product.slug}/']
-    tags = [f'product:{product.slug}']
-    if getattr(product, 'id', None):
-        tags.append(f'product:{product.id}')
+    by = f'product:{products[0].id}' if len(products) == 1 else f'{len(products)} products'
+    tags = [tag for p in products for tag in (f'product:{p.slug}', f'product:{p.id}')]
 
-    for zone in qs:
-        urls = [f'https://{zone.domain}{path}' for path in paths]
-        try:
-            invalidations.append(
-                purge_urls(zone=zone, urls=urls, triggered_by=f'product:{product.id}')
-            )
-        except Exception as e:  # noqa: BLE001 — never raise from a hook
-            logger.warning('cloudflare: purge_for_product_update URL failed: %s', e)
-        try:
-            invalidations.append(
-                purge_tags(zone=zone, tags=tags, triggered_by=f'product:{product.id}')
-            )
-        except Exception as e:  # noqa: BLE001
-            logger.warning('cloudflare: purge_for_product_update tag failed: %s', e)
+    invalidations = []
+    for zone in zones:
+        # The route the storefront actually serves. This used to purge `/p/<slug>` and
+        # `/products/<slug>` — the first is the CMS page route and the second is missing
+        # its trailing slash — and a Cloudflare file purge is exact-URL, so product HTML
+        # had effectively never been purged.
+        urls = [f'https://{zone.domain}/products/{p.slug}/' for p in products]
+        for purge, name, targets in ((purge_urls, 'urls', urls), (purge_tags, 'tags', tags)):
+            for start in range(0, len(targets), _PURGE_BATCH):
+                batch = targets[start : start + _PURGE_BATCH]
+                try:
+                    done = purge(zone=zone, triggered_by=by, **{name: batch})
+                except Exception as e:  # noqa: BLE001 — never raise from a hook
+                    logger.warning('cloudflare: product %s purge failed: %s', name, e)
+                    break
+                invalidations.append(done)
+                if done.status == 'failed':
+                    break  # the rest would fail too, each after its own wait
     return invalidations
 
 

@@ -1,0 +1,7 @@
+{% load i18n %}{% comment %}The shop's reply under one review (`r`), in every theme's product page. Plain text,
+in the colours of the review it sits in.{% endcomment %}{% if r.reply %}
+<div data-review-reply style="margin-top: 1rem; padding-left: .9rem; border-left: 2px solid currentColor;">
+  <p style="font-size: .8rem; font-weight: 600;">{% blocktrans trimmed with store=STORE_NAME %}Reply from {{ store }}{% endblocktrans %}</p>
+  <div style="font-size: .95rem; line-height: 1.5; margin-top: .25rem;">{{ r.reply|linebreaksbr }}</div>
+</div>
+{% endif %}

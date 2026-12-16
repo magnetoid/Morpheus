@@ -46,6 +46,7 @@ class ReviewModerationToolTests(TestCase):
                 'reviews.approve',
                 'reviews.hide',
                 'reviews.delete',
+                'reviews.reply',
             },
         )
 

@@ -1716,7 +1716,9 @@ no rich text editor, bulk-action bar, unsaved-changes bar or AJAX save until it 
 run-once mark is a JS property (`form._morphDirty`), never an attribute: htmx keeps each page's markup
 for the Back button, and a restored copy carries an attribute mark without the listeners it stood for
 (the richtext app's `scan()` remembers the wrappers it mounted, so a restored copy is mounted again).
-Guarded by `admin_dashboard/tests/test_swapped_pages.py`. The top bar holds the page's Help (`#page-help-link`, from `DASHBOARD_PAGE_HELP`; it stays put across a swap, so `Morph.syncSidebarMode` re-reads it from `#main-content`'s `data-help-*`); Linda's button rises above the unsaved-changes bar (`--linda-bottom`, set under `body.has-save-bar`: it covered the bar's Save until v0.204.3); and below 768px a page's title row wraps (fifty apps' rows crushed the heading into one word per line on a phone). Guarded by `admin_dashboard/tests/test_dashboard_right_side.py`. Tailwind's utilities load last and win a tie with the shell's own sheet: the
+A page's own script
+runs again after each swap, so one that finds itself already loaded must mount the new page's fields, not just
+leave: until v0.225.0 the second product of a visit had no category pickers. Guarded by `admin_dashboard/tests/test_swapped_pages.py`. The top bar holds the page's Help (`#page-help-link`, from `DASHBOARD_PAGE_HELP`; it stays put across a swap, so `Morph.syncSidebarMode` re-reads it from `#main-content`'s `data-help-*`); Linda's button rises above the unsaved-changes bar (`--linda-bottom`, set under `body.has-save-bar`: it covered the bar's Save until v0.204.3); and below 768px a page's title row wraps (fifty apps' rows crushed the heading into one word per line on a phone). Guarded by `admin_dashboard/tests/test_dashboard_right_side.py`. Tailwind's utilities load last and win a tie with the shell's own sheet: the
 phone drawer's `w-56 z-50` made it narrower than its close button and put it under its own backdrop,
 so a tap on a link closed it; the shell's rule for it is `#sidebar.sidebar`. Guarded by
 `admin_dashboard/tests/test_dashboard_menus.py`.
@@ -1932,6 +1934,21 @@ leave it wrong. Payouts change status through `services.set_payout_status` alone
 "Mark paid" wrote the status itself and never debited. Commission is `services.commission_percent`, which
 the vendor page shows too; the split read another column, so the rate set there did nothing. Guarded by
 `marketplace/tests/test_vendor_credit_timing.py`.
+
+**Convention — many products change through one function, and a copy is a draft of its own (v0.225.0).**
+`catalog/bulk_edit.py:bulk_edit` (the list's Edit… page, Linda's `products.bulk_edit`) saves each product, never
+`QuerySet.update()`, so price history, search and feeds hear of it, and it changes all or nothing. The form carries
+`price_stamp`, the prices it was opened on, and a percentage is refused once they moved: the first guard was a mark
+in the cache, which the product save itself cleared, so a double click raised the prices twice.
+Rounding never reverses the change, and an agent's price cap is checked on each rounded price. What leaves the
+database on a product save (the search index, Cloudflare's purges, batched) waits for `transaction.on_commit`.
+`catalog/duplicate.py` makes a draft with its own address and photo files and without SKU, barcode, stock or publish
+date; an app copies its own data on `PRODUCT_DUPLICATED`. `Product.publish_at` is for drafts only
+(`catalog.publish_due`, every minute) and any other status clears it. A reply to a review is
+`Review.merchant_reply`, written by `reviews/replies.py` and shown through `storefront/_review_reply.html` in every
+theme; it was a custom field no page read. Guarded by `catalog/tests/test_bulk_edit.py`, `test_duplicate.py`,
+`test_scheduled_publish.py`, `reviews/tests/test_replies.py` and
+`admin_dashboard/tests/test_product_catalogue_tools.py`.
 
 **Convention — stock has one write path, and a product sold in one form counts it on a default variant
 (v0.152.0).** Units on hand change only through `InventoryService.set_quantity` / `adjust` / `transfer`

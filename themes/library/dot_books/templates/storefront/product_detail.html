@@ -660,7 +660,7 @@ stays discoverable via its own embed block + the sitemap.{% endcomment %}
 </style>
 {% endif %}
 
-{% cache 600 pdp_reviews product.id product.updated_at|default:"0" %}
+{% cache 600 pdp_reviews product.id product.updated_at|default:"0" reviews_stamp|default:"0" request.LANGUAGE_CODE %}
 {% if reviews %}
 <section class="tight" id="reviews" style="background: var(--paper-2); scroll-margin-top: 80px;">
   <div class="wrap">
@@ -672,6 +672,7 @@ stays discoverable via its own embed block + the sitemap.{% endcomment %}
         <p class="meta" style="margin-bottom: .5rem; letter-spacing:.1em;">{{ r.stars }}</p>
         <p style="font-family: var(--serif); font-size: 1.1rem; line-height: 1.5; font-style: italic;">"{{ r.body|truncatewords:30 }}"</p>
         <p class="meta" style="margin-top: 1rem;">{{ r.author_name }} · {{ r.created_at|date:"M Y" }}</p>
+        {% include "storefront/_review_reply.html" %}
       </article>
       {% endfor %}
     </div>

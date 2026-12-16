@@ -32,6 +32,7 @@ class BookProductPlugin(Plugin):
         # only guarded ImportError and so survived a disable.
         self.register_hook(events.PRODUCT_FORM_CARDS, self.on_product_form_cards, priority=40)
         self.register_hook(events.PRODUCT_FORM_SAVED, self.on_product_form_saved, priority=40)
+        self.register_hook(events.PRODUCT_DUPLICATED, self.on_product_duplicated, priority=40)
         # This app owns a whole family of storefront URLs (/genre/…, /topic/…,
         # /publisher/…, /series/…, /format/…, the taxonomy index pages) that the
         # SEO layer would otherwise see as anonymous static pages — no ItemList,
@@ -229,6 +230,34 @@ class BookProductPlugin(Plugin):
             og_type='profile' if url_name == 'author' else 'website',
             context=ctx,
         )
+
+    def on_product_duplicated(self, source=None, product=None, **kwargs):
+        """PRODUCT_DUPLICATED: the copy's book details, where it may be sold included.
+
+        Its cover is a file of its own, its social card is drawn again, and it is not
+        an edition of the work: two in one language would both answer the switcher."""
+        from django.db import transaction
+
+        from plugins.installed.book_product.models import BookProduct
+        from plugins.installed.catalog.duplicate import copied_values, copy_file
+
+        book = BookProduct.objects.filter(product=source).first()
+        if book is None:
+            return
+        skip = {
+            *('id', 'product', 'translation_of', 'cover_pdf', 'created_at', 'updated_at'),
+            *('social_card', 'social_card_key'),
+        }
+        with transaction.atomic():
+            mine = BookProduct.objects.filter(product=product).first() or BookProduct(
+                product=product
+            )
+            for field, value in copied_values(book, skip).items():
+                setattr(mine, field, value)
+            copy_file(book.cover_pdf, mine.cover_pdf)
+            mine.save()
+            mine.genres.set(book.genres.all())
+            mine.topics.set(book.topics.all())
 
     def on_product_form_cards(self, value, product=None, **kwargs):
         """Contribute the 'Book details' card. Shown for every product (any

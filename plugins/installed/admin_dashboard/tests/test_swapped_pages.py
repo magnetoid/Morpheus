@@ -26,6 +26,31 @@ _BASE = (
 )
 
 
+class ProductEditorMarkTests(SimpleTestCase):
+    def test_going_from_one_product_to_another_wires_the_second(self):
+        """While it swaps, htmx gives an element the attributes of the old one with the
+        same id: Duplicate opened the copy with a picker that thought itself mounted."""
+        apps = Path(settings.BASE_DIR) / 'plugins/installed'
+        for path in (
+            _STATIC / 'category-picker.js',
+            apps / 'metafields/templates/metafields/_inline_editor.html',
+            apps / 'seo/templates/seo/_meta_panel.html',
+            apps / 'audiobooks/templates/audiobooks/blocks/product_form_card.html',
+        ):
+            src = path.read_text(encoding='utf-8')
+            marks = re.findall(r'(dataset\.\w*(?:Init|Wired|Bound)\b|data-[\w-]*ready)', src)
+            self.assertEqual(marks, [], path.name)
+
+
+class CategoryPickerTests(SimpleTestCase):
+    def test_the_second_product_of_a_visit_gets_its_pickers(self):
+        """htmx runs the page's script again after a swap; the script used to see that it
+        was loaded and leave, so the second product had no category fields."""
+        src = (_STATIC / 'category-picker.js').read_text(encoding='utf-8')
+        self.assertNotIn('if (window.Morph.CategoryPicker) return;', src)
+        self.assertIn('return window.Morph.CategoryPicker.init();', src)
+
+
 class SwappedPageTests(SimpleTestCase):
     def test_reinit_works_on_the_content_in_the_page(self):
         js = _JS.read_text(encoding='utf-8')

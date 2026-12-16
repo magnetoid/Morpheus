@@ -50,7 +50,7 @@ one gets its own short plan file when it starts (the code will have moved by the
 | R4 | Role grants and an enforce dry-run | E1 | M |
 | R5 | One pricing order | A6 | M |
 | R6 | B2B at checkout (no VAT ID in the first cut) | A9 | L |
-| R7 | Catalogue 1: duplicate, bulk edit, scheduled publish, review replies, customs fields | cat. | M |
+| R7 | Catalogue 1, in two releases: duplicate, bulk edit, scheduled publish, review replies (v0.225.0); then customs fields and parcel sizes (F7) | cat. | M |
 | R8 | Catalogue 2: CSV with variants and images, option matrix | cat. | M |
 | R9 | Bundles | cat. | L |
 | R10 | Browser tests of checkout in CI | tests | M |

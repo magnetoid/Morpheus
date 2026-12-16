@@ -314,10 +314,6 @@
       "target": "marketing"
     },
     {
-      "importer": "reviews",
-      "target": "metafields"
-    },
-    {
       "importer": "seo",
       "target": "ai_assistant"
     },

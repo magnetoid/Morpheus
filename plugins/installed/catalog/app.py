@@ -40,6 +40,10 @@ class CatalogPlugin(Plugin):
         self.register_hook(events.BRAIN_SIGNALS, self.on_brain_signals, priority=50)
         # Product text a shopper reads, for the store's other languages (core.i18n).
         self.register_hook(events.TRANSLATABLE_CONTENT, self.on_translatable_content, priority=10)
+        # A draft with a publish date goes live within a minute of it.
+        self.register_celery_beat(
+            'catalog:publish_due', {'task': 'catalog.publish_due', 'schedule': 60}
+        )
         from plugins.installed.catalog import signals  # noqa - register signals
 
     def on_translatable_content(self, value, **kwargs):
@@ -346,9 +350,12 @@ class CatalogPlugin(Plugin):
     def contribute_agent_tools(self) -> list:
         from plugins.installed.catalog.agent_tools import (  # noqa: PLC0415
             list_translations_tool,
+            products_bulk_edit_tool,
             products_count_tool,
+            products_duplicate_tool,
             products_get_tool,
             products_price_history_tool,
+            products_schedule_publish_tool,
             products_search_tool,
             products_update_price_tool,
             products_update_status_tool,
@@ -374,6 +381,9 @@ class CatalogPlugin(Plugin):
             products_price_history_tool,
             products_update_status_tool,
             products_update_price_tool,
+            products_duplicate_tool,
+            products_schedule_publish_tool,
+            products_bulk_edit_tool,
             translate_product_tool,
             list_translations_tool,
         ]

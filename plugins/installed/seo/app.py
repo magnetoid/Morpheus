@@ -103,6 +103,7 @@ class SeoPlugin(Plugin):
         self.register_hook(events.PRODUCT_LIST_COLUMNS, self.on_product_list_columns, priority=60)
         self.register_hook(events.PRODUCT_CREATED, self.on_product_created, priority=85)
         self.register_hook(events.PRODUCT_UPDATED, self.on_product_updated, priority=85)
+        self.register_hook(events.PRODUCT_DUPLICATED, self.on_product_duplicated, priority=50)
         # Categories + Collections — fired from catalog/signals.py post_save.
         self.register_hook(events.CATEGORY_UPDATED, self.on_category_updated, priority=85)
         self.register_hook('collection.updated', self.on_collection_updated, priority=85)
@@ -324,6 +325,8 @@ class SeoPlugin(Plugin):
         self._indexnow_push(url=url)
 
     def on_product_created(self, product, **kwargs):
+        from django.db import transaction  # noqa: PLC0415
+
         try:
             from plugins.installed.seo.services import (  # noqa: PLC0415
                 audit_product,
@@ -331,12 +334,20 @@ class SeoPlugin(Plugin):
                 store_audit,
             )
 
-            autofill_meta_for(product)
-            store_audit(product, audit_product(product))
+            # Its own savepoint: a failed query here must not undo the product's save.
+            with transaction.atomic():
+                autofill_meta_for(product)
+                store_audit(product, audit_product(product))
         except Exception as e:  # noqa: BLE001 — autofill is best-effort
             logger.warning('seo: autofill/audit failed for %s: %s', product.id, e, exc_info=True)
         if _on_sale(product):
             self._indexnow_push(model_label='catalog.product', slug=getattr(product, 'slug', ''))
+
+    def on_product_duplicated(self, source=None, product=None, **kwargs):
+        """PRODUCT_DUPLICATED: the copy's own search settings."""
+        from plugins.installed.seo.services.duplicated import copy_seo  # noqa: PLC0415
+
+        copy_seo(source, product)
 
     def on_product_updated(self, product, **kwargs):
         """Refresh the SEO score when a product changes."""

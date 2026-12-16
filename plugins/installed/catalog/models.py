@@ -263,6 +263,9 @@ class Product(models.Model):
     sku = models.CharField(max_length=100, unique=True, blank=True)
     product_type = models.CharField(max_length=10, choices=PRODUCT_TYPES, default='simple')
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='draft')
+    # A draft with a date goes live at it (tasks.publish_due); save() forgets the
+    # date with any other status.
+    publish_at = models.DateTimeField(null=True, blank=True)
 
     # Pricing
     price = MoneyField(max_digits=14, decimal_places=2, default_currency='USD')
@@ -411,6 +414,12 @@ class Product(models.Model):
         # write, or prompt-injected LLM output can't persist stored XSS.
         self.description = sanitize_richtext(self.description)
         self.short_description = sanitize_richtext(self.short_description)
+        # The date belongs to this draft: kept on an archived product, it would
+        # publish whatever draft someone makes of it later.
+        if self.status != 'draft' and self.publish_at is not None:
+            self.publish_at = None
+            if kwargs.get('update_fields') is not None:
+                kwargs['update_fields'] = {*kwargs['update_fields'], 'publish_at'}
         super().save(*args, **kwargs)
 
     @property
@@ -890,6 +899,9 @@ class Review(models.Model):
     is_approved = models.BooleanField(default=False)
     is_verified_purchase = models.BooleanField(default=False)
     helpful_votes = models.PositiveIntegerField(default=0)
+    # The shop's public answer, shown under the review (reviews/replies.py).
+    merchant_reply = models.TextField(blank=True, default='', db_default='')
+    merchant_reply_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
