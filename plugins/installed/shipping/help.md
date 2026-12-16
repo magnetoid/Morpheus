@@ -17,7 +17,7 @@ For live rates and labels, add the carrier's key, your origin address and your u
 - Give a product its size, country of origin and HS code under Size & customs on its page.
 - Buy a label from the Shipping labels panel on an order, for one parcel or everything left.
 - See what to declare in the Customs panel of an order that crosses a customs border, also when you fill the form in by hand.
-- Ask Linda to change a rate, buy a label or list an order's customs details; she asks for your yes before she changes or buys anything.
+- Ask Linda to change a rate, buy a label or list an order's customs details; she asks before she changes or buys anything.
 
 ## Good to know
 
@@ -27,4 +27,4 @@ A parcel's size is an estimate from its products. A label past a customs border 
 
 A carrier's price is kept for an hour for the same cart and address. One in another currency needs an exchange rate. Tax on shipping is set in the [Tax](app:tax) app.
 
-Your shipping page lists the active rates, and search engines read your flat and free-over rates as your shipping policy.
+Your shipping page lists the active rates; search engines read them as your shipping policy.
