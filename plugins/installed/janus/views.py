@@ -318,6 +318,8 @@ def settings_view(request):
                 'max_context': janus_settings.MAX_CONTEXT_LENGTH,
                 'min_compress': janus_settings.MIN_COMPRESS_AT,
                 'max_compress': janus_settings.MAX_COMPRESS_AT,
+                'min_fresh_start': janus_settings.MIN_FRESH_START_TOKENS,
+                'max_fresh_start': janus_settings.MAX_FRESH_START_TOKENS,
                 'min_memory': janus_settings.DEFAULT_MEMORY_CHARS,
                 'max_memory': janus_settings.MAX_MEMORY_CHARS,
                 'min_profile': janus_settings.DEFAULT_PROFILE_CHARS,

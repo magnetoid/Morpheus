@@ -33,6 +33,10 @@ DEFAULT_API_RETRIES, MAX_API_RETRIES = 1, 3
 #: Janus will not run a model it believes holds less than this.
 MIN_CONTEXT_LENGTH, MAX_CONTEXT_LENGTH = 64_000, 2_000_000
 DEFAULT_COMPRESS_AT, MIN_COMPRESS_AT, MAX_COMPRESS_AT = 50, 30, 90
+#: A chat whose last model call read more than this starts a new session with a recap.
+#: A call is about 5,000 tokens before anything is said; the rest is old results.
+DEFAULT_FRESH_START_TOKENS, MIN_FRESH_START_TOKENS = 30_000, 10_000
+MAX_FRESH_START_TOKENS = 1_000_000
 DEFAULT_MEMORY_CHARS, MAX_MEMORY_CHARS = 2200, 10_000
 DEFAULT_PROFILE_CHARS, MAX_PROFILE_CHARS = 1375, 5000
 
@@ -121,6 +125,18 @@ def context_length() -> int:
 def compress_at_percent() -> int:
     """How full the context window gets before older messages are summarised."""
     return _int('compress_at_percent', DEFAULT_COMPRESS_AT, MIN_COMPRESS_AT, MAX_COMPRESS_AT)
+
+
+def fresh_start_tokens() -> int:
+    """How much a chat may send with each step before it starts over; 0 is never."""
+    if _int('fresh_start_tokens', DEFAULT_FRESH_START_TOKENS, 0, MAX_FRESH_START_TOKENS) == 0:
+        return 0
+    return _int(
+        'fresh_start_tokens',
+        DEFAULT_FRESH_START_TOKENS,
+        MIN_FRESH_START_TOKENS,
+        MAX_FRESH_START_TOKENS,
+    )
 
 
 def memory_chars() -> int:

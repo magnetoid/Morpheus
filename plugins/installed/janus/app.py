@@ -100,6 +100,13 @@ class JanusPlugin(Plugin):
                     'maximum': janus_settings.MAX_COMPRESS_AT,
                     'default': janus_settings.DEFAULT_COMPRESS_AT,
                 },
+                # 0: a chat never starts over because of its size.
+                'fresh_start_tokens': {
+                    'type': 'integer',
+                    'minimum': 0,
+                    'maximum': janus_settings.MAX_FRESH_START_TOKENS,
+                    'default': janus_settings.DEFAULT_FRESH_START_TOKENS,
+                },
                 'memory_chars': {
                     'type': 'integer',
                     'minimum': janus_settings.DEFAULT_MEMORY_CHARS,

@@ -254,6 +254,9 @@ mcp_servers:
     #   and the merchant got "no reply" (live, v0.68.0). Linda learns through
     #   explicit memory and skill calls instead.
     # reasoning_effort: the provider default for a reasoning model is "high".
+    # task_completion_guidance: off. It tells a coding agent to run what it builds and
+    #   to try another package manager; LINDA_BASE_PROMPT says what finishing a job and
+    #   reporting a failure mean in a store.
     # api_max_retries: Janus's own default is 3 tries with backoff, which spends the
     #   whole turn budget on a provider that is down; the merchant's default is 1.
     # model.context_length: written only when the merchant set one; Janus otherwise
@@ -296,6 +299,7 @@ agent:
   max_turns: {janus_settings.max_tool_turns(MAX_TOOL_TURNS)}
   reasoning_effort: {janus_settings.reasoning_effort()}
   api_max_retries: {janus_settings.api_retries()}
+  task_completion_guidance: false
 {mcp_block}
 skills:
   guard_agent_created: true

@@ -31,6 +31,7 @@ TUNING_DEFAULTS = {
     'api_retries': janus_settings.DEFAULT_API_RETRIES,
     'context_length': 0,
     'compress_at_percent': janus_settings.DEFAULT_COMPRESS_AT,
+    'fresh_start_tokens': janus_settings.DEFAULT_FRESH_START_TOKENS,
     'memory_chars': janus_settings.DEFAULT_MEMORY_CHARS,
     'profile_chars': janus_settings.DEFAULT_PROFILE_CHARS,
 }
@@ -94,6 +95,9 @@ class JanusSettingsForm(forms.Form):
         min_value=janus_settings.MIN_COMPRESS_AT,
         max_value=janus_settings.MAX_COMPRESS_AT,
     )
+    fresh_start_tokens = forms.IntegerField(
+        required=False, min_value=0, max_value=janus_settings.MAX_FRESH_START_TOKENS
+    )
     memory_chars = forms.IntegerField(
         required=False,
         min_value=janus_settings.DEFAULT_MEMORY_CHARS,
@@ -121,6 +125,15 @@ class JanusSettingsForm(forms.Form):
             raise forms.ValidationError(
                 f'Linda needs a model that holds at least {janus_settings.MIN_CONTEXT_LENGTH:,} '
                 'tokens. Leave this empty to let her work it out.'
+            )
+        return tokens
+
+    def clean_fresh_start_tokens(self) -> int | None:
+        tokens = self.cleaned_data.get('fresh_start_tokens')
+        if tokens and tokens < janus_settings.MIN_FRESH_START_TOKENS:
+            raise forms.ValidationError(
+                f'Use 0 for never, or at least {janus_settings.MIN_FRESH_START_TOKENS:,} tokens: '
+                'below that a chat would start over after almost every answer.'
             )
         return tokens
 

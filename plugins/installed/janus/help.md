@@ -15,7 +15,7 @@ Switch Linda on, and decide where her model comes from: the store's own AI provi
 - Set how many tool steps and how many seconds she gets for one message.
 - Choose whether Linda looks up the store tool she needs (the default, far fewer tokens) or gets every store tool with each step.
 - Pick backup providers to use if the main one fails partway through an answer, and how often she retries first.
-- Choose how she writes, when a long chat is summarised, and how much room her notes have.
+- Choose how she writes, when a long chat is summarised or starts afresh (with a recap, to cost less), and how much room her notes have.
 - Run the connection test to confirm Linda can reach her model.
 - Delete a note, a skill, or all of Linda's lessons you don't want her using any more.
 - See which Janus build runs, whether it passes its checks, and whether GitHub has a newer one.
