@@ -10,7 +10,7 @@ from core.sale_countries import CountryNeeded, NotSoldInCountry, connection_coun
 from plugins.installed.orders.graphql._ownership import load_owned_cart, load_owned_item
 from plugins.installed.orders.graphql.inputs import AddressInput
 from plugins.installed.orders.graphql.types import CartType
-from plugins.installed.orders.services import CartService
+from plugins.installed.orders.services import CartService, DeliveryChoiceNeeded
 
 # ── Inputs ─────────────────────────────────────────────────────────────────────
 
@@ -409,8 +409,10 @@ class OrdersMutationExtension:
                 payment_redirect_url=redirect_url,
                 errors=[],
             )
-        except (NotSoldInCountry, CountryNeeded) as e:
-            return OrderPayload(errors=[ErrorType(code='NOT_SOLD_IN_COUNTRY', message=str(e))])
+        except (NotSoldInCountry, CountryNeeded, DeliveryChoiceNeeded) as e:
+            no_choice = isinstance(e, DeliveryChoiceNeeded)
+            code = 'DELIVERY_CHOICE' if no_choice else 'NOT_SOLD_IN_COUNTRY'
+            return OrderPayload(errors=[ErrorType(code=code, message=str(e))])
         except Exception as e:  # noqa: BLE001
             return OrderPayload(errors=[ErrorType(code='CHECKOUT_FAILED', message=str(e)[:300])])
 

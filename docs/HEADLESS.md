@@ -54,6 +54,22 @@ mutation Add($input: AddToCartInput!) {
 
 `updateCartItem` and `removeCartItem` take the line's `itemId` and answer in the same shape.
 
+### Delivery choices
+
+```graphql
+query Rates($cartId: ID!, $address: AddressInput!) {
+  shippingRates(cartId: $cartId, address: $address) {
+    rateId
+    name
+    amount { amount currency }
+  }
+}
+```
+
+Send the country as a two-letter code. Pass the chosen `rateId` to `cartTotals` and to `completeOrder`
+as `shippingRateId`. An empty list means the store has no rates there: send none. If a delivery price
+was needed after all, `completeOrder` answers the error code `DELIVERY_CHOICE` and keeps the cart.
+
 ### Cart totals (never compute these client-side)
 
 ```graphql

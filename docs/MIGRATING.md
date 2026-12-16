@@ -6,6 +6,22 @@ first. If a version isn't listed, it shipped no breaking change to a surface in
 
 ---
 
+## v0.226.1 — an API order that ships names its delivery choice
+
+For a headless checkout or an agent that places orders. A store with no shipping rates is unchanged,
+and so is an order of downloads only.
+
+- **`completeOrder` needs `shippingRateId`** when the cart ships and the store has rates for the
+  address. Ask `shippingRates(cartId, address)`, show the choices, and send the chosen `rateId`.
+  Without one the answer is the error code `DELIVERY_CHOICE`, no order is placed and the cart is kept.
+- **Send the country as a two-letter code.** Common names ('United Kingdom', 'Germany') are read as
+  their code; one nobody can read is refused with the same error where the store has rates.
+- **An ACP session lists `fulfillment_options`** once it has an address, and its totals include the
+  first one. Choose another with `selected_fulfillment_options` (one option for the whole order). A
+  session whose address no rate can price is `not_ready_for_payment`.
+- **`CHECKOUT_SHIPPING_RATES` may carry `for_order=True`**; a handler that takes `**kwargs` needs
+  nothing.
+
 ## v0.202.0 — the store's logo, symbol and icons come from its settings
 
 For a theme outside this repository. Nothing breaks if you do nothing; a store's uploaded logo

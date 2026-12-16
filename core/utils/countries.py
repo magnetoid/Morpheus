@@ -93,6 +93,11 @@ def _choices(locale_name: str) -> tuple[tuple[str, str], ...]:
     return tuple(sorted(pairs, key=lambda pair: _sort_key(pair[1])))
 
 
+def is_country(code: str) -> bool:
+    """Whether a two-letter code names a place an order ships to: 'DE', not 'XX'."""
+    return any(code == known for known, _name in _choices('en'))
+
+
 def country_choices(language: str | None = None) -> tuple[tuple[str, str], ...]:
     """Every country as ``(code, name)``, named and sorted in ``language`` (the active
     language by default) — the options of a checkout's country list."""

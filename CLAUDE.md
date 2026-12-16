@@ -2016,10 +2016,13 @@ read the address from `cart.metadata['shipping_address']`, which nothing writes,
 through checkout. It travels as `address=` now, the answer is cached for an hour on the fields a price depends
 on (checkout, the total and the order each ask again, and must find one price), and a price in another
 currency is converted or left out, because the total is added up without looking at currencies. A live rate
-with no price is `[]`, never None (None means free standard delivery), and `create_from_cart` refuses a chosen
-rate the shipping app could not price (`meta['shipping_unpriced']`). Both checkout forms show a price before
+with no price is `[]`, never None (None means free standard delivery). The choice is the caller's word, so
+`create_from_cart` refuses every order that ships without a priced one (`orders/services.py:_check_delivery_choice`,
+`DELIVERY_CHOICE` over GraphQL): empty, `standard` and `no-shipping` pass only where `delivery_options` answers None
+(v0.226.1), and an unreadable country is never None while the store has rates. ACP offers the same choices as
+`fulfillment_options` and prices the first until the agent picks. Both checkout forms show a price before
 they charge it. Guarded by `shipping/tests/test_customs.py`, `test_parcels.py`, `test_live_quotes.py`,
-`test_checkout_prices.py` and
+`test_checkout_prices.py`, `test_delivery_choice.py`, `agentic_checkout/tests/test_acp_delivery.py` and
 `catalog/tests/test_shipping_details.py`.
 
 **Convention — a card is charged when the merchant says, and every such choice is a setting (v0.155.0).**

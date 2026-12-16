@@ -50,6 +50,10 @@ def _is_prelaunch_preview(product) -> bool:
     return bool(orders.get_config_value('prelaunch_noindex_not_for_sale', False))
 
 
+class DeliveryChoiceNeeded(ValueError):
+    """An order that ships names no delivery choice the store prices for its address."""
+
+
 class CouponNoLongerValid(ValueError):
     """Raised at capture time when a coupon's usage limit is reached, so the
     order rolls back instead of shipping the discount without recording a use
@@ -294,6 +298,49 @@ def address_country(address) -> str:
     return normalise_country((address or {}).get('country', '')) if address else ''
 
 
+def _coded(address):
+    """The address with its country as a code ('United Kingdom' → 'GB'), the form zones
+    and tax regions compare; one that cannot be read stays as it was written."""
+    code = address_country(address)
+    return {**address, 'country': code} if code else address
+
+
+def delivery_options(cart, address) -> list[dict] | None:
+    """The delivery choices an order to this address picks from, [] when none can be
+    priced, or None when the store prices none there (its standard delivery is free)."""
+    return hook_registry.filter(
+        MorpheusEvents.CHECKOUT_SHIPPING_RATES,
+        None,
+        cart=cart,
+        address=_coded(address) or {},
+        for_order=True,
+    )
+
+
+def _check_delivery_choice(cart, items, address, rate_id: str, breakdown: dict) -> None:
+    """Refuse an order that ships and whose delivery nobody priced: it would go for free.
+
+    The choice comes from the caller, so an empty one and the checkout's own words for
+    free delivery count only where the store has no rates to choose from."""
+    if not any(line_ships(it) for it in items):
+        return
+    unpriced = (breakdown.get('meta') or {}).get('shipping_unpriced')
+    if rate_id and not unpriced:
+        return
+    if rate_id not in ('', 'standard', 'no-shipping'):
+        raise DeliveryChoiceNeeded(
+            'That delivery option is no longer available. Please choose again.'
+        )
+    options = delivery_options(cart, address)
+    if options is None:
+        return
+    if options:
+        raise DeliveryChoiceNeeded('Please choose a delivery option for this address.')
+    raise DeliveryChoiceNeeded(
+        'We could not get a delivery price for this address. Check the country and postcode.'
+    )
+
+
 def check_sale_countries(
     items,
     *,
@@ -513,6 +560,7 @@ class OrderService:
             }
 
         items = list(cart.items.select_related('product', 'variant').all())
+        address, billing_address = _coded(address), _coded(billing_address)
         currency = str(items[0].unit_price.currency)
         subtotal = Money(
             sum((Decimal(it.unit_price.amount) * it.quantity for it in items), Decimal('0')),
@@ -592,6 +640,7 @@ class OrderService:
         ``core.checkout_fields.clean`` (a note, a gift message, the terms tick)."""
         if not cart.items.exists():
             raise ValueError('Cannot place an order from an empty cart.')
+        shipping_address, billing_address = _coded(shipping_address), _coded(billing_address)
 
         items = list(cart.items.select_related('product', 'variant').all())
         # A cart filled before the store went pre-launch can still hold one.
@@ -619,14 +668,7 @@ class OrderService:
             shipping_rate_id=shipping_rate_id,
         )
 
-        # A delivery choice the shipping app could not price (its carrier gives no price
-        # now, or the rate is gone) would add nothing to the total: delivery for free.
-        if (
-            shipping_rate_id not in ('', 'standard', 'no-shipping')
-            and (breakdown.get('meta') or {}).get('shipping_unpriced')
-            and any(line_ships(it) for it in items)
-        ):
-            raise ValueError('That delivery option is no longer available. Please choose again.')
+        _check_delivery_choice(cart, items, shipping_address, shipping_rate_id, breakdown)
 
         tax_total = breakdown['tax']
         shipping_total = breakdown['shipping']

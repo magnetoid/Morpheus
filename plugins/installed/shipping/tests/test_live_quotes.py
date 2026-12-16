@@ -73,6 +73,18 @@ class LiveQuoteTestCase(TestCase):
 
 
 class LiveQuoteTests(LiveQuoteTestCase):
+    def test_the_carrier_is_told_a_country_code_whoever_asks(self):
+        from plugins.installed.orders.services import delivery_options
+        from plugins.installed.shipping.services import list_available_rates
+
+        address = {**CHECKOUT, 'country': 'Montenegro'}
+        with mock.patch('requests.post', self._post):
+            self.assertEqual(len(delivery_options(self.cart, address)), 1)
+            cache.clear()
+            rates = list_available_rates(cart=self.cart, country='Montenegro', address=address)
+        self.assertEqual(len(rates), 1)
+        self.assertEqual([sent['address_to']['country'] for sent in self.calls], ['ME', 'ME'])
+
     def test_checkout_offers_the_carriers_price(self):
         (option,) = self._rates()
         self.assertEqual((option['amount'], option['currency']), (Decimal('4.50'), 'EUR'))

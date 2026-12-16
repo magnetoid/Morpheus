@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 
+from core.utils.countries import is_country, normalise_country
 from morpheus.app import Plugin
 
 logger = logging.getLogger('morpheus.shipping')
@@ -165,17 +166,19 @@ class ShippingPlugin(Plugin):
             },
         }
 
-    def on_checkout_rates(self, value, cart=None, address=None, **kwargs):
+    def on_checkout_rates(self, value, cart=None, address=None, for_order=False, **kwargs):
         """CHECKOUT_SHIPPING_RATES: normalized rate options for checkout.
 
         Returns [{'id','label','amount','currency'}], or None when no zone
         matches — leaving the filter value untouched so checkout falls back
         to free standard delivery (the behaviour stores without configured
         zones already rely on). [] when the zone's live rate has no price now:
-        None would make that delivery free. Raising is fine — the bus isolates it.
+        None would make that delivery free. ``for_order``: the order is being placed, so an
+        address whose country cannot be read is [] too, where the store has rates. Raising is fine — the bus isolates it.
         """
         from plugins.installed.shipping.services import (  # noqa: PLC0415
             has_live_rate,
+            has_rates,
             list_available_rates,
         )
 
@@ -205,6 +208,13 @@ class ShippingPlugin(Plugin):
                 option['estimate'] = estimate
             normalized.append(option)
         if not normalized and has_live_rate(country, region):
+            return []
+        if (
+            not normalized
+            and for_order
+            and not is_country(normalise_country(country))
+            and has_rates()
+        ):
             return []
         return normalized or None
 

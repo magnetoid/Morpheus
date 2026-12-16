@@ -725,9 +725,9 @@ class MorpheusEvents:
     #   No subscriber / dynamics disabled → value passes through unchanged.
     STOREFRONT_PRODUCTS = 'storefront.products'  # filter
     # CHECKOUT_SHIPPING_RATES — filter, value=None. Checkout asks the shipping
-    #   owner for rate options. kwargs: cart=Cart, address=dict. Subscriber
-    #   (shipping) returns list[{'id','label','amount','currency'}] (may be
-    #   empty). value left None (plugin off / handler broke) → checkout falls
+    #   owner for rate options. kwargs: cart=Cart, address=dict, and
+    #   for_order=True when an order is being placed. Subscriber (shipping)
+    #   returns list[{'id','label','amount','currency'}] ([] = no price now). value left None (plugin off / handler broke) → checkout falls
     #   back to a free 'Standard delivery' rate so the flow never blocks.
     CHECKOUT_SHIPPING_RATES = 'checkout.shipping_rates'  # filter
     # CHECKOUT_GATEWAYS — filter, value=list. The checkout payment-method

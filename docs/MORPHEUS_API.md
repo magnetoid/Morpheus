@@ -278,6 +278,11 @@ session-scoped, so a replay can never double-charge); hard declines return
 `422 payment_declined` with `param='payment_data.token'` and the Stripe
 decline code folded into the message content.
 
+Once a session has an address, `fulfillment_options[]` lists the delivery choices the store's checkout
+offers there, and the totals include the first until the agent picks another with
+`selected_fulfillment_options` (one option for the whole order). An address no rate can price leaves
+the session `not_ready_for_payment`.
+
 An ACP order skips the store's own checkout questions: the extra fields the
 apps declare through `CHECKOUT_FIELDS` (a note, a gift message, the terms
 tick, the newsletter box) and the "guests cannot check out" setting. Both are
