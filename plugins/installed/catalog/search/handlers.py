@@ -11,6 +11,8 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from django.db import transaction
+
 logger = logging.getLogger('morpheus.catalog.search.handlers')
 
 
@@ -23,8 +25,12 @@ def on_product_updated(*, product: Any = None, **_: Any) -> None:
 
 
 def _dispatch_upsert(product: Any) -> None:
-    if product is None:
-        return
+    if product is not None:
+        # After the commit, or the worker may read the product as it was before.
+        transaction.on_commit(lambda: _enqueue(product))
+
+
+def _enqueue(product: Any) -> None:
     try:
         from plugins.installed.catalog.search.tasks import upsert_product_task  # noqa: PLC0415
 

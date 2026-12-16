@@ -21,9 +21,12 @@ class NewPriceTests(TestCase):
             ('10.00', '10', 'ninety_nine', '10.99'),
             ('10.00', '-10', 'ninety_nine', '8.99'),
             ('0.40', '10', 'ninety_nine', '0.99'),
+            # Rounding never turns a cut into a rise, or a rise into a cut.
+            ('15.70', '-1', 'ninety_nine', '15.70'),
+            ('10.00', '2', 'ninety_nine', '10.00'),
+            ('0.50', '-10', 'whole', '0.50'),
             ('10.00', '3', 'whole', '10.00'),
             ('0.01', '-90', 'exact', '0.01'),  # never down to free
-            ('0.50', '-10', 'whole', '1.00'),
         ):
             got = new_price(Money(price, 'EUR'), Decimal(pct), rounding)
             self.assertEqual(got, Money(want, 'EUR'), (price, pct, rounding))
@@ -105,6 +108,17 @@ class BulkEditTests(TestCase):
             with self.assertRaises(BulkEditError, msg=str(kw)):
                 bulk_edit(self.all, **kw)
 
+    def test_the_search_index_hears_after_the_commit(self):
+        with (
+            mock.patch(
+                'plugins.installed.catalog.search.tasks.upsert_product_task.delay'
+            ) as queued,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            bulk_edit(self.all, price_percent=Decimal('10'))
+            queued.assert_not_called()
+        self.assertTrue(queued.called)
+
     def test_one_failure_changes_nothing(self):
         Product.objects.filter(pk=self.b.pk).update(price=Decimal('999999999999.00'))
         with self.assertRaises(BulkEditError):
@@ -145,6 +159,20 @@ class BulkEditToolTests(TestCase):
             self.assertRaises(ToolError),
         ):
             self._run(price_percent=10)
+
+    def test_rounding_does_not_pass_the_price_cap(self):
+        Product.objects.filter(pk=self.p.pk).update(price='0.50')
+        cap = mock.patch(
+            'plugins.installed.catalog.agent_tools.max_price_change_pct', return_value=10.0
+        )
+        with cap, self.assertRaises(ToolError):
+            self._run(price_percent=5, rounding='whole')
+        # A cent of rounding is no breach: 9.99 + 10% is 10.989, stored as 10.99.
+        Product.objects.filter(pk=self.p.pk).update(price='9.99')
+        with cap:
+            self._run(price_percent=10)
+        self.p.refresh_from_db()
+        self.assertEqual(self.p.price, Money('10.99', 'EUR'))
 
     def test_it_asks_the_merchant_first(self):
         from plugins.installed.catalog.agent_tools import products_bulk_edit_tool

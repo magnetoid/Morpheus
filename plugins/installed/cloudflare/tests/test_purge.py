@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
-from django.test import TestCase
+from unittest import mock
 
+from django.db import transaction
+from django.test import TestCase
+from djmoney.money import Money
+
+from plugins.installed.cloudflare.app import _changed
 from plugins.installed.cloudflare.models import (
     CacheInvalidation,
     CloudflareAccount,
@@ -91,3 +96,33 @@ class CloudflareInvalidationCounterTests(TestCase):
         purge_urls(zone=zone, urls=['https://a.example/p/1'], client=client)
         purge_urls(zone=zone, urls=['https://a.example/p/2'], client=client)
         self.assertEqual(CacheInvalidation.objects.filter(zone=zone).count(), 2)
+
+
+class ProductPurgeTests(TestCase):
+    def test_many_products_in_one_transaction_share_their_purges_after_it(self):
+        from plugins.installed.catalog.models import Product
+
+        account = CloudflareAccount.objects.create(label='c', api_token='tok')
+        CloudflareZone.objects.create(
+            account=account, zone_id='z', domain='a.example', auto_purge_on_product_update=True
+        )
+        # Products of earlier tests in this process, rolled back with their saves.
+        _changed.__dict__.pop('products', None)
+        session = _FakeSession()
+        client = CloudflareClient(api_token='tok', session=session)
+        with (
+            mock.patch('plugins.installed.cloudflare.services._client_for', return_value=client),
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            with transaction.atomic():
+                for n in range(40):
+                    Product.objects.create(
+                        name=f'P{n}', slug=f'p{n}', sku=f'P{n}', price=Money(1, 'EUR')
+                    )
+            self.assertEqual(session.calls, [])
+        files = [c[1]['files'] for c in session.calls if 'files' in c[1]]
+        self.assertEqual([len(f) for f in files], [30, 10])
+        self.assertIn('https://a.example/products/p39/', files[1])
+        tags = [t for c in session.calls for t in c[1].get('tags', ())]
+        self.assertEqual(len(tags), 80)
+        self.assertLessEqual(max(len(c[1].get('tags', ())) for c in session.calls), 30)

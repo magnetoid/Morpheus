@@ -794,6 +794,7 @@ def products_bulk_edit_tool(  # noqa: PLR0913
             rounding=rounding,
             add_tags=add_tags or (),
             remove_tags=remove_tags or (),
+            max_change_pct=Decimal(str(cap)) if cap else None,
             **homes,
         )
     except BulkEditError as e:

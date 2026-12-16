@@ -4,11 +4,16 @@
 from __future__ import annotations
 
 import logging
+import threading
 
 from morpheus.app import DashboardPage, Plugin
 from morpheus.core import events
 
 logger = logging.getLogger('morpheus.cloudflare')
+
+# The products this thread saved and has not purged yet. A rolled-back save leaves its
+# product here: the next purge names one page more, which costs nothing.
+_changed = threading.local()
 
 
 class CloudflarePlugin(Plugin):
@@ -85,10 +90,22 @@ class CloudflarePlugin(Plugin):
         ]
 
     def on_product_updated(self, product, **kwargs):
-        try:
-            from plugins.installed.cloudflare.services import purge_for_product_update
+        """Purge the product's pages once the save is committed: earlier, the edge would
+        fetch the old page again. Products saved in one transaction share their purges."""
+        from django.db import transaction
 
-            purge_for_product_update(product)
+        _changed.__dict__.setdefault('products', {})[product.pk] = product
+        transaction.on_commit(self._purge_changed_products)
+
+    def _purge_changed_products(self):
+        # The first call after a commit takes them all; the others find nothing left.
+        products = _changed.__dict__.pop('products', None)
+        if not products:
+            return
+        try:
+            from plugins.installed.cloudflare.services import purge_for_product_updates
+
+            purge_for_product_updates(list(products.values()))
         except Exception as e:  # noqa: BLE001 — log + swallow, never break order/catalog flow
             logger.warning('cloudflare: hook purge failed: %s', e, exc_info=True)
 

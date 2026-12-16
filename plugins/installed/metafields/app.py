@@ -34,15 +34,21 @@ class MetafieldsPlugin(Plugin):
     def on_product_duplicated(self, source=None, product=None, **kwargs):
         """PRODUCT_DUPLICATED: the copy takes the product's custom fields, an AI-written
         mark included (its text is copied too), but never its codes (an ISBN names one
-        product) nor answers drawn from the original's reviews (`seo`)."""
+        product) nor answers drawn from the original's reviews (`seo`).
+        `book.isbn` is where ISBNs were kept before, and pages still read it."""
         from django.contrib.contenttypes.models import ContentType
         from django.db import transaction
 
         from plugins.installed.metafields.models import Metafield
 
-        rows = Metafield.objects.filter(
-            content_type=ContentType.objects.get_for_model(type(source)), object_id=str(source.pk)
-        ).exclude(namespace__in=('identifiers', 'seo'))
+        rows = (
+            Metafield.objects.filter(
+                content_type=ContentType.objects.get_for_model(type(source)),
+                object_id=str(source.pk),
+            )
+            .exclude(namespace__in=('identifiers', 'seo'))
+            .exclude(namespace='book', key='isbn')
+        )
         with transaction.atomic():
             for row in rows:
                 Metafield.objects.update_or_create(

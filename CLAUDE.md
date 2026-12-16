@@ -1938,6 +1938,8 @@ the vendor page shows too; the split read another column, so the rate set there 
 `QuerySet.update()`, so price history, search and feeds hear of it, and it changes all or nothing. The form carries
 `price_stamp`, the prices it was opened on, and a percentage is refused once they moved: the first guard was a mark
 in the cache, which the product save itself cleared, so a double click raised the prices twice.
+Rounding never reverses the change, and an agent's price cap is checked on each rounded price. What leaves the
+database on a product save (the search index, Cloudflare's purges, batched) waits for `transaction.on_commit`.
 `catalog/duplicate.py` makes a draft with its own address and photo files and without SKU, barcode, stock or publish
 date; an app copies its own data on `PRODUCT_DUPLICATED`. `Product.publish_at` is for drafts only
 (`catalog.publish_due`, every minute) and any other status clears it. A reply to a review is

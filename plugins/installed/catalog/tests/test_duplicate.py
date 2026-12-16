@@ -164,6 +164,7 @@ class DuplicateProductTests(TestCase):
 
         Metafield.objects.set(self.product, namespace='care', key='wash', value='cold')
         Metafield.objects.set(self.product, namespace='identifiers', key='ean', value='123')
+        Metafield.objects.set(self.product, namespace='book', key='isbn', value='9780306406157')
         copy = duplicate_product(self.product)
         self.assertEqual(Metafield.objects.for_obj(copy), {'care.wash': 'cold'})
 
