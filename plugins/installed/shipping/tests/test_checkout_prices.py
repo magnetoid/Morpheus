@@ -54,6 +54,19 @@ class UnpricedRateTests(LiveQuoteTestCase):
             self._order(str(self.rate.pk)).shipping_total, Money(Decimal('4.50'), 'EUR')
         )
 
+    def test_a_rate_for_one_state_is_charged_as_offered(self):
+        zone = self.rate.zone
+        zone.countries, zone.regions = ['US'], ['CA']
+        zone.save()
+        self.rate.computation, self.rate.flat_amount = 'flat', Money(6, 'EUR')
+        self.rate.save()
+        address = {'country': 'US', 'state': 'CA', 'postal_code': '90001'}
+        self.assertEqual(self._rates(address)[0]['amount'], Decimal('6'))
+        breakdown = OrderService.calculate_cart_breakdown(
+            cart=self.cart, address=address, shipping_rate_id=str(self.rate.pk)
+        )
+        self.assertEqual(breakdown['shipping'], Money(6, 'EUR'))
+
     def test_the_standard_choice_still_places_an_order(self):
         self.rate.delete()
         self.assertEqual(self._order('standard').shipping_total.amount, 0)
