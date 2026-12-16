@@ -4,7 +4,7 @@ summary: Holds every product, its photos, variants, categories, collections and 
 
 ## What it's for
 
-This is where your products live: their names, descriptions, prices, photos, variants (size, colour and so on), categories, collections and tags. It also decides the shape, crop and file format of every product photo in the store.
+Your products live here: names, descriptions, prices, photos, variants (size, colour and so on), categories, collections and tags. It also decides the shape, crop and file format of every product photo in the store.
 
 ## Set it up
 
@@ -14,11 +14,11 @@ Open [](settings:catalog) to choose the frame every product photo is shown in ([
 
 - Add, edit, archive or delete a product, its photos and its variants, from [](section:products).
 - See each product's categories, collections, type and date added in the product list, sort by date added, and hide columns with Columns (your browser remembers).
-- Duplicate a product from its page: the copy is a draft with its own photos, and takes no stock, SKU or barcode.
+- Duplicate a product from its page: the copy is a draft, without stock or barcode.
 - Change many at once: tick them in the list and choose Edit… to move prices by a percentage, or change tags and categories.
 - Set a date and time on a draft, and it publishes itself.
 - Build a category tree; opening a category also lists every product in the categories beneath it.
-- Group products into a collection to feature together on the storefront or in a homepage rail.
+- Group products into a collection to feature together.
 - Ask Linda to do any of this, or for a product's price history.
 
 ## Good to know
