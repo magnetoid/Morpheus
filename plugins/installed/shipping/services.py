@@ -370,6 +370,10 @@ def list_available_rates(
     """Return all shippable rates for the cart + address. ``address`` is the buyer's whole
     address, which a live carrier quote needs. ``rate_id`` prices that one alone, so a
     fixed rate waits for no carrier."""
+    # Carriers are asked about the same code the zones are matched with.
+    country = normalise_country(country)
+    if country and address:
+        address = {**address, 'country': country}
     items = list(cart.items.select_related('product', 'variant').all())
     if not items:
         return []

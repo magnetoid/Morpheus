@@ -312,7 +312,7 @@ def delivery_options(cart, address) -> list[dict] | None:
         MorpheusEvents.CHECKOUT_SHIPPING_RATES,
         None,
         cart=cart,
-        address=address or {},
+        address=_coded(address) or {},
         for_order=True,
     )
 
