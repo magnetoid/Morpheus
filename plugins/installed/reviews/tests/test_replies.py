@@ -23,13 +23,15 @@ class _Case(TestCase):
         )
         self.review = Review.objects.create(
             product=self.product,
-            customer=users.create_user(email='buyer@example.com', password='x-Pass-123'),
+            customer=users.create_user(
+                username='buyer', email='buyer@example.com', password='x-Pass-123'
+            ),
             rating=2,
             body='The lamp hums.',
             is_approved=True,
         )
         self.staff = users.create_user(
-            email='staff@example.com', password='x-Pass-123', is_staff=True
+            username='staff', email='staff@example.com', password='x-Pass-123', is_staff=True
         )
 
     def _respond(self, body):

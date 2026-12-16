@@ -20,13 +20,15 @@ class _Case(TestCase):
             name='Lamp', slug='lamp', sku='LAMP', price=Money(10, 'EUR'), status='draft'
         )
         self.staff = get_user_model().objects.create_user(
-            email='staff@example.com', password='x-Pass-123', is_staff=True
+            username='staff', email='staff@example.com', password='x-Pass-123', is_staff=True
         )
         self.client.force_login(self.staff)
 
     def _shopper(self):
         self.client.force_login(
-            get_user_model().objects.create_user(email='c@example.com', password='x-Pass-123')
+            get_user_model().objects.create_user(
+                username='buyer', email='c@example.com', password='x-Pass-123'
+            )
         )
 
 
