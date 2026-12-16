@@ -53,6 +53,7 @@ from plugins.installed.admin_dashboard.views_split._shared import (
 AGENT_TOOLS = {
     'product_duplicate': 'products.duplicate',
     'products_bulk_edit': 'products.bulk_edit',
+    'variant_options': 'products.create_variants',
 }
 
 PRODUCT_STATUS_CHOICES = (
@@ -610,6 +611,103 @@ def variant_new(request: HttpRequest, product_id: str) -> HttpResponse:
             'product': product,
             'variant': None,
             'active_nav': 'products',
+        },
+    )
+
+
+_OPTION_EXAMPLES = (('Size', 'S, M, L'), ('Colour', 'Red, Blue'), ('Material', 'Cotton, Linen'))
+
+
+def _option_values(text: str) -> list[str]:
+    """What was typed in a Values box: split at commas, or at semicolons when there
+    are any ("0,5 l; 1,5 l")."""
+    return [v.strip() for v in text.split(';' if ';' in text else ',') if v.strip()]
+
+
+def _option_text(values: list[str]) -> str:
+    if any(',' in v for v in values):
+        return '; '.join(values) + (';' if len(values) == 1 else '')
+    return ', '.join(values)
+
+
+@staff_member_required
+@require_capability('catalog.write')
+def variant_options(request: HttpRequest, product_id: str) -> HttpResponse:
+    """Make a product's variants from options: every size in every colour."""
+    from decimal import InvalidOperation
+
+    from plugins.installed.catalog.options import (
+        OptionError,
+        create_variants,
+        default_price,
+        product_options,
+    )
+    from plugins.registry import app_registry
+
+    product = _get_product(product_id)
+    current = product_options(product)
+    amount = default_price(product)
+    error = ''
+    rows = [(name, _option_text(values)) for name, values in current]
+    price, stock = (str(amount.amount) if amount is not None else ''), ''
+    if request.method == 'POST':
+        rows = list(
+            zip(
+                request.POST.getlist('option_name'),
+                request.POST.getlist('option_values'),
+                strict=False,
+            )
+        )
+        price = (request.POST.get('price') or '').strip()
+        stock = (request.POST.get('stock') or '').strip()
+        try:
+            result = create_variants(
+                product,
+                [(name, _option_values(values)) for name, values in rows],
+                price=Decimal(price.replace(',', '.')) if price else None,
+                stock=int(stock) if stock else None,
+            )
+        except OptionError as e:
+            error = str(e)
+        except (InvalidOperation, ValueError):
+            error = 'Enter the price and the stock as numbers.'
+        else:
+            messages.success(request, str(result))
+            if result.retired is not None:
+                messages.info(
+                    request,
+                    'The product is now sold by variant. Stock counted before that stays on its '
+                    'old "Default" variant, which is switched off; enter stock for the new ones.',
+                )
+            return redirect('admin_dashboard:product_edit', product_id=product.id)
+    rows += [('', '')] * (3 - len(rows))
+    return render(
+        request,
+        'admin_dashboard/variant_options.html',
+        {
+            'product': product,
+            'rows': [
+                {'name': n, 'values': v, 'example_name': en, 'example_values': ev}
+                for (n, v), (en, ev) in zip(rows, _OPTION_EXAMPLES, strict=False)
+            ],
+            'has_options': bool(current),
+            'price': price,
+            'stock': stock,
+            'currency': str(product.price.currency) if product.price is not None else '',
+            'counts_stock': app_registry.is_active('inventory')
+            and product.track_inventory
+            and product.requires_shipping,
+            'error': error,
+            'active_nav': 'products',
+            'breadcrumb_trail': [
+                {'label': 'Dashboard', 'url': '/dashboard/'},
+                {'label': 'Products', 'url': '/dashboard/products/'},
+                {
+                    'label': product.name[:60],
+                    'url': reverse('admin_dashboard:product_edit', args=[product.id]),
+                },
+                {'label': 'Variants from options'},
+            ],
         },
     )
 

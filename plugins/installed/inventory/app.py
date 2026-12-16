@@ -113,9 +113,10 @@ class InventoryPlugin(Plugin):
         stock_card.save(product, post, user=user)
 
     def on_set_stock(self, value=False, product=None, quantity=None, warehouse_code='', **kwargs):
-        """INVENTORY_SET_STOCK: ``quantity`` units of ``product`` (sold in one form)
-        in the warehouse with ``warehouse_code``, else the default one. True when
-        it was written; a product with several variants is left as it was."""
+        """INVENTORY_SET_STOCK: ``quantity`` units of ``variant``, or of a ``product``
+        sold in one form, in the warehouse with ``warehouse_code``, else the default
+        one. True when it was written; a product with several variants and none named
+        is left as it was."""
         from plugins.installed.catalog.variants import ensure_stock_variant  # noqa: PLC0415
         from plugins.installed.inventory.models import Warehouse  # noqa: PLC0415
         from plugins.installed.inventory.services import (  # noqa: PLC0415
@@ -125,7 +126,7 @@ class InventoryPlugin(Plugin):
 
         if product is None or quantity is None:
             return value
-        variant = ensure_stock_variant(product)
+        variant = kwargs.get('variant') or ensure_stock_variant(product)
         code = (warehouse_code or '').strip()
         warehouse = (
             (

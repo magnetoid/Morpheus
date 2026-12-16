@@ -352,6 +352,7 @@ class CatalogPlugin(Plugin):
             list_translations_tool,
             products_bulk_edit_tool,
             products_count_tool,
+            products_create_variants_tool,
             products_duplicate_tool,
             products_get_tool,
             products_price_history_tool,
@@ -384,6 +385,7 @@ class CatalogPlugin(Plugin):
             products_duplicate_tool,
             products_schedule_publish_tool,
             products_bulk_edit_tool,
+            products_create_variants_tool,
             translate_product_tool,
             list_translations_tool,
         ]

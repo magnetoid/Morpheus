@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import io
 import mimetypes
 
 from django.core.files.base import ContentFile
 from django.db import transaction
 from django.utils.text import slugify
+from PIL import Image
 
 from ._helpers import (
     _ALLOWED_IMAGE_TYPES,
@@ -45,6 +47,11 @@ def add_product_image(
     )
     if ct and ct not in _ALLOWED_IMAGE_TYPES:
         raise PublishError(f'image_url returned {ct!r}; allowed: {sorted(_ALLOWED_IMAGE_TYPES)}')
+    try:
+        with Image.open(io.BytesIO(body)) as found:
+            found.verify()
+    except Exception:  # noqa: BLE001 — anything Pillow cannot read is no picture
+        raise PublishError('image_url is not a picture this store can read') from None
     if '.' not in fname:
         ext = (mimetypes.guess_extension(ct) or '.jpg').lstrip('.')
         fname = f'{slugify(product.name) or "image"}.{ext}'

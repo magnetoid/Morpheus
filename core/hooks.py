@@ -1405,8 +1405,10 @@ class MorpheusEvents:
     PRODUCT_OUT_OF_STOCK = 'product.out_of_stock'
     # INVENTORY_SET_STOCK — filter, value=False, kwargs: product=Product,
     #   quantity=int, warehouse_code=str (a code or name; '' = the default warehouse),
-    #   reason=str. Fired by an importer for a row's stock; the inventory app
-    #   sets the units on hand of a product sold in one form and returns True.
+    #   reason=str, and variant=ProductVariant for a product with several. Fired by
+    #   an importer for a row's stock and for variants made from options; the inventory
+    #   app sets the units on hand (of a product sold in one form, when no variant is
+    #   named) and returns True.
     #   Nothing answers (inventory off) → False, and the stock is not imported.
     INVENTORY_SET_STOCK = 'inventory.set_stock'  # filter
 

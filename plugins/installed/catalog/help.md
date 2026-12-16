@@ -14,6 +14,7 @@ Open [](settings:catalog) to choose the frame every product photo is shown in ([
 
 - Add, edit, archive or delete a product, its photos and its variants, from [](section:products).
 - See each product's categories, collections, type and date added in the product list, sort by date added, and hide columns with Columns (your browser remembers).
+- Give a product its sizes and colours at once: set its type to Variable, then choose From options on the Variants card. Every combination becomes a variant with its own SKU, price and stock, and shoppers can filter by them.
 - Duplicate a product from its page: the copy is a draft, without stock or barcode.
 - Change many at once: tick them in the list and choose Edit… to move prices by a percentage, or change tags and categories.
 - Set a date and time on a draft, and it publishes itself.
@@ -24,6 +25,8 @@ Open [](settings:catalog) to choose the frame every product photo is shown in ([
 ## Good to know
 
 A download priced 0 (a PDF, say) is free and says so. On a variant that ships, 0 means the product's price; with [](field:catalog.give_away_print) on, a printed copy of a product priced 0 is free too, and shipping is still charged.
+
+Coming back to From options later makes only the combinations that are missing. The variants you have are kept as they are, except that a new option gives them its first value. A variant is never deleted there.
 
 Every price change is recorded, however it was made. When a product is on sale (its compare-at price is higher than its price), its page shows the lowest price it had in the 30 days before the reduction, as EU law requires; the line appears only when the recorded prices prove it. 
 

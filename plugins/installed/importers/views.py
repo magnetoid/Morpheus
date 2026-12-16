@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import io
 import logging
 
 from core.authz import require_capability
@@ -11,22 +10,55 @@ from morpheus.app.views import HttpResponse, render, staff_member_required
 logger = logging.getLogger('morpheus.importers.views')
 
 
+#: What an import counted, in the merchant's words. An unlisted count is not shown.
+_COUNTS = (
+    ('product_upserted', 'products saved'),
+    ('product_errored', 'products left out'),
+    ('variant_created', 'variants created'),
+    ('variant_updated', 'variants updated'),
+    ('images_queued', 'photos to fetch'),
+    ('images_added', 'photos added'),
+    ('stock_set', 'stock counts set'),
+    ('stock_skipped', 'stock counts skipped'),
+    ('stock_errored', 'stock counts not read'),
+)
+
+
+def _outcome(counts: dict) -> str:
+    return ', '.join(f'{counts[key]} {label}' for key, label in _COUNTS if counts.get(key))
+
+
 @staff_member_required
 @require_capability('catalog.write')
 def csv_index(request):
-    if request.method == 'POST' and request.FILES.get('csv'):
-        from plugins.installed.importers.adapters.csv_products import CsvProductImporter
+    from plugins.installed.importers.adapters import csv_products
+    from plugins.installed.importers.models import ImportRun
 
-        text = io.TextIOWrapper(request.FILES['csv'].file, encoding='utf-8', errors='ignore')
-        importer = CsvProductImporter(file=text)
+    context = {
+        'error': None,
+        'summary': None,
+        'columns': [
+            ('Product', csv_products.PRODUCT_FIELDS),
+            ('Options', csv_products.OPTION_FIELDS),
+            ('Variant', csv_products.VARIANT_FIELDS),
+            ('Photo', csv_products.IMAGE_FIELDS),
+            ('Stock, never in the export', csv_products.STOCK_FIELDS),
+        ],
+    }
+    if request.method == 'POST' and request.FILES.get('csv'):
         try:
-            summary = importer.run(
-                started_by=request.user.email if request.user.is_authenticated else ''
-            )
+            rows, context['unknown'] = csv_products.read_rows(request.FILES['csv'].read())
+            summary = csv_products.CsvProductImporter(rows=rows).run(started_by=request.user.email)
         except Exception as e:  # noqa: BLE001
-            return render(request, 'importers/csv.html', {'error': str(e), 'summary': None})
-        return render(request, 'importers/csv.html', {'summary': summary, 'error': None})
-    return render(request, 'importers/csv.html', {'summary': None, 'error': None})
+            logger.warning('csv import failed: %s', e)
+            context['error'] = str(e)
+        else:
+            context['summary'] = summary
+            context['outcome'] = _outcome(summary.counts) or 'The file has no products.'
+    context['runs'] = [
+        (run, _outcome(run.counts)) for run in ImportRun.objects.filter(source='csv')[:5]
+    ]
+    return render(request, 'importers/csv.html', context)
 
 
 @staff_member_required
