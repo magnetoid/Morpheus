@@ -29,12 +29,6 @@ logger = logging.getLogger('morpheus.orders')
 #: checkouts doesn't hold a small merchant's stock hostage for a day.
 DEFAULT_EXPIRY_MINUTES = 60
 
-#: Gateways whose orders are paid later by design — on delivery, or by a bank
-#: transfer the merchant reconciles by hand. The sweep is for abandoned card
-#: checkouts; it used to cancel every cash-on-delivery order after an hour on a
-#: store whose only payment method was cash on delivery.
-OFFLINE_GATEWAYS = ('cod', 'manual')
-
 #: An order whose card was charged, or authorized and held until it ships
 #: (payments' capture_mode), is not an abandoned checkout.
 PAID_OR_HELD = ('paid', 'authorized')
@@ -85,6 +79,7 @@ def expire_pending_orders() -> int:
     if minutes <= 0:
         return 0
 
+    from plugins.installed.orders.offline import offline_gateways
     from plugins.installed.orders.payment_deadline import held, waiting_for_payment
 
     now = timezone.now()
@@ -92,7 +87,7 @@ def expire_pending_orders() -> int:
     rows = (
         Order.objects.filter(status='pending', placed_at__lt=cutoff)
         .exclude(payment_status__in=PAID_OR_HELD)
-        .exclude(payment_gateway__in=OFFLINE_GATEWAYS)
+        .exclude(payment_gateway__in=offline_gateways())
         .order_by('placed_at', 'id')
         .values_list('id', 'metadata')
     )

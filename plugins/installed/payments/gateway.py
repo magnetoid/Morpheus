@@ -45,6 +45,19 @@ class PaymentGateway(ABC):
     # Paid to the courier when the parcel arrives (cash on delivery): offered
     # only while every line of the order ships, so never for a download.
     paid_on_delivery: bool = False
+    # The customer's company pays later on agreed terms. Its own app switches it on
+    # (``offered_to``), only the customer, signed in, may choose it, and it writes
+    # itself on the order once its limit allows: an order marked with a method paid
+    # later delivers its downloads at once.
+    on_credit: bool = False
+
+    def offered_to(self, user) -> bool:
+        """Whether ``user`` (None: a guest) may choose this method."""
+        return True
+
+    def label_for(self, user) -> str:
+        """What checkout calls it for ``user``."""
+        return self.label
 
     def is_configured(self) -> bool:
         """Whether this gateway can take a payment right now.
@@ -115,23 +128,28 @@ class GatewayRegistry:
         return [
             g
             for g in self._gateways.values()
-            if is_enabled(g.slug)
+            if (g.on_credit or is_enabled(g.slug))
             and (is_staff or not g.staff_only)
             and (ships or not g.paid_on_delivery)
             and _configured(g)
+            and _offered(g, user)
         ]
+
+    def sells_on_credit(self) -> bool:
+        """Whether some customer may pay later here; says nothing about who."""
+        return any(g.on_credit and _configured(g) for g in self._gateways.values())
 
     def default(self, *, user=None, ships: bool = True) -> PaymentGateway | None:
         """Stripe when it can take payments, else the first working method.
 
-        A staff-only method is the default only when nothing else is offered;
+        A staff-only method, or one on credit, is the default only when nothing else is offered;
         ``None`` means the store cannot take a payment at all.
         """
         offered = self.enabled_gateways(user=user, ships=ships)
         for g in offered:
             if g.slug == 'stripe':
                 return g
-        return next((g for g in offered if not g.staff_only), None) or (
+        return next((g for g in offered if not g.staff_only and not g.on_credit), None) or (
             offered[0] if offered else None
         )
 
@@ -141,6 +159,14 @@ def _configured(gateway: PaymentGateway) -> bool:
         return bool(gateway.is_configured())
     except Exception:  # noqa: BLE001 — a broken check means "not ready", never a 500
         logger.warning('payments: %s.is_configured() failed', gateway.slug, exc_info=True)
+        return False
+
+
+def _offered(gateway: PaymentGateway, user) -> bool:
+    try:
+        return bool(gateway.offered_to(user))
+    except Exception:  # noqa: BLE001 — as above: not offered, never a 500
+        logger.warning('payments: %s.offered_to() failed', gateway.slug, exc_info=True)
         return False
 
 

@@ -37,16 +37,11 @@ def recalc(draft) -> None:
 def convert_to_order(draft) -> Any:
     """Spawn a real `orders.Order` from this draft. Returns the new Order.
 
-    Keeps the staff-entered prices (a draft is a custom quote, so it does not go
-    through the cart's price seam), but runs the two steps every other order
-    gets: the fail-closed stock reservation inside this transaction, and
-    ORDER_PLACED — which is what sends the confirmation and feeds fraud checks,
-    affiliates, CRM and analytics. Both were skipped before.
+    Keeps the staff-entered prices (a draft does not go through the cart's price
+    seam); ``orders.placement.place_order`` runs the steps every other order gets.
     """
-    from morpheus.core import MorpheusEvents, hook_registry
-    from plugins.installed.orders.models import Order, OrderItem
-    from plugins.installed.orders.payment_deadline import hold_for_payment
-    from plugins.installed.orders.services import check_sale_countries
+    from plugins.installed.orders.models import Order
+    from plugins.installed.orders.placement import Line, place_order
 
     # Lock the draft so two clicks on "Convert" can't make two orders.
     draft = type(draft).objects.select_for_update().get(pk=draft.pk)
@@ -54,17 +49,20 @@ def convert_to_order(draft) -> Any:
         return Order.objects.get(pk=draft.converted_order_id)
     if draft.status == 'cancelled':
         raise ValueError('This draft is cancelled.')
-    # A book's rule decides where it may be sold; the draft's address is where it goes.
-    check_sale_countries(
-        list(draft.lines.select_related('variant__product')),
-        shipping_address=draft.shipping_address,
-        billing_address=draft.billing_address,
-    )
-
-    order = Order.objects.create(
+    order = place_order(
         customer=draft.customer,
-        email=draft.customer_email or (draft.customer.email if draft.customer else ''),
-        channel=draft.channel,
+        email=draft.customer_email,
+        lines=[
+            Line(
+                product=line.variant.product if line.variant else None,
+                variant=line.variant,
+                product_name=line.product_name,
+                sku=line.sku,
+                unit_price=line.unit_price,
+                quantity=line.quantity,
+            )
+            for line in draft.lines.select_related('variant__product')
+        ],
         subtotal=draft.subtotal,
         tax_total=draft.tax_total,
         shipping_total=draft.shipping_total,
@@ -72,31 +70,13 @@ def convert_to_order(draft) -> Any:
         total=draft.total,
         shipping_address=draft.shipping_address,
         billing_address=draft.billing_address,
-        customer_notes=draft.note,
+        channel=draft.channel,
+        note=draft.note,
         source='draft',
     )
-    for line in draft.lines.all():
-        OrderItem.objects.create(
-            order=order,
-            variant=line.variant,
-            product=getattr(line.variant, 'product', None) if line.variant else None,
-            product_name=line.product_name,
-            sku=line.sku,
-            unit_price=line.unit_price,
-            quantity=line.quantity,
-            total_price=line.unit_price * line.quantity,
-        )
-    # Short stock raises and rolls the conversion back (InsufficientStockError).
-    hook_registry.filter(
-        MorpheusEvents.ORDER_RESERVE_STOCK, value=0, order=order, raise_errors=True
-    )
-    # Paid later (by link, by phone, by hand): keep it out of the unpaid-order
-    # sweep, which cancelled every converted draft after an hour.
-    hold_for_payment(order, reason='draft')
     draft.status = 'converted'
     draft.converted_order_id = str(order.id)
     draft.save(update_fields=['status', 'converted_order_id', 'updated_at'])
-    hook_registry.fire(MorpheusEvents.ORDER_PLACED, order=order)
     return order
 
 

@@ -1,0 +1,62 @@
+{% extends "admin_dashboard/base.html" %}
+{% block title %}Quotes · Morpheus{% endblock %}
+
+{% block content %}
+<div class="space-y-4">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-semibold tracking-tight">Quotes</h1>
+      <p class="text-sm text-[color:var(--text-muted)]">Prices you agreed with a customer, which they accept as an order.</p>
+    </div>
+    <a data-modal="#quote-form" data-modal-follow href="?add=1#quote-form" class="btn btn-primary"><i data-lucide="plus" class="h-4 w-4"></i> New quote</a>
+  </div>
+
+  {% if quotes_off %}
+  <div class="card card-padded text-sm">
+    <strong>Quotes are switched off.</strong> You can write one, but not send it, until you
+    <a class="underline" href="{% url 'admin_dashboard:plugin_settings' 'b2b' %}#f-b2b-quotes_enabled">switch them on</a>.
+  </div>
+  {% endif %}
+
+  <div class="card card-padded" id="quote-form"{% if not request.GET.add %} hidden{% endif %}>
+    <h2 class="text-sm font-semibold mb-3">New quote</h2>
+    <form method="post" class="grid gap-3 sm:grid-cols-2">
+      {% csrf_token %}
+      <label class="text-sm">
+        <span class="block text-xs text-[color:var(--text-muted)] mb-1">Customer's email</span>
+        <input name="email" type="email" class="input">
+      </label>
+      <label class="text-sm">
+        <span class="block text-xs text-[color:var(--text-muted)] mb-1">Company (optional)</span>
+        <input name="company" maxlength="200" list="known-companies" class="input">
+        <datalist id="known-companies">{% for name in known_companies %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+      </label>
+      <div class="sm:col-span-2"><button class="btn btn-primary text-sm" type="submit">Start the quote</button></div>
+    </form>
+  </div>
+
+  <div class="card overflow-hidden">
+    {% if quotes %}
+    <div class="overflow-x-auto">
+    <table class="morph-table morph-table-zebra">
+      <thead><tr><th>Quote</th><th>For</th><th>Status</th><th class="text-right">Total</th><th>Open until</th><th>Order</th></tr></thead>
+      <tbody>
+        {% for q in quotes %}
+        <tr>
+          <td class="font-medium"><a class="hover:underline" href="{% url 'b2b_dashboard:quote_detail' q.pk %}">{{ q.quote_number }}</a></td>
+          <td>{{ q.account.name|default:q.contact_email|default:"—" }}</td>
+          <td>{% include "b2b/dashboard/_quote_state.html" with quote=q %}</td>
+          <td class="text-right font-mono">{{ q.total }}</td>
+          <td class="text-xs text-[color:var(--text-muted)]">{{ q.valid_until|date:"Y-m-d"|default:"—" }}</td>
+          <td>{% if q.converted_order %}<a class="underline" href="/dashboard/orders/{{ q.converted_order.order_number }}/">#{{ q.converted_order.order_number }}</a>{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <div class="card-padded text-sm text-[color:var(--text-muted)]">No quotes yet.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

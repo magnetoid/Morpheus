@@ -98,12 +98,12 @@ def _is_service(item) -> bool:
 def _waived(order) -> bool:
     """The customer asked for the digital content at once at checkout, and it is
     delivered: the order is paid, or placed with a gateway paid later."""
-    from plugins.installed.orders.tasks import OFFLINE_GATEWAYS  # noqa: PLC0415
+    from plugins.installed.orders.offline import is_offline  # noqa: PLC0415
 
     waiver = (order.metadata or {}).get('digital_withdrawal_waiver') or {}
     if not (isinstance(waiver, dict) and waiver.get('accepted')):
         return False
-    return order.payment_status in _PAID or order.payment_gateway in OFFLINE_GATEWAYS
+    return order.payment_status in _PAID or is_offline(order)
 
 
 def _goods_start(order):

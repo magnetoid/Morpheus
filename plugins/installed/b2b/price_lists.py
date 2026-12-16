@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import re
 from decimal import Decimal, InvalidOperation
 
-from django.contrib.auth import get_user_model
 from django.db import transaction
 
 
@@ -75,29 +73,13 @@ def shop_price(product, edition):
 def add_company(price_list, name: str, emails=()):
     """Put a company on the list, with the customers who buy for it.
 
-    Returns ``(company, emails nobody has an account under)``. The company is made
-    when no one of that name exists; people already in it stay.
+    Returns ``(company, emails nobody has an account under)``.
     """
-    from plugins.installed.crm.models import Account
+    from plugins.installed.b2b import companies
 
-    name = (name or '').strip()
-    if not name:
-        raise PriceListError('Enter the company’s name.')
-    company = Account.objects.filter(name__iexact=name).first()
-    if company is None:
-        company = Account.objects.create(name=name[:200])
-    unknown = []
-    for email in split_emails(emails):
-        person = get_user_model().objects.filter(email__iexact=email).first()
-        if person is None:
-            unknown.append(email)
-        else:
-            company.customers.add(person)
+    try:
+        company, unknown = companies.save_company(name, emails)
+    except companies.CompanyError as e:
+        raise PriceListError(str(e)) from e
     price_list.accounts.add(company)
     return company, unknown
-
-
-def split_emails(emails) -> list[str]:
-    """Addresses from a typed line or a list, each once, in order."""
-    text = emails if isinstance(emails, str) else ' '.join(str(e) for e in emails or ())
-    return list(dict.fromkeys(e for e in re.split(r'[\s,;]+', text.lower()) if e))

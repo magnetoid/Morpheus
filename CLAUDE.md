@@ -1620,7 +1620,7 @@ storefront page. Every answer under a private prefix is `private, no-store`
 **Convention — a digital line delivers itself, and the buyer's Library lists it (v0.148.0).**
 One rule, `digital_products/library.py:is_delivered`: a digital line (variant type `digital` or
 `audiobook`, or product type `digital`) is delivered when its order is paid, placed with an offline
-gateway (`orders.tasks.OFFLINE_GATEWAYS`: cash on delivery, bank transfer; owner, 2026-11-09), or
+gateway (`orders/offline.py:offline_gateways`: cash on delivery, bank transfer; owner, 2026-11-09), or
 fulfilled or shipped, and never while its card is only held or the hold was given back (v0.155.0);
 it never waits for a shipment, and a dashboard order with nothing that ships
 offers no fulfilment (dotbooks' owner delivered a PDF by "shipping" it). Cash on delivery is never
@@ -2016,6 +2016,22 @@ be paid. Stripe hands a second attempt the same intent through its idempotency k
 `create_payment_intent` reuses that intent's row. `Order` has `staff_notes` and `customer_notes`, no
 `notes`. Guarded by `payments/tests/test_pay_link.py`, `test_failed_payment_email.py`,
 `orders/tests/test_payment_deadline.py` and `draft_orders/tests/test_payment_link.py`.
+
+**Convention — a quote becomes an order through one door, and credit needs a confirmed email (v0.223.0).**
+An order nobody checked out (a converted draft, an accepted quote) is placed by
+`orders/placement.py:place_order` and nothing else: agreed prices, the sale-country rule, the stock
+reservation, the payment hold and ORDER_PLACED. A sent quote is locked; accepting names the version the
+customer read (`quotes.version`), so an open page never accepts a changed one, and it leads to `/pay/<token>/`.
+`net_terms` (b2b) is a payment gateway with `on_credit`: its app switches it on, `offered_to(user)`
+decides, the pay page shows it only to the order's own signed-in customer, and it writes
+`payment_gateway` itself once the limit is checked under the agreement's lock. Routing must never write
+that slug first: b2b adds it to `orders/offline.py:offline_gateways` (the `OFFLINE_GATEWAYS` filter), so a refused order carrying it would deliver its downloads; and it is never a fallback for another slug.
+An order on credit stays payable from its link after it ships (`pay_link.ON_CREDIT`), and a held card on one is
+charged at once. An order on account keeps its lines (`ORDER_EDIT_BLOCKERS`), since the limit is checked once.
+What a company owes is every open unpaid order with its id in `metadata['net_terms']`, whatever gateway
+is tried later. Whatever trusts a person because of their address asks `core/auth/verified.py`, which
+keeps the proof per address (an emailed code or a confirmed link); `Customer.is_verified` has no writer.
+Guarded by `b2b/tests/test_quotes.py`, `test_net_terms.py` and `core/tests/test_verified_email.py`.
 
 **Convention — a market prices in its own currency from one function, and a rate the merchant typed wins (v0.165.0).**
 `markets/pricing.py:market_price(product, market, variant=None)` answers what a product costs in a market: the store
@@ -2739,7 +2755,7 @@ without taking money until v0.87.2 — nothing called it yet, but the first
 delayed-capture flow would have marked unpaid orders captured for every gateway
 that never implemented it (`test_capture_base.py`). Same for the order sweep:
 `expire_pending_orders` cancelled cash-on-delivery and bank-transfer orders
-after an hour (they are paid later by design); `OFFLINE_GATEWAYS` are exempt.
+after an hour (they are paid later by design); `offline_gateways()` are exempt.
 Relatedly, deciding who is a visitor has one home:
 `core.utils.crawlers.is_crawler_user_agent` (crawlers, HTTP libraries and empty
 user agents are not browsers) — analytics browsing signals and GA4 both use it;

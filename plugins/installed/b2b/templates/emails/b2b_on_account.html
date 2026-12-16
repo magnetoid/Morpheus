@@ -1,0 +1,9 @@
+{% extends "emails/_layout.html" %}
+{% block title %}Order #{{ order.order_number }} is on your company account{% endblock %}
+{% block preheader %}{{ order.total }}, to be paid by {{ due|date:"F j, Y" }}.{% endblock %}
+{% block body %}
+  <p>Hi{% if order.customer.first_name %} {{ order.customer.first_name }}{% endif %},</p>
+  <p>Order <strong>#{{ order.order_number }}</strong> is on your company account. Please pay <strong>{{ order.total }}</strong> by <strong>{{ due|date:"F j, Y" }}</strong>.</p>
+  <p style="margin-top:18px;"><a href="{{ pay_url }}" style="display:inline-block;background:#0e0e0e;color:#f6f1e7;text-decoration:none;padding:12px 22px;border-radius:9999px;font-size:14px;font-weight:600;">See the order</a></p>
+  <p class="muted">Or open this link: {{ pay_url }}</p>
+{% endblock %}

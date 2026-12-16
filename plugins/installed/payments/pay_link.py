@@ -20,6 +20,10 @@ OPEN_STATUSES = ('pending', 'confirmed', 'processing')
 #: card that was given back while the order stayed open.
 UNPAID = ('unpaid', 'released')
 
+#: On an order's metadata: a method on credit took it, so it may ship unpaid and is
+#: still paid from its link, whatever way to pay is tried.
+ON_CREDIT = 'on_credit'
+
 #: Email template per kind of link.
 _EMAIL = {'link': 'payment_link', 'failed': 'payment_failed'}
 
@@ -27,12 +31,13 @@ _EMAIL = {'link': 'payment_link', 'failed': 'payment_failed'}
 def state(order) -> str:
     """``'payable'``, ``'paid'`` (paid, held or refunded), ``'nothing'`` (a total
     of zero) or ``'cancelled'`` (cancelled, refunded, or past the point of
-    payment: shipped, delivered)."""
+    payment: shipped, delivered, unless it was bought on credit)."""
     if order.status in ('cancelled', 'refunded'):
         return 'cancelled'
     if (order.payment_status or 'unpaid') not in UNPAID:
         return 'paid'
-    if order.status not in OPEN_STATUSES:
+    md = order.metadata if isinstance(order.metadata, dict) else {}
+    if order.status not in OPEN_STATUSES and not md.get(ON_CREDIT):
         return 'cancelled'
     if order.total.amount <= 0:
         return 'nothing'

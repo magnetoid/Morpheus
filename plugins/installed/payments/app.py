@@ -240,11 +240,11 @@ class PaymentsPlugin(Plugin):
         while the order is one a link can pay."""
         if order is None or key != 'order_edited':
             return value
-        from plugins.installed.orders.tasks import OFFLINE_GATEWAYS  # noqa: PLC0415
+        from plugins.installed.orders.offline import is_offline  # noqa: PLC0415
         from plugins.installed.payments import pay_link  # noqa: PLC0415
 
         # Cash on delivery and bank transfer are paid their own way.
-        offline = (order.payment_gateway or '') in OFFLINE_GATEWAYS
+        offline = is_offline(order)
         if offline or pay_link.state(order) != 'payable':
             return value
         return [*(value or []), {'label': 'Pay for your order', 'url': pay_link.pay_url(order)}]

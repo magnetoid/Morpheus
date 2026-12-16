@@ -27,6 +27,7 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods
 
 from core import bot_check
+from core.auth import verified
 from core.auth.services import consume_otp, issue_otp, send_otp_email
 from core.hooks import MorpheusEvents, hook_registry
 from core.ratelimit import client_ip_address
@@ -187,6 +188,7 @@ def otp_verify(request: HttpRequest) -> HttpResponse:  # noqa: PLR0911 — one r
             # Successful verify clears any pending fail counter.
             cache.delete(fail_key)
             # The code reached the inbox, so this person controls the address.
+            verified.record(user, user.email)
             hook_registry.fire(
                 MorpheusEvents.CUSTOMER_EMAIL_VERIFIED, customer=user, email=user.email
             )

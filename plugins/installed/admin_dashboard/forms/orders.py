@@ -30,10 +30,10 @@ class RefundForm(forms.Form):
     def __init__(self, *args, order=None, **kwargs):
         self.order = order
         super().__init__(*args, **kwargs)
+        from plugins.installed.orders.offline import is_offline
         from plugins.installed.orders.refunds import default_settle
-        from plugins.installed.orders.tasks import OFFLINE_GATEWAYS
 
-        offline = (getattr(order, 'payment_gateway', '') or '') in OFFLINE_GATEWAYS
+        offline = is_offline(order)
         choices = [
             (
                 '',

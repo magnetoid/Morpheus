@@ -1,0 +1,15 @@
+Hi{% if quote.contact.first_name %} {{ quote.contact.first_name }}{% endif %},
+
+Here is your quote {{ quote.quote_number }}. Read it in full and accept it here:
+
+{{ quote_url }}
+{% if quote.note_to_customer %}
+{{ quote.note_to_customer }}
+{% endif %}
+{% for line in lines %}{{ line.quantity }}x {{ line.description }} — {{ line.line_total }}
+{% endfor %}
+Total: {{ quote.total }}
+{% if quote.valid_until %}
+It is open until {{ quote.valid_until|date:"F j, Y" }}.
+{% endif %}
+— The team

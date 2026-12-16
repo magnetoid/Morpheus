@@ -93,12 +93,13 @@ def cancels_at(order) -> datetime | None:
     """When the unpaid-order sweep will cancel ``order`` for want of payment, or
     None when it will not (no deadline, the sweep is off, or the order is not one
     it cancels). The only deadline a customer is told about."""
-    from plugins.installed.orders.tasks import OFFLINE_GATEWAYS, _expiry_minutes  # noqa: PLC0415
+    from plugins.installed.orders.offline import is_offline  # noqa: PLC0415
+    from plugins.installed.orders.tasks import _expiry_minutes  # noqa: PLC0415
 
     deadline = deadline_of(order)
     if deadline is None or _expiry_minutes() <= 0:
         return None
-    if order.status != 'pending' or (order.payment_gateway or '') in OFFLINE_GATEWAYS:
+    if order.status != 'pending' or is_offline(order):
         return None
     return deadline
 

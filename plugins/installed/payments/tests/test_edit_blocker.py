@@ -55,6 +55,8 @@ class _Gateway:
     """A gateway that notes what it was asked, and what the order's row said
     while it was asked."""
 
+    on_credit = False
+
     def __init__(self, slug='stripe'):
         self.slug = slug
         self.asked = []

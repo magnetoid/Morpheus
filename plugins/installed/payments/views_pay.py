@@ -24,6 +24,7 @@ _TOKEN_LENGTH = 43
 def pay_order(request, token: str):
     from plugins.installed.orders.models import Order  # noqa: PLC0415
     from plugins.installed.payments import pay_link  # noqa: PLC0415
+    from plugins.installed.payments.gateway import gateway_registry  # noqa: PLC0415
     from plugins.installed.payments.services import routing  # noqa: PLC0415
 
     token = (token or '').strip()
@@ -36,8 +37,16 @@ def pay_order(request, token: str):
 
     current = pay_link.state(order)
     methods = []
+    sign_in = False
     if current == 'payable':
         methods = routing.picker_gateways(user=order.customer, ships=routing.order_ships(order))
+        if order.customer_id is None or request.user.pk != order.customer_id:
+            # Whoever holds the link may pay, but only the customer may spend
+            # their company's credit.
+            sign_in = any(m.get('on_credit') for m in methods) or (
+                order.customer_id is None and gateway_registry.sells_on_credit()
+            )
+            methods = [m for m in methods if not m.get('on_credit')]
     selected = (request.POST.get('payment_method') or '').strip()
     error = ''
     if request.method == 'POST' and current == 'payable' and methods:
@@ -63,6 +72,7 @@ def pay_order(request, token: str):
             'payment_methods': methods,
             'selected_payment_method': selected,
             'error': error,
+            'sign_in_for_terms': sign_in,
             'seo_title': f'Pay for order #{order.order_number}',
         },
     )

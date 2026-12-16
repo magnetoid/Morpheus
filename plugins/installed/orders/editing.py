@@ -341,12 +341,12 @@ def edit_order(  # noqa: PLR0912, PLR0913, PLR0915 — one transaction, read top
     from core.hooks import MorpheusEvents, hook_registry  # noqa: PLC0415
     from core.sale_countries import CountryNeeded, NotSoldInCountry, check_line  # noqa: PLC0415
     from plugins.installed.orders.models import Order, OrderItem  # noqa: PLC0415
+    from plugins.installed.orders.offline import is_offline  # noqa: PLC0415
     from plugins.installed.orders.payment_deadline import hold_for_payment  # noqa: PLC0415
     from plugins.installed.orders.services import (  # noqa: PLC0415
         _resolve_unit_price,
         address_country,
     )
-    from plugins.installed.orders.tasks import OFFLINE_GATEWAYS  # noqa: PLC0415
 
     notify = notify_default() if notify is None else bool(notify)
     note = (note or '').strip()[:500]
@@ -591,7 +591,7 @@ def edit_order(  # noqa: PLR0912, PLR0913, PLR0915 — one transaction, read top
                     'The stock for this order could not be updated just now, so nothing '
                     'was changed. Try again in a moment.'
                 ) from e
-            if (order.payment_gateway or '') not in OFFLINE_GATEWAYS:
+            if not is_offline(order):
                 # Paid from a link: the customer gets the payment window again.
                 hold_for_payment(order, reason='edit')
 

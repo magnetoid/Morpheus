@@ -497,6 +497,11 @@ class MorpheusEvents:
     ORDER_RESERVE_STOCK = 'order.reserve_stock'
 
     # ── Editing a placed order (orders/editing.py, v0.201.0) ───────────────
+    # OFFLINE_GATEWAYS — filter, value=list of payment method slugs paid later by
+    #   design, no kwargs. An app appends its own method (b2b: net_terms), read by
+    #   orders/offline.py: such an order is no abandoned checkout.
+    OFFLINE_GATEWAYS = 'payment.offline_gateways'  # filter
+
     # ORDER_EDIT_BLOCKERS — filter, value=list of str, kwargs: order=Order. An
     #   app appends why this order's lines must stay as they are, in words for
     #   the merchant: gift_cards and loyalty_points (part of it was paid with a

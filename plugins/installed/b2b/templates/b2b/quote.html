@@ -1,0 +1,72 @@
+{% extends "storefront/base.html" %}
+{% load i18n morph %}
+{% comment %}A quote's public page (b2b.views_quote). It uses the classes every theme's base defines.{% endcomment %}
+
+{% block extra_head %}{{ block.super }}
+<style>.quote-field { display: block; width: 100%; margin-top: .25rem; padding: .65rem .75rem; border: 1px solid var(--rule); border-radius: 6px; font: inherit; }</style>
+{% endblock %}
+
+{% block content %}
+<section style="padding: 3rem 0 5rem;">
+  <div class="wrap" style="max-width: 640px;">
+    <p class="eyebrow">{% blocktrans with number=quote.quote_number %}Quote {{ number }}{% endblocktrans %}{% if quote.account %} · {{ quote.account.name }}{% endif %}</p>
+    {% if state == 'open' %}
+    <h1 class="display display-l" style="margin: 1rem 0 1rem;">{% trans "Your quote" %}</h1>
+    {% if last_day %}<p class="meta">{% blocktrans with day=last_day %}Open until {{ day }}.{% endblocktrans %}</p>{% endif %}
+    {% elif state == 'accepted' %}
+    <h1 class="display display-l" style="margin: 1rem 0 1rem;">{% trans "You accepted this quote" %}</h1>
+    <p><a href="/pay/{{ quote.converted_order.public_token }}/">{% blocktrans with number=quote.converted_order.order_number %}See order #{{ number }}{% endblocktrans %}</a></p>
+    {% elif state == 'declined' %}
+    <h1 class="display display-l" style="margin: 1rem 0 1rem;">{% trans "You declined this quote" %}</h1>
+    <p class="meta">{% trans "If you change your mind, please ask us for a new one." %}</p>
+    {% elif state == 'changing' %}
+    <h1 class="display display-l" style="margin: 1rem 0 1rem;">{% trans "We are changing this quote" %}</h1>
+    <p class="meta">{% trans "We will email you when it is ready." %}</p>
+    {% else %}
+    <h1 class="display display-l" style="margin: 1rem 0 1rem;">{% trans "This quote has expired" %}</h1>
+    <p class="meta">{% trans "Please ask us for a new one." %}</p>
+    {% endif %}
+
+    {% if lines %}
+    {% if quote.note_to_customer %}<p style="margin: 1.25rem 0;">{{ quote.note_to_customer|linebreaksbr }}</p>{% endif %}
+    <div style="border: 1px solid var(--rule); border-radius: 6px; padding: 1.25rem; margin: 1.5rem 0;">
+      {% for line in lines %}
+      <div style="display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid var(--rule);">
+        <div><p>{{ line.description }}</p><p class="meta">{{ line.quantity }} × {{ line.unit_price|money }}</p></div>
+        <p style="font-weight: 600; white-space: nowrap;">{{ line.line_total|money }}</p>
+      </div>
+      {% endfor %}
+      {% if quote.discount_total.amount %}<div style="display: flex; justify-content: space-between; padding-top: .75rem;"><p>{% trans "Discount" %}</p><p>−{{ quote.discount_total|money }}</p></div>{% endif %}
+      {% if shipping %}<div style="display: flex; justify-content: space-between; padding-top: .75rem;"><p>{% trans "Shipping" %}</p><p>{{ shipping|money }}</p></div>{% endif %}
+      {% if quote.tax_total.amount %}<div style="display: flex; justify-content: space-between; padding-top: .75rem;"><p>{% trans "Tax" %}</p><p>{{ quote.tax_total|money }}</p></div>{% endif %}
+      <div style="display: flex; justify-content: space-between; padding-top: 1rem;"><p>{% trans "Total" %}</p><p style="font-size: 1.35rem; font-weight: 600;">{{ quote.total|money }}</p></div>
+    </div>
+    {% endif %}
+
+    {% if error %}<p role="alert" style="border: 1px solid var(--rule); border-radius: 6px; padding: .75rem 1rem; margin-bottom: 1.25rem;">{{ error }}</p>{% endif %}
+
+    {% if state == 'open' %}
+    <form method="post" action="">
+      {% csrf_token %}
+      <input type="hidden" name="version" value="{{ version }}">
+      {% if ships %}
+      <h2 style="font-size: 1.15rem; margin-bottom: .75rem;">{% trans "Where should we send it?" %}</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .75rem;">
+        <label>{% trans "First name" %}<input name="first_name" value="{{ address.first_name }}" required maxlength="200" autocomplete="given-name" class="quote-field"></label>
+        <label>{% trans "Last name" %}<input name="last_name" value="{{ address.last_name }}" required maxlength="200" autocomplete="family-name" class="quote-field"></label>
+        <label>{% trans "Address" %}<input name="line1" value="{{ address.line1 }}" required maxlength="200" autocomplete="address-line1" class="quote-field"></label>
+        <label>{% trans "Apartment, floor (optional)" %}<input name="line2" value="{{ address.line2 }}" maxlength="200" autocomplete="address-line2" class="quote-field"></label>
+        <label>{% trans "City" %}<input name="city" value="{{ address.city }}" required maxlength="200" autocomplete="address-level2" class="quote-field"></label>
+        <label>{% trans "Postal code" %}<input name="postal_code" value="{{ address.postal_code }}" required maxlength="200" autocomplete="postal-code" class="quote-field"></label>
+        <label>{% trans "Phone (optional)" %}<input name="phone" type="tel" value="{{ address.phone }}" maxlength="200" autocomplete="tel" class="quote-field"></label>
+      </div>
+      <p class="meta" style="margin: .75rem 0 1.25rem;">{% blocktrans %}This quote is for delivery to {{ country }}.{% endblocktrans %}</p>
+      {% endif %}
+      {% if terms %}<p class="meta" style="margin-bottom: 1.25rem;">{% trans "Your company can pay later. Sign in with your email code on the next page to use its terms." %}</p>{% endif %}
+      <button type="submit" name="answer" value="accept" class="btn btn-primary" style="width: 100%; justify-content: center;">{% blocktrans with amount=quote.total|money %}Accept and order for {{ amount }}{% endblocktrans %}</button>
+      <button type="submit" name="answer" value="decline" formnovalidate class="btn" style="width: 100%; margin-top: .75rem; justify-content: center;">{% trans "Decline" %}</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
