@@ -47,7 +47,18 @@ class ShippingQueryExtension:
             'country': address.country or '',
             'region': getattr(address, 'state', '') or '',
         }
-        rates = list_available_rates(cart=cart, country=addr['country'], region=addr['region'])
+        rates = list_available_rates(
+            cart=cart,
+            country=addr['country'],
+            region=addr['region'],
+            address={
+                'line1': address.line1 or '',
+                'city': address.city or '',
+                'state': addr['region'],
+                'postal_code': address.postal_code or '',
+                'country': addr['country'],
+            },
+        )
 
         out: list[ShippingRateQuoteType] = []
         for r in rates:

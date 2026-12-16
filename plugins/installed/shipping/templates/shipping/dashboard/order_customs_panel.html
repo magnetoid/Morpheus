@@ -1,0 +1,20 @@
+<div class="space-y-3 text-sm" data-customs-panel>
+  <p class="text-xs text-[color:var(--text-muted)]">This order crosses a customs border. These are the details its customs form needs; a label bought here carries them.</p>
+  <div class="overflow-x-auto">
+    <table class="morph-table text-xs">
+      <thead><tr><th>Goods</th><th>HS code</th><th>Origin</th><th class="text-right">Weight</th><th class="text-right">Value</th></tr></thead>
+      <tbody>
+      {% for line in customs.lines %}
+        <tr>
+          <td>{{ line.quantity }} × {% if line.product %}<a href="{% url 'admin_dashboard:product_edit' line.product.pk %}" class="underline">{{ line.description }}</a>{% else %}{{ line.description }}{% endif %}</td>
+          <td class="font-mono">{% if line.hs_code %}{{ line.hs_code }}{% else %}<span class="text-[color:var(--danger)] font-sans">No HS code</span>{% endif %}</td>
+          <td>{% if line.origin %}{{ line.origin }}{% else %}<span class="text-[color:var(--danger)]">No country</span>{% endif %}</td>
+          <td class="text-right whitespace-nowrap">{% if line.weight_kg %}{{ line.weight_kg|floatformat:"-3" }} kg{% else %}—{% endif %}</td>
+          <td class="text-right whitespace-nowrap">{{ line.value|floatformat:2 }} {{ line.currency }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if customs.missing %}<p class="text-xs text-[color:var(--danger)]">{{ customs.missing }}</p>{% endif %}
+</div>

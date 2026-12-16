@@ -105,6 +105,7 @@
             <span class="meta">{{ r|money }}</span>
           </label>
           {% endfor %}
+          {% storefront_blocks "checkout_rates_extra" %}
         </fieldset>
         {% endif %}
         {% endif %} {# no_shipping_required #}

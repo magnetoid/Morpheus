@@ -100,6 +100,63 @@ class ShippingPlugin(Plugin):
                         'days show nothing.'
                     ),
                 },
+                **{
+                    f'default_parcel_{side}': {
+                        'type': 'string',
+                        'default': '',
+                        'title': f'Usual box: {side} (cm)',
+                        'description': (
+                            'The box carriers are told about for products without a size of '
+                            'their own. All three sides are needed.'
+                        ),
+                    }
+                    for side in ('length', 'width', 'height')
+                },
+                'customs_signer': {
+                    'type': 'string',
+                    'default': '',
+                    'title': 'Who signs customs declarations',
+                    'description': (
+                        'The person who certifies what a label declares. A label for a '
+                        'parcel that crosses a customs border needs it.'
+                    ),
+                    'maxLength': 100,
+                    # It signs a legal statement: the merchant's own to give.
+                    'x-agent-writable': False,
+                },
+                'customs_default_origin': {
+                    'type': 'string',
+                    'default': '',
+                    'title': 'Default country of origin',
+                    'description': (
+                        'A two-letter country code for products that name none of their own.'
+                    ),
+                    'maxLength': 2,
+                },
+                'customs_default_hs_code': {
+                    'type': 'string',
+                    'default': '',
+                    'title': 'Default HS code',
+                    'description': (
+                        'For products that name none of their own; 4901.99 is printed books.'
+                    ),
+                    'maxLength': 20,
+                },
+                'import_charges_notice': {
+                    'type': 'boolean',
+                    'default': False,
+                    'title': 'Say at checkout that import charges may be due',
+                    'description': (
+                        'Shown with the shipping choices when the order crosses a customs border.'
+                    ),
+                },
+                'import_charges_text': {
+                    'type': 'string',
+                    'default': '',
+                    'title': 'What the import-charges notice says',
+                    'description': 'Blank uses the standard wording.',
+                    'maxLength': 400,
+                },
             },
         }
 
@@ -118,6 +175,7 @@ class ShippingPlugin(Plugin):
             cart=cart,
             country=(address.get('country') or '').strip(),
             region=(address.get('region') or address.get('state') or '').strip(),
+            address=address,
         )
         from plugins.installed.shipping.seo_graph import (  # noqa: PLC0415
             delivery_estimate,
@@ -149,9 +207,13 @@ class ShippingPlugin(Plugin):
         return on_seo_jsonld_graph(value, page=page, request=request, **kwargs)
 
     def on_order_panels(self, value, order=None, request=None, **kwargs):
-        from plugins.installed.shipping.order_panel import order_panel  # noqa: PLC0415
+        from plugins.installed.shipping.order_panel import (  # noqa: PLC0415
+            customs_panel,
+            order_panel,
+        )
 
-        return order_panel(value, order=order, request=request, **kwargs)
+        value = order_panel(value, order=order, request=request, **kwargs)
+        return customs_panel(value, order=order, request=request, **kwargs)
 
     def on_cart_breakdown(self, value, cart=None, address=None, shipping_rate_id=None, **kwargs):
         if cart is None or not isinstance(value, dict):
@@ -166,7 +228,13 @@ class ShippingPlugin(Plugin):
 
             country = (address or {}).get('country', '') if address else ''
             region = (address or {}).get('region', '') if address else ''
-            quote = quote_rate(cart=cart, rate_id=shipping_rate_id, country=country, region=region)
+            quote = quote_rate(
+                cart=cart,
+                rate_id=shipping_rate_id,
+                country=country,
+                region=region,
+                address=address,
+            )
             if not quote:
                 return value
 
@@ -238,6 +306,7 @@ class ShippingPlugin(Plugin):
                 rate_id=shipping_rate_id,
                 country=country,
                 region=region,
+                address=address,
             )
             if quote and quote['amount']:
                 return value + quote['amount']
@@ -250,11 +319,18 @@ class ShippingPlugin(Plugin):
         from plugins.installed.shipping.agent_tools import (  # noqa: PLC0415
             add_flat_rate_tool,
             buy_label_tool,
+            customs_details_tool,
             list_zones_tool,
             set_rate_tool,
         )
 
-        return [list_zones_tool, add_flat_rate_tool, set_rate_tool, buy_label_tool]
+        return [
+            list_zones_tool,
+            add_flat_rate_tool,
+            set_rate_tool,
+            buy_label_tool,
+            customs_details_tool,
+        ]
 
     def contribute_storefront_blocks(self) -> list:
         # "Add X for free shipping" progress bar in the cart summary. Self-hides
@@ -272,6 +348,12 @@ class ShippingPlugin(Plugin):
             StorefrontBlock(
                 slot='shipping_rates',
                 template='shipping/blocks/rates.html',
+                priority=10,
+            ),
+            # Import charges may be due, under the shipping choices (off by default).
+            StorefrontBlock(
+                slot='checkout_rates_extra',
+                template='shipping/blocks/import_charges.html',
                 priority=10,
             ),
         ]

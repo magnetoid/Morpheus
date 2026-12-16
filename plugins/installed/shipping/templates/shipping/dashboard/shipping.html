@@ -133,7 +133,7 @@
                  value="{% if edit_rate.flat_amount %}{{ edit_rate.flat_amount.amount }}{% endif %}"
                  class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm font-mono"
                  placeholder="5.99">
-          <span class="mt-1 block text-[color:var(--text-muted)]">A flat fee, the price below the free-over amount, or a pickup fee (blank = free pickup).</span>
+          <span class="mt-1 block text-[color:var(--text-muted)]">A flat fee, the price below the free-over amount, or a pickup fee (blank = free pickup). For live rates: what to charge while the carrier gives no price.</span>
         </label>
         <label class="block text-xs">
           <span class="text-[color:var(--text-muted)]">Free over ({{ store_currency }})</span>
@@ -294,6 +294,57 @@
               <input type="checkbox" name="show_delivery_estimate" id="f-shipping-show_delivery_estimate" class="mt-0.5"{% if shipping_config.show_delivery_estimate %} checked{% endif %}>
               <span>Show delivery estimate at checkout <span class="block text-xs text-[color:var(--text-muted)]">Under each shipping choice, the handling time plus the rate's delivery days, in business days. The order page and the order email repeat it.</span></span>
             </label>
+          </div>
+          <div class="md:col-span-2">
+            <span class="text-xs text-[color:var(--text-muted)]">Your usual box, in cm · what carriers are told for products without a size of their own. Leave blank if you have none.</span>
+            <div class="grid grid-cols-3 gap-3">
+              <label class="block text-xs">
+                <span class="text-[color:var(--text-muted)]">Length</span>
+                <input type="number" name="default_parcel_length" id="f-shipping-default_parcel_length" value="{{ shipping_config.default_parcel_length|default_if_none:'' }}" placeholder="" min="0" step="0.01"
+                       class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+              </label>
+              <label class="block text-xs">
+                <span class="text-[color:var(--text-muted)]">Width</span>
+                <input type="number" name="default_parcel_width" id="f-shipping-default_parcel_width" value="{{ shipping_config.default_parcel_width|default_if_none:'' }}" placeholder="" min="0" step="0.01"
+                       class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+              </label>
+              <label class="block text-xs">
+                <span class="text-[color:var(--text-muted)]">Height</span>
+                <input type="number" name="default_parcel_height" id="f-shipping-default_parcel_height" value="{{ shipping_config.default_parcel_height|default_if_none:'' }}" placeholder="" min="0" step="0.01"
+                       class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+              </label>
+            </div>
+          </div>
+          <div class="md:col-span-2">
+            <span class="text-xs text-[color:var(--text-muted)]">Customs · for parcels that cross a customs border. The defaults stand in for products that name none of their own.</span>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <label class="block text-xs">
+                <span class="text-[color:var(--text-muted)]">Who signs the declaration</span>
+                <input type="text" name="customs_signer" id="f-shipping-customs_signer" value="{{ shipping_config.customs_signer|default_if_none:'' }}" placeholder="First and last name" maxlength="100"
+                       class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+              </label>
+              <label class="block text-xs">
+                <span class="text-[color:var(--text-muted)]">Default country of origin</span>
+                <select name="customs_default_origin" id="f-shipping-customs_default_origin" class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+                  <option value="">None</option>
+                  {% for code, label in countries %}<option value="{{ code }}"{% if shipping_config.customs_default_origin == code %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+              </label>
+              <label class="block text-xs">
+                <span class="text-[color:var(--text-muted)]">Default HS code</span>
+                <input type="text" name="customs_default_hs_code" id="f-shipping-customs_default_hs_code" value="{{ shipping_config.customs_default_hs_code|default_if_none:'' }}" placeholder="4901.99 (printed books)"
+                       class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+              </label>
+            </div>
+            <label class="mt-3 flex items-start gap-2 text-sm">
+              <input type="checkbox" name="import_charges_notice" id="f-shipping-import_charges_notice" class="mt-0.5"{% if shipping_config.import_charges_notice %} checked{% endif %}>
+              <span>Say at checkout that import charges may be due <span class="block text-xs text-[color:var(--text-muted)]">Under the shipping choices, when the order crosses a customs border.</span></span>
+            </label>
+              <label class="block text-xs">
+                <span class="text-[color:var(--text-muted)]">What it says</span>
+                <input type="text" name="import_charges_text" id="f-shipping-import_charges_text" value="{{ shipping_config.import_charges_text|default_if_none:'' }}" placeholder="Blank uses the standard wording" maxlength="400"
+                       class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+              </label>
           </div>
         </div>
         <div class="flex justify-end">

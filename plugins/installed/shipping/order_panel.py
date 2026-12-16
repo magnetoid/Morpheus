@@ -49,3 +49,21 @@ def order_panel(value, order=None, request=None, **_: Any):
     )
     value.append({'label': 'Shipping labels', 'html': html, 'priority': 30})
     return value
+
+
+def customs_panel(value, order=None, request=None, **_: Any):
+    """What to declare about an order that crosses a customs border, carrier or not."""
+    if order is None or not isinstance(value, list):
+        return value
+    from django.template.loader import render_to_string  # noqa: PLC0415
+
+    from plugins.installed.shipping.customs import order_customs  # noqa: PLC0415
+
+    details = order_customs(order)
+    if details is None:
+        return value
+    html = render_to_string(
+        'shipping/dashboard/order_customs_panel.html', {'customs': details}, request=request
+    )
+    value.append({'label': 'Customs', 'html': html, 'priority': 31})
+    return value

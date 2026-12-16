@@ -17,6 +17,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from core.authz import require_capability
+from core.utils.countries import country_choices
 from morpheus.app import dashboard_trail
 
 logger = logging.getLogger('morpheus.shipping')
@@ -89,6 +90,51 @@ def _load_config() -> dict:
     return _shipping_config()
 
 
+def _origin_addresses(post) -> dict[str, dict]:
+    """The carriers' origin addresses, pasted as JSON."""
+    out: dict[str, dict] = {}
+    for field in ('shippo_default_address', 'easypost_default_address'):
+        raw = (post.get(field) or '').strip()
+        label = field.replace('_', ' ')
+        try:
+            parsed = json.loads(raw) if raw else {}
+        except ValueError:
+            raise ValueError(f'{label}: must be valid JSON.') from None
+        if not isinstance(parsed, dict):
+            raise ValueError(f'{label}: must be a JSON object.')
+        out[field] = parsed
+    return out
+
+
+def _handling_values(post) -> dict:
+    """How long an order waits before it leaves (shipping.seo_graph publishes it to
+    Google). Blank = not stated: no handling time is claimed anywhere."""
+    from plugins.installed.shipping.seo_graph import clean_handling  # noqa: PLC0415
+
+    return clean_handling(
+        post.get('handling_days_min'),
+        post.get('handling_days_max'),
+        post.get('handling_cutoff_time'),
+    )
+
+
+def _customs_values(post) -> dict:
+    """The usual box and the customs defaults, checked; ``ValueError`` for the merchant."""
+    from plugins.installed.catalog.shipping_details import SIDES, clean  # noqa: PLC0415
+
+    out = {}
+    for side in SIDES:
+        value = clean(side, post.get(f'default_parcel_{side}'))
+        out[f'default_parcel_{side}'] = '' if value is None else f'{value.normalize():f}'
+    if any(out.values()) and not all(out.values()):
+        raise ValueError('Give all three sides of your usual box, or none.')
+    out['customs_default_origin'] = clean('origin_country', post.get('customs_default_origin'))
+    out['customs_default_hs_code'] = clean('hs_code', post.get('customs_default_hs_code'))
+    out['customs_signer'] = (post.get('customs_signer') or '').strip()[:100]
+    out['import_charges_text'] = (post.get('import_charges_text') or '').strip()[:400]
+    return out
+
+
 def _save_config(request) -> None:
     """Persist carrier credentials + the tax-on-shipping flag to the shipping
     plugin's PluginConfig.config — the same dict services.quote_rate reads.
@@ -99,32 +145,11 @@ def _save_config(request) -> None:
     if instance is None:
         messages.error(request, 'Shipping plugin unavailable.')
         return
-    # Validate the JSON origin addresses up front so a bad paste can't half-save.
-    addresses: dict[str, dict] = {}
-    for field in ('shippo_default_address', 'easypost_default_address'):
-        raw = (request.POST.get(field) or '').strip()
-        if not raw:
-            addresses[field] = {}
-            continue
-        try:
-            parsed = json.loads(raw)
-        except ValueError:
-            messages.error(request, f'{field.replace("_", " ")}: must be valid JSON.')
-            return
-        if not isinstance(parsed, dict):
-            messages.error(request, f'{field.replace("_", " ")}: must be a JSON object.')
-            return
-        addresses[field] = parsed
-    # How long an order waits before it leaves (shipping.seo_graph publishes it
-    # to Google). Blank = not stated: no handling time is claimed anywhere.
-    from plugins.installed.shipping.seo_graph import clean_handling  # noqa: PLC0415
-
+    # Everything is read before anything is saved, so a bad value can't half-save.
     try:
-        handling = clean_handling(
-            request.POST.get('handling_days_min'),
-            request.POST.get('handling_days_max'),
-            request.POST.get('handling_cutoff_time'),
-        )
+        addresses = _origin_addresses(request.POST)
+        customs = _customs_values(request.POST)
+        handling = _handling_values(request.POST)
     except ValueError as exc:
         messages.error(request, str(exc))
         return
@@ -145,8 +170,9 @@ def _save_config(request) -> None:
     )
     for key in ('label_carrier', 'label_service'):
         instance.set_config(key, (request.POST.get(key) or '').strip()[:100])
-    for key, val in handling.items():
+    for key, val in {**handling, **customs}.items():
         instance.set_config(key, val)
+    instance.set_config('import_charges_notice', bool(request.POST.get('import_charges_notice')))
     # The estimate under each checkout choice (F5): a box, so absent means off.
     instance.set_config('show_delivery_estimate', bool(request.POST.get('show_delivery_estimate')))
     messages.success(request, 'Carrier settings saved.')
@@ -226,6 +252,7 @@ def zones(request):
             'edit_zone': edit_zone,
             'edit_rate': edit_rate,
             'shipping_config': cfg,
+            'countries': country_choices('en'),
             'shippo_address_json': (
                 json.dumps(cfg.get('shippo_default_address'), indent=2)
                 if cfg.get('shippo_default_address')

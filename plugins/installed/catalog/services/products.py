@@ -22,6 +22,10 @@ from django.core.files.base import ContentFile
 from django.db import transaction
 from django.utils.text import slugify
 
+from plugins.installed.catalog.shipping_details import FIELDS as SHIPPING_FIELDS
+from plugins.installed.catalog.shipping_details import ShippingDetailError
+from plugins.installed.catalog.shipping_details import clean as clean_shipping
+
 from ._helpers import (
     _ALLOWED_IMAGE_TYPES,
     _MAX_IMAGE_BYTES,
@@ -256,6 +260,11 @@ def create_product(  # noqa: PLR0912, PLR0915
                     v = Decimal(str(v))  # noqa: PLW2901
                 except (InvalidOperation, TypeError, ValueError):
                     raise PublishError('weight must be a number') from None
+        elif k in SHIPPING_FIELDS:
+            try:
+                v = clean_shipping(k, v)  # noqa: PLW2901
+            except ShippingDetailError as e:
+                raise PublishError(str(e)) from None
         elif k in {
             'is_featured',
             'is_taxable',
@@ -408,6 +417,11 @@ def update_product(*, slug: str, **fields) -> dict[str, str]:  # noqa: PLR0912, 
                     v = Decimal(str(v))
                 except (InvalidOperation, TypeError, ValueError):
                     raise PublishError('weight must be a number') from None
+        elif k in SHIPPING_FIELDS:
+            try:
+                v = clean_shipping(k, v)  # noqa: PLW2901
+            except ShippingDetailError as e:
+                raise PublishError(str(e)) from None
         elif k in {
             'is_featured',
             'is_taxable',

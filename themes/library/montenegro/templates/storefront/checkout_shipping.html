@@ -36,6 +36,7 @@
             </label>
             {% endfor %}
           </div>
+          {% storefront_blocks "checkout_rates_extra" %}
           {% else %}
           <p class="meta">{% trans "No shipping rates available for this address. Configure shipping zones in the dashboard, or contact support." %}</p>
           {% endif %}

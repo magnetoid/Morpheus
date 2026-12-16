@@ -99,3 +99,12 @@ def shipping_rate_cards() -> list[dict]:
             continue  # checkout cannot quote a flat rate with no amount
         cards.append(card)
     return cards
+
+
+@register.simple_tag
+def import_charges(*addresses) -> str:
+    """The notice that import charges may be due at the first of these addresses that is
+    there, or ''. The checkout steps pass it as ``address``, the one-page form as ``form``."""
+    from plugins.installed.shipping.customs import import_charges_text  # noqa: PLC0415
+
+    return import_charges_text(next((a for a in addresses if a), None))

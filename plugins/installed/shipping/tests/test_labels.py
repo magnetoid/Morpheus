@@ -22,6 +22,13 @@ ORIGIN = {
     'zip': '85330',
     'country': 'ME',
 }
+CONFIG = {
+    'shippo_api_key': 'shippo_test',
+    'shippo_default_address': ORIGIN,
+    # The parcel leaves one customs area for another.
+    'customs_signer': 'Mara Signer',
+    'customs_default_origin': 'ME',
+}
 ADDRESS = {
     'first_name': 'Ana',
     'last_name': 'Buyer',
@@ -86,7 +93,9 @@ def _shippo(*, txn=None, status=200):
     EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
     DEFAULT_FROM_EMAIL='shop@example.com',
 )
-class LabelTests(TestCase):
+class LabelTestCase(TestCase):
+    """A paid order of two lamps, from Montenegro to Germany, with Shippo set up."""
+
     def setUp(self):
         from plugins.installed.catalog.models import Product
         from plugins.installed.orders.models import Order, OrderItem
@@ -94,9 +103,7 @@ class LabelTests(TestCase):
 
         PluginConfig.objects.update_or_create(
             plugin_name='shipping',
-            defaults={
-                'config': {'shippo_api_key': 'shippo_test', 'shippo_default_address': ORIGIN}
-            },
+            defaults={'config': dict(CONFIG)},
         )
         self.lamp = Product.objects.create(
             name='Lamp',
@@ -127,6 +134,8 @@ class LabelTests(TestCase):
         with self.captureOnCommitCallbacks(execute=True):
             return fn(*args, **kwargs)
 
+
+class LabelTests(LabelTestCase):
     def test_ship_with_label_records_the_parcel_with_its_tracking(self):
         from plugins.installed.shipping.labels import ship_with_label
 
@@ -401,7 +410,10 @@ class LabelTests(TestCase):
         from plugins.models import PluginConfig
 
         PluginConfig.objects.filter(plugin_name='shipping').update(
-            config={'easypost_api_key': 'ep_test', 'easypost_default_address': ORIGIN}
+            config={
+                'easypost_api_key': 'ep_test',
+                'easypost_default_address': {**ORIGIN, 'country': 'DE'},
+            }
         )
         calls = []
 
@@ -469,9 +481,7 @@ class LabelPanelAndViewTests(TestCase):
 
         PluginConfig.objects.update_or_create(
             plugin_name='shipping',
-            defaults={
-                'config': {'shippo_api_key': 'shippo_test', 'shippo_default_address': ORIGIN}
-            },
+            defaults={'config': dict(CONFIG)},
         )
         self.staff = get_user_model().objects.create_user(
             username='ops', email='ops@example.com', password='x', is_staff=True, is_superuser=True

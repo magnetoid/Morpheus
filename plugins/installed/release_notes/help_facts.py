@@ -18,6 +18,7 @@ SLOT_WORDS: dict[str, str] = {
     'auth_login_extra': 'the sign-in page',
     'cart_summary_extra': 'the cart summary',
     'checkout_extra': 'the checkout page',
+    'checkout_rates_extra': 'the checkout, under the shipping choices',
     'footer_extra': 'the shop footer',
     'footer_legal': "the footer's legal links",
     'global_below_body': 'every shop page, at the end',

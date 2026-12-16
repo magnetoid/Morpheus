@@ -1,7 +1,7 @@
 {% extends "admin_dashboard/base.html" %}
 {% block title %}{% if variant %}{{ variant.name }}{% else %}New variant{% endif %} · {{ product.name }}{% endblock %}
 
-{% load morph_dashboard %}
+{% load morph_dashboard %}{% load l10n %}
 {% block breadcrumb %}{% url 'admin_dashboard:product_edit' product_id=product.id as product_url %}{% if variant %}{% breadcrumb product.name product_url variant.name %}{% else %}{% breadcrumb product.name product_url "New variant" %}{% endif %}{% endblock %}
 
 {% block content %}
@@ -78,6 +78,15 @@
           <label class="block text-sm font-medium mb-1">Weight</label>
           <input type="number" step="0.001" min="0" name="weight" class="input" value="{{ form.weight.value|default:'' }}">
           <p class="text-xs text-[color:var(--text-muted)] mt-1">Used for shipping rate calculation (physical variants only).</p>
+        </div>
+        <div>
+          <span class="block text-sm font-medium mb-1">Size (length, width, height)</span>
+          <div class="grid grid-cols-3 gap-2">
+            <input type="number" step="0.01" min="0" name="length" class="input" aria-label="Length" value="{{ form.length.value|default_if_none:''|unlocalize }}">
+            <input type="number" step="0.01" min="0" name="width" class="input" aria-label="Width" value="{{ form.width.value|default_if_none:''|unlocalize }}">
+            <input type="number" step="0.01" min="0" name="height" class="input" aria-label="Height" value="{{ form.height.value|default_if_none:''|unlocalize }}">
+          </div>
+          <p class="text-xs text-[color:var(--text-muted)] mt-1">In {{ product.size_unit|default:"cm" }}. Leave all three blank to use the product's.</p>
         </div>
         <div>
           <label class="inline-flex items-center gap-2 text-sm mt-6">

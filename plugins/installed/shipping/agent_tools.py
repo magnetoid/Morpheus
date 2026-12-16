@@ -266,3 +266,51 @@ def buy_label_tool(*, order_number: str, parcel: str = '', provider: str = '') -
         display=f'#{order.order_number}: {label.get_provider_display()} label'
         + (f', tracking {label.tracking_number}' if label.tracking_number else ''),
     )
+
+
+@tool(
+    name='shipping.customs_details',
+    description=(
+        "What an order's customs form needs: each product's HS code, country of origin, "
+        "weight and value, and what is missing. Set a product's own with "
+        'catalog.update_product (hs_code, origin_country, weight, length, width, height, '
+        "size_unit), or the store's defaults with settings.set on the 'shipping' app: "
+        'customs_default_origin, customs_default_hs_code, default_parcel_length, '
+        'default_parcel_width, default_parcel_height (cm).'
+    ),
+    scopes=['orders.read'],
+    schema={
+        'type': 'object',
+        'properties': {'order_number': {'type': 'string'}},
+        'required': ['order_number'],
+    },
+)
+def customs_details_tool(*, order_number: str) -> ToolResult:
+    from plugins.installed.orders.models import Order
+    from plugins.installed.shipping.customs import order_customs
+
+    order = Order.objects.filter(order_number=order_number).first()
+    if order is None:
+        raise ToolError(f'order not found: {order_number}')
+    details = order_customs(order)
+    lines = details['lines'] if details else []
+    return ToolResult(
+        output={
+            'order_number': order.order_number,
+            'destination': (order.shipping_address or {}).get('country', ''),
+            'crosses_customs_border': details is not None,
+            'items': [
+                {
+                    'product': line['description'],
+                    'slug': getattr(line['product'], 'slug', ''),
+                    'quantity': line['quantity'],
+                    'hs_code': line['hs_code'],
+                    'origin_country': line['origin'],
+                    'weight_kg': str(line['weight_kg']),
+                    'value': f'{line["value"]:.2f} {line["currency"]}',
+                }
+                for line in lines
+            ],
+            'missing': details['missing'] if details else '',
+        }
+    )

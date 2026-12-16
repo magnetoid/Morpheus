@@ -1,4 +1,5 @@
 {% extends "admin_dashboard/base.html" %}
+{% load l10n %}
 {% load metafields_tags %}
 {% load morph %}
 {% load richtext %}
@@ -516,6 +517,53 @@
       </div>
     </div>
 
+    {# Size and customs: on the product for every kind that ships; an edition may have its own size. #}
+    <div class="card card-padded space-y-3" data-pt-show="simple,bundle,variable">
+      <h2 class="font-semibold text-sm">Size &amp; customs</h2>
+      <p class="text-xs text-[color:var(--text-muted)]">One packed unit. Carriers price a parcel by its size, and a parcel that crosses a customs border needs the rest.</p>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-sm font-medium mb-1" for="id_length">Length</label>
+            <input type="number" step="0.01" min="0" name="length" id="id_length" class="input" value="{{ form.length.value|default_if_none:''|unlocalize }}">
+            {% for error in form.length.errors %}<p class="text-xs text-[color:var(--danger)] mt-1">{{ error }}</p>{% endfor %}
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1" for="id_width">Width</label>
+            <input type="number" step="0.01" min="0" name="width" id="id_width" class="input" value="{{ form.width.value|default_if_none:''|unlocalize }}">
+            {% for error in form.width.errors %}<p class="text-xs text-[color:var(--danger)] mt-1">{{ error }}</p>{% endfor %}
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1" for="id_height">Height</label>
+            <input type="number" step="0.01" min="0" name="height" id="id_height" class="input" value="{{ form.height.value|default_if_none:''|unlocalize }}">
+            {% for error in form.height.errors %}<p class="text-xs text-[color:var(--danger)] mt-1">{{ error }}</p>{% endfor %}
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1" for="id_size_unit">Size unit</label>
+            <select name="size_unit" id="id_size_unit" class="input">
+              <option value="cm">cm</option>
+              <option value="in"{% if form.size_unit.value == 'in' %} selected{% endif %}>in</option>
+            </select>
+          </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-sm font-medium mb-1" for="id_origin_country">Country of origin</label>
+          <select name="origin_country" id="id_origin_country" class="input">
+            <option value="">Not set</option>
+            {% for code, label in form.origin_countries %}<option value="{{ code }}"{% if form.origin_country.value == code %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+          <p class="text-xs text-[color:var(--text-muted)] mt-1">Where it was made or printed.</p>
+          {% for error in form.origin_country.errors %}<p class="text-xs text-[color:var(--danger)] mt-1">{{ error }}</p>{% endfor %}
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1" for="id_hs_code">HS code</label>
+          <input type="text" name="hs_code" id="id_hs_code" class="input font-mono" value="{{ form.hs_code.value|default_if_none:'' }}" placeholder="4901.99" inputmode="numeric">
+          <p class="text-xs text-[color:var(--text-muted)] mt-1">The customs code for this kind of goods, 6 to 12 digits.</p>
+          {% for error in form.hs_code.errors %}<p class="text-xs text-[color:var(--danger)] mt-1">{{ error }}</p>{% endfor %}
+        </div>
+      </div>
+    </div>
+
     <div class="card card-padded space-y-3" data-pt-show="digital">
       <h2 class="font-semibold text-sm">Digital delivery</h2>
       <p class="text-xs text-[color:var(--text-muted)]">
@@ -676,6 +724,18 @@
               <div style="flex:1;" data-physical-only {% if v.variant_type != 'physical' %}hidden{% endif %}>
                 <label class="block text-xs font-medium mb-1">Weight</label>
                 <input type="number" step="0.001" min="0" name="weight" value="{{ v.weight|default:'' }}" class="input">
+              </div>
+              <div style="flex:1;" data-physical-only {% if v.variant_type != 'physical' %}hidden{% endif %}>
+                <label class="block text-xs font-medium mb-1">Length</label>
+                <input type="number" step="0.01" min="0" name="length" value="{{ v.length|default_if_none:''|unlocalize }}" class="input" placeholder="As product">
+              </div>
+              <div style="flex:1;" data-physical-only {% if v.variant_type != 'physical' %}hidden{% endif %}>
+                <label class="block text-xs font-medium mb-1">Width</label>
+                <input type="number" step="0.01" min="0" name="width" value="{{ v.width|default_if_none:''|unlocalize }}" class="input" placeholder="As product">
+              </div>
+              <div style="flex:1;" data-physical-only {% if v.variant_type != 'physical' %}hidden{% endif %}>
+                <label class="block text-xs font-medium mb-1">Height</label>
+                <input type="number" step="0.01" min="0" name="height" value="{{ v.height|default_if_none:''|unlocalize }}" class="input" placeholder="As product">
               </div>
               <div style="flex:1;">
                 <label class="block text-xs font-medium mb-1">Sort order</label>
