@@ -29,16 +29,19 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_UP, Decimal, InvalidOperation
 
 from django.db import transaction
 from django.utils import timezone
+
+from plugins.installed.shipping.parcels import parcel_size_cm
 
 logger = logging.getLogger('morpheus.shipping')
 
 PROVIDERS = ('shippo', 'easypost')
 NAMES = {'shippo': 'Shippo', 'easypost': 'EasyPost'}
 MIN_WEIGHT_KG = Decimal('0.05')
+_CM_PER_IN = Decimal('2.54')
 TIMEOUT_S = 15
 # A purchase still "being bought" after this long was cut off (a restart, a
 # killed worker) before it could store the carrier's answer.
@@ -86,7 +89,7 @@ def configured_providers(cfg: dict | None = None) -> list[str]:
     ]
 
 
-def _address(raw: dict, *, fallback_name: str, email: str = '') -> dict:
+def carrier_address(raw: dict, *, fallback_name: str, email: str = '') -> dict:
     """An address in the carriers' shape, from a stored order or origin address."""
     name = (
         raw.get('name') or ' '.join(filter(None, (raw.get('first_name'), raw.get('last_name'))))
@@ -146,7 +149,7 @@ def _post(provider: str, url: str, payload: dict, *, api_key: str, buying: bool 
             raise LabelUnconfirmed(unsure)
         raise LabelError(
             f'{name} refused the label (HTTP {resp.status_code}). Check both addresses '
-            "and the products' weights; the details are in the error log."
+            "and the products' weights and sizes; the details are in the error log."
         )
     try:
         return resp.json()
@@ -236,6 +239,55 @@ def _choose_rate(rates: list, provider: str, name: str, order=None) -> dict:
     return answer if any(answer is rate for rate in offered) else chosen
 
 
+def customs_for(provider: str, api_key: str, lines, cfg: dict, origin: dict, dest: dict) -> dict:
+    """The shipment's customs fields: none inside one customs area. Refuses a parcel whose
+    declaration cannot be made. EasyPost keeps it as a record of its own, made here."""
+    from plugins.installed.shipping import customs  # noqa: PLC0415
+
+    if not customs.crosses_border(origin, dest):
+        return {}
+    reason = customs.missing(customs.declared_lines(lines, cfg), cfg)
+    if reason:
+        raise LabelError(reason)
+    declared = customs.declaration(provider, lines, cfg, origin, _weight_kg(lines))
+    if provider == 'shippo':
+        return {'customs_declaration': declared}
+    record = _post(
+        'easypost',
+        'https://api.easypost.com/v2/customs_infos',
+        {'customs_info': declared},
+        api_key=api_key,
+    )
+    if not record.get('id'):
+        raise LabelError('EasyPost did not take the customs details; try again in a minute.')
+    return {'customs_info': {'id': record['id']}}
+
+
+def shippo_parcel(weight_kg: Decimal, size) -> dict:
+    """A parcel as Shippo takes it. A size is required, so one nobody gave is 10 cm a side."""
+    sides = [_side(cm) for cm in size] if size else ['10', '10', '10']
+    return {
+        **dict(zip(('length', 'width', 'height'), sides, strict=True)),
+        'distance_unit': 'cm',
+        'weight': str(int(weight_kg * 1000)),
+        'mass_unit': 'g',
+    }
+
+
+def _side(cm: Decimal) -> str:
+    rounded = cm.quantize(Decimal('0.1'), rounding=ROUND_UP)
+    return f'{rounded:f}'.removesuffix('.0')
+
+
+def easypost_parcel(weight_kg: Decimal, size) -> dict:
+    """A parcel as EasyPost takes it: ounces, and inches to one decimal."""
+    parcel = {'weight': float(weight_kg * Decimal('35.274'))}
+    if size:
+        inches = [float((cm / _CM_PER_IN).quantize(Decimal('0.1'), ROUND_UP)) for cm in size]
+        parcel.update(zip(('length', 'width', 'height'), inches, strict=True))
+    return parcel
+
+
 def _money(amount, currency) -> tuple[Decimal | None, str]:
     try:
         return Decimal(str(amount)).quantize(Decimal('0.01')), str(currency or '')[:3].upper()
@@ -243,19 +295,20 @@ def _money(amount, currency) -> tuple[Decimal | None, str]:
         return None, ''
 
 
-def _shippo(api_key: str, origin: dict, dest: dict, weight_kg: Decimal, order=None) -> dict:
-    parcel = {
-        'length': '10',
-        'width': '10',
-        'height': '10',
-        'distance_unit': 'cm',
-        'weight': str(int(weight_kg * 1000)),
-        'mass_unit': 'g',
-    }
+def _shippo(api_key: str, origin: dict, dest: dict, lines, order=None) -> dict:
+    cfg = _config()
+    parcel = shippo_parcel(_weight_kg(lines), parcel_size_cm(lines, cfg))
+    customs = customs_for('shippo', api_key, lines, cfg, origin, dest)
     shipment = _post(
         'shippo',
         'https://api.goshippo.com/shipments/',
-        {'address_from': origin, 'address_to': dest, 'parcels': [parcel], 'async': False},
+        {
+            'address_from': origin,
+            'address_to': dest,
+            'parcels': [parcel],
+            'async': False,
+            **customs,
+        },
         api_key=api_key,
     )
     rate = _choose_rate(shipment.get('rates'), 'shippo', 'Shippo', order)
@@ -293,7 +346,9 @@ def _shippo(api_key: str, origin: dict, dest: dict, weight_kg: Decimal, order=No
     }
 
 
-def _easypost(api_key: str, origin: dict, dest: dict, weight_kg: Decimal, order=None) -> dict:
+def _easypost(api_key: str, origin: dict, dest: dict, lines, order=None) -> dict:
+    cfg = _config()
+    customs = customs_for('easypost', api_key, lines, cfg, origin, dest)
     shipment = _post(
         'easypost',
         'https://api.easypost.com/v2/shipments',
@@ -301,7 +356,8 @@ def _easypost(api_key: str, origin: dict, dest: dict, weight_kg: Decimal, order=
             'shipment': {
                 'from_address': origin,
                 'to_address': dest,
-                'parcel': {'weight': float(weight_kg * Decimal('35.274'))},
+                'parcel': easypost_parcel(_weight_kg(lines), parcel_size_cm(lines, cfg)),
+                **customs,
             }
         },
         api_key=api_key,
@@ -343,13 +399,15 @@ def _plan(order, provider: str | None) -> dict:
     provider = provider or available[0]
     if provider not in available:
         raise LabelError(f'{provider} is not set up on the Shipping page.')
-    dest = _address(order.shipping_address or {}, fallback_name='Customer', email=order.email)
+    dest = carrier_address(
+        order.shipping_address or {}, fallback_name='Customer', email=order.email
+    )
     if not (dest['country'] and dest['zip'] and dest['street1']):
         raise LabelError('The order has no full shipping address to put on a label.')
     return {
         'provider': provider,
         'api_key': cfg[f'{provider}_api_key'].strip(),
-        'origin': _address(_origin(cfg, provider), fallback_name='Warehouse'),
+        'origin': carrier_address(_origin(cfg, provider), fallback_name='Warehouse'),
         'dest': dest,
     }
 
@@ -364,9 +422,7 @@ def _buy(label, plan: dict, lines, *, hold: bool = False) -> dict:
     buy = _shippo if plan['provider'] == 'shippo' else _easypost
     rows = ShippingLabel.objects.filter(pk=label.pk)
     try:
-        data = buy(
-            plan['api_key'], plan['origin'], plan['dest'], _weight_kg(lines), order=label.order
-        )
+        data = buy(plan['api_key'], plan['origin'], plan['dest'], lines, order=label.order)
     except LabelUnconfirmed as exc:
         rows.update(status='unconfirmed', fulfillment=None, provider_id=exc.provider_id[:120])
         raise

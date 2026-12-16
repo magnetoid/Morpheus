@@ -2,7 +2,8 @@
 
 Schema (header row, in any order):
     sku, name, slug, price, currency, status, short_description,
-    description, weight, category_slug, is_featured, compare_at_price
+    description, weight, length, width, height, size_unit, origin_country, hs_code,
+    category_slug, is_featured, compare_at_price
 
 Two optional columns set stock, and are never exported: ``stock`` (units on
 hand) and ``warehouse_code`` (else the default warehouse). The inventory app
@@ -24,6 +25,8 @@ from typing import IO
 from django.utils.text import slugify
 from djmoney.money import Money
 
+from plugins.installed.catalog.shipping_details import FIELDS as SHIPPING_FIELDS
+from plugins.installed.catalog.shipping_details import clean as clean_shipping
 from plugins.installed.importers.base import BaseImporter
 
 logger = logging.getLogger('morpheus.importers.csv')
@@ -39,6 +42,7 @@ CSV_FIELDS = [
     'short_description',
     'description',
     'weight',
+    *SHIPPING_FIELDS,
     'category_slug',
     'is_featured',
     'compare_at_price',
@@ -98,6 +102,9 @@ class CsvProductImporter(BaseImporter):
                 defaults['weight'] = Decimal(str(weight))
             except (InvalidOperation, TypeError):
                 pass
+        for field in SHIPPING_FIELDS:
+            if str(row.get(field) or '').strip():  # blank leaves the product's own
+                defaults[field] = clean_shipping(field, row[field])
         cat_slug = (row.get('category_slug') or '').strip()
         if cat_slug:
             cat, _ = Category.objects.get_or_create(
@@ -177,6 +184,7 @@ def export_products_csv(*, queryset=None) -> str:
                 'short_description': p.short_description or '',
                 'description': p.description or '',
                 'weight': str(p.weight) if p.weight else '',
+                **{f: '' if getattr(p, f) is None else getattr(p, f) for f in SHIPPING_FIELDS},
                 'category_slug': p.category.slug if p.category_id else '',
                 'is_featured': '1' if p.is_featured else '0',
                 'compare_at_price': str(p.compare_at_price.amount) if p.compare_at_price else '',

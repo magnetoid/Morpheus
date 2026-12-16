@@ -15,6 +15,8 @@ from core.utils.site import local_input_value, parse_local_datetime
 from django.utils import timezone
 from django.utils.text import slugify
 from morpheus.app import forms
+from plugins.installed.catalog.shipping_details import FIELDS as SHIPPING_FIELDS
+from plugins.installed.catalog.shipping_details import SIDES
 
 from ._helpers import _ensure_html, _money
 
@@ -27,6 +29,24 @@ def _currency_of(product) -> str:
     saved = product is not None and not product._state.adding
     price = product.price if saved else None
     return str(price.currency) if price is not None else settings.STORE_CURRENCY
+
+
+def _clean_shipping(form, fields) -> None:
+    """Read the posted size and customs fields the way every door does."""
+    from plugins.installed.catalog.shipping_details import ShippingDetailError, clean
+
+    for field in fields:
+        try:
+            form.cleaned_data[field] = clean(field, form.cleaned_data.get(field))
+        except ShippingDetailError as exc:
+            form.add_error(field, str(exc))
+
+
+def _apply_shipping(form, target, fields) -> None:
+    """Store the ones the form posted: a form without them leaves them alone."""
+    for field in fields:
+        if field in form.data:
+            setattr(target, field, form.cleaned_data.get(field))
 
 
 class ProductForm(forms.Form):
@@ -95,6 +115,12 @@ class ProductForm(forms.Form):
         min_value=Decimal('0'),
     )
     weight_unit = forms.CharField(max_length=5, required=False, initial='kg')
+    length = forms.CharField(required=False)
+    width = forms.CharField(required=False)
+    height = forms.CharField(required=False)
+    size_unit = forms.CharField(required=False, initial='cm')
+    origin_country = forms.CharField(required=False)
+    hs_code = forms.CharField(required=False)
 
     # Digital products: file upload + delivery toggles. Only persisted
     # when product_type == 'digital'; the front-end hides this section
@@ -157,6 +183,7 @@ class ProductForm(forms.Form):
                 'requires_shipping': instance.requires_shipping,
                 'weight': instance.weight,
                 'weight_unit': instance.weight_unit,
+                **{field: getattr(instance, field) for field in SHIPPING_FIELDS},
                 # SEO lives in the contributed SEO card now — see above.
             }
         super().__init__(*args, **kwargs)
@@ -228,6 +255,7 @@ class ProductForm(forms.Form):
         default the required `price` to 0 instead of failing validation.
         """
         cleaned = super().clean()
+        _clean_shipping(self, SHIPPING_FIELDS)
         product_type = (cleaned.get('product_type') or '').strip()
         if product_type == 'variable':
             if not cleaned.get('price'):
@@ -237,6 +265,12 @@ class ProductForm(forms.Form):
             if cleaned.get('price') is None:
                 self.add_error('price', 'Price is required for this product type.')
         return cleaned
+
+    def origin_countries(self):
+        """The country-of-origin list, for the template."""
+        from core.utils.countries import country_choices
+
+        return country_choices('en')
 
     def _blank_sku(self, product) -> str:
         """The SKU of a product saved without one. The column is unique, so a second
@@ -281,6 +315,7 @@ class ProductForm(forms.Form):
         product.requires_shipping = bool(cd.get('requires_shipping')) and not unshipped
         product.weight = cd.get('weight')
         product.weight_unit = cd.get('weight_unit') or 'kg'
+        _apply_shipping(self, product, SHIPPING_FIELDS)
 
         # The SEO columns are NOT written here any more. They used to be
         # assigned unconditionally from cleaned_data, which meant any POST that
@@ -393,6 +428,10 @@ class VariantForm(forms.Form):
         required=False,
         min_value=Decimal('0'),
     )
+    # Its own size; blank uses the product's.
+    length = forms.CharField(required=False)
+    width = forms.CharField(required=False)
+    height = forms.CharField(required=False)
     # Shopify-parity fields.
     variant_type = forms.ChoiceField(
         choices=VARIANT_TYPE_CHOICES,
@@ -435,6 +474,7 @@ class VariantForm(forms.Form):
                 ),
                 'cost_price': (instance.cost_price.amount if instance.cost_price else None),
                 'weight': instance.weight,
+                **{side: getattr(instance, side) for side in SIDES},
                 'variant_type': getattr(instance, 'variant_type', 'physical'),
                 'requires_shipping': getattr(instance, 'requires_shipping', True),
                 'is_taxable': getattr(instance, 'is_taxable', True),
@@ -458,6 +498,7 @@ class VariantForm(forms.Form):
 
     def clean(self):
         cleaned = super().clean()
+        _clean_shipping(self, SIDES)
         vt = cleaned.get('variant_type') or 'physical'
         # Auto-flip requires_shipping based on variant_type when the
         # merchant didn't explicitly set the checkbox. Digital + virtual
@@ -485,6 +526,7 @@ class VariantForm(forms.Form):
         variant.compare_at_price = _money(cd.get('compare_at_price'), currency)
         variant.cost_price = _money(cd.get('cost_price'), currency)
         variant.weight = cd.get('weight')
+        _apply_shipping(self, variant, SIDES)
         variant.variant_type = cd.get('variant_type') or 'physical'
         variant.requires_shipping = bool(cd.get('requires_shipping'))
         variant.is_taxable = bool(cd.get('is_taxable'))

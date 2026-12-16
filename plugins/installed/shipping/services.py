@@ -9,6 +9,9 @@ from djmoney.money import Money
 
 logger = logging.getLogger('morpheus.shipping')
 
+# 6 x 4 x 2 in: what EasyPost is asked about when neither a product nor the store says.
+_EASYPOST_BOX_CM = (Decimal('15.24'), Decimal('10.16'), Decimal('5.08'))
+
 
 def _matching_zones(country: str, region: str = ''):
     from plugins.installed.shipping.models import ShippingZone  # noqa: PLC0415
@@ -48,7 +51,9 @@ def _quote_one(rate, *, subtotal: Money, total_weight_kg: Decimal = Decimal('0')
     if rate.computation == 'weight_tier':
         return _tier_amount(rate.tiers, total_weight_kg, str(subtotal.currency))
     if rate.computation.startswith('carrier_'):
-        return _carrier_quote(rate, subtotal=subtotal, total_weight_kg=total_weight_kg)
+        quoted = _carrier_quote(rate, subtotal=subtotal, total_weight_kg=total_weight_kg)
+        # The merchant's own price, if any, while the carrier gives none.
+        return quoted if quoted is not None else rate.flat_amount
     return None
 
 
@@ -100,76 +105,121 @@ def _shipping_config() -> dict:
         return {}
 
 
-def _shippo_quote(rate, *, subtotal: Money, total_weight_kg: Decimal):  # noqa: PLR0911
-    """Live rate from Shippo's REST API. ~1 RTT, cached at the cart layer.
+# How long a carrier's answer stands: the checkout shows a price, adds it to the total
+# and places the order on it, each asking again. A carrier that gave none is left
+# alone for a minute, so one that is down does not hold up every page.
+QUOTE_TTL_S = 3600
+QUOTE_RETRY_S = 60
+_NO_ANSWER = 'none'
+#: What a quote depends on in an address: the checkout steps and the order write the
+#: rest (name, phone) differently, and they must all find one answer.
+_QUOTED = ('street1', 'city', 'state', 'zip', 'country')
 
-    Each ShippingRate row carries the Shippo `servicelevel.token` it
-    represents (e.g. ``usps_priority``) in `metadata`. We send a single
-    Shipment to Shippo and return the matching rate. If the row's token
-    is empty, we return the cheapest available rate from any carrier.
-    """
+
+def _question(asked: dict) -> dict:
+    """``asked`` with the buyer's address as a wallet first gives it: no street, and the
+    short form of a British or Canadian postcode. The full address comes only once the
+    shopper has confirmed the price, and must find that same price."""
+    field = 'address_to' if 'address_to' in asked else 'to_address'
+    place = {key: value for key, value in asked[field].items() if key != 'street1'}
+    postcode = place['zip'].replace(' ', '').upper()
+    if place['country'] == 'GB' and len(postcode) >= 5:
+        postcode = postcode[:-3]
+    elif place['country'] == 'CA':
+        postcode = postcode[:3]
+    return {**asked, field: {**place, 'zip': postcode}}
+
+
+def _quote_places(rate, provider: str, cfg: dict) -> tuple[dict, dict] | None:
+    """Origin and destination for a live quote, or None while either has no postcode."""
+    from plugins.installed.shipping.labels import _origin, carrier_address  # noqa: PLC0415
+
+    out = []
+    for raw, name in (
+        (_origin(cfg, provider), 'Warehouse'),
+        (getattr(rate, '_address', None), 'Customer'),
+    ):
+        full = carrier_address(raw if isinstance(raw, dict) else {}, fallback_name=name)
+        if not (full['country'] and full['zip']):
+            logger.debug('%s: no quote without a country and postcode (%s)', provider, name)
+            return None
+        out.append({'name': name, **{key: full[key] for key in _QUOTED}})
+    return out[0], out[1]
+
+
+def _cached_quote(provider: str, asked: dict, ask):
+    """``ask()``'s ``(amount, currency)`` for this exact question, or None."""
+    import hashlib  # noqa: PLC0415
+    import json  # noqa: PLC0415
+
+    from django.core.cache import cache  # noqa: PLC0415
+
+    question = json.dumps(_question(asked), sort_keys=True)
+    key = f'shipping:quote:{provider}:{hashlib.sha256(question.encode()).hexdigest()}'
+    down = f'shipping:quote:{provider}:down'
+    found = cache.get(key)
+    if found is None:
+        if cache.get(down):
+            return None
+        try:
+            found = ask()
+        except Exception as e:  # noqa: BLE001 — a quote never breaks the checkout
+            logger.warning('%s: quote failed: %s', provider, e)
+            found = None
+            # No answer at all (not a refusal of this address): leave it alone for
+            # every buyer, or each would wait for the timeout.
+            if isinstance(e, OSError) and getattr(e, 'response', None) is None:
+                cache.set(down, 1, QUOTE_RETRY_S)
+                return None
+        cache.set(key, found or _NO_ANSWER, QUOTE_TTL_S if found else QUOTE_RETRY_S)
+    return None if not found or found == _NO_ANSWER else found
+
+
+def _in_cart_currency(quoted, currency: str) -> Money | None:
+    """A carrier's price in the cart's currency; without an exchange rate, no quote."""
+    if not quoted:
+        return None
+    from core.pricing import convert  # noqa: PLC0415
+
+    amount = convert(Money(Decimal(quoted[0]), quoted[1] or currency), currency)
+    if amount is None:
+        logger.warning('shipping: no %s to %s rate, so the quote is left out', quoted[1], currency)
+    return amount
+
+
+def _cheapest(rates: list, key: str) -> tuple[str, str] | None:
+    priced = [r for r in rates or [] if r.get(key) not in (None, '')]
+    if not priced:
+        return None
+    best = min(priced, key=lambda r: Decimal(str(r[key])))
+    return str(best[key]), str(best.get('currency') or '').upper()
+
+
+def _shippo_quote(rate, *, subtotal: Money, total_weight_kg: Decimal):
+    """The cheapest live rate Shippo offers for the cart, or None."""
+    from plugins.installed.shipping.labels import MIN_WEIGHT_KG, shippo_parcel  # noqa: PLC0415
+    from plugins.installed.shipping.parcels import parcel_size_cm  # noqa: PLC0415
+
     cfg = _shipping_config()
     api_key = (cfg.get('shippo_api_key') or '').strip()
-    if not api_key:
-        logger.debug('shippo: no api key configured')
+    places = _quote_places(rate, 'shippo', cfg) if api_key else None
+    if places is None:
         return None
-    origin = cfg.get('shippo_default_address') or {}
-    if not (origin.get('country') and origin.get('zip')):
-        logger.debug('shippo: origin address missing country/zip')
-        return None
-
-    metadata = getattr(rate, 'metadata', None) or {}
-    token = (metadata.get('shippo_servicelevel') or '').strip()
-
-    try:
-        import requests  # noqa: PLC0415
-    except ImportError:
-        logger.warning('shippo: `requests` not installed')
-        return None
-
-    # Customer address must come from the cart shipping address; we
-    # accept either pre-resolved on the cart metadata or a fallback to
-    # the rate's zone country (cheap, but a real rate needs an actual
-    # postcode + city).
-    cart_meta = getattr(getattr(rate, '_cart', None), 'metadata', None) or {}
-    dest = cart_meta.get('shipping_address') or {}
-    if not (dest.get('country') and dest.get('zip', dest.get('postal_code'))):
-        logger.debug('shippo: destination missing country + zip')
-        return None
-
-    weight_kg = max(total_weight_kg, Decimal('0.05'))  # Shippo rejects 0
-    weight_g = int(weight_kg * Decimal('1000'))
-
     payload = {
-        'address_from': {
-            'name': origin.get('name', 'Warehouse'),
-            'street1': origin.get('street1', origin.get('line1', '')),
-            'city': origin.get('city', ''),
-            'state': origin.get('state', ''),
-            'zip': origin.get('zip', origin.get('postal_code', '')),
-            'country': origin.get('country', 'US'),
-        },
-        'address_to': {
-            'name': dest.get('name', 'Customer'),
-            'street1': dest.get('street1', dest.get('line1', '')),
-            'city': dest.get('city', ''),
-            'state': dest.get('state', ''),
-            'zip': dest.get('zip', dest.get('postal_code', '')),
-            'country': dest.get('country', ''),
-        },
+        'address_from': places[0],
+        'address_to': places[1],
         'parcels': [
-            {
-                'length': '10',
-                'width': '10',
-                'height': '10',
-                'distance_unit': 'cm',
-                'weight': str(weight_g),
-                'mass_unit': 'g',
-            }
+            shippo_parcel(
+                max(total_weight_kg, MIN_WEIGHT_KG),
+                parcel_size_cm(getattr(rate, '_lines', []), cfg),
+            )
         ],
         'async': False,
     }
-    try:
+
+    def ask():
+        import requests  # noqa: PLC0415
+
         resp = requests.post(
             'https://api.goshippo.com/shipments/',
             json=payload,
@@ -177,118 +227,48 @@ def _shippo_quote(rate, *, subtotal: Money, total_weight_kg: Decimal):  # noqa: 
             timeout=8,
         )
         resp.raise_for_status()
-        data = resp.json()
-    except Exception as e:  # noqa: BLE001 — log + soft-fail
-        logger.warning('shippo: API call failed: %s', e)
-        return None
+        return _cheapest(resp.json().get('rates'), 'amount')
 
-    rates_returned = data.get('rates') or []
-    if not rates_returned:
-        return None
-
-    # Filter to the merchant-selected service level if one is bound.
-    if token:
-        rates_returned = [
-            r for r in rates_returned if (r.get('servicelevel') or {}).get('token') == token
-        ]
-        if not rates_returned:
-            return None
-
-    cheapest = min(rates_returned, key=lambda r: Decimal(str(r.get('amount') or '0')))
-    try:
-        amount = Decimal(str(cheapest.get('amount') or '0'))
-    except Exception:  # noqa: BLE001
-        return None
-    currency = cheapest.get('currency') or str(subtotal.currency)
-    return Money(amount, currency)
+    return _in_cart_currency(_cached_quote('shippo', payload, ask), str(subtotal.currency))
 
 
-def _easypost_quote(rate, *, subtotal: Money, total_weight_kg: Decimal):  # noqa: PLR0911
-    """Live rate from EasyPost. Mirrors Shippo's shape — same envelope,
-    different endpoint + auth.
-    """
+def _easypost_quote(rate, *, subtotal: Money, total_weight_kg: Decimal):
+    """The cheapest live rate EasyPost offers for the cart, or None. Past a customs
+    border it quotes only with a declaration, so the goods' details go along."""
+    from plugins.installed.shipping.labels import (  # noqa: PLC0415
+        MIN_WEIGHT_KG,
+        customs_for,
+        easypost_parcel,
+    )
+    from plugins.installed.shipping.parcels import parcel_size_cm  # noqa: PLC0415
+
     cfg = _shipping_config()
     api_key = (cfg.get('easypost_api_key') or '').strip()
-    if not api_key:
+    places = _quote_places(rate, 'easypost', cfg) if api_key else None
+    if places is None:
         return None
-    origin = cfg.get('easypost_default_address') or cfg.get('shippo_default_address') or {}
-    if not (origin.get('country') and origin.get('zip', origin.get('postal_code'))):
-        return None
+    lines = getattr(rate, '_lines', [])
+    size = parcel_size_cm(lines, cfg) or _EASYPOST_BOX_CM
+    shipment = {
+        'from_address': places[0],
+        'to_address': places[1],
+        'parcel': easypost_parcel(max(total_weight_kg, MIN_WEIGHT_KG), size),
+    }
 
-    try:
+    def ask():
         import requests  # noqa: PLC0415
-    except ImportError:
-        return None
 
-    cart_meta = getattr(getattr(rate, '_cart', None), 'metadata', None) or {}
-    dest = cart_meta.get('shipping_address') or {}
-    if not (dest.get('country') and dest.get('zip', dest.get('postal_code'))):
-        return None
-
-    weight_kg = max(total_weight_kg, Decimal('0.05'))
-    weight_oz = float(weight_kg * Decimal('35.274'))
-
-    metadata = getattr(rate, 'metadata', None) or {}
-    target_carrier = (metadata.get('easypost_carrier') or '').strip().lower()
-    target_service = (metadata.get('easypost_service') or '').strip().lower()
-
-    try:
+        customs = customs_for('easypost', api_key, lines, cfg, *places)
         resp = requests.post(
             'https://api.easypost.com/v2/shipments',
             auth=(api_key, ''),
-            json={
-                'shipment': {
-                    'to_address': {
-                        'street1': dest.get('street1', dest.get('line1', '')),
-                        'city': dest.get('city', ''),
-                        'state': dest.get('state', ''),
-                        'zip': dest.get('zip', dest.get('postal_code', '')),
-                        'country': dest.get('country', ''),
-                    },
-                    'from_address': {
-                        'street1': origin.get('street1', origin.get('line1', '')),
-                        'city': origin.get('city', ''),
-                        'state': origin.get('state', ''),
-                        'zip': origin.get('zip', origin.get('postal_code', '')),
-                        'country': origin.get('country', 'US'),
-                    },
-                    'parcel': {
-                        'length': 6,
-                        'width': 4,
-                        'height': 2,
-                        'weight': weight_oz,
-                    },
-                },
-            },
+            json={'shipment': {**shipment, **customs}},
             timeout=8,
         )
         resp.raise_for_status()
-        data = resp.json()
-    except Exception as e:  # noqa: BLE001
-        logger.warning('easypost: API call failed: %s', e)
-        return None
+        return _cheapest(resp.json().get('rates'), 'rate')
 
-    rates_returned = data.get('rates') or []
-    if not rates_returned:
-        return None
-    if target_carrier:
-        rates_returned = [
-            r for r in rates_returned if (r.get('carrier') or '').lower() == target_carrier
-        ]
-    if target_service:
-        rates_returned = [
-            r for r in rates_returned if (r.get('service') or '').lower() == target_service
-        ]
-    if not rates_returned:
-        return None
-
-    cheapest = min(rates_returned, key=lambda r: Decimal(str(r.get('rate') or '0')))
-    try:
-        amount = Decimal(str(cheapest.get('rate') or '0'))
-    except Exception:  # noqa: BLE001
-        return None
-    currency = cheapest.get('currency') or str(subtotal.currency)
-    return Money(amount, currency)
+    return _in_cart_currency(_cached_quote('easypost', shipment, ask), str(subtotal.currency))
 
 
 def _bookvault_quote(rate, *, subtotal: Money, total_weight_kg: Decimal):
@@ -311,11 +291,8 @@ def _bookvault_quote(rate, *, subtotal: Money, total_weight_kg: Decimal):
     if not country:
         return None
 
-    # Destination postcode — prefer cart.metadata.shipping_address.zip,
-    # but BV's API accepts an empty postcode for international quotes
-    # so we soft-fall-through if absent.
-    cart_meta = getattr(cart, 'metadata', None) or {}
-    dest = cart_meta.get('shipping_address') or {}
+    # BV's API accepts an empty postcode for international quotes.
+    dest = getattr(rate, '_address', None) or {}
     postcode = dest.get('zip') or dest.get('postal_code') or ''
 
     try:
@@ -367,8 +344,20 @@ def product_weight_kg(product, variant=None) -> Decimal:
     return w_d
 
 
-def list_available_rates(*, cart, country: str, region: str = ''):
-    """Return all shippable rates for the cart + address."""
+def has_live_rate(country: str, region: str = '') -> bool:
+    """Whether a live carrier rate is on for this place, priced or not."""
+    return any(
+        zone.rates.filter(is_active=True, computation__startswith='carrier_').exists()
+        for zone in _matching_zones(country, region)
+    )
+
+
+def list_available_rates(
+    *, cart, country: str, region: str = '', address: dict | None = None, rate_id: str = ''
+):
+    """Return all shippable rates for the cart + address. ``address`` is the buyer's whole
+    address, which a live carrier quote needs. ``rate_id`` prices that one alone, so a
+    fixed rate waits for no carrier."""
     items = list(cart.items.select_related('product', 'variant').all())
     if not items:
         return []
@@ -376,9 +365,13 @@ def list_available_rates(*, cart, country: str, region: str = ''):
     currency = str(items[0].unit_price.currency)
     subtotal = Money(subtotal_amount, currency)
 
-    total_weight_kg = Decimal('0')
-    for i in items:
-        total_weight_kg += product_weight_kg(i.product, i.variant) * i.quantity
+    # A download in the same cart adds neither weight nor size to the parcel.
+    from plugins.installed.orders.services import line_ships  # noqa: PLC0415
+
+    lines = [(i, i.quantity) for i in items if line_ships(i)]
+    total_weight_kg = sum(
+        (product_weight_kg(i.product, i.variant) * qty for i, qty in lines), Decimal('0')
+    )
 
     out = []
     seen_zones = set()
@@ -387,6 +380,8 @@ def list_available_rates(*, cart, country: str, region: str = ''):
             continue
         seen_zones.add(zone.id)
         for rate in zone.rates.filter(is_active=True).order_by('priority'):
+            if rate_id and str(rate.id) != rate_id:
+                continue
             # Carrier adapters (Shippo, EasyPost, Bookvault) read these
             # transient attributes off the rate instance. Setting them
             # here is the only place the cart + destination cross the
@@ -394,6 +389,8 @@ def list_available_rates(*, cart, country: str, region: str = ''):
             rate._cart = cart
             rate._country = country
             rate._region = region
+            rate._address = address
+            rate._lines = lines
             amount = _quote_one(rate, subtotal=subtotal, total_weight_kg=total_weight_kg)
             if amount is None:
                 continue
@@ -410,7 +407,9 @@ def list_available_rates(*, cart, country: str, region: str = ''):
     return out
 
 
-def quote_rate(*, cart, rate_id: str, country: str, region: str = ''):
+def quote_rate(*, cart, rate_id: str, country: str, region: str = '', address: dict | None = None):
     """Quote a specific rate by id."""
-    rates = list_available_rates(cart=cart, country=country, region=region)
-    return next((r for r in rates if r['rate_id'] == rate_id), None)
+    rates = list_available_rates(
+        cart=cart, country=country, region=region, address=address, rate_id=str(rate_id)
+    )
+    return rates[0] if rates else None

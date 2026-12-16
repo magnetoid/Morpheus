@@ -25,6 +25,8 @@ from urllib.parse import urlparse
 import requests
 from django.utils.text import slugify
 
+from plugins.installed.catalog.shipping_details import FIELDS as SHIPPING_FIELDS
+
 logger = logging.getLogger('morpheus.catalog.services')
 
 
@@ -68,6 +70,8 @@ _PRODUCT_SCALAR_FIELDS = {
     'nofollow',
     # numeric (handled in coercion)
     'weight',
+    # size and customs (catalog/shipping_details.py)
+    *SHIPPING_FIELDS,
 }
 
 _VALID_PRODUCT_TYPES = {'simple', 'variable', 'digital', 'bundle'}

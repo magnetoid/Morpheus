@@ -319,6 +319,15 @@ class Product(models.Model):
     # Shipping
     weight = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
     weight_unit = models.CharField(max_length=5, default='kg')
+    length = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    width = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    height = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    size_unit = models.CharField(max_length=2, default='cm', db_default='cm')
+    # What a customs form says about it (catalog/shipping_details.py reads typed values).
+    origin_country = models.CharField(
+        max_length=2, blank=True, default='', db_default='', help_text='Where it was made.'
+    )
+    hs_code = models.CharField(max_length=12, blank=True, default='', db_default='')
     requires_shipping = models.BooleanField(default=True)
 
     # SEO — basic
@@ -766,6 +775,10 @@ class ProductVariant(models.Model):
     attribute_values = models.ManyToManyField(AttributeValue, blank=True)
     image = models.ForeignKey(ProductImage, on_delete=models.SET_NULL, null=True, blank=True)
     weight = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
+    # Its own size, in the product's unit; blank uses the product's.
+    length = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    width = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    height = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
 
     # ── Shopify parity — per-variant fulfillment + tax + inventory ─────
     variant_type = models.CharField(

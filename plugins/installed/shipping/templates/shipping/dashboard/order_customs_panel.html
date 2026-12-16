@@ -1,0 +1,17 @@
+<div class="space-y-3 text-sm" data-customs-panel>
+  <p class="text-xs text-[color:var(--text-muted)]">This order crosses a customs border. These are the details its customs form needs; a label bought here carries them.</p>
+  <ul class="space-y-3 text-xs">
+  {% for line in customs.lines %}
+    <li>
+      <p class="text-sm">{{ line.quantity }} × {% if line.product %}<a href="{% url 'admin_dashboard:product_edit' line.product.pk %}" class="underline">{{ line.description }}</a>{% else %}{{ line.description }}{% endif %}</p>
+      <dl class="mt-1 space-y-1">
+        <div class="flex justify-between gap-3"><dt class="text-[color:var(--text-muted)]">HS code</dt><dd>{% if line.hs_code %}<span class="font-mono">{{ line.hs_code }}</span>{% else %}<span class="text-[color:var(--danger)]">No HS code</span>{% endif %}</dd></div>
+        <div class="flex justify-between gap-3"><dt class="text-[color:var(--text-muted)]">Country of origin</dt><dd>{% if line.origin %}{{ line.origin }}{% else %}<span class="text-[color:var(--danger)]">No country</span>{% endif %}</dd></div>
+        <div class="flex justify-between gap-3"><dt class="text-[color:var(--text-muted)]">Weight</dt><dd>{% if line.weight_kg %}{{ line.weight_kg|floatformat:"-3" }} kg{% else %}Not set{% endif %}</dd></div>
+        <div class="flex justify-between gap-3"><dt class="text-[color:var(--text-muted)]">Value</dt><dd>{{ line.value|floatformat:2 }} {{ line.currency }}</dd></div>
+      </dl>
+    </li>
+  {% endfor %}
+  </ul>
+  {% if customs.missing %}<p class="text-xs text-[color:var(--danger)]">{{ customs.missing }}</p>{% endif %}
+</div>

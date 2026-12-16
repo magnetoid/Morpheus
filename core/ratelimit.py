@@ -42,6 +42,8 @@ _RULES = [
     # like the other auth entry points.
     (re.compile(r'^/auth/(login|signup|password/reset|otp)/?'), 'auth', 10),
     (re.compile(r'^/search/?'), 'search', 30),
+    # Each new address may ask a carrier for a live price.
+    (re.compile(r'^/payments/express/quote/?'), 'express_quote', 30),
 ]
 _GLOBAL_BUCKET = 'global'
 _DEFAULT_GLOBAL_PER_MINUTE = 300

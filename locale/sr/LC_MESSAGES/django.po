@@ -5141,6 +5141,10 @@ msgstr[2] "%(min)s–%(max)s radnih dana"
 msgid "Estimated delivery"
 msgstr "Očekivana isporuka"
 
+#: plugins/installed/shipping/customs.py
+msgid "This order ships from another customs area. Import duty, tax or a handling fee may be due when it arrives."
+msgstr "Ova pošiljka dolazi iz drugog carinskog područja. Po prispijeću se mogu naplatiti carina, porez ili naknada za obradu."
+
 # ── Django's own strings (form errors, time spans, language names) in Latin script ──
 # Django's `sr` catalog is Cyrillic, so a form error on /sr/ read "Ово поље се мора попунити."
 # Taken from Django's sr_Latn catalog, or transliterated from its sr one where that is empty.

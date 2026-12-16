@@ -2005,6 +2005,23 @@ Carrier keys are write-only, like `format: password` fields. Guarded by
 `post_purchase/tests/test_delivered_retime.py`, `shipping/tests/test_rate_editor.py`,
 `test_pickup.py` and `test_labels.py`.
 
+**Convention — what a carrier is told about a parcel comes from its products (v0.226.0).** Size, country of
+origin and HS code are columns beside `weight` (a variant has only its own size, in the product's unit), read
+from typed text by `catalog/shipping_details.py:clean` at every door. `shipping/parcels.py` estimates the
+parcel, `shipping/customs.py` says whether it crosses a customs border and writes the declaration. Both carriers
+take **line totals** for weight and value, never per unit; EasyPost takes ounces and inches and wants its
+`customs_infos` record made first. A label past a border is refused before anything is bought while the signer or
+an origin is missing, and the signer is never an agent's to set. Until then live rates never worked: the quote
+read the address from `cart.metadata['shipping_address']`, which nothing writes, and its tests never went
+through checkout. It travels as `address=` now, the answer is cached for an hour on the fields a price depends
+on (checkout, the total and the order each ask again, and must find one price), and a price in another
+currency is converted or left out, because the total is added up without looking at currencies. A live rate
+with no price is `[]`, never None (None means free standard delivery), and `create_from_cart` refuses a chosen
+rate the shipping app could not price (`meta['shipping_unpriced']`). Both checkout forms show a price before
+they charge it. Guarded by `shipping/tests/test_customs.py`, `test_parcels.py`, `test_live_quotes.py`,
+`test_checkout_prices.py` and
+`catalog/tests/test_shipping_details.py`.
+
 **Convention — a card is charged when the merchant says, and every such choice is a setting (v0.155.0).**
 Owner's rule (2026-11-12): a commerce choice is a setting in the owning app's schema (default = what the
 store did before), read in the same change, with a hook where an app may decide; safety constants stay

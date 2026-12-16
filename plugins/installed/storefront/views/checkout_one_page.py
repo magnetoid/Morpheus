@@ -24,7 +24,6 @@ bottom of the form which links the order to their account.
 from __future__ import annotations
 
 import logging
-from typing import Any
 
 from django.shortcuts import redirect, render
 
@@ -34,6 +33,7 @@ from core.security_headers import payment_page
 from core.utils.countries import normalise_country
 from plugins.installed.storefront.views._queries import CART_QUERY
 from plugins.installed.storefront.views.checkout import (
+    NO_DELIVERY_PRICE,
     _available_shipping_rates,
     _cart_has_digital,
     _cart_requires_shipping,
@@ -41,6 +41,7 @@ from plugins.installed.storefront.views.checkout import (
     _nothing_to_pay,
     _withdrawal_waiver,
     guest_checkout_gate,
+    rate_price,
     record_waiver,
     waiver_gate,
 )
@@ -106,26 +107,16 @@ def checkout_one_page(request):
     cart_data = internal_graphql(CART_QUERY, request=request) or {}
     cart = cart_data.get('cart') or {}
 
-    # If shipping is required and no rate was selected, fall back to the
-    # cheapest available rate.
-    rates: list[dict[str, Any]] = []
-    if not no_shipping:
-        rates = _available_shipping_rates(request, addr)
-        if rate_id and not any(str(r['id']) == rate_id for r in rates):
-            rate_id = ''
-        if not rate_id and rates:
-            rate_id = str(rates[0]['id'])
-    else:
+    if no_shipping:
         rate_id = 'no-shipping'
-
+    else:
+        rate_id, error = _choose_rate(request, addr, rate_id, has_cart=bool(cart.get('id')))
     cart_id = (cart.get('id') or request.session.get('cart_id') or '').strip()
     if not cart_id:
+        error = 'Your cart has expired — add items again to continue.'
+    if error:
         return _render_form(
-            request,
-            addr=addr,
-            rate_id=rate_id,
-            error='Your cart has expired — add items again to continue.',
-            payment_method=payment_method,
+            request, addr=addr, rate_id=rate_id, error=error, payment_method=payment_method
         )
 
     payload = _submit_order(
@@ -155,6 +146,7 @@ def checkout_one_page(request):
         'checkout_address',
         'checkout_shipping_rate_id',
         'checkout_shipping_rate_label',
+        'checkout_shown_rates',
     ):
         request.session.pop(k, None)
 
@@ -192,6 +184,26 @@ _ADDRESS_FIELDS = (
 
 def _collect_address(request) -> dict[str, str]:
     return {f: (request.POST.get(f) or '').strip() for f in _ADDRESS_FIELDS}
+
+
+def _choose_rate(request, addr: dict, rate_id: str, *, has_cart: bool) -> tuple[str, str]:
+    """The delivery choice to order with, and why the order must wait ('' when it need not).
+
+    The choices appear only once the address is known, so a price this page has not
+    shown yet is shown first and never charged straight away."""
+    rates = _available_shipping_rates(request, addr)
+    if not rates:
+        return '', NO_DELIVERY_PRICE if has_cart else ''
+    # No choice, or one that is gone: the first on the list.
+    chosen = next((r for r in rates if str(r['id']) == rate_id), rates[0])
+    rate_id = str(chosen['id'])
+    shown = request.session.get('checkout_shown_rates') or {}
+    if shown.get(rate_id, '0') == rate_price(chosen):
+        return rate_id, ''
+    return rate_id, (
+        f'Delivery to this address: {chosen["label"]}, {chosen["amount"]} '
+        f'{chosen["currency"]}. Check it and place the order again.'
+    )
 
 
 def _validate(addr: dict, *, no_shipping: bool) -> str:
@@ -320,6 +332,7 @@ def _render_form(request, *, addr: dict | None, rate_id: str, error: str, paymen
             ctx['rates'] = []
     else:
         ctx['rates'] = []
+    request.session['checkout_shown_rates'] = {str(r['id']): rate_price(r) for r in ctx['rates']}
     return render(request, 'storefront/checkout_one_page.html', ctx)
 
 

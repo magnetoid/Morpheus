@@ -147,6 +147,9 @@ def rate_values(  # noqa: PLR0913
         values['free_threshold'] = threshold
     elif computation in TIER_KINDS:
         values['tiers'] = _tiers(tiers, computation)
+    elif computation.startswith('carrier_'):
+        # What checkout charges while the carrier gives no price; blank offers nothing.
+        values['flat_amount'] = _amount(flat_amount, 'Price', required=False)
     elif computation == 'pickup':
         values['flat_amount'] = _amount(flat_amount, 'Price', required=False) or Decimal('0.00')
     for field in ('flat_amount', 'free_threshold'):
@@ -163,7 +166,8 @@ def describe(rate) -> str:
 
     kind = rate.computation
     if kind.startswith('carrier_'):
-        return 'Quoted by the carrier at checkout'
+        otherwise = f', else {money(rate.flat_amount)}' if rate.flat_amount is not None else ''
+        return f'Quoted by the carrier at checkout{otherwise}'
     if kind in TIER_KINDS:
         tiers = rate.tiers or []
         if not tiers:

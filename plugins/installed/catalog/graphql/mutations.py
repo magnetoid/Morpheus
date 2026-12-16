@@ -187,6 +187,12 @@ class CreateProductInput:
     # Optional scalars — pass any of these to set them on creation.
     weight: str | None = None
     weight_unit: str | None = None
+    length: str | None = None
+    width: str | None = None
+    height: str | None = None
+    size_unit: str | None = None
+    origin_country: str | None = None
+    hs_code: str | None = None
     requires_shipping: bool | None = None
     is_featured: bool | None = None
     is_taxable: bool | None = None
@@ -227,6 +233,12 @@ class UpdateProductInput:
     # Shipping
     weight: str | None = None
     weight_unit: str | None = None
+    length: str | None = None
+    width: str | None = None
+    height: str | None = None
+    size_unit: str | None = None
+    origin_country: str | None = None
+    hs_code: str | None = None
     requires_shipping: bool | None = None
     # Flags
     is_featured: bool | None = None
@@ -448,6 +460,12 @@ class CatalogMutationExtension:
                 'cover_image_url': input.cover_image_url,
                 'weight': input.weight,
                 'weight_unit': input.weight_unit,
+                'length': input.length,
+                'width': input.width,
+                'height': input.height,
+                'size_unit': input.size_unit,
+                'origin_country': input.origin_country,
+                'hs_code': input.hs_code,
                 'requires_shipping': input.requires_shipping,
                 'is_featured': input.is_featured,
                 'is_taxable': input.is_taxable,
@@ -509,6 +527,12 @@ class CatalogMutationExtension:
                 'category_slug': input.category_slug,
                 'weight': input.weight,
                 'weight_unit': input.weight_unit,
+                'length': input.length,
+                'width': input.width,
+                'height': input.height,
+                'size_unit': input.size_unit,
+                'origin_country': input.origin_country,
+                'hs_code': input.hs_code,
                 'requires_shipping': input.requires_shipping,
                 'is_featured': input.is_featured,
                 'is_taxable': input.is_taxable,

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import functools
 import logging
+from decimal import Decimal
 
 from api.client import internal_graphql
 from core import checkout_fields
@@ -276,6 +277,38 @@ def _available_shipping_rates(request, addr):
     return rates
 
 
+NO_DELIVERY_PRICE = (
+    'We could not get a delivery price for this address. Check the postcode, or try again '
+    'in a minute.'
+)
+
+
+def rate_price(rate: dict) -> str:
+    """A delivery choice's price in one spelling, to compare what was shown with now."""
+    amount = Decimal(str(rate.get('amount') or 0))
+    return f'{amount.normalize():f}' if amount else '0'
+
+
+def _moved_rate(request, addr: dict) -> str:
+    """Why the delivery chosen a step ago cannot be charged as it was shown, or ''. A live
+    carrier rate can move in between; the new price is shown before it is charged."""
+    shown = request.session.get('checkout_shipping_rate_amount')
+    if shown is None:
+        return ''
+    rate_id = request.session.get('checkout_shipping_rate_id', '')
+    rates = _available_shipping_rates(request, addr)
+    chosen = next((r for r in rates if str(r['id']) == rate_id), None)
+    if chosen is None:
+        return 'That delivery option is no longer available. Please choose another one.'
+    if rate_price(chosen) == shown:
+        return ''
+    request.session['checkout_shipping_rate_amount'] = rate_price(chosen)
+    return (
+        f'Delivery now costs {chosen["amount"]} {chosen["currency"]}. '
+        'Check it and place the order again.'
+    )
+
+
 def guest_checkout_gate(view):
     """Send a shopper who is not signed in to sign-in first while the store takes no
     guest orders (orders' ``allow_guest_checkout``). Signing in keeps the cart: it is
@@ -473,10 +506,10 @@ def checkout_shipping(request):
         if not rate_id and rates:
             rate_id = str(rates[0]['id'])
         request.session['checkout_shipping_rate_id'] = rate_id
-        request.session['checkout_shipping_rate_label'] = next(
-            (r['label'] for r in rates if str(r['id']) == rate_id),
-            '',
-        )
+        chosen = next((r for r in rates if str(r['id']) == rate_id), None)
+        request.session['checkout_shipping_rate_label'] = chosen['label'] if chosen else ''
+        # What the shopper saw; the review step compares (``_moved_rate``).
+        request.session['checkout_shipping_rate_amount'] = rate_price(chosen) if chosen else None
         return redirect('/checkout/review/')
 
     return render(
@@ -512,6 +545,8 @@ def checkout_review(request):
             error = 'Your cart has expired — add items again to continue.'
         elif waiver_err:
             error = waiver_err
+        elif _cart_requires_shipping(request) and (moved := _moved_rate(request, addr)):
+            error = moved
         else:
             mutation = """
             mutation Complete($input: CompleteOrderInput!) {
@@ -560,6 +595,7 @@ def checkout_review(request):
                     'checkout_address',
                     'checkout_shipping_rate_id',
                     'checkout_shipping_rate_label',
+                    'checkout_shipping_rate_amount',
                 ):
                     request.session.pop(k, None)
                 if not client_secret:

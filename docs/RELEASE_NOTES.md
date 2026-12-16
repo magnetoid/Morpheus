@@ -15,6 +15,21 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.226.0 — 2026-12-16
+
+**Parcels: real sizes, customs forms and live rates**
+
+- Give a product its size, country of origin and HS code on its page, by CSV or by asking Linda. An edition can have its own size.
+- Carriers are told the parcel's real size instead of a 10 cm cube. Set your usual box for products without a size.
+- A label for a parcel that crosses a customs border carries its customs declaration. Enter who signs it, and defaults for origin and HS code, on the Shipping page.
+- An order that crosses a customs border lists what to declare on its page, also when you fill the form in by hand.
+- Fixed: live Shippo and EasyPost rates were never shown at checkout, because the buyer's address never reached the carrier. A live rate can have your own price for when the carrier gives none.
+- Fixed: a download in the same cart no longer adds weight to the parcel.
+- The one-page checkout shows the delivery price for the address before it places the order, and the last step says so when that price has changed.
+- Fixed: an order is refused when its delivery choice can no longer be priced. It used to go through with free delivery.
+- Fixed: delivery prices set for one state or province were offered at checkout and then left out of the total.
+- New and off: a line under the shipping choices saying that import charges may be due.
+
 ## v0.225.0 — 2026-12-16
 
 **Products: copy, change many at once, publish on a date**

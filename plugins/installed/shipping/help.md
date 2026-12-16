@@ -1,24 +1,30 @@
 ---
-summary: Sets shipping zones and costs, including live carrier rates and carrier labels, and adds the right cost to every order.
+summary: Sets shipping zones and costs, including live carrier rates, carrier labels and customs forms, and adds the right cost to every order.
 ---
 
 ## What it's for
 
-This app sets where you ship and what it costs, and adds that cost to the order at checkout. Connect Shippo or EasyPost and it can quote a live carrier rate and buy a parcel's label from the order page.
+This app sets where you ship and what it costs, and adds that cost to the order at checkout. Connect Shippo or EasyPost to quote live carrier rates and buy a parcel's label from the order page.
 
 ## Set it up
 
-Add at least one [shipping zone](page:zones) with the countries or regions it covers, then add a rate to it. A rate can be a flat price, a price that turns free once the cart reaches an amount, a table of tiers by weight or by order total, or pickup, where the customer collects the order (free, or the fee you enter). Every amount is in your store's currency. To quote live rates or buy labels, add the carrier's key and your origin address on the same page. A label is bought at the cheapest rate, the fastest, or the carrier and service you name there. Enter your handling time there too: the days you take to send an order, and the hour after which it waits a day. Tick Show delivery estimate at checkout to show that time plus each rate's delivery days under the shipping choices; the order page and email repeat it.
+On [Shipping zones](page:zones), add a zone with the countries it covers, then a rate: a flat price, free over an amount, tiers by weight or order total, pickup, or a live carrier rate. Every amount is in your store's currency. A live rate's own price is charged while the carrier gives none; left blank, the rate is not offered then, and checkout refuses an address no rate can price. It is the carrier's cheapest, so add one per carrier.
+
+For live rates and labels, add the carrier's key, your origin address and your usual box on the same page. For parcels that cross a customs border, enter who signs the declaration and your default country of origin and HS code. Enter your handling time there too, and tick Show delivery estimate at checkout to show it with the rate's delivery days.
 
 ## Common tasks
 
-- Add or edit a zone, its countries and its rates on [Shipping zones](page:zones).
-- A rate takes up to ten tiers, the first starting at 0.
-- Buy a label for a parcel from the Shipping labels panel on an order, or ship everything left on the order with one label in one step.
-- Ask Linda to list your zones, change a rate or the handling time, or buy a label; she asks for your yes first.
+- Give a product its size, country of origin and HS code under Size & customs on its page.
+- Buy a label from the Shipping labels panel on an order, for one parcel or everything left.
+- See what to declare in the Customs panel of an order that crosses a customs border, also when you fill the form in by hand.
+- Ask Linda to change a rate, buy a label or list an order's customs details; she asks before she changes or buys anything.
 
 ## Good to know
 
-A saved carrier key is never shown again: leave the box empty to keep it, or tick the box under it to remove it. A label adds its tracking number to a parcel that had none and emails it to the customer; a paid label stays on the order even if recording the parcel fails. Whether tax is charged on shipping is set in the [Tax](app:tax) app.
+A saved carrier key is never shown again: leave the box empty to keep it. A paid label stays on the order even if recording the parcel fails.
 
-Your store's shipping page lists the active rates, their delivery times and free-shipping thresholds. Search engines read your flat and free-over rates as your shipping policy. With no rate set up, the page says checkout shows the options for the shopper's address, so it never promises a price checkout won't charge.
+A parcel's size is an estimate. A label past a customs border needs the signer and each product's country of origin; a missing HS code is shown in red but not refused, though many countries ask for it. No duty is worked out; you can have checkout say that import charges may be due.
+
+A carrier's price is kept for an hour for the same cart and address. One in another currency needs an exchange rate. Tax on shipping is set in the [Tax](app:tax) app.
+
+Your shipping page lists the active rates; search engines read them as your shipping policy.
