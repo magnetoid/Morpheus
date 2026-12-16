@@ -42,6 +42,10 @@ class DuplicatedProductTests(TestCase):
         self.assertTrue(copy.noindex)
         self.assertIsNone(SeoMeta.for_obj(copy))
 
+    def test_a_long_name_fits_the_title(self):
+        long = Product.objects.create(name='n' * 300, slug='long', sku='N', price=Money(1, 'EUR'))
+        self.assertLessEqual(len(SeoMeta.for_obj(long).title), 200)
+
     def test_an_old_redirect_does_not_take_the_copys_address(self):
         first = duplicate_product(self.product)
         taken = f'/products/{first.slug}/'

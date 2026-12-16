@@ -325,6 +325,8 @@ class SeoPlugin(Plugin):
         self._indexnow_push(url=url)
 
     def on_product_created(self, product, **kwargs):
+        from django.db import transaction  # noqa: PLC0415
+
         try:
             from plugins.installed.seo.services import (  # noqa: PLC0415
                 audit_product,
@@ -332,8 +334,10 @@ class SeoPlugin(Plugin):
                 store_audit,
             )
 
-            autofill_meta_for(product)
-            store_audit(product, audit_product(product))
+            # Its own savepoint: a failed query here must not undo the product's save.
+            with transaction.atomic():
+                autofill_meta_for(product)
+                store_audit(product, audit_product(product))
         except Exception as e:  # noqa: BLE001 — autofill is best-effort
             logger.warning('seo: autofill/audit failed for %s: %s', product.id, e, exc_info=True)
         if _on_sale(product):
