@@ -3,7 +3,9 @@
    with "New category" in place. Built on the dashboard tokens, so dark mode
    follows them. */
 
-.catpick-native { display: none !important; }
+/* The picker stands right after the select it replaces. Not a class on the select: htmx
+   resets a swapped-in field's class after the picker has mounted. */
+select[data-category-picker]:has(+ .catpick) { display: none !important; }
 
 .catpick { position: relative; }
 

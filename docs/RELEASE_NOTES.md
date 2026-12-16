@@ -23,6 +23,7 @@ surfaced in **Dashboard → Settings → Version & updates**.
 - Change many products at once: tick them in the list, choose Edit…, and move their prices by a percentage, add or remove tags, or change their categories. If the prices moved while the form was open, nothing is changed, so a double click never counts twice.
 - Give a draft a date and time, and it publishes itself.
 - Your reply to a review now shows under the review on the product page. Replies you saved before are kept and show too.
+- Fixed: the category fields were missing on the second product opened in one visit to the dashboard, until the page was reloaded.
 - Linda can duplicate a product; with your approval she changes many at once, schedules a draft and replies to a review.
 
 ## v0.224.0 — 2026-12-16

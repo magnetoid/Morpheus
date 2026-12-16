@@ -98,8 +98,8 @@
   <script>
   (function () {
     var card = document.getElementById('audiobook-card');
-    if (!card || card.dataset.abBound) return;
-    card.dataset.abBound = '1';
+    if (!card || card._abBound) return;
+    card._abBound = true;
     var statusEl = card.querySelector('[data-ab-status]');
     var bar = card.querySelector('[data-ab-bar]');
     var fill = card.querySelector('[data-ab-fill]');

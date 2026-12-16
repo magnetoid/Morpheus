@@ -14,7 +14,8 @@
 (function () {
   'use strict';
   window.Morph = window.Morph || {};
-  if (window.Morph.CategoryPicker) return;
+  // Run again by htmx after a swap: this page's fields are new, so mount them.
+  if (window.Morph.CategoryPicker) return window.Morph.CategoryPicker.init();
 
   var SEP = ' › ';
   var uid = 0;
@@ -526,15 +527,17 @@
   function init(scope) {
     var root = scope || document;
     var single = root.querySelector('select[data-category-picker="single"]');
-    if (!single || single.hasAttribute('data-catpick-ready')) return;
-    single.setAttribute('data-catpick-ready', '');
+    // A property, never an attribute: htmx copies attributes onto the next page's
+    // field with the same id, and the Back button restores them without listeners.
+    if (!single || single._catpickReady) return;
+    single._catpickReady = true;
+    root.querySelectorAll('.catpick').forEach(function (old) { old.remove(); }); // a restored copy's
     var store = new Store(single);
     var createUrl = single.getAttribute('data-create-url');
     new Picker({
       mode: 'single', store: store, select: single, createUrl: createUrl, mount: single,
       label: single.getAttribute('data-label') || 'Category',
     });
-    single.classList.add('catpick-native');
     root.querySelectorAll('[data-category-picker="multi"]').forEach(function (mount) {
       var hidden = document.querySelector(mount.getAttribute('data-target'));
       if (!hidden) return;
