@@ -10,6 +10,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from core.assistant import janus_engine as eng
+from core.assistant import janus_settings
 from core.assistant.runtime import Assistant
 from plugins.installed.janus.tests.test_janus import _VALID, URL, _set, _stored
 
@@ -78,6 +79,7 @@ class TuningPageTests(TestCase):
         'api_retries': '2',
         'context_length': '128000',
         'compress_at_percent': '40',
+        'fresh_start_tokens': '50000',
         'memory_chars': '4000',
         'profile_chars': '2000',
     }
@@ -88,7 +90,7 @@ class TuningPageTests(TestCase):
         self.assertEqual(stored['answer_style'], 'formal')
         self.assertEqual(
             [stored[k] for k in list(self._TUNING)[1:]],
-            [2, 128000, 40, 4000, 2000],
+            [2, 128000, 40, 50000, 4000, 2000],
         )
         body = self.client.get(URL).content.decode()
         for key in self._TUNING:
@@ -100,6 +102,13 @@ class TuningPageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'at least 64,000')
         self.assertNotIn('context_length', _stored())
+
+    def test_a_fresh_start_size_below_one_answer_is_refused_and_zero_means_never(self):
+        response = self.client.post(URL, {**_VALID, **self._TUNING, 'fresh_start_tokens': '500'})
+        self.assertContains(response, 'at least 10,000')
+        self.client.post(URL, {**_VALID, **self._TUNING, 'fresh_start_tokens': '0'})
+        self.assertEqual(_stored()['fresh_start_tokens'], 0)
+        self.assertEqual(janus_settings.fresh_start_tokens(), 0)
 
     def test_blank_boxes_mean_the_defaults(self):
         blank = {**self._TUNING, 'context_length': '', 'compress_at_percent': ''}

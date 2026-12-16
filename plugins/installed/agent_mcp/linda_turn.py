@@ -285,8 +285,37 @@ def call_tool(tool, name: str, args: dict, turn: LindaTurn, *, audit_call, audit
 MAX_RESULT_CHARS = 20_000
 
 
+# From this many rows a table is shorter than the same names on every row.
+_TABLE_FROM = 3
+
+
+def pack(value: Any) -> Any:
+    """The same answer with each list's field names written once.
+
+    A list of records with the same fields becomes ``{"columns": […], "rows": […]}``.
+    Nothing is dropped or filled in: records whose fields differ stay as they are,
+    because a missing field is not an empty one.
+    """
+    if isinstance(value, dict):
+        return {k: pack(v) for k, v in value.items()}
+    if not isinstance(value, (list, tuple)):
+        return value
+    first = value[0] if value else None
+    if (
+        len(value) >= _TABLE_FROM
+        and isinstance(first, dict)
+        and first
+        and all(isinstance(row, dict) and row.keys() == first.keys() for row in value)
+    ):
+        columns = list(first)
+        return {'columns': columns, 'rows': [[pack(row[c]) for c in columns] for row in value]}
+    return [pack(v) for v in value]
+
+
 def _result(output: Any, *, is_error: bool) -> dict:
-    text = json.dumps(output, default=str)
+    # Every later step resends this text, so letters go as they are (escaped, a Cyrillic
+    # one was six characters, and Janus escapes the text once more) and without spaces.
+    text = json.dumps(pack(output), default=str, ensure_ascii=False, separators=(',', ':'))
     if len(text) > MAX_RESULT_CHARS:
         text = (
             f'{text[:MAX_RESULT_CHARS]}\n[cut: {len(text) - MAX_RESULT_CHARS} more characters. '

@@ -369,7 +369,8 @@ class TurnInvocationTests(SimpleTestCase):
         argv = calls[0]
         self.assertIn('-t', argv)
         toolsets = argv[argv.index('-t') + 1].split(',')
-        self.assertEqual(toolsets, list(eng.turn_toolsets()))
+        # A new chat has no earlier session to search (test_token_diet).
+        self.assertEqual(toolsets, [t for t in eng.turn_toolsets() if t != 'session_search'])
         # An allowlist, so a new toolset is a decision made here, with a reason.
         self.assertLessEqual(
             set(toolsets),

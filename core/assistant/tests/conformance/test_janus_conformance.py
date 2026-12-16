@@ -279,6 +279,39 @@ class JanusConformanceTests(LiveServerTestCase):
         )
         self.assertEqual(steps[-1]['store_tool'], 'orders.search')
 
+    def test_an_everyday_tool_runs_without_a_lookup(self):
+        """Its name and arguments are in the prompt, so the bridge takes the call at once."""
+        set_app_settings(self, 'janus', tool_search='on')
+        events = self._turn(
+            'Any orders?', self._bridged('orders.search', {}), stub_model.text('No orders yet.')
+        )
+        self.assertEqual(self._result(events)[0], 'final')
+        first = self.model.requests[0]
+        system = str(first['messages'][0].get('content') or '')
+        self.assertIn(f'{stub_model.store_tool("orders.search")}(', system)
+        answer = self._tool_results(self.model.requests[1])[-1]
+        payload = json.loads(answer[answer.index('{') : answer.rindex('}') + 1])
+        self.assertEqual(json.loads(payload['result'])['orders'], [])
+
+    def test_a_heavy_chat_starts_over_and_can_search_what_it_left(self):
+        set_app_settings(self, 'janus', tool_search='on')
+        self._turn('First.', stub_model.text('One.'))
+        names = {t['function']['name'] for t in self.model.requests[0]['tools']}
+        self.assertNotIn('session_search', names)
+        old = self._session()
+        # What the last call read (stub_model's 110 tokens) came from the progress hook.
+        self.assertEqual(
+            old['context_tokens'], stub_model.PROMPT_TOKENS + stub_model.COMPLETION_TOKENS
+        )
+
+        with mock.patch.object(janus_engine.janus_settings, 'fresh_start_tokens', return_value=50):
+            self._turn('Second.', stub_model.text('Two.'))
+        self.assertNotEqual(self._session()['id'], old['id'])
+        request = self.model.requests[0]
+        self.assertIn('One.', str(request['messages'][-1]['content']))  # the recap
+        self.assertEqual(len(request['messages']), 2)
+        self.assertIn('session_search', {t['function']['name'] for t in request['tools']})
+
     def test_with_tool_search_on_a_write_still_needs_the_merchants_yes(self):
         from plugins.installed.cms.models import Page
 

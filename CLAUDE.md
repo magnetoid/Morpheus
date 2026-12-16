@@ -844,6 +844,26 @@ also says `.install_method` `docker`, which skips Janus's PyPI update check. Gua
 `test_janus_updates.py`, `test_janus_activity.py` and the conformance suite's tool-search
 tests.
 
+**Convention — everything in a Linda call is paid for again by the next one (v0.224.0).** A turn is
+several model calls and each resends the prompt, the tool descriptions and every old result, so measure
+what a call carries (the conformance suite's stub model records each request) before adding to it. What
+keeps it small:
+- Store answers are packed at the edge (`linda_turn.pack`): letters as they are, and a list of three or more
+  records with the same fields as `{"columns", "rows"}`. Fifty products were 9,300 tokens, because Cyrillic
+  went out as `\\u041a` codes that Janus escaped again. Records whose fields differ are never padded.
+- `core/assistant/everyday_tools.py` names a dozen tools with their arguments in the prompt, built from their
+  schemas, so an everyday question takes two calls, not four (a lookup and a description each cost one). Each
+  line is in every call of every chat: add one only for what most stores ask most days. An external agent's
+  prompt has none, since its token may reach none of them.
+- `session_search` (1,300 tokens, the longest description of all) is loaded only once the chat's home holds an
+  earlier session.
+- A chat whose last call read more than the janus setting `fresh_start_tokens` (30,000; 0 = never) starts a new
+  session with the recap, but never while `gates.awaiting_answer` says she waits for a yes or a choice: the
+  approved call must repeat the refused call's arguments, which only the session holds.
+
+Guarded by `core/assistant/tests/test_token_diet.py`, `agent_mcp/tests/test_result_packing.py` and the
+conformance suite.
+
 **Landmine — what Janus learns lives in files a redeploy deletes, and "add a disk
 volume" only fixes it on one host.** Janus writes its memory notes, the skills it
 authors and its lessons under `JANUS_HOME`, a temp dir per container. Morpheus is

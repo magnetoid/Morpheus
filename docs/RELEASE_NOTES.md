@@ -15,6 +15,15 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.224.0 — 2026-12-16
+
+**Linda uses far fewer tokens, on the newest Janus**
+
+- Everyday questions (orders, sales, products, stock, customers) take Linda two steps instead of four: she no longer looks up the tools she needs most.
+- Lists from the store reach her in a compact form: a list of 50 products takes about half the tokens, and names in Cyrillic or with č, ž and š no longer cost extra.
+- A long chat starts afresh with a recap once every step of it gets expensive, never while a change waits for your yes. Set the size, or switch it off, under Settings → AI → Janus (Start a chat afresh above).
+- Janus, the engine behind Linda, moves to its newest version (49 changes, mostly clean-up and fixes for calls that hang). The version before stays as the fallback.
+
 ## v0.223.0 — 2026-12-15
 
 **Quotes, and companies that pay later**
