@@ -20,7 +20,9 @@ from plugins.installed.shipping.tests.test_labels import ORIGIN, _Answer
 CHECKOUT = {'line1': 'Njegoseva 1', 'city': 'Podgorica', 'postal_code': '81000', 'country': 'ME'}
 
 
-class LiveQuoteTests(TestCase):
+class LiveQuoteTestCase(TestCase):
+    """One book in a cart, and one Shippo rate for Montenegro."""
+
     def setUp(self):
         from plugins.models import PluginConfig
 
@@ -50,10 +52,14 @@ class LiveQuoteTests(TestCase):
         CartItem.objects.create(cart=self.cart, product=book, quantity=1, unit_price=book.price)
         self.calls = []
         self.currency = 'EUR'
+        self.price = '4.50'
+        self.down = False
 
     def _post(self, url, **kwargs):
         self.calls.append(kwargs['json'])
-        answer = _Answer({'rates': [{'amount': '4.50', 'currency': self.currency}]})
+        if self.down:
+            raise OSError('no route')
+        answer = _Answer({'rates': [{'amount': self.price, 'currency': self.currency}]})
         answer.raise_for_status = lambda: None
         return answer
 
@@ -65,6 +71,8 @@ class LiveQuoteTests(TestCase):
                 MorpheusEvents.CHECKOUT_SHIPPING_RATES, None, cart=self.cart, address=address
             )
 
+
+class LiveQuoteTests(LiveQuoteTestCase):
     def test_checkout_offers_the_carriers_price(self):
         (option,) = self._rates()
         self.assertEqual((option['amount'], option['currency']), (Decimal('4.50'), 'EUR'))
@@ -89,14 +97,14 @@ class LiveQuoteTests(TestCase):
         from core.models import ExchangeRate
 
         self.currency = 'USD'
-        self.assertIsNone(self._rates())
+        self.assertEqual(self._rates(), [])
         ExchangeRate.objects.create(base_currency='EUR', quote_currency='USD', rate=Decimal('1.25'))
         cache.clear()
         (option,) = self._rates()
         self.assertEqual((option['amount'], option['currency']), (Decimal('3.60'), 'EUR'))
 
     def test_no_postcode_asks_nobody(self):
-        self.assertIsNone(self._rates({'country': 'ME'}))
+        self.assertEqual(self._rates({'country': 'ME'}), [])
         self.assertEqual(self.calls, [])
 
     def test_the_merchants_own_price_stands_in_while_the_carrier_gives_none(self):
@@ -127,11 +135,7 @@ class LiveQuoteTests(TestCase):
         self.assertEqual((parcel['weight'], parcel['length']), ('500', '20'))
 
     def test_a_carrier_that_is_down_is_not_asked_by_every_page(self):
-        def down(url, **kwargs):
-            self.calls.append(url)
-            raise OSError('no route')
-
-        with mock.patch.object(self, '_post', down):
-            self._rates()
-            self._rates()
+        self.down = True
+        self._rates()
+        self._rates()
         self.assertEqual(len(self.calls), 1)

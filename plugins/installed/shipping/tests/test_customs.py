@@ -7,7 +7,7 @@ from decimal import Decimal
 from unittest import mock
 
 from django.contrib.auth import get_user_model
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
 from djmoney.money import Money
 
 from plugins.installed.shipping.customs import crosses_border
@@ -37,6 +37,15 @@ class BorderTests(SimpleTestCase):
         self.assertTrue(crosses_border(_to('DE', '10115'), _to('ES', '35001')))
         self.assertFalse(crosses_border(_to('DE', '10115'), _to('ES', '28001')))
         self.assertTrue(crosses_border(_to('IT', '20100'), _to('IT', '23041')))
+
+    def test_overseas_and_military_mail_written_as_the_mainland(self):
+        self.assertTrue(crosses_border({'country': 'DE'}, {'country': 'FR', 'zip': '97400'}))
+        self.assertTrue(
+            crosses_border({'country': 'US', 'zip': '10001'}, {'country': 'US', 'zip': '09012'})
+        )
+        self.assertFalse(
+            crosses_border({'country': 'US', 'zip': '10001'}, {'country': 'US', 'zip': '00901'})
+        )
 
     def test_an_unknown_country_is_no_answer(self):
         self.assertFalse(crosses_border(_to(''), _to('DE')))
@@ -183,6 +192,28 @@ class DeclarationTests(LabelTestCase):
         self.assertTrue(out['crosses_customs_border'])
         self.assertEqual(out['items'][0]['origin_country'], 'ME')
         self.assertEqual(out['destination'], ADDRESS['country'])
+
+
+class WeightTests(SimpleTestCase):
+    def test_the_lines_never_weigh_more_than_the_parcel(self):
+        from plugins.installed.shipping.customs import _weights
+
+        weights = _weights([{'weight_kg': Decimal('1')}, {'weight_kg': Decimal('0')}], Decimal('1'))
+        self.assertLessEqual(sum(weights), Decimal('1.0000001'))
+        self.assertGreater(weights[0], Decimal('0.98'))
+        self.assertGreater(weights[1], 0)
+
+
+class StoreOriginTests(TestCase):
+    def test_a_store_that_never_set_its_country_has_no_origin(self):
+        from core.models import StoreSettings
+        from plugins.installed.shipping.customs import store_origin
+
+        settings = StoreSettings.objects.first() or StoreSettings.objects.create(store_name='S')
+        self.assertEqual(store_origin({}), {'country': ''})
+        settings.country = 'ME'
+        settings.save()
+        self.assertEqual(store_origin({}), {'country': 'ME'})
 
 
 class NoticeTests(LabelTestCase):

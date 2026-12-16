@@ -619,6 +619,15 @@ class OrderService:
             shipping_rate_id=shipping_rate_id,
         )
 
+        # A delivery choice the shipping app could not price (its carrier gives no price
+        # now, or the rate is gone) would add nothing to the total: delivery for free.
+        if (
+            shipping_rate_id not in ('', 'standard', 'no-shipping')
+            and (breakdown.get('meta') or {}).get('shipping_unpriced')
+            and any(line_ships(it) for it in items)
+        ):
+            raise ValueError('That delivery option is no longer available. Please choose again.')
+
         tax_total = breakdown['tax']
         shipping_total = breakdown['shipping']
         discount_total = breakdown['discount']

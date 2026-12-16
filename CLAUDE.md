@@ -2015,8 +2015,11 @@ an origin is missing, and the signer is never an agent's to set. Until then live
 read the address from `cart.metadata['shipping_address']`, which nothing writes, and its tests never went
 through checkout. It travels as `address=` now, the answer is cached for an hour on the fields a price depends
 on (checkout, the total and the order each ask again, and must find one price), and a price in another
-currency is converted or left out, because the total is added up without looking at currencies. Guarded by
-`shipping/tests/test_customs.py`, `test_parcels.py`, `test_live_quotes.py` and
+currency is converted or left out, because the total is added up without looking at currencies. A live rate
+with no price is `[]`, never None (None means free standard delivery), and `create_from_cart` refuses a chosen
+rate the shipping app could not price (`meta['shipping_unpriced']`). Both checkout forms show a price before
+they charge it. Guarded by `shipping/tests/test_customs.py`, `test_parcels.py`, `test_live_quotes.py`,
+`test_checkout_prices.py` and
 `catalog/tests/test_shipping_details.py`.
 
 **Convention — a card is charged when the merchant says, and every such choice is a setting (v0.155.0).**

@@ -9,6 +9,11 @@ from morpheus.app import Plugin
 logger = logging.getLogger('morpheus.shipping')
 
 
+def _region(address: dict | None) -> str:
+    """The address's state or province, which every reader must match zones with."""
+    return str((address or {}).get('region') or (address or {}).get('state') or '').strip()
+
+
 class ShippingPlugin(Plugin):
     name = 'shipping'
     label = 'Shipping'
@@ -166,17 +171,17 @@ class ShippingPlugin(Plugin):
         Returns [{'id','label','amount','currency'}], or None when no zone
         matches — leaving the filter value untouched so checkout falls back
         to free standard delivery (the behaviour stores without configured
-        zones already rely on). Raising is fine — the bus isolates it.
+        zones already rely on). [] when the zone's live rate has no price now:
+        None would make that delivery free. Raising is fine — the bus isolates it.
         """
-        from plugins.installed.shipping.services import list_available_rates  # noqa: PLC0415
+        from plugins.installed.shipping.services import (  # noqa: PLC0415
+            has_live_rate,
+            list_available_rates,
+        )
 
         address = address or {}
-        rates = list_available_rates(
-            cart=cart,
-            country=(address.get('country') or '').strip(),
-            region=(address.get('region') or address.get('state') or '').strip(),
-            address=address,
-        )
+        country, region = (address.get('country') or '').strip(), _region(address)
+        rates = list_available_rates(cart=cart, country=country, region=region, address=address)
         from plugins.installed.shipping.seo_graph import (  # noqa: PLC0415
             delivery_estimate,
             estimate_shown,
@@ -199,6 +204,8 @@ class ShippingPlugin(Plugin):
             if estimate:
                 option['estimate'] = estimate
             normalized.append(option)
+        if not normalized and has_live_rate(country, region):
+            return []
         return normalized or None
 
     def on_seo_jsonld_graph(self, value, page=None, request=None, **kwargs):
@@ -222,12 +229,15 @@ class ShippingPlugin(Plugin):
             return value
         try:
             meta = value.get('meta') or {}
+            # Until the choice is priced below; an order is not placed on one that is not.
+            meta['shipping_unpriced'] = True
+            value['meta'] = meta
             free_shipping = bool(meta.get('free_shipping'))
 
             from plugins.installed.shipping.services import quote_rate  # noqa: PLC0415
 
-            country = (address or {}).get('country', '') if address else ''
-            region = (address or {}).get('region', '') if address else ''
+            country = (address or {}).get('country', '')
+            region = _region(address)
             quote = quote_rate(
                 cart=cart,
                 rate_id=shipping_rate_id,
@@ -266,6 +276,7 @@ class ShippingPlugin(Plugin):
 
             if amount is not None:
                 value['shipping'] = amount
+                meta.pop('shipping_unpriced', None)
                 meta['shipping_rate_name'] = quote.get('name') or ''
                 value['meta'] = meta
 
@@ -299,8 +310,8 @@ class ShippingPlugin(Plugin):
         try:
             from plugins.installed.shipping.services import quote_rate  # noqa: PLC0415
 
-            country = (address or {}).get('country', '') if address else ''
-            region = (address or {}).get('region', '') if address else ''
+            country = (address or {}).get('country', '')
+            region = _region(address)
             quote = quote_rate(
                 cart=cart,
                 rate_id=shipping_rate_id,

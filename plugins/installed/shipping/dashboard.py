@@ -185,6 +185,7 @@ def zones(request):
     duplicate settings surfaces; the merge lives in the owning plugin). Kept at
     the existing `zones` URL/name; the `rates` URL redirects here.
     """
+    from plugins.installed.shipping.customs import store_origin  # noqa: PLC0415
     from plugins.installed.shipping.models import ShippingRate, ShippingZone  # noqa: PLC0415
     from plugins.installed.shipping.rates import (  # noqa: PLC0415
         MAX_TIERS,
@@ -252,6 +253,7 @@ def zones(request):
             'edit_zone': edit_zone,
             'edit_rate': edit_rate,
             'shipping_config': cfg,
+            'customs_origin': store_origin(cfg)['country'],
             'countries': country_choices('en'),
             'shippo_address_json': (
                 json.dumps(cfg.get('shippo_default_address'), indent=2)

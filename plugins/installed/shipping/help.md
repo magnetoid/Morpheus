@@ -8,7 +8,7 @@ This app sets where you ship and what it costs, and adds that cost to the order 
 
 ## Set it up
 
-On [Shipping zones](page:zones), add a zone with the countries it covers, then a rate: a flat price, free over an amount, tiers by weight or order total, pickup, or a live carrier rate. Every amount is in your store's currency. A live rate's own price is charged while the carrier gives none; left blank, the rate is not offered then.
+On [Shipping zones](page:zones), add a zone with the countries it covers, then a rate: a flat price, free over an amount, tiers by weight or order total, pickup, or a live carrier rate. Every amount is in your store's currency. A live rate's own price is charged while the carrier gives none; left blank, the rate is not offered then, and checkout refuses an address no rate can price. It is the carrier's cheapest, so add one per carrier.
 
 For live rates and labels, add the carrier's key, your origin address and your usual box on the same page. For parcels that cross a customs border, enter who signs the declaration and your default country of origin and HS code. Enter your handling time there too, and tick Show delivery estimate at checkout to show it with the rate's delivery days.
 
@@ -21,9 +21,9 @@ For live rates and labels, add the carrier's key, your origin address and your u
 
 ## Good to know
 
-A saved carrier key is never shown again: leave the box empty to keep it. A label adds its tracking number to a parcel that had none and emails it to the customer; a paid label stays on the order even if recording the parcel fails.
+A saved carrier key is never shown again: leave the box empty to keep it. A paid label stays on the order even if recording the parcel fails.
 
-A parcel's size is an estimate from its products. A label past a customs border needs the signer and each product's country of origin; a missing HS code is shown in red but not refused, though many countries ask for it. No duty is worked out; you can have checkout say that import charges may be due.
+A parcel's size is an estimate. A label past a customs border needs the signer and each product's country of origin; a missing HS code is shown in red but not refused, though many countries ask for it. No duty is worked out; you can have checkout say that import charges may be due.
 
 A carrier's price is kept for an hour for the same cart and address. One in another currency needs an exchange rate. Tax on shipping is set in the [Tax](app:tax) app.
 

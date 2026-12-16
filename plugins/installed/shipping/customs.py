@@ -27,7 +27,15 @@ _AREAS = (
 )
 #: Postcodes of places outside their country's customs or VAT area: the Canary Islands,
 #: Ceuta and Melilla; Büsingen and Heligoland; Livigno. A parcel there needs the form.
-_APART = {'ES': ('35', '38', '51', '52'), 'DE': ('78266', '27498'), 'IT': ('23041',)}
+#: The same for France's overseas departments and territories written as France, and for
+#: US military mail, Guam and the US Virgin Islands.
+_APART = {
+    'ES': ('35', '38', '51', '52'),
+    'DE': ('78266', '27498'),
+    'IT': ('23041',),
+    'FR': ('97', '984', '986', '987', '988'),
+    'US': ('008', '09', '340', '962', '963', '964', '965', '966', '969'),
+}
 #: A US export below this value needs no filing, only the exemption's name.
 _US_EXEMPT_BELOW = Decimal('2500')
 _OZ_PER_KG = Decimal('35.274')
@@ -56,7 +64,9 @@ def crosses_border(origin: dict, destination: dict) -> bool:
 
 
 def store_origin(cfg: dict | None = None) -> dict:
-    """Where parcels leave from: a carrier's origin address, else the store's country."""
+    """Where parcels leave from: a carrier's origin address, else the store's country. That
+    country's own default is no answer: a store that never set it would see a customs
+    border on every order."""
     from plugins.installed.shipping.services import _shipping_config  # noqa: PLC0415
 
     cfg = _shipping_config() if cfg is None else cfg
@@ -64,7 +74,11 @@ def store_origin(cfg: dict | None = None) -> dict:
         address = cfg.get(key)
         if isinstance(address, dict) and normalise_country(address.get('country')):
             return address
-    return {'country': store_country()}
+    from core.models import StoreSettings  # noqa: PLC0415
+
+    country = store_country()
+    unset = StoreSettings._meta.get_field('country').default
+    return {'country': '' if country == unset else country}
 
 
 def _default(cfg: dict, field: str, key: str) -> str:
@@ -131,10 +145,13 @@ def missing(declared: list[dict], cfg: dict) -> str:
 
 
 def _weights(declared: list[dict], least_kg: Decimal) -> list[Decimal]:
-    """Each line's weight; a line that names none gets an even share of ``least_kg``
-    (customs take no line of 0)."""
-    share = least_kg / len(declared)
-    return [line['weight_kg'] or share for line in declared]
+    """Each line's weight, adding up to no more than the parcel's ``least_kg``. Customs take
+    no line of 0, so one that names none gets 10 g, or an even share when none does."""
+    known = any(line['weight_kg'] for line in declared)
+    unknown = Decimal('0.01') if known else least_kg / len(declared)
+    weights = [line['weight_kg'] or unknown for line in declared]
+    over = sum(weights) / least_kg
+    return [weight / over for weight in weights] if over > 1 else weights
 
 
 def _us_exempt(declared: list[dict], origin: dict) -> bool:

@@ -25,6 +25,9 @@ surfaced in **Dashboard → Settings → Version & updates**.
 - An order that crosses a customs border lists what to declare on its page, also when you fill the form in by hand.
 - Fixed: live Shippo and EasyPost rates were never shown at checkout, because the buyer's address never reached the carrier. A live rate can have your own price for when the carrier gives none.
 - Fixed: a download in the same cart no longer adds weight to the parcel.
+- The one-page checkout shows the delivery price for the address before it places the order, and the last step says so when that price has changed.
+- Fixed: an order is refused when its delivery choice can no longer be priced. It used to go through with free delivery.
+- Fixed: delivery prices set for one state or province were offered at checkout and then left out of the total.
 - New and off: a line under the shipping choices saying that import charges may be due.
 
 ## v0.225.0 — 2026-12-16

@@ -116,6 +116,20 @@ _NO_ANSWER = 'none'
 _QUOTED = ('street1', 'city', 'state', 'zip', 'country')
 
 
+def _question(asked: dict) -> dict:
+    """``asked`` with the buyer's address as a wallet first gives it: no street, and the
+    short form of a British or Canadian postcode. The full address comes only once the
+    shopper has confirmed the price, and must find that same price."""
+    field = 'address_to' if 'address_to' in asked else 'to_address'
+    place = {key: value for key, value in asked[field].items() if key != 'street1'}
+    postcode = place['zip'].replace(' ', '').upper()
+    if place['country'] == 'GB' and len(postcode) >= 5:
+        postcode = postcode[:-3]
+    elif place['country'] == 'CA':
+        postcode = postcode[:3]
+    return {**asked, field: {**place, 'zip': postcode}}
+
+
 def _quote_places(rate, provider: str, cfg: dict) -> tuple[dict, dict] | None:
     """Origin and destination for a live quote, or None while either has no postcode."""
     from plugins.installed.shipping.labels import _origin, carrier_address  # noqa: PLC0415
@@ -140,15 +154,23 @@ def _cached_quote(provider: str, asked: dict, ask):
 
     from django.core.cache import cache  # noqa: PLC0415
 
-    digest = hashlib.sha256(json.dumps(asked, sort_keys=True).encode()).hexdigest()
-    key = f'shipping:quote:{provider}:{digest}'
+    question = json.dumps(_question(asked), sort_keys=True)
+    key = f'shipping:quote:{provider}:{hashlib.sha256(question.encode()).hexdigest()}'
+    down = f'shipping:quote:{provider}:down'
     found = cache.get(key)
     if found is None:
+        if cache.get(down):
+            return None
         try:
             found = ask()
         except Exception as e:  # noqa: BLE001 — a quote never breaks the checkout
             logger.warning('%s: quote failed: %s', provider, e)
             found = None
+            # No answer at all (not a refusal of this address): leave it alone for
+            # every buyer, or each would wait for the timeout.
+            if isinstance(e, OSError) and getattr(e, 'response', None) is None:
+                cache.set(down, 1, QUOTE_RETRY_S)
+                return None
         cache.set(key, found or _NO_ANSWER, QUOTE_TTL_S if found else QUOTE_RETRY_S)
     return None if not found or found == _NO_ANSWER else found
 
@@ -322,9 +344,20 @@ def product_weight_kg(product, variant=None) -> Decimal:
     return w_d
 
 
-def list_available_rates(*, cart, country: str, region: str = '', address: dict | None = None):
+def has_live_rate(country: str, region: str = '') -> bool:
+    """Whether a live carrier rate is on for this place, priced or not."""
+    return any(
+        zone.rates.filter(is_active=True, computation__startswith='carrier_').exists()
+        for zone in _matching_zones(country, region)
+    )
+
+
+def list_available_rates(
+    *, cart, country: str, region: str = '', address: dict | None = None, rate_id: str = ''
+):
     """Return all shippable rates for the cart + address. ``address`` is the buyer's whole
-    address, which a live carrier quote needs."""
+    address, which a live carrier quote needs. ``rate_id`` prices that one alone, so a
+    fixed rate waits for no carrier."""
     items = list(cart.items.select_related('product', 'variant').all())
     if not items:
         return []
@@ -347,6 +380,8 @@ def list_available_rates(*, cart, country: str, region: str = '', address: dict 
             continue
         seen_zones.add(zone.id)
         for rate in zone.rates.filter(is_active=True).order_by('priority'):
+            if rate_id and str(rate.id) != rate_id:
+                continue
             # Carrier adapters (Shippo, EasyPost, Bookvault) read these
             # transient attributes off the rate instance. Setting them
             # here is the only place the cart + destination cross the
@@ -374,5 +409,7 @@ def list_available_rates(*, cart, country: str, region: str = '', address: dict 
 
 def quote_rate(*, cart, rate_id: str, country: str, region: str = '', address: dict | None = None):
     """Quote a specific rate by id."""
-    rates = list_available_rates(cart=cart, country=country, region=region, address=address)
-    return next((r for r in rates if r['rate_id'] == rate_id), None)
+    rates = list_available_rates(
+        cart=cart, country=country, region=region, address=address, rate_id=str(rate_id)
+    )
+    return rates[0] if rates else None

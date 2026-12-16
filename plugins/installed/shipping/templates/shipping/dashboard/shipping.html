@@ -133,7 +133,7 @@
                  value="{% if edit_rate.flat_amount %}{{ edit_rate.flat_amount.amount }}{% endif %}"
                  class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm font-mono"
                  placeholder="5.99">
-          <span class="mt-1 block text-[color:var(--text-muted)]">A flat fee, the price below the free-over amount, or a pickup fee (blank = free pickup). For live rates: what to charge while the carrier gives no price.</span>
+          <span class="mt-1 block text-[color:var(--text-muted)]">A flat fee, the price below the free-over amount, or a pickup fee (blank = free pickup). For live rates: what to charge while the carrier gives no price. A live rate is the carrier's cheapest, so add one per carrier.</span>
         </label>
         <label class="block text-xs">
           <span class="text-[color:var(--text-muted)]">Free over ({{ store_currency }})</span>
@@ -316,7 +316,7 @@
             </div>
           </div>
           <div class="md:col-span-2">
-            <span class="text-xs text-[color:var(--text-muted)]">Customs · for parcels that cross a customs border. The defaults stand in for products that name none of their own.</span>
+            <span class="text-xs text-[color:var(--text-muted)]">Customs · for parcels that cross a customs border. The defaults stand in for products that name none of their own. Parcels leave from your origin address above{% if customs_origin %} (now {{ customs_origin }}){% else %}: enter it, or no customs border is recognised{% endif %}.</span>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
               <label class="block text-xs">
                 <span class="text-[color:var(--text-muted)]">Who signs the declaration</span>
