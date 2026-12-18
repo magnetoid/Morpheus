@@ -1,8 +1,8 @@
 django>=6.1.4
 djangorestframework>=3.18.1
-strawberry-graphql>=0.345.3
-strawberry-graphql-django>=0.97.0
-openai>=3.66.0
+strawberry-graphql>=0.345.4
+strawberry-graphql-django>=0.99.4
+openai>=3.69.1
 # Held on 1.x: 2.0 sends API version 2026-10-21, which refuses `temperature`
 # (core/agents/llm.py and ai_assistant/services/llm.py send it), and sends the
 # key as a Bearer token, which the Packy proxy is not known to accept.
@@ -21,14 +21,14 @@ django-cors-headers>=4.9
 django-filter>=26.1
 stripe>=17.1.0
 celery>=5.7.0
-redis>=8.2.0
+redis>=8.2.1
 # Imported directly in 33 modules (channel APIs, webhooks, LLM providers).
 # Was only present transitively (via boto3/allauth/sentry) — pin it so a
 # transitive drop can't break HTTP calls at runtime.
 requests>=2.32.0
 django-redis>=7.0.0
 django-storages>=1.14.6
-boto3>=1.44.20
+boto3>=1.45.0
 psycopg2-binary>=2.9.13
 django-allauth[socialaccount]>=65.22.1
 # cryptography — Ed25519 for release-manifest signing (core/signing.py) and
@@ -56,11 +56,11 @@ whitenoise>=6.12
 dj-database-url>=3.1.2
 python-decouple>=3.8
 reportlab>=5.1.3
-pypdf>=7.1.1
+pypdf>=7.4.0
 lameenc>=1.9.0  # MP3 encoding of Qwen TTS narration (audiobooks); wheels bundle LAME
 qrcode>=8.2
-pyotp>=2.12.1
+pyotp>=2.12.5
 nats-py>=2.17.0
 gunicorn>=27.0.1
-sentry-sdk>=3.0.0
+sentry-sdk>=3.1.0
 bleach>=6.4.0
