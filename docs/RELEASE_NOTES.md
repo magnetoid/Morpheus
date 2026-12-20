@@ -15,6 +15,12 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.229.2 — 2026-12-20
+
+**A store switched to another theme serves that theme's files**
+
+- The server image now collects every theme's static files when it is built, not only the theme active during the build. A store switched to another theme afterwards (hyper.aispona.com to Hyper) asked for files the image never had, so Hyper's banner photo answered 404.
+
 ## v0.229.1 — 2026-12-20
 
 **Hyper's home banner shows a photo behind the words**
