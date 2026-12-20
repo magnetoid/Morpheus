@@ -32,6 +32,10 @@ def storefront_price(context, product):
     """
     if product is None:
         return None
+    from core.quote_only import by_quote
+
+    if by_quote(product):  # sold by quote: no price anywhere (v0.228.0)
+        return None
 
     # GraphQL/serialised shape: already filtered at its own read layer.
     if isinstance(product, dict):

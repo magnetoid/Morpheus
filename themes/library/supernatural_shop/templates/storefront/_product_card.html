@@ -46,11 +46,11 @@ UUID in both (the live PDP posts the GraphQL id to /cart/add/<uuid>/).
     {% storefront_price product as card_price %}
     <p class="price">{% if product.price_starts_from or product.priceStartsFrom %}<span class="text-meta">{% translate "From" %} </span>{% endif %}{% if card_price %}{{ card_price|money }}{% endif %}</p>
     <div class="book__actions">
-      <form method="post" action="/cart/add/{{ product.id }}/" class="book__add">
+      {% sold_by_quote product as by_quote %}{% if by_quote %}<a class="price-on-request" href="/products/{{ product.slug }}/#quote-request">{% translate "Price on request" %}</a>{% else %}<form method="post" action="/cart/add/{{ product.id }}/" class="book__add">
         {% csrf_token %}
         <input type="hidden" name="quantity" value="1">
         <button type="submit" class="btn btn-primary btn-sm">{% translate "Add to cart" %}</button>
-      </form>
+      </form>{% endif %}
     </div>
   </div>
 </div>

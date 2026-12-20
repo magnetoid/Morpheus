@@ -560,6 +560,23 @@ def _metafield_search_ids(q: str) -> list:
         return []
 
 
+def _without_prices_if_by_quote(product: dict) -> bool:
+    """A product sold by quote (core/quote_only.py) shows no price: the page's dict loses
+    its prices, so no theme can print one. Returns whether it is sold by quote."""
+    from core.quote_only import by_quote
+
+    if not by_quote(product):
+        return False
+    for row in [product, *(product.get('variants') or [])]:
+        for key in ('price', 'displayPrice', 'display_price', 'compareAtPrice'):
+            if key in row:
+                row[key] = None
+        for key in ('isOnSale', 'priceStartsFrom', 'isFree'):
+            if key in row:
+                row[key] = False
+    return True
+
+
 def product_detail(request, slug):
     data = internal_graphql(PRODUCT_DETAIL_QUERY, variables={'slug': slug}, request=request)
     product = (data or {}).get('product')
@@ -746,12 +763,14 @@ def product_detail(request, slug):
         product_row, primary_image, hero_image, review_summary, reviews_list
     )
     video_seo = _video_seo_data(videos, product)
+    sold_by_quote = _without_prices_if_by_quote(product)
 
     return render(
         request,
         'storefront/product_detail.html',
         {
             'product': product,
+            'sold_by_quote': sold_by_quote,
             'book_jsonld_data': book_jsonld_data,
             'product_seo_extra': product_seo_extra,
             'video_seo': video_seo,

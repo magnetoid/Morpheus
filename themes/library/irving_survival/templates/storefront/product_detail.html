@@ -363,7 +363,7 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
           <strong>Irving Survival demo catalogue.</strong> Explore the readiness role, build your plan and confirm final configuration before fulfilment.
         </p>
         {% else %}
-        <form method="post" action="/cart/add/{{ product.id }}/" style="display:flex; gap: 0.6rem; align-items:center; margin: 1.5rem 0 1rem;" toolname="add_this_product_to_cart" tooldescription="Add the product on this page to the cart" toolautosubmit>
+        {% if sold_by_quote %}<p class="price-on-request" style="margin: 1.25rem 0; font-weight: 600;"><a href="#quote-request">{% translate "Price on request" %}</a></p>{% else %}<form method="post" action="/cart/add/{{ product.id }}/" style="display:flex; gap: 0.6rem; align-items:center; margin: 1.5rem 0 1rem;" toolname="add_this_product_to_cart" tooldescription="Add the product on this page to the cart" toolautosubmit>
           {% csrf_token %}
           {% with product.variants|first as first_v %}
           <input type="hidden" name="variant_id" value="{{ first_v.id|default:'' }}" data-pdp-variant-input>
@@ -373,7 +373,7 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
                  inputmode="numeric" autocomplete="off"
                  style="width: 80px; height: 48px; padding: 0 1rem; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); font-family: var(--sans);">
           <button type="submit" class="btn btn-primary" style="height: 48px;" data-pdp-cta>Add to cart</button>
-        </form>
+        </form>{% endif %}
         {% endif %}
 
         {% if out_of_stock %}
@@ -772,13 +772,13 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
 {# Mobile-only sticky add-to-cart bar — mirrors the inline form and proxies clicks to the inline submit. #}
 {# A pre-launch preview has no inline form, so it gets no sticky bar either. #}
 {% if not product.noindex and not seo_object.noindex %}
-<div class="pdp-sticky-cart" data-pdp-sticky aria-hidden="false">
+{% if not sold_by_quote %}<div class="pdp-sticky-cart" data-pdp-sticky aria-hidden="false">
   <span class="pdp-sticky-cart__price">
     {% if product.priceStartsFrom %}<span class="pdp-sticky-cart__starts">{% load i18n %}{% translate "From" %}</span>{% endif %}
     <span data-pdp-sticky-price>{{ product.price|money }}</span>
   </span>
   <button type="button" class="btn btn-primary pdp-sticky-cart__btn" data-pdp-sticky-cta>Add to cart</button>
-</div>
+</div>{% endif %}
 {% endif %}
 
 <script>

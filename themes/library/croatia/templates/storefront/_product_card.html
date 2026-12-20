@@ -55,14 +55,14 @@ product.id is a raw UUID in both (the PDP posts the GraphQL id to /cart/add/<uui
           {% if product.is_on_sale or product.isOnSale %}{% if product.compare_at_price %}<span class="text-muted-foreground line-through mr-1.5">{{ product.compare_at_price|money }}</span>{% elif product.compareAtPrice %}<span class="text-muted-foreground line-through mr-1.5">{{ product.compareAtPrice|money }}</span>{% endif %}{% endif %}
           <span class="font-semibold text-foreground">{% storefront_price product as card_price %}{% if card_price %}{{ card_price|money }}{% endif %}</span>
         </p>
-        <form method="post" action="/cart/add/{{ product.id }}/" class="mt-2.5">
+        {% sold_by_quote product as by_quote %}{% if by_quote %}<a class="price-on-request" href="/products/{{ product.slug }}/#quote-request">{% translate "Price on request" %}</a>{% else %}<form method="post" action="/cart/add/{{ product.id }}/" class="mt-2.5">
           {% csrf_token %}
           <input type="hidden" name="quantity" value="1">
           <button type="submit" class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
             {% trans "Add to cart" %}
           </button>
-        </form>
+        </form>{% endif %}
       {% endif %}
     </div>
   </div>

@@ -359,7 +359,7 @@ stays discoverable via its own embed block + the sitemap.{% endcomment %}
         </div>
         {% endif %}
 
-        <form method="post" action="/cart/add/{{ product.id }}/" style="display:flex; gap: 0.6rem; align-items:center; margin: 1.5rem 0 1rem;" toolname="add_this_product_to_cart" tooldescription="Add the product on this page to the cart" toolautosubmit>
+        {% if sold_by_quote %}<p class="price-on-request" style="margin: 1.25rem 0; font-weight: 600;"><a href="#quote-request">{% translate "Price on request" %}</a></p>{% else %}<form method="post" action="/cart/add/{{ product.id }}/" style="display:flex; gap: 0.6rem; align-items:center; margin: 1.5rem 0 1rem;" toolname="add_this_product_to_cart" tooldescription="Add the product on this page to the cart" toolautosubmit>
           {% csrf_token %}
           <input type="hidden" name="variant_id" value="{{ product.defaultVariantId|default:'' }}" data-pdp-variant-input>
           <label for="pdp-qty" class="sr-only">Quantity</label>
@@ -369,7 +369,7 @@ stays discoverable via its own embed block + the sitemap.{% endcomment %}
           {% comment %}An edition nothing prices yet is refused by the basket ("not available
              to buy yet"), so its button says so and sends nothing (isForSale).{% endcomment %}
           <button type="submit" class="btn btn-primary" style="height: 48px;" data-pdp-cta data-unavailable-label="{% translate "Not available yet" %}"{% if not product.isForSale %} disabled{% endif %}>{% if product.isForSale %}Add to cart{% else %}{% translate "Not available yet" %}{% endif %}</button>
-        </form>
+        </form>{% endif %}
 
         {% if out_of_stock %}
         <form method="post" action="/back-in-stock/subscribe/{{ product.id }}/"
@@ -799,13 +799,13 @@ stays discoverable via its own embed block + the sitemap.{% endcomment %}
 </style>
 
 {# Mobile-only sticky add-to-cart bar — mirrors the inline form and proxies clicks to the inline submit. #}
-<div class="pdp-sticky-cart" data-pdp-sticky aria-hidden="false">
+{% if not sold_by_quote %}<div class="pdp-sticky-cart" data-pdp-sticky aria-hidden="false">
   <span class="pdp-sticky-cart__price">
     {% if product.priceStartsFrom %}<span class="pdp-sticky-cart__starts">{% load i18n %}{% translate "From" %}</span>{% endif %}
     <span data-pdp-sticky-price>{% if product.isFree %}{% translate "Free" %}{% elif product.price|priced %}{{ product.price|money }}{% else %}{% for v in product.variants %}{% if v.id == product.defaultVariantId and v.isFree %}{% translate "Free" %}{% endif %}{% endfor %}{% endif %}</span>
   </span>
   <button type="button" class="btn btn-primary pdp-sticky-cart__btn" data-pdp-sticky-cta{% if not product.isForSale %} disabled{% endif %}>{% if product.isForSale %}Add to cart{% else %}{% translate "Not available yet" %}{% endif %}</button>
-</div>
+</div>{% endif %}
 
 <script>
 /* Sticky cart wiring — mirrors data-pdp-price + data-pdp-cta into the
