@@ -2,10 +2,12 @@
 {% load morph %}{% load seo %}{% load i18n %}
 {% comment %}
 Home. Order: the banner (theme settings: headline, text, and a photo behind them,
-the theme's own until the merchant picks one); who it is for; the three
-chamber lines (each opens the quote dialog); the store's top-level categories;
-featured products; what is inside; custom builds; the facts band (only the
-facts the merchant typed); how buying works; the journal. Every section hides
+the theme's own until the merchant picks one); who it is for; who makes the
+chambers (the maker's own figures, said to be the maker's); the three chamber
+lines (each opens the quote dialog); the store's top-level categories; featured
+products; what is inside; tested before it ships (with the certifications the
+maker lists); custom builds; the facts band (only the facts the merchant typed);
+how buying works; questions buyers ask; the journal. Every section hides
 itself when it has nothing to show. The copy speaks of chambers, use and
 buying, never of health.
 {% endcomment %}
@@ -33,7 +35,8 @@ buying, never of health.
   .hx-band { background: var(--surface); }
   .hx-intro { max-width: 44rem; margin: -.75rem 0 2rem; color: var(--ink2); font-size: 1.1rem; }
   .hx-for { display: grid; gap: 1rem; grid-template-columns: 1fr; list-style: none; margin: 0; padding: 0; }
-  @media (min-width: 820px) { .hx-for { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 640px) { .hx-for { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1100px) { .hx-for { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .hx-for li { padding: 1.5rem; border-radius: var(--r-md); background: var(--bg); border: 1px solid var(--line); }
   .hx-for h3 { margin: 0 0 .5rem; font-size: 1.2rem; }
   .hx-for p { margin: 0; color: var(--ink2); }
@@ -115,6 +118,37 @@ buying, never of health.
   .hx-journal { list-style: none; margin: 0; padding: 0; }
   .hx-journal li { border-top: 1px solid var(--line); }
   .hx-journal a { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem 0; font-size: 1.1rem; }
+  /* Who makes the chambers: the maker's figures, big, on navy. */
+  .hx-maker { background: var(--navy); color: #fff; }
+  .hx-maker h2 { color: #fff; }
+  .hx-maker .hx-kicker { color: #A9C8FF; }
+  .hx-maker .hx-intro { color: #B9C7DA; }
+  .hx-maker dl { display: grid; gap: 2rem; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+  @media (min-width: 960px) { .hx-maker dl { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .hx-maker dl > div { display: flex; flex-direction: column; gap: .35rem; padding-top: 1rem; border-top: 1px solid rgba(255, 255, 255, .2); }
+  .hx-maker dd { order: 1; margin: 0; font-size: clamp(2rem, 4vw, 3rem); font-weight: 650; letter-spacing: -.02em; }
+  .hx-maker dt { order: 2; color: #B9C7DA; font-size: .95rem; }
+  .hx-maker__note { margin: 2rem 0 0; color: #8FA3BF; font-size: .9rem; }
+  /* Tested before it ships: three checks, then the certifications as marks. */
+  .hx-safety { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+  @media (min-width: 900px) { .hx-safety { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .hx-safety > div { padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--r-md); }
+  .hx-safety__num { display: block; font-size: 2.2rem; font-weight: 650; letter-spacing: -.02em; color: var(--accentText); }
+  .hx-safety h3 { margin: .5rem 0; font-size: 1.2rem; }
+  .hx-safety p { margin: 0; color: var(--ink2); }
+  .hx-certs { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin-top: 2rem; padding: 1.5rem; border-radius: var(--r-md); background: var(--surface); }
+  .hx-certs p { flex: 1 1 18rem; margin: 0; color: var(--ink2); }
+  .hx-certs ul { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+  .hx-certs li { min-width: 4.5rem; padding: .55rem .9rem; border: 1.5px solid var(--ink); border-radius: var(--r-sm); text-align: center; font: 650 1rem var(--mono); letter-spacing: .04em; }
+  /* Questions buyers ask: each opens in place. */
+  .hx-faq { display: grid; gap: 0; max-width: 52rem; }
+  .hx-faq__item { border-top: 1px solid var(--line); }
+  .hx-faq__item:last-child { border-bottom: 1px solid var(--line); }
+  .hx-faq__item summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.15rem 0; font-size: 1.1rem; font-weight: 600; cursor: pointer; list-style: none; }
+  .hx-faq__item summary::-webkit-details-marker { display: none; }
+  .hx-faq__item summary::after { content: '+'; flex: none; font: 400 1.5rem/1 var(--sans); color: var(--accentText); transition: transform var(--motion-med) var(--ease-out); }
+  .hx-faq__item[open] summary::after { transform: rotate(45deg); }
+  .hx-faq__item p { margin: 0 0 1.25rem; max-width: 46rem; color: var(--ink2); }
   .hx-ask { background: var(--surface); border-radius: var(--r-lg); padding: clamp(2rem, 5vw, 3.5rem); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.5rem; }
 </style>
 {% endblock %}
@@ -139,8 +173,23 @@ buying, never of health.
     <ul class="hx-for" data-reveal-group>
       <li><h3>{% translate "Teams and training centres" %}</h3><p>{% translate "Chambers that take several people a session and run all day, with seating and controls made for a busy facility." %}</p></li>
       <li><h3>{% translate "Clinics, spas and studios" %}</h3><p>{% translate "Hard-shell chambers with staff controls outside and client controls inside, sized to your rooms and your schedule." %}</p></li>
+      <li><h3>{% translate "Sports clubs and gyms" %}</h3><p>{% translate "A chamber room for members and athletes between training sessions, booked like any other room in the building." %}</p></li>
       <li><h3>{% translate "Homes" %}</h3><p>{% translate "Soft chambers that fit a spare room, set up in minutes and store away when you need the space." %}</p></li>
     </ul>
+  </div>
+</section>
+
+<section class="hx-maker">
+  <div class="wrap">
+    <div class="hx-head"><h2 class="display display-m"><span class="hx-kicker">{% translate "The maker" %}</span>{% translate "Who makes the chambers" %}</h2></div>
+    <p class="hx-intro">{% translate "OXYAIR chambers are designed and built by Olive Oxygen, a hyperbaric chamber manufacturer. We choose the model with you and look after the order from quote to installation." %}</p>
+    <dl data-reveal-group>
+      <div><dt>{% translate "years making hyperbaric chambers" %}</dt><dd data-count-up>10</dd></div>
+      <div><dt>{% translate "square metres of factory floor" %}</dt><dd data-count-up>8,000</dd></div>
+      <div><dt>{% translate "countries its chambers are sold to" %}</dt><dd data-count-up>100+</dd></div>
+      <div><dt>{% translate "facilities using its chambers" %}</dt><dd data-count-up>2,500+</dd></div>
+    </dl>
+    <p class="hx-maker__note">{% translate "Figures as published by the maker." %}</p>
   </div>
 </section>
 
@@ -241,15 +290,32 @@ buying, never of health.
 </section>
 
 <section>
+  <div class="wrap">
+    <div class="hx-head"><h2 class="display display-m"><span class="hx-kicker">{% translate "Safety" %}</span>{% translate "Tested before it ships" %}</h2></div>
+    <p class="hx-intro">{% translate "What the maker does to every chamber before it leaves the factory." %}</p>
+    <div class="hx-safety" data-reveal-group>
+      <div><span class="hx-safety__num">100</span><h3>{% translate "Pressure cycles" %}</h3><p>{% translate "Each chamber is taken up to pressure and back down a hundred times before it is packed." %}</p></div>
+      <div><span class="hx-safety__num">0</span><h3>{% translate "Glue in the seams" %}</h3><p>{% translate "Soft chambers are joined by high-frequency welding, so the seams hold no glue and give off no glue smell." %}</p></div>
+      <div><span class="hx-safety__num">18 mm</span><h3>{% translate "Safety glass" %}</h3><p>{% translate "Hard shells have thick safety-glass windows, and the pressure can be run from inside the chamber and from outside it." %}</p></div>
+    </div>
+    <div class="hx-certs" data-reveal>
+      <p>{% translate "The maker lists these certifications for its chambers. Ask us for the certificate that covers the model you choose." %}</p>
+      <ul aria-label="{% translate 'Certifications' %}"><li>CE</li><li>PED</li><li>ISO</li><li>UKCA</li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="hx-band">
   <div class="wrap hx-brand">
     <div>
       <h2 class="display display-m"><span class="hx-kicker">{% translate "Custom builds" %}</span>{% translate "Made to your brand" %}</h2>
-      <p class="lede" style="margin-top:1rem">{% translate "Tell us how the chamber should look and work in your space. We check what is possible and quote the build." %}</p>
+      <p class="lede" style="margin-top:1rem">{% translate "Tell us how the chamber should look and work in your space. We check what is possible with the maker and quote the build. Larger orders can be developed with the maker's engineers." %}</p>
     </div>
     <dl data-reveal-group>
       <dt>{% translate "Your logo" %}</dt><dd>{% translate "Placed on the shell, the door and the control screen." %}</dd>
       <dt>{% translate "Your colours" %}</dt><dd>{% translate "A paint colour for a hard shell, or a jacket colour for a soft chamber." %}</dd>
       <dt>{% translate "Your software" %}</dt><dd>{% translate "The screen layout and the preset session modes, set up for how your staff work." %}</dd>
+      <dt>{% translate "Your size and layout" %}</dt><dd>{% translate "The number of seats, the cabin size and the side the door opens on, for multi-person chambers." %}</dd>
     </dl>
   </div>
 </section>
@@ -277,6 +343,21 @@ buying, never of health.
       <li class="hx-step"><h3>{% translate "Quote" %}</h3><p>{% translate "We send a written quote with the model, options, delivery and installation." %}</p></li>
       <li class="hx-step"><h3>{% translate "Delivery" %}</h3><p>{% translate "Once you accept and pay, we arrange delivery, installation and a walkthrough." %}</p></li>
     </ol>
+  </div>
+</section>
+
+<section class="hx-band">
+  <div class="wrap">
+    <div class="hx-head"><h2 class="display display-m"><span class="hx-kicker">{% translate "FAQ" %}</span>{% translate "Questions buyers ask" %}</h2></div>
+    <div class="hx-faq">
+      <details class="hx-faq__item"><summary>{% translate "How do I get a price?" %}</summary><p>{% translate "Choose a chamber and request a quote. Tell us where it goes, how it will be used and how many you need, and we reply with a written quote that includes delivery and installation. Every chamber is built to order, so prices are not listed." %}</p></details>
+      <details class="hx-faq__item"><summary>{% translate "What is the difference between the three lines?" %}</summary><p>{% translate "Soft chambers run at 1.3 to 1.5 ATA, are portable and set up in about ten minutes. Hard-shell chambers run at up to 2.0 ATA for one person lying down. Multi-person chambers run at 2.0 ATA and seat several people at once." %}</p></details>
+      <details class="hx-faq__item"><summary>{% translate "Which pressure is right for me?" %}</summary><p>{% translate "That depends on why you want a chamber, and that is a question for your doctor. We explain how each line works, what it needs to run and how it is operated." %}</p></details>
+      <details class="hx-faq__item"><summary>{% translate "How much space does a chamber need?" %}</summary><p>{% translate "A soft chamber fits a spare room and packs away when you need the space. Hard-shell and multi-person chambers need a room planned for them: send the room's measurements with your request and we check them against the model." %}</p></details>
+      <details class="hx-faq__item"><summary>{% translate "Can the chamber carry our brand?" %}</summary><p>{% translate "Yes. Your logo, your colours and the screen's software can all be made to your brand, and multi-person chambers can be built to your size and layout." %}</p></details>
+      <details class="hx-faq__item"><summary>{% translate "Do you deliver to my country?" %}</summary><p>{% translate "Tell us the country in your request. The quote names the delivery and installation for that address." %}</p></details>
+      <details class="hx-faq__item"><summary>{% translate "Are the chambers certified?" %}</summary><p>{% translate "The maker lists CE, PED, ISO and UKCA certification for its chambers. Ask us for the certificate that covers your model and we send it." %}</p></details>
+    </div>
   </div>
 </section>
 

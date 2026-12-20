@@ -15,6 +15,13 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.230.3 — 2026-12-20
+
+**Hyper: a fuller home page**
+
+- Hyper: the home page gains the sections the maker's own page has. Who makes the chambers: Olive Oxygen, with its figures (ten years, an 8,000 m² factory, more than 100 countries, more than 2,500 facilities), marked as the maker's. Tested before it ships: a hundred pressure cycles, welded seams, 18 mm safety glass, and the CE, PED, ISO and UKCA certifications the maker lists. A fourth audience (sports clubs and gyms), a fourth custom-build option (size and layout), and seven questions buyers ask.
+- As before, the copy makes no health claim: the maker's claims about healing and body chemistry are left out, and the pressure question points to the buyer's doctor.
+
 ## v0.230.2 — 2026-12-20
 
 **Hyper: the menu says Products**
