@@ -6,6 +6,7 @@ import strawberry
 
 from api.graphql_permissions import mutation_scope_error as _check_scope
 from core.graphql.types import ErrorType
+from core.quote_only import SoldByQuote
 from core.sale_countries import CountryNeeded, NotSoldInCountry, connection_country
 from plugins.installed.orders.graphql._ownership import load_owned_cart, load_owned_item
 from plugins.installed.orders.graphql.inputs import AddressInput
@@ -148,6 +149,8 @@ class OrdersMutationExtension:
             ):
                 request.session['cart_id'] = str(cart.id)
             return CartPayload(cart=cart, errors=[])
+        except SoldByQuote as e:
+            return CartPayload(cart=None, errors=[ErrorType(code='SOLD_BY_QUOTE', message=str(e))])
         except (NotSoldInCountry, CountryNeeded) as e:
             return CartPayload(
                 cart=None, errors=[ErrorType(code='NOT_SOLD_IN_COUNTRY', message=str(e))]
@@ -409,9 +412,10 @@ class OrdersMutationExtension:
                 payment_redirect_url=redirect_url,
                 errors=[],
             )
-        except (NotSoldInCountry, CountryNeeded, DeliveryChoiceNeeded) as e:
-            no_choice = isinstance(e, DeliveryChoiceNeeded)
-            code = 'DELIVERY_CHOICE' if no_choice else 'NOT_SOLD_IN_COUNTRY'
+        except (NotSoldInCountry, CountryNeeded, DeliveryChoiceNeeded, SoldByQuote) as e:
+            code = {DeliveryChoiceNeeded: 'DELIVERY_CHOICE', SoldByQuote: 'SOLD_BY_QUOTE'}.get(
+                type(e), 'NOT_SOLD_IN_COUNTRY'
+            )
             return OrderPayload(errors=[ErrorType(code=code, message=str(e))])
         except Exception as e:  # noqa: BLE001
             return OrderPayload(errors=[ErrorType(code='CHECKOUT_FAILED', message=str(e)[:300])])

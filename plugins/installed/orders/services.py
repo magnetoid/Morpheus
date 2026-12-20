@@ -18,6 +18,7 @@ from django.db import transaction
 from djmoney.money import Money
 
 from core.pricing import apply_price_filter
+from core.quote_only import refuse as refuse_by_quote
 from core.sale_countries import CountryNeeded, NotSoldInCountry, check_line
 from core.utils.countries import normalise_country
 from morpheus.core import MorpheusEvents, hook_registry
@@ -140,6 +141,7 @@ class CartService:
             raise ValueError('This is booked on its own page, not added to a cart.')
         if _is_prelaunch_preview(product):
             raise ValueError('This product is not available to buy yet.')
+        refuse_by_quote(product)
         variant = None
         if variant_id:
             # Another product's variant would be sold under this product's rules.
@@ -647,6 +649,9 @@ class OrderService:
         previews = [it.product.name for it in items if _is_prelaunch_preview(it.product)]
         if previews:
             raise ValueError(f'Not available to buy yet: {", ".join(previews)}.')
+        # A line added before its product was marked "sold by quote" (core/quote_only.py).
+        for it in items:
+            refuse_by_quote(it.product)
         buyer = {
             'shipping_address': shipping_address,
             'billing_address': billing_address,
