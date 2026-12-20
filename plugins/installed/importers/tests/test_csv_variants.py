@@ -182,6 +182,17 @@ class ProductRowTests(TestCase):
         run({'sku': 'SHIRT', 'price': '20', 'currency': 'usd'})
         self.assertEqual(Product.objects.get().price, Money(20, 'USD'))
 
+    def test_a_new_currency_needs_the_compare_at_price_too(self):
+        run({**SHIRT, 'compare_at_price': '30'})
+        summary = run({'sku': 'SHIRT', 'price': '20', 'currency': 'USD'})
+        self.assertIn('compare_at_price', summary.errors[0])
+        product = Product.objects.get()
+        self.assertEqual(
+            (product.price, product.compare_at_price), (Money(20, 'EUR'), Money(30, 'EUR'))
+        )
+        run({'sku': 'SHIRT', 'price': '20', 'currency': 'USD', 'compare_at_price': '28'})
+        self.assertEqual(Product.objects.get().compare_at_price, Money(28, 'USD'))
+
     def test_what_is_not_a_value_is_an_error_not_a_zero(self):
         for bad in (
             {'price': '9,50'},

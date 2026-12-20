@@ -301,8 +301,13 @@ class CsvProductImporter(BaseImporter):
                 currency = get_currency(row['currency'].upper()).code
             except CurrencyDoesNotExist:
                 raise ValueError(f'currency {row["currency"]!r} is not a code like EUR') from None
-        for column in ('price', 'compare_at_price'):
-            if (amount := _number(row, column)) is not None:
+        compare = _number(row, 'compare_at_price')
+        kept = product.compare_at_price if product.pk else None
+        if compare is None and kept and str(kept.currency) != currency:
+            # A price compares with its compare-at price, and two currencies cannot be compared.
+            raise ValueError(f'a new currency {currency} needs a compare_at_price in it too')
+        for column, amount in (('price', _number(row, 'price')), ('compare_at_price', compare)):
+            if amount is not None:
                 setattr(product, column, Money(amount, currency))
 
     @staticmethod
