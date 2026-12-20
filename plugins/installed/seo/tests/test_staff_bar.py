@@ -77,6 +77,44 @@ class StaffBarObjectTests(TestCase):
         self.assertEqual(edit[0]['label'], 'Edit this vendor')
         self.assertIn(str(vendor.pk), edit[0]['url'])
 
+    def test_pages_with_no_record_name_where_they_are_edited(self):
+        """A page that shows no single record still says where staff change it: the
+        product list leads to Products, the journal to its articles, and the
+        shop's own pages (home, about, contact, delivery) to the theme's settings."""
+        from unittest import mock
+
+        from themes.registry import theme_registry
+
+        self.client.force_login(_staff())
+        wanted = {
+            '/products/': '/dashboard/products/',
+            '/journal/': '/dashboard/apps/cms/pages/',
+            '/': '/dashboard/apps/storefront/theme/',
+            '/about/': '/dashboard/apps/storefront/theme/',
+            '/contact/': '/dashboard/apps/storefront/theme/',
+            '/shipping/': '/dashboard/apps/storefront/theme/',
+        }
+        schema = {'type': 'object', 'properties': {'tagline': {'type': 'string'}}}
+        with mock.patch.object(theme_registry.active, 'get_config_schema', return_value=schema):
+            for page, editor in wanted.items():
+                with self.subTest(page=page):
+                    body = self.client.get(page).content.decode()
+                    self.assertEqual(body.count('class="staff-bar-edit"'), 1)
+                    self.assertIn(f'class="staff-bar-edit" href="{editor}"', body)
+
+    def test_a_theme_with_no_settings_offers_no_theme_link(self):
+        from unittest import mock
+
+        from themes.registry import theme_registry
+
+        self.client.force_login(_staff())
+        with mock.patch.object(theme_registry.active, 'get_config_schema', return_value={}):
+            self.assertNotIn('class="staff-bar-edit"', self.client.get('/about/').content.decode())
+
+    def test_the_cart_names_no_editor(self):
+        self.client.force_login(_staff())
+        self.assertNotIn('class="staff-bar-edit"', self.client.get('/cart/').content.decode())
+
     def test_a_link_the_view_named_wins(self):
         from core.hooks import MorpheusEvents, hook_registry
         from plugins.installed.catalog.models import Category

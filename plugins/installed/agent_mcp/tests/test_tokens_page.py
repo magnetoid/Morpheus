@@ -109,6 +109,14 @@ class TokensPageTests(TestCase):
         self.assertEqual(_entries(), [])
         self.assertTrue(AuditEvent.objects.filter(event_type='mcp.token_revoked').exists())
 
+    def test_the_approval_list_has_one_button_for_all(self):
+        self._create('custom')
+        (entry,) = _entries()
+        html = self.c.get(PAGE, {'edit': entry['id']}).content.decode()
+        self.assertIn('data-approve-all="1"', html)
+        self.assertIn('data-approve-all="0"', html)
+        self.assertIn('data-approval-list', html)
+
     def test_the_approval_list_names_protected_tools_and_a_save_keeps_the_rest(self):
         from plugins.installed.agent_mcp.dashboard import _approval_tool_names
 

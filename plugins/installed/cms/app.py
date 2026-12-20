@@ -293,11 +293,21 @@ class CmsPlugin(Plugin):
         ]
 
 
-def _on_staff_bar(value, obj=None, **kwargs):
-    """STOREFRONT_STAFF_BAR: "Edit this page" for the page the page shows."""
-    if obj is None or obj._meta.label_lower != 'cms.page':
-        return value
+def _on_staff_bar(value, obj=None, request=None, **kwargs):
+    """STOREFRONT_STAFF_BAR: "Edit this page" for the page the page shows, and the
+    Pages list on the journal's index, whose articles are pages."""
     if any(item.get('kind') == 'edit' for item in value or []):
+        return value
+    if obj is None:
+        match = getattr(request, 'resolver_match', None)
+        if (getattr(match, 'namespace', ''), getattr(match, 'url_name', '')) != (
+            'storefront',
+            'journal_index',
+        ):
+            return value
+        url = '/dashboard/apps/cms/pages/'
+        return [*(value or []), {'kind': 'edit', 'label': 'Edit articles', 'url': url}]
+    if obj._meta.label_lower != 'cms.page':
         return value
     from django.urls import reverse
 

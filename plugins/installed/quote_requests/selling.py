@@ -42,6 +42,20 @@ def all_sold_by_quote() -> dict:
     return {'all': False, 'ids': list(QuoteProduct.objects.values_list('product_id', flat=True))}
 
 
+def quote_products(limit: int = 60) -> list[tuple[str, str]]:
+    """The products a visitor can ask a quote for, as (id, name), by name: live goods
+    sold by quote. The dialog's product picker and the form's own page list these."""
+    from plugins.installed.catalog.models import Product
+    from plugins.installed.quote_requests.models import QuoteProduct
+
+    products = Product.objects.shoppable()
+    if _mode() != 'all':
+        products = products.filter(pk__in=QuoteProduct.objects.values('product_id'))
+    return [
+        (str(pk), name) for pk, name in products.order_by('name').values_list('pk', 'name')[:limit]
+    ]
+
+
 def mark(product, on: bool) -> bool:
     """Mark or unmark the product; returns whether it is marked now."""
     from plugins.installed.quote_requests.models import QuoteProduct

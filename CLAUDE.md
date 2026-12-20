@@ -42,7 +42,7 @@ python manage.py runserver                   # .env: DEBUG=True, DATABASE_URL=sq
 - `plugins/` (package root): the app registry and contribution machinery (`registry.py`, `contributions.py`, `chrome_urls.py` / `storefront_urls.py`), plus code several apps share (`feed_mapping.py`, `dropshipping/`, `partner_portal.py`).
 - `plugins/installed/<app>/`: about 100 apps, each with `apps.py`, an `app.py` manifest, `help.md`, `migrations/__init__.py` and tests.
   - The shells are `storefront` and `admin_dashboard`; `admin_dashboard/navigation.py` defines the sidebar.
-- `themes/library/`: `dot_books` (dotbooks.store), `montenegro`, `croatia`, `supernatural_shop`, `irving_survival`, `dawnchild` (beta.dawnchildbooks.com), `hyper` (hyperbaric chambers sold by quote, made for hyper.aispona.com; its copy makes no health claim, `themes/test_hyper_theme.py`). It's one codebase; the six stores on the tetra Coolify deploy from every push to `main`, while Dawnchild runs on its own server's Coolify and is deployed from there.
+- `themes/library/`: `dot_books` (dotbooks.store), `montenegro`, `croatia`, `supernatural_shop`, `irving_survival`, `dawnchild` (beta.dawnchildbooks.com), `hyper` (hyperbaric chambers sold by quote, made for hyper.aispona.com; its copy makes no health claim, and its home page names the store's three chamber lines in the template, `themes/test_hyper_theme.py`). It's one codebase; the six stores on the tetra Coolify deploy from every push to `main`, while Dawnchild runs on its own server's Coolify and is deployed from there.
 - `api/`: GraphQL and REST (`graphql_view.py`, `graphql_permissions.py`, the response cache).
 - `morpheus/`: the SDK entry points (`morpheus.app`, `.core`, `.theme`).
 
@@ -1176,7 +1176,13 @@ own order goes through `place_order`, which does not ask. The request form (a `p
 block, bot check kind `quote`, five an hour per address) stores a `QuoteRequest`, makes a draft b2b
 quote with the product at 0, a CRM lead, two emails, and fires `QUOTE_REQUESTED` after commit
 (analytics: a `lead`; tracking: GA4 `generate_lead` from the browser only). A new card or page that
-prints a price asks `{% sold_by_quote product as q %}` first. Guarded by
+prints a price asks `{% sold_by_quote product as q %}` first. Since v0.230.0 the form can be a dialog:
+the app's `form_display` (`theme`, the default, follows `MorpheusTheme.quote_form`; `inline`; `dialog`) is
+read through `quote_requests/display.py:mode()`. In dialog mode the price block is a button, the app's
+`global_below_body` block adds one `<dialog id="quote-dialog">` per page (with a product picker, only
+while something is sold by quote), and it opens for `[data-quote-open]` and for any theme link marked
+`data-quote-link`, which keeps its own `href` for a browser without scripts. `/quote-request/` answers a
+GET with the same form as a page. Guarded by
 `quote_requests/tests/`, `core/tests/test_quote_only.py`, `orders/tests/test_sold_by_quote.py`,
 `seo/tests/test_sold_by_quote_markup.py` and `themes/test_sold_by_quote_cards.py`.
 
@@ -1745,7 +1751,10 @@ so a tap on a link closed it; the shell's rule for it is `#sidebar.sidebar`. Gua
 (`request._morpheus_head`). A view's own `active_edit_url` / `active_pdp_edit_url` still wins; otherwise the app that
 owns the object's editor answers "Edit this …" (admin_dashboard: product, category, collection; cms: page; marketplace:
 vendor; booking_marketplace: listing), and seo adds a menu read from the head (`seo/staff_bar.py`, the site audit's
-lengths). A new kind of page gets its link from its owner's handler, never from the theme. Guarded by
+lengths). A new kind of page gets its link from its owner's handler, never from the theme. Since v0.230.0 a page that shows no single
+record names where staff change it: the product list its dashboard list (admin_dashboard), the journal its
+articles (cms), and the shop's own pages (home, about, contact, delivery, returns) the Theme settings page
+(storefront, last, and only while the active theme has settings). Guarded by
 `seo/tests/test_staff_bar.py`.
 
 **Convention — dashboard motion and save feedback live in one place (v0.207.0).**

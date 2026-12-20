@@ -96,7 +96,11 @@ class HyperPageTests(TestCase):
     def test_home(self):
         html = self.client.get('/').content.decode()
         self.assertIn('Hyperbaric chambers, chosen with you.', html)
-        self.assertIn('Featured chambers', html)
+        self.assertIn('Featured products', html)
+        for section in ('Three chamber lines', 'What is inside', 'Made to your brand'):
+            self.assertIn(section, html)
+        # Hyper asks for the quote form as a dialog: one on every page.
+        self.assertEqual(html.count('<dialog id="quote-dialog"'), 1)
         self.assertIn('Oxy chamber', html)
         self.assertIn('Price on request', html)
         self.assertIn('Pressure 1.5 ATA', html)  # the card's first two specifications
@@ -119,7 +123,10 @@ class HyperPageTests(TestCase):
     def test_the_product_page(self):
         html = self.client.get('/products/oxy-chamber/').content.decode()
         self.assertIn('Price on request', html)
-        self.assertIn('id="quote-request"', html)
+        # A button under the price opens the one dialog, which holds the only form.
+        self.assertIn('data-quote-open', html)
+        self.assertEqual(html.count('<dialog id="quote-dialog"'), 1)
+        self.assertEqual(html.count('action="/quote-request/"'), 1)
         self.assertIn('data-product-specs', html)
         self.assertNotIn('7,777', html)
         self.assertNotIn(f'/cart/add/{self.chamber.pk}/', html)

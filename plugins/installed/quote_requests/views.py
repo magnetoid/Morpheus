@@ -1,10 +1,10 @@
-"""The public "Request a quote" form's answer (v0.228.0)."""
+"""The public "Request a quote" form: its answer (v0.228.0) and its own page (v0.230.0)."""
 
 from __future__ import annotations
 
 from django.http import Http404
 from django.shortcuts import redirect, render
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods
 
 from core import bot_check
 from core.quote_only import by_quote
@@ -39,13 +39,35 @@ def _product(product_id):
     return product
 
 
-@require_POST
+def _form_page(request):
+    """The form as a page of its own, with a product picker: where the dialog's button
+    leads without scripts. `?product=` picks one."""
+    from plugins.installed.quote_requests.selling import quote_products
+
+    choices = dict(quote_products())
+    if not choices:
+        raise Http404
+    chosen = request.GET.get('product') or ''
+    return render(
+        request,
+        'quote_requests/request.html',
+        {
+            'chosen': chosen if chosen in choices else '',
+            'seo_title': 'Request a quote',
+            'seo_noindex_reason': 'a form',
+        },
+    )
+
+
+@require_http_methods(['GET', 'POST'])
 def submit(request):
     from plugins.installed.quote_requests import services
     from plugins.registry import app_registry
 
     if not app_registry.is_active('quote_requests'):
         raise Http404
+    if request.method == 'GET':
+        return _form_page(request)
     product = _product(request.POST.get('product_id'))
     error = ''
     status = 400

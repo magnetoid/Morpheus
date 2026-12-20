@@ -94,7 +94,12 @@
         <p class="text-xs text-[color:var(--text-muted)] mt-0.5 mb-2">
           These tools make sensitive writes (refunds, pricing, roles…). Scope alone is not enough — a token may execute one only if you approve it here. Leave all unchecked to make this a read/propose-only token.
         </p>
-        <div class="grid sm:grid-cols-2 gap-x-4 gap-y-1.5 pl-1">
+        <p class="flex flex-wrap gap-2 mb-3">
+          <button type="button" class="btn btn-sm" data-approve-all="1">Approve all</button>
+          <button type="button" class="btn btn-sm" data-approve-all="0">Clear all</button>
+          <span class="text-xs text-[color:var(--text-muted)] self-center">Nothing changes until you save.</span>
+        </p>
+        <div class="grid sm:grid-cols-2 gap-x-4 gap-y-1.5 pl-1" data-approval-list>
           {% for t in edit.approval_catalog %}
           <label class="flex items-start gap-2 text-sm">
             <input type="checkbox" name="approve_{{ t.name }}" {% if t.name in edit.approved_active %}checked{% endif %}>
@@ -262,6 +267,15 @@
 </div>
 
 <script>
+  // "Approve all" / "Clear all": tick or untick every protected tool at once.
+  document.querySelectorAll('[data-approve-all]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const on = btn.dataset.approveAll === '1';
+      document.querySelectorAll('[data-approval-list] input[type="checkbox"]').forEach((box) => {
+        box.checked = on;
+      });
+    });
+  });
   // Copy buttons: data-copy-text="#id" copies that element's text.
   document.querySelectorAll('[data-copy-text]').forEach((btn) => {
     btn.addEventListener('click', async () => {
