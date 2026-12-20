@@ -669,6 +669,77 @@ def products_duplicate_tool(
 
 
 @tool(
+    name='products.create_variants',
+    description=(
+        'Give a product its variants from options: every combination of sizes, colours and so '
+        'on that it does not have yet. `options` is up to 3 of {name, values}, for example '
+        '[{"name": "Size", "values": ["S", "M"]}, {"name": "Colour", "values": ["Red"]}]; name '
+        'every option the variants already use. `price` and `stock` are for each new variant '
+        "(the product's price, and no stock count, when left out). Variants there are kept."
+    ),
+    scopes=['catalog.write'],
+    schema={
+        'type': 'object',
+        'properties': {
+            **_WHICH,
+            'options': {
+                'type': 'array',
+                'minItems': 1,
+                'maxItems': 3,
+                'items': {
+                    'type': 'object',
+                    'properties': {
+                        'name': {'type': 'string'},
+                        'values': {'type': 'array', 'items': {'type': 'string'}},
+                    },
+                    'required': ['name', 'values'],
+                },
+            },
+            'price': {'type': 'number', 'minimum': 0},
+            'stock': {'type': 'integer', 'minimum': 0},
+        },
+        'required': ['options'],
+    },
+    requires_approval=True,
+)
+def products_create_variants_tool(  # noqa: PLR0913
+    *,
+    options: list,
+    id: str = '',
+    sku: str = '',
+    slug: str = '',
+    price: float | None = None,
+    stock: int | None = None,
+) -> ToolResult:
+    from plugins.installed.catalog.options import OptionError, create_variants
+
+    product = _find(id=id, sku=sku, slug=slug)
+    if product is None:
+        raise ToolError('product not found — pass id, sku, or slug')
+    try:
+        asked = [(o['name'], list(o['values'])) for o in options]
+    except (KeyError, TypeError):
+        raise ToolError('each option needs a name and a list of values') from None
+    try:
+        result = create_variants(product, asked, price=price, stock=stock)
+    except OptionError as e:
+        raise ToolError(str(e)) from None
+    return ToolResult(
+        output={
+            'product': product.name,
+            'created': [
+                {'id': str(v.pk), 'name': v.name, 'sku': v.sku, 'price': str(v.price or '')}
+                for v in result.created
+            ],
+            'already_there': result.kept,
+            'stock_set_for': result.stock_set,
+            'edit_url': f'/dashboard/products/{product.pk}/',
+        },
+        display=f'{product.name}: {result}',
+    )
+
+
+@tool(
     name='products.schedule_publish',
     description=(
         'Set when a draft product goes live by itself. `publish_at` is ISO 8601 '

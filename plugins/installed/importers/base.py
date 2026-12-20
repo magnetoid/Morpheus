@@ -44,6 +44,7 @@ class BaseImporter:
         if not self.source:
             raise ValueError('Importer subclass must set `source`')
         self.summary = ImportSummary()
+        self.run_id = None  # the ImportRun's, once it is recorded
 
     # ── Public API ────────────────────────────────────────────────────────────
 
@@ -54,6 +55,7 @@ class BaseImporter:
         run = None
         try:
             run = ImportRun.objects.create(source=self.source, started_by=started_by)
+            self.run_id = run.pk
         except DatabaseError as e:
             logger.warning('importers: could not create ImportRun: %s', e)
 

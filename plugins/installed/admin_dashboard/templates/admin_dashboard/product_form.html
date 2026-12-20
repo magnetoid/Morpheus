@@ -428,10 +428,15 @@
               each sets its own price, SKU, weight, and fulfillment.
             </p>
           </div>
-          <button type="button" class="btn"
-                  onclick="document.getElementById('variant-new-modal').showModal()">
-            <i data-lucide="plus" class="h-4 w-4"></i> Add variant
-          </button>
+          <div class="flex flex-wrap items-center justify-end gap-2">
+            <a href="{% url 'admin_dashboard:variant_options' product_id=product.id %}" class="btn" data-modal data-modal-once>
+              <i data-lucide="layers" class="h-4 w-4"></i> From options
+            </a>
+            <button type="button" class="btn"
+                    onclick="document.getElementById('variant-new-modal').showModal()">
+              <i data-lucide="plus" class="h-4 w-4"></i> Add variant
+            </button>
+          </div>
         </div>
       </div>
 
@@ -481,7 +486,7 @@
       </table>
       {% else %}
       <div class="card-padded text-sm text-[color:var(--text-muted)]">
-        No variants yet. Click <strong>Add variant</strong> above to create one.
+        No variants yet. <strong>From options</strong> makes every combination of sizes, colours and so on; <strong>Add variant</strong> makes one.
       </div>
       {% endif %}
 

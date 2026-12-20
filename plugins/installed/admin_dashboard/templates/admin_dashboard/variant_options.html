@@ -1,0 +1,84 @@
+{% extends "admin_dashboard/base.html" %}
+{% block title %}Variants from options · {{ product.name }} · Morpheus{% endblock %}
+
+{% block content %}
+<form method="post" id="variant-options-form" class="space-y-4">
+  {% csrf_token %}
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-semibold tracking-tight">Variants from options</h1>
+      <p class="text-sm text-[color:var(--text-muted)]">{{ product.name }}</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <a href="{% url 'admin_dashboard:product_edit' product_id=product.id %}" class="btn">Cancel</a>
+      <button type="submit" class="btn btn-primary"><i data-lucide="check" class="h-4 w-4"></i> Create variants</button>
+    </div>
+  </div>
+
+  {% if error %}<div class="card card-padded form-error-banner" role="alert">{{ error }}</div>{% endif %}
+
+  <div class="card card-padded space-y-3">
+    <p class="text-sm text-[color:var(--text-muted)]">
+      One variant is made for every combination. Separate values with commas, or with semicolons when a
+      value has a comma in it.
+      {% if has_options %}The variants you have stay as they are; add a value to make the missing ones.
+      A new option gives them its first value.{% endif %}
+    </p>
+    {% for row in rows %}
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3" data-option-row>
+      <div>
+        <label class="block text-sm font-medium mb-1" for="option-name-{{ forloop.counter }}">Option {{ forloop.counter }}</label>
+        <input type="text" id="option-name-{{ forloop.counter }}" name="option_name" class="input" maxlength="100"
+               value="{{ row.name }}" placeholder="{{ row.example_name }}">
+      </div>
+      <div class="md:col-span-2">
+        <label class="block text-sm font-medium mb-1" for="option-values-{{ forloop.counter }}">Values</label>
+        <input type="text" id="option-values-{{ forloop.counter }}" name="option_values" class="input"
+               value="{{ row.values }}" placeholder="{{ row.example_values }}">
+      </div>
+    </div>
+    {% endfor %}
+    <p class="text-sm" data-option-count role="status"></p>
+  </div>
+
+  <div class="card card-padded space-y-3">
+    <h2 class="font-semibold text-sm">Each new variant</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-sm font-medium mb-1" for="options-price">Price ({{ currency }})</label>
+        <input type="text" inputmode="decimal" id="options-price" name="price" class="input" value="{{ price }}">
+      </div>
+      {% if counts_stock %}
+      <div>
+        <label class="block text-sm font-medium mb-1" for="options-stock">Units in stock</label>
+        <input type="text" inputmode="numeric" id="options-stock" name="stock" class="input" value="{{ stock }}" placeholder="Not counted">
+        <p class="text-xs text-[color:var(--text-muted)] mt-1">Left empty, a new variant is sold without counting until you enter its stock.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</form>
+<script nonce="{{ csp_nonce }}">
+(function () {
+  document.querySelectorAll('[data-option-count]').forEach(function (out) {
+    const form = out.closest('form');
+    if (!form || form._optionCount) return;
+    form._optionCount = true;
+    function values(text) {
+      const parts = text.split(text.includes(';') ? ';' : ',').map(function (v) { return v.trim().toLowerCase(); });
+      return new Set(parts.filter(Boolean)).size;
+    }
+    function count() {
+      let total = 0;
+      form.querySelectorAll('[data-option-row]').forEach(function (row) {
+        const n = values(row.querySelector('[name=option_values]').value);
+        if (n) total = (total || 1) * n;
+      });
+      out.textContent = total ? total + (total === 1 ? ' combination' : ' combinations') + ' in all' : '';
+    }
+    form.addEventListener('input', count);
+    count();
+  });
+})();
+</script>
+{% endblock %}
