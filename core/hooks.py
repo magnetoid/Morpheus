@@ -753,6 +753,10 @@ class MorpheusEvents:
     #   it restricts (book_product: a book's public-domain countries). No answer =
     #   sold everywhere. Read only through ``core/sale_countries.py``.
     PRODUCT_SALE_COUNTRIES = 'product.sale_countries'  # filter
+    # PRODUCT_SOLD_BY_QUOTE — filter, value=False, kwargs: product_id=str. True when the
+    #   product is sold by quote only: no price is shown or claimed and no cart takes it
+    #   (the quote_requests app answers). Read only through ``core/quote_only.py``.
+    PRODUCT_SOLD_BY_QUOTE = 'product.sold_by_quote'  # filter
     # SHIPPING_LABEL_RATE — filter, value=dict (the carrier rate shipping chose
     #   by its ``label_rate`` setting), kwargs: rates=list (every rate the
     #   carrier offered, in its own shape), provider=str ('shippo' |
@@ -1460,6 +1464,11 @@ class MorpheusEvents:
     #   when it is created confirmed (a stay always is), or when a pending one
     #   is confirmed later. Never twice for one booking. A booking has no order:
     #   none of the three adds to the store's sales.
+    # QUOTE_REQUESTED — fire, after commit, once per request: a visitor asked for a quote
+    #   on a product sold by quote. kwargs: kind='quote', reference (the request's id),
+    #   value=None, items (list of {'id', 'name', 'category', 'price': None, 'quantity'}),
+    #   product, customer (None), customer_email, request (the visitor's).
+    QUOTE_REQUESTED = 'quote.requested'
     ENQUIRY_CREATED = 'enquiry.created'
     BOOKING_CREATED = 'booking.created'
     BOOKING_CONFIRMED = 'booking.confirmed'

@@ -108,6 +108,15 @@ def business_days(value) -> str:
 
 
 @register.simple_tag
+def sold_by_quote(product) -> bool:
+    """``{% sold_by_quote product as q %}``: True when the product is sold by quote, so a
+    template shows "Price on request" and no cart form (core/quote_only.py)."""
+    from core.quote_only import by_quote
+
+    return by_quote(product)
+
+
+@register.simple_tag
 def plugin_enabled(slug: str) -> bool:
     """True when the plugin `slug` is currently active.
 
