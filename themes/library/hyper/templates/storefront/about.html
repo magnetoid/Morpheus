@@ -24,7 +24,7 @@
     <p class="eyebrow">{% translate "About us" %}</p>
     <h1 class="display display-l">{% translate "Chambers chosen with you." %}</h1>
     <p class="lede">{% blocktranslate trimmed with name=STORE_NAME|default:"Hyper" %}{{ name }} sells hyperbaric chambers to homes, studios, gyms and teams. Every chamber is priced on request, because the right model, its options, delivery and installation depend on where it goes and how it will be used.{% endblocktranslate %}</p>
-    <div class="about__points">
+    <div class="about__points" data-reveal-group>
       <div class="about__point">
         <h2>{% translate "A written quote" %}</h2>
         <p>{% translate "Tell us about the space and the use. We answer with the model, its options, delivery and installation, in writing." %}</p>
@@ -38,7 +38,7 @@
         <p>{% translate "Once you accept a quote, we arrange delivery, installation and a walkthrough of the chamber." %}</p>
       </div>
     </div>
-    <dl class="about__rows">
+    <dl class="about__rows" data-reveal-group>
       <dt>{% translate "What we sell" %}</dt>
       <dd>{% translate "OXYAIR chambers in three lines: multi-person sitting cabins, single-person hard-shell chambers and portable soft chambers, plus the oxygen and cooling equipment that runs beside them." %}</dd>
       <dt>{% translate "How we choose with you" %}</dt>
@@ -48,7 +48,7 @@
       <dt>{% translate "After delivery" %}</dt>
       <dd>{% translate "We stay your contact for parts, accessories and questions about running the chamber." %}</dd>
     </dl>
-    <p class="about__note">{% translate "We sell equipment and explain how it works. We do not give medical advice: ask your doctor whether using a chamber is right for you." %}</p>
+    <p class="about__note" data-reveal>{% translate "We sell equipment and explain how it works. We do not give medical advice: ask your doctor whether using a chamber is right for you." %}</p>
     <p class="lede" style="margin-top: 1.5rem;">{% blocktranslate trimmed %}Questions? <a href="/contact/" class="btn-link" style="display:inline-flex;" data-quote-link>Request a quote</a> or <a href="/products/" class="btn-link" style="display:inline-flex;">see the chambers</a>.{% endblocktranslate %}</p>
   </div>
 </section>

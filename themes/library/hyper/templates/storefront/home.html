@@ -63,6 +63,31 @@ buying, never of health.
   .hx-brand dl { margin: 0; display: grid; gap: 0; }
   .hx-brand dt { padding-top: 1.1rem; border-top: 1px solid var(--line); font-weight: 650; font-size: 1.1rem; }
   .hx-brand dd { margin: .35rem 0 1.1rem; color: var(--ink2); }
+  /* Movement on this page. The banner's words rise in one after another and its photo
+     settles from a slight zoom; cards answer the pointer. All of it is CSS, so it runs
+     without scripts, and none of it for a visitor who asks for less motion. */
+  @keyframes hx-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes hx-settle { from { transform: scale(1.06); } to { transform: none; } }
+  @keyframes hx-dot { 0% { transform: scale(0); } 70% { transform: scale(1.35); } 100% { transform: scale(1); } }
+  @media (prefers-reduced-motion: no-preference) {
+    .hx-hero__in > * { animation: hx-rise 520ms var(--ease-out) both; }
+    .hx-hero__in > :nth-child(2) { animation-delay: 80ms; }
+    .hx-hero__in > :nth-child(3) { animation-delay: 160ms; }
+    .hx-hero__in > :nth-child(4) { animation-delay: 240ms; }
+    .hx-hero__photo img { animation: hx-settle 1600ms var(--ease-out) both; }
+    .hx-for li, .hx-step, .hx-tech__item { transition: transform var(--motion-med) var(--ease-out), border-color var(--motion-med) var(--ease-out), background var(--motion-med) var(--ease-out); }
+    .hx-for li:hover, .hx-step:hover { transform: translateY(-3px); }
+    .hx-for li:hover { border-color: var(--accent); }
+    .hx-tech__item:hover { background: #10264A; }
+    .hx-line.is-in li::before { animation: hx-dot 420ms var(--ease-out) both; }
+    .hx-line.is-in li:nth-child(2)::before { animation-delay: 90ms; }
+    .hx-line.is-in li:nth-child(3)::before { animation-delay: 180ms; }
+    .hx-line.is-in li:nth-child(4)::before { animation-delay: 270ms; }
+    .hx-line__grade { transition: background var(--motion-med) var(--ease-out), color var(--motion-med) var(--ease-out); }
+    .hx-line:hover .hx-line__grade { background: var(--accent); color: #fff; }
+    .hx-use__name span, .hx-journal a span:last-child { display: inline-block; transition: transform var(--motion-fast) var(--ease-out); }
+    .hx-use:hover .hx-use__name span, .hx-journal a:hover span:last-child { transform: translateX(4px); }
+  }
   .hx-head { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 2rem; }
   .hx-head .btn-link { white-space: nowrap; }
   .hx-uses { display: grid; gap: 1rem; grid-template-columns: 1fr; }
@@ -97,7 +122,7 @@ buying, never of health.
 {% block content %}
 {% load static %}<section class="hx-hero">
   <div class="hx-hero__photo" data-hero-photo>{% if theme_config.hero_image_url %}{% seo_responsive_image theme_config.hero_image_url alt="" widths="960,1400,2000" sizes="100vw" priority=True %}{% else %}<img src="{% static 'hyper/hero-2000.jpg' %}" srcset="{% static 'hyper/hero-1200.jpg' %} 1200w, {% static 'hyper/hero-2000.jpg' %} 2000w" sizes="100vw" width="2000" height="1125" alt="" fetchpriority="high" decoding="async">{% endif %}</div>
-  <div class="wrap">
+  <div class="wrap hx-hero__in">
     <p class="eyebrow">{% translate "Hyperbaric chambers" %}</p>
     <h1 class="display display-l" style="margin-top:.75rem">{% if theme_config.hero_headline %}{{ theme_config.hero_headline }}{% else %}{% translate "Hyperbaric chambers, chosen with you." %}{% endif %}</h1>
     <p class="lede">{% if theme_config.hero_subline %}{{ theme_config.hero_subline }}{% else %}{% translate "Tell us where the chamber goes and how it will be used. We answer with a quote, delivery and installation." %}{% endif %}</p>
@@ -111,7 +136,7 @@ buying, never of health.
 <section>
   <div class="wrap">
     <div class="hx-head"><h2 class="display display-m"><span class="hx-kicker">{% translate "Who it is for" %}</span>{% translate "Built for the room it goes in" %}</h2></div>
-    <ul class="hx-for">
+    <ul class="hx-for" data-reveal-group>
       <li><h3>{% translate "Teams and training centres" %}</h3><p>{% translate "Chambers that take several people a session and run all day, with seating and controls made for a busy facility." %}</p></li>
       <li><h3>{% translate "Clinics, spas and studios" %}</h3><p>{% translate "Hard-shell chambers with staff controls outside and client controls inside, sized to your rooms and your schedule." %}</p></li>
       <li><h3>{% translate "Homes" %}</h3><p>{% translate "Soft chambers that fit a spare room, set up in minutes and store away when you need the space." %}</p></li>
@@ -126,7 +151,7 @@ buying, never of health.
       <a href="/products/" class="btn-link">{% translate "All products" %}</a>
     </div>
     <p class="hx-intro">{% translate "Every line is built to order. Tell us which one fits and we quote it with delivery and installation." %}</p>
-    <div class="hx-lines">
+    <div class="hx-lines" data-reveal-group>
       <article class="hx-line">
         <span class="hx-line__grade">{% translate "2.0 ATA, built to order" %}</span>
         <h3>{% translate "Multi-person sitting" %}</h3>
@@ -174,7 +199,7 @@ buying, never of health.
       <h2 class="display display-m"><span class="hx-kicker">{% translate "Shop" %}</span>{% translate "Browse the range" %}</h2>
       <a href="/products/" class="btn-link">{% translate "All products" %}</a>
     </div>
-    <div class="hx-uses">
+    <div class="hx-uses" data-reveal-group>
       {% for c in categories|slice:":3" %}
       <a class="hx-use" href="/category/{{ c.slug }}/">
         {% if c.image.url %}<span class="hx-use__img">{% seo_responsive_image c.image.url alt="" widths="400,800" sizes="(min-width: 720px) 30vw, 90vw" %}</span>{% else %}<span class="hx-use__no">{{ forloop.counter|stringformat:"02d" }}</span>{% endif %}
@@ -193,7 +218,7 @@ buying, never of health.
       <h2 class="display display-m"><span class="hx-kicker">{% translate "In the shop" %}</span>{% translate "Featured products" %}</h2>
       <a href="/products/" class="btn-link">{% translate "See all" %}</a>
     </div>
-    <div class="hx-chambers">
+    <div class="hx-chambers" data-reveal-group>
       {% for product in featured_products|slice:":6" %}
       {% include "storefront/_product_card.html" with product=product %}
       {% endfor %}
@@ -206,7 +231,7 @@ buying, never of health.
   <div class="wrap">
     <div class="hx-head"><h2 class="display display-m"><span class="hx-kicker">{% translate "Engineering" %}</span>{% translate "What is inside" %}</h2></div>
     <p class="hx-intro">{% translate "The hard-shell and multi-person lines share the same control and breathing systems." %}</p>
-    <div class="hx-tech__grid">
+    <div class="hx-tech__grid" data-reveal-group>
       <div class="hx-tech__item"><h3>{% translate "Mask breathing system" %}</h3><p>{% translate "Oxygen reaches each person through a mask with its own flow control, so the cabin air itself stays ordinary air." %}</p></div>
       <div class="hx-tech__item"><h3>{% translate "Live pressure curve" %}</h3><p>{% translate "The screen draws the pressure through the whole session, so the operator sees every change as it happens." %}</p></div>
       <div class="hx-tech__item"><h3>{% translate "22-inch touch display" %}</h3><p>{% translate "Seven preset session modes on one large screen, switched with a single tap." %}</p></div>
@@ -221,7 +246,7 @@ buying, never of health.
       <h2 class="display display-m"><span class="hx-kicker">{% translate "Custom builds" %}</span>{% translate "Made to your brand" %}</h2>
       <p class="lede" style="margin-top:1rem">{% translate "Tell us how the chamber should look and work in your space. We check what is possible and quote the build." %}</p>
     </div>
-    <dl>
+    <dl data-reveal-group>
       <dt>{% translate "Your logo" %}</dt><dd>{% translate "Placed on the shell, the door and the control screen." %}</dd>
       <dt>{% translate "Your colours" %}</dt><dd>{% translate "A paint colour for a hard shell, or a jacket colour for a soft chamber." %}</dd>
       <dt>{% translate "Your software" %}</dt><dd>{% translate "The screen layout and the preset session modes, set up for how your staff work." %}</dd>
@@ -234,7 +259,7 @@ buying, never of health.
 {% if theme_config.fact_1_value or theme_config.fact_2_value or theme_config.fact_3_value or theme_config.fact_4_value %}
 <section class="hx-facts">
   <div class="wrap">
-    <dl>
+    <dl data-reveal-group>
       {% include "storefront/_hyper_fact.html" with value=theme_config.fact_1_value label=theme_config.fact_1_label %}
       {% include "storefront/_hyper_fact.html" with value=theme_config.fact_2_value label=theme_config.fact_2_label %}
       {% include "storefront/_hyper_fact.html" with value=theme_config.fact_3_value label=theme_config.fact_3_label %}
@@ -247,7 +272,7 @@ buying, never of health.
 <section>
   <div class="wrap">
     <div class="hx-head"><h2 class="display display-m"><span class="hx-kicker">{% translate "Three steps" %}</span>{% translate "How buying works" %}</h2></div>
-    <ol class="hx-steps">
+    <ol class="hx-steps" data-reveal-group>
       <li class="hx-step"><h3>{% translate "Ask" %}</h3><p>{% translate "Pick a chamber and tell us where it goes, how it will be used and how many you need." %}</p></li>
       <li class="hx-step"><h3>{% translate "Quote" %}</h3><p>{% translate "We send a written quote with the model, options, delivery and installation." %}</p></li>
       <li class="hx-step"><h3>{% translate "Delivery" %}</h3><p>{% translate "Once you accept and pay, we arrange delivery, installation and a walkthrough." %}</p></li>
@@ -262,7 +287,7 @@ buying, never of health.
       <h2 class="display display-m">{% translate "Journal" %}</h2>
       <a href="/journal/" class="btn-link">{% translate "All articles" %}</a>
     </div>
-    <ul class="hx-journal">
+    <ul class="hx-journal" data-reveal-group>
       {% for entry in journal_teasers %}
       <li><a href="/journal/{{ entry.slug }}/"><span>{{ entry.title }}</span><span aria-hidden="true">→</span></a></li>
       {% endfor %}
@@ -273,7 +298,7 @@ buying, never of health.
 
 <section>
   <div class="wrap">
-    <div class="hx-ask">
+    <div class="hx-ask" data-reveal>
       <div>
         <h2 class="display display-m">{% translate "Not sure which chamber fits?" %}</h2>
         <p class="lede" style="margin-top:.75rem">{% translate "Tell us about the space and the use. We reply with options and a quote." %}</p>
