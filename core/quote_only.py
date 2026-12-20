@@ -67,6 +67,20 @@ def by_quote(product) -> bool:
     return answer
 
 
+def without_by_quote(queryset):
+    """The products of ``queryset`` that are not sold by quote, for a feed or any list that
+    states a price. Asks PRODUCTS_SOLD_BY_QUOTE once: {'all': bool, 'ids': [pk, ...]}."""
+    try:
+        answer = hook_registry.filter(MorpheusEvents.PRODUCTS_SOLD_BY_QUOTE, None) or {}
+    except Exception:  # noqa: BLE001
+        logger.exception('sold by quote: could not list the products')
+        return queryset
+    if answer.get('all'):
+        return queryset.filter(product_type='service')
+    ids = list(answer.get('ids') or [])
+    return queryset.exclude(pk__in=ids) if ids else queryset
+
+
 def refuse(product) -> None:
     """Raise SoldByQuote when the product is sold by quote."""
     if by_quote(product):

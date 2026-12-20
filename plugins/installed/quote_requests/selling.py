@@ -33,6 +33,15 @@ def sold_by_quote(product_id) -> bool:
     return QuoteProduct.objects.filter(product_id=product_id).exists()
 
 
+def all_sold_by_quote() -> dict:
+    """Every product sold by quote, for a feed: {'all': bool, 'ids': [pk, ...]}."""
+    from plugins.installed.quote_requests.models import QuoteProduct
+
+    if _mode() == 'all':
+        return {'all': True, 'ids': []}
+    return {'all': False, 'ids': list(QuoteProduct.objects.values_list('product_id', flat=True))}
+
+
 def mark(product, on: bool) -> bool:
     """Mark or unmark the product; returns whether it is marked now."""
     from plugins.installed.quote_requests.models import QuoteProduct

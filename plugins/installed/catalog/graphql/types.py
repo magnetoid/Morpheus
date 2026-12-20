@@ -427,6 +427,14 @@ class ProductType:
         return _money(price) if price is not None else MoneyType(amount='0', currency='USD')
 
     @strawberry.field(
+        description='True when the product is sold by quote: it has no price, no cart takes it, and its page asks for a quote instead.'
+    )
+    def sold_by_quote(self) -> bool:
+        from core.quote_only import by_quote
+
+        return by_quote(self)
+
+    @strawberry.field(
         description="True when the displayed price is the minimum of multiple variants — storefronts should prefix with 'From '. False for Simple / Digital products."
     )
     def price_starts_from(self) -> bool:

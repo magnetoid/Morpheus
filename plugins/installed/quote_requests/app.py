@@ -21,11 +21,17 @@ class QuoteRequestsPlugin(Plugin):
 
     def ready(self) -> None:
         self.register_hook(events.PRODUCT_SOLD_BY_QUOTE, self.on_sold_by_quote)
+        self.register_hook(events.PRODUCTS_SOLD_BY_QUOTE, self.on_all_sold_by_quote)
 
     def on_sold_by_quote(self, value, product_id='', **kwargs):
         from plugins.installed.quote_requests.selling import sold_by_quote
 
         return value or sold_by_quote(product_id)
+
+    def on_all_sold_by_quote(self, value, **kwargs):
+        from plugins.installed.quote_requests.selling import all_sold_by_quote
+
+        return all_sold_by_quote()
 
     def contribute_settings_panel(self) -> SettingsPanel:
         return SettingsPanel(

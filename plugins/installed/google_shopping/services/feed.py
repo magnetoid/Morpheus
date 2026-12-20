@@ -21,9 +21,14 @@ _PLAIN = {'title', 'description', 'link'}
 
 
 def _active_products():
+    from core.quote_only import without_by_quote  # noqa: PLC0415
     from plugins.installed.catalog.models import Product  # noqa: PLC0415
 
-    return Product.objects.shoppable().select_related('category').order_by('-created_at')
+    return (
+        without_by_quote(Product.objects.shoppable())
+        .select_related('category')
+        .order_by('-created_at')
+    )
 
 
 def _item_xml(item: dict) -> str:
