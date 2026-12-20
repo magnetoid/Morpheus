@@ -9,6 +9,7 @@ sold as usual.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 
 from django.utils.translation import gettext
@@ -37,34 +38,53 @@ def _pk(product) -> str:
     return str(getattr(product, 'pk', product) or '')
 
 
+def _type(product) -> str:
+    if isinstance(product, dict):
+        return str(product.get('productType') or product.get('product_type') or '')
+    return str(getattr(product, 'product_type', '') or '')
+
+
+def _all_answer(request) -> dict | None:
+    """Every product sold by quote, asked once per request (a listing has many cards)."""
+    memo = getattr(request, '_morph_quote_all', None) if request is not None else None
+    if memo is not None:
+        return memo
+    try:
+        answer = hook_registry.filter(MorpheusEvents.PRODUCTS_SOLD_BY_QUOTE, None)
+    except Exception:  # noqa: BLE001 — an answering app's failure sells as usual
+        logger.exception('sold by quote: could not list the products')
+        answer = None
+    memo = answer if isinstance(answer, dict) else {'all': False, 'ids': []}
+    memo = {'all': bool(memo.get('all')), 'ids': {str(i) for i in memo.get('ids') or []}}
+    if request is not None:
+        with contextlib.suppress(AttributeError):
+            request._morph_quote_all = memo
+    return memo
+
+
 def by_quote(product) -> bool:
     """True when the product (a model, a GraphQL dict or a pk) is sold by quote. Never
-    raises; remembered for the rest of the request, since a listing asks once per card."""
+    raises. Inside a request the answer for every product is read once."""
     pk = _pk(product)
     if not pk:
         return False
     from core.errors.context import current_request
 
     request = current_request.get(None)
-    memo = getattr(request, '_morph_by_quote', None) if request is not None else None
-    if memo is not None and pk in memo:
-        return memo[pk]
+    if request is not None:
+        listed = _all_answer(request)
+        kind = _type(product)
+        if not listed['all']:
+            return pk in listed['ids']
+        if kind:
+            return kind != 'service'
     try:
-        answer = bool(
+        return bool(
             hook_registry.filter(MorpheusEvents.PRODUCT_SOLD_BY_QUOTE, False, product_id=pk)
         )
     except Exception:  # noqa: BLE001 — an answering app's failure sells as usual
         logger.exception('sold by quote: could not ask about %s', pk)
-        answer = False
-    if request is not None:
-        if memo is None:
-            memo = {}
-            try:
-                request._morph_by_quote = memo
-            except AttributeError:
-                return answer
-        memo[pk] = answer
-    return answer
+        return False
 
 
 def without_by_quote(queryset):

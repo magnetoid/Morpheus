@@ -53,7 +53,12 @@ def request_detail(request, request_id):
     return render(
         request,
         'quote_requests/dashboard/detail.html',
-        {'row': row, 'quotes_off': not quotes.enabled(), 'list_url': LIST},
+        {
+            'row': row,
+            'quotes_off': not quotes.enabled(),
+            'list_url': LIST,
+            'breadcrumb_trail': [{'label': row.name}],
+        },
     )
 
 

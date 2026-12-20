@@ -5424,3 +5424,6 @@ msgstr "Vaš e-mail, da vam možemo odgovoriti"
 #, python-format
 msgid "Reply from %(store)s"
 msgstr "Odgovor trgovine %(store)s"
+
+msgid "Price on request"
+msgstr "Cijena na upit"

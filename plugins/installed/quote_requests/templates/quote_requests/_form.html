@@ -1,4 +1,15 @@
 {% load i18n morph %}{% if show %}
+<style>
+.quote-request{margin:1.5rem 0;padding:1.25rem;border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:12px}
+.quote-request__title{margin:0 0 .35rem;font-size:1.25rem}
+.quote-request__lead{margin:0 0 1rem;opacity:.8}
+.quote-request__form{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr))}
+.quote-request__form label{display:flex;flex-direction:column;gap:.3rem;font-size:.9rem}
+.quote-request__form input,.quote-request__form select,.quote-request__form textarea{width:100%;box-sizing:border-box;padding:.55rem .65rem;border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:8px;background:transparent;color:inherit;font:inherit}
+.quote-request__wide,.quote-request__send,.quote-request__form>div{grid-column:1/-1}
+.quote-request__send{justify-self:start}
+.quote-request__error{color:#b42318;font-weight:600}
+</style>
 <section id="quote-request" class="quote-request" aria-labelledby="quote-request-title">
   <h2 id="quote-request-title" class="quote-request__title">{% translate "Request a quote" %}</h2>
   <p class="quote-request__lead">{% blocktranslate with name=product_name %}Tell us where {{ name }} will be used and we will send you a quote.{% endblocktranslate %}</p>
