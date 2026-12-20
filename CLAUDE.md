@@ -1164,6 +1164,22 @@ ACP orders call `create_from_cart` directly and skip both. Guarded by `core/test
 `themes/test_checkout_fields.py`, `newsletter/tests/test_checkout_opt_in.py` and
 `payments/tests/test_express_form_only.py`.
 
+**Convention — a product sold by quote has no price anywhere (v0.228.0).** The quote_requests app
+answers `PRODUCT_SOLD_BY_QUOTE` (a product marked on its editor's card, or every product but services
+with `sell_by_quote = all`; price never decides it, since a variable product stores 0) and
+`PRODUCTS_SOLD_BY_QUOTE` for feeds. Everything else asks `core/quote_only.py`: `CartService.add_item`
+and `create_from_cart` raise `SoldByQuote` (GraphQL `SOLD_BY_QUOTE`), `storefront_price` answers None,
+the product page's dict loses its prices and `sold_by_quote` hides the cart form and sticky bar in
+every theme ("Price on request"), `product_jsonld` drops its offers, every channel feed reads
+`without_by_quote(Product.objects.shoppable())`, and GraphQL says `soldByQuote`. A draft or a quote's
+own order goes through `place_order`, which does not ask. The request form (a `pdp_below_price`
+block, bot check kind `quote`, five an hour per address) stores a `QuoteRequest`, makes a draft b2b
+quote with the product at 0, a CRM lead, two emails, and fires `QUOTE_REQUESTED` after commit
+(analytics: a `lead`; tracking: GA4 `generate_lead` from the browser only). A new card or page that
+prints a price asks `{% sold_by_quote product as q %}` first. Guarded by
+`quote_requests/tests/`, `core/tests/test_quote_only.py`, `orders/tests/test_sold_by_quote.py`,
+`seo/tests/test_sold_by_quote_markup.py` and `themes/test_sold_by_quote_cards.py`.
+
 **Convention — a product is sold only where its rule allows, through one seam (v0.205.0).** Public
 domain is decided country by country, so a book that is free in the US may be protected in the EU.
 An app answers `PRODUCT_SALE_COUNTRIES` with a `core.sale_countries.SaleRule` (`everywhere` | `only` |
