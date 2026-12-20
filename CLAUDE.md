@@ -1966,6 +1966,20 @@ theme; it was a custom field no page read. Guarded by `catalog/tests/test_bulk_e
 `test_scheduled_publish.py`, `reviews/tests/test_replies.py` and
 `admin_dashboard/tests/test_product_catalogue_tools.py`.
 
+**Convention — variants are made in one place, and a product file never wipes or deletes (v0.227.0).**
+`catalog/options.py` turns options into variants for the product's From options page, Linda's
+`products.create_variants` and the CSV import. An option is a variant `Attribute`, matched by name and never
+by slug ("55" and "5.5" share one); a combination already there is kept, and an option added later gives
+the variants there its first value. A new variant always gets a price of its own, because the editor sets a
+variable product's price to 0, and the hidden Default variant is switched off, never deleted.
+In the CSV (`importers/adapters/csv_products.py`) rows with one `slug` are one product, imported whole or not
+at all. A blank cell or an absent column leaves the product's own value: until v0.227.0 a price-only file
+blanked descriptions and turned live products into drafts, and an unreadable price became 0. A column added
+to the export must come back in unchanged (`test_the_export_comes_back_in_unchanged`). Photos are fetched
+afterwards by `importers.fetch_images`, once per product and address (`SourceMapping`). Guarded by
+`catalog/tests/test_options.py`, `importers/tests/test_csv_variants.py` and
+`admin_dashboard/tests/test_variant_options.py`.
+
 **Convention — stock has one write path, and a product sold in one form counts it on a default variant
 (v0.152.0).** Units on hand change only through `InventoryService.set_quantity` / `adjust` / `transfer`
 (`inventory/services.py`): the product page's Stock card, the Stock page (Products → Inventory, v0.166.0),

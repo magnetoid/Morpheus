@@ -238,6 +238,7 @@
     "products.ai_written",
     "products.bulk_edit",
     "products.count",
+    "products.create_variants",
     "products.duplicate",
     "products.get",
     "products.price_history",

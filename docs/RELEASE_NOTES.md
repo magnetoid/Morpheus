@@ -24,6 +24,17 @@ surfaced in **Dashboard → Settings → Version & updates**.
 - Quote requests is a new tab under Orders; a product's editor has a Sold by quote card; Linda can list and close requests and mark products.
 - The API's Product has soldByQuote, and adding one to a cart answers SOLD_BY_QUOTE.
 
+## v0.227.0 — 2026-12-16
+
+**Products with variants and photos by CSV, and variants from options**
+
+- New on a product's Variants card: From options. Enter sizes, colours and so on, and every combination becomes a variant with its own SKU, price and stock. Shoppers can filter by them. Coming back later makes only the missing ones.
+- A CSV file can now carry a product's variants and photos: repeat the product's slug for each variant, and put photo addresses in image_url. The download has the same columns, so it can be changed and brought back in.
+- Fixed: a blank cell, or a column missing from the file, now leaves what the product has. Before, a file with only prices blanked descriptions and turned live products back into drafts. To empty a field, use the product's page.
+- Fixed: a price that cannot be read is an error instead of 0, and prices without a currency use the product's or the store's, not US dollars. A product with a mistake is left out whole and the page says why.
+- The CSV page reads files saved by Excel with semicolons, names columns it does not know, and lists recent imports with their problems.
+- Linda can make a product's variants from options, with your approval.
+
 ## v0.226.1 — 2026-12-16
 
 **Every order carries a delivery price**

@@ -2,51 +2,94 @@
 {% block title %}Bulk CSV import / export · Morpheus{% endblock %}
 
 {% block content %}
-<h1 class="text-xl font-semibold mb-2">Bulk CSV products</h1>
-<p class="meta mb-4">Header row required. Recognised columns:
-  <code>sku, name, slug, price, currency, status, short_description, description,
-  weight, length, width, height, size_unit, origin_country, hs_code, category_slug, is_featured, compare_at_price</code>. Rows are upserted by SKU when present, else by slug.
-  Two more set stock and are left out of the export: <code>stock</code> (units on hand) and
-  <code>warehouse_code</code> (empty = the default warehouse). Stock is set only for a product sold in one form,
-  and only while the inventory app is on.</p>
-
-{% if error %}
-<div class="callout callout-error" style="margin-bottom:1rem;">
-  <i data-lucide="alert-circle" class="h-4 w-4 callout__icon" aria-hidden="true"></i>
-  <div class="callout__body">
-    <p class="callout__title">Import failed</p>
-    {{ error }}
+<div class="space-y-4">
+  <div>
+    <h1 class="text-xl font-semibold">Products as CSV</h1>
+    <p class="text-sm text-[color:var(--text-muted)]">Bring in or download products with their variants and photos. The download comes back in as it is.</p>
   </div>
-</div>
-{% endif %}
 
-{% if summary %}
-<div class="card card-padded" style="margin-bottom:1rem;">
-  <strong>Imported.</strong>
-  <ul style="margin-top:.5rem;">
-    {% for k, v in summary.counts.items %}<li>{{ k }}: {{ v }}</li>{% endfor %}
-  </ul>
-  {% if summary.errors %}
-  <p class="meta" style="margin-top:.5rem;">Errors:</p>
-  <ul style="font-size:.8rem;color:var(--danger);">
-    {% for e in summary.errors %}<li>{{ e }}</li>{% endfor %}
-  </ul>
+  {% if error %}
+  <div class="callout callout-error" role="alert">
+    <i data-lucide="alert-circle" class="h-4 w-4 callout__icon" aria-hidden="true"></i>
+    <div class="callout__body">
+      <p class="callout__title">Import failed</p>
+      {{ error }}
+    </div>
+  </div>
   {% endif %}
-</div>
-{% endif %}
 
-<div class="card card-padded mb-4">
-  <h2 class="text-base font-semibold mb-2">Import</h2>
-  <form method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-    <input type="file" name="csv" accept=".csv,text/csv" required>
-    <button type="submit" class="btn btn-primary">Import CSV</button>
-  </form>
-</div>
+  {% if summary %}
+  <div class="card card-padded space-y-2" role="status">
+    <p class="font-medium">{{ outcome }}</p>
+    {% if summary.counts.images_queued %}<p class="text-sm text-[color:var(--text-muted)]">Photos are being fetched now. Any that fail are listed under Recent imports.</p>{% endif %}
+    {% if unknown %}<p class="text-sm text-[color:var(--text-muted)]">Columns this page does not know were left out: {{ unknown|join:", " }}.</p>{% endif %}
+    {% if summary.errors %}
+    <ul class="text-sm text-[color:var(--danger)] space-y-1">
+      {% for e in summary.errors %}<li>{{ e }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  {% endif %}
 
-<div class="card card-padded">
-  <h2 class="text-base font-semibold mb-2">Export</h2>
-  <p class="meta">Download every product as CSV.</p>
-  <a href="/dashboard/import/csv/export/" class="btn">Download products.csv</a>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+    <div class="card card-padded space-y-3">
+      <h2 class="font-semibold text-sm">Import</h2>
+      <form method="post" enctype="multipart/form-data" class="flex flex-wrap items-center gap-3">
+        {% csrf_token %}
+        <input type="file" name="csv" accept=".csv,text/csv" aria-label="CSV file" required>
+        <button type="submit" class="btn btn-primary">Import CSV</button>
+      </form>
+      <p class="text-xs text-[color:var(--text-muted)]">Nothing is deleted. A blank cell, or a column the file does not have, leaves what the product has.</p>
+    </div>
+    <div class="card card-padded space-y-3">
+      <h2 class="font-semibold text-sm">Export</h2>
+      <a href="{% url 'importers:csv_export' %}" class="btn" hx-boost="false">Download products.csv</a>
+      <p class="text-xs text-[color:var(--text-muted)]">Every product, without stock.</p>
+    </div>
+  </div>
+
+  <div class="card card-padded space-y-3">
+    <h2 class="font-semibold text-sm">How the file works</h2>
+    <ul class="text-sm space-y-1 list-disc pl-5">
+      <li>A product is found by its SKU, else by its <code>slug</code> (its address). A new one needs a <code>name</code>.</li>
+      <li>Give each variant a row of its own with the product's <code>slug</code> repeated. The product's columns need only be on the first row.</li>
+      <li>Options such as Size go in <code>option1_name</code> and <code>option1_value</code>, up to three. The names need only be on the first row.</li>
+      <li>For more photos than variants, add rows with only <code>slug</code> and <code>image_url</code>. Photo addresses start with https.</li>
+    </ul>
+    <dl class="text-sm space-y-2">
+      {% for label, names in columns %}
+      <div>
+        <dt class="font-medium">{{ label }}</dt>
+        <dd class="text-[color:var(--text-muted)] break-words">{% for n in names %}<code>{{ n }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+      </div>
+      {% endfor %}
+    </dl>
+  </div>
+
+  {% if runs %}
+  <div class="card">
+    <div class="card-padded"><h2 class="font-semibold text-sm">Recent imports</h2></div>
+    <table class="morph-table">
+      <thead><tr><th>Started</th><th>By</th><th>Outcome</th></tr></thead>
+      <tbody>
+        {% for run, text in runs %}
+        <tr>
+          <td>{{ run.started_at|date:"j M Y, H:i" }}</td>
+          <td>{{ run.started_by|default:"—" }}</td>
+          <td>
+            {{ text|default:"Nothing saved" }}
+            {% if run.errors %}
+            <details class="text-[color:var(--danger)]">
+              <summary>{{ run.errors|length }} problem{{ run.errors|length|pluralize }}</summary>
+              <ul class="space-y-1">{% for e in run.errors %}<li class="break-words">{{ e }}</li>{% endfor %}</ul>
+            </details>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
 </div>
 {% endblock %}
