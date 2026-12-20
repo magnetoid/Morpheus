@@ -146,6 +146,7 @@ MORPHEUS_DEFAULT_APPS = [
     'plugins.installed.webhooks_ui',
     'plugins.installed.gift_cards',
     'plugins.installed.b2b',
+    'plugins.installed.quote_requests',
     'plugins.installed.subscriptions',
     'plugins.installed.cms',
     'plugins.installed.rbac',
