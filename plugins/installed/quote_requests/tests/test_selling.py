@@ -11,7 +11,11 @@ from plugins.registry import app_registry
 
 def make_product(slug='chamber', product_type='simple', price=0):
     return Product.objects.create(
-        name=slug.title(), slug=slug, sku=slug.upper(), price=Money(price, 'USD'), status='active',
+        name=slug.title(),
+        slug=slug,
+        sku=slug.upper(),
+        price=Money(price, 'USD'),
+        status='active',
         product_type=product_type,
     )
 

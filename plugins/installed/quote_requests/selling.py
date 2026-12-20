@@ -17,10 +17,10 @@ def _mode() -> str:
 
 
 def sold_by_quote(product_id) -> bool:
+    from django.core.exceptions import ValidationError
+
     from plugins.installed.catalog.models import Product
     from plugins.installed.quote_requests.models import QuoteProduct
-
-    from django.core.exceptions import ValidationError
 
     try:
         row = Product.objects.filter(pk=product_id).values_list('product_type', flat=True).first()
