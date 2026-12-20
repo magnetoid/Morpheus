@@ -15,6 +15,15 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.228.0 — 2026-12-20
+
+**Quote requests: products sold by quote, and a form that turns a request into a draft quote**
+
+- A product marked Sold by quote shows Price on request in every theme, with no price, cart button, offer in search-engine data or row in any shopping feed, and no cart or checkout takes it.
+- Its page carries a short form; each request becomes a draft quote to price and send, a lead in Contacts, an email to the store and a note to the visitor.
+- Quote requests is a new tab under Orders; a product's editor has a Sold by quote card; Linda can list and close requests and mark products.
+- The API's Product has soldByQuote, and adding one to a cart answers SOLD_BY_QUOTE.
+
 ## v0.227.0 — 2026-12-16
 
 **Products with variants and photos by CSV, and variants from options**

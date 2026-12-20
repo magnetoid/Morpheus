@@ -32,14 +32,18 @@ def storefront_price(context, product):
     """
     if product is None:
         return None
+    from core.quote_only import by_quote
+
+    if by_quote(product):  # sold by quote: no price anywhere (v0.228.0)
+        return None
 
     # GraphQL/serialised shape: already filtered at its own read layer.
     if isinstance(product, dict):
         return product.get('display_price') or product.get('price')
 
-    from plugins.installed.catalog.shopper_price import shopper_price, signed_in
+    from plugins.installed.catalog.shopper_price import shown_price, signed_in
 
-    return shopper_price(product, customer=signed_in(context.get('request')))
+    return shown_price(product, customer=signed_in(context.get('request')))
 
 
 @register.filter

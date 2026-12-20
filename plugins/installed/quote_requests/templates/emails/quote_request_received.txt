@@ -1,0 +1,5 @@
+Hi {{ req.name }},
+
+Thank you for asking about {% if product %}{{ product.name }}{% else %}our products{% endif %}. We have your request and will reply with a quote by email.
+
+— The team

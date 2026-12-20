@@ -92,6 +92,7 @@ class TrackingPlugin(Plugin):
         # ids go on a booking as on an order, for a confirmation that comes later.
         self.register_hook(events.BOOKING_CREATED, self.on_booking_created, priority=5)
         self.register_hook(events.ENQUIRY_CREATED, self.on_enquiry, priority=95)
+        self.register_hook(events.QUOTE_REQUESTED, self.on_quote_requested, priority=95)
         self.register_hook(events.BOOKING_CONFIRMED, self.on_booking_confirmed, priority=95)
 
     # ── Hook handlers (all swallow exceptions; tracking must never
@@ -228,6 +229,24 @@ class TrackingPlugin(Plugin):
             items=items,
             value=value,
         )
+
+    def on_quote_requested(self, kind='', items=None, request=None, **_):
+        """A quote request is a lead. It is sent only from the visitor's own browser, by
+        the next page they load: a request keeps no GA ids for a later server send."""
+        from plugins.installed.tracking.services import event_mapping
+        from plugins.installed.tracking.templatetags.tracking import (
+            browser_tagging,
+            queue_browser_event,
+        )
+
+        s = _tracking_settings()
+        if request is None or s is None or _filtered(s, request) or not browser_tagging(s):
+            return
+        try:
+            event_name, params = event_mapping.generate_lead(kind=kind, items=items, value=None)
+            queue_browser_event(s, request, event_name, params)
+        except Exception as exc:  # noqa: BLE001 — tracking never breaks a request
+            logger.warning('tracking: quote lead failed: %s', exc)
 
     def on_booking_confirmed(
         self, booking=None, reference='', value=None, items=None, customer=None, request=None, **_

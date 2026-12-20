@@ -187,7 +187,9 @@ def product_feed(request: HttpRequest) -> HttpResponse:
 
     settings = _resolve_feed_settings()
     seller = _seller(request.build_absolute_uri('/').rstrip('/'))
-    products = Product.objects.shoppable().order_by('-id')[:_FEED_LIMIT]
+    from core.quote_only import without_by_quote  # noqa: PLC0415
+
+    products = without_by_quote(Product.objects.shoppable()).order_by('-id')[:_FEED_LIMIT]
 
     groups: list[dict[str, Any]] = []
     for product in products:

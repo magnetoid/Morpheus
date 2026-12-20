@@ -1,0 +1,32 @@
+{% extends "admin_dashboard/base.html" %}
+{% block title %}Quote requests · Morpheus{% endblock %}
+{% block content %}
+<div class="space-y-4">
+  <div>
+    <h1 class="text-xl font-semibold tracking-tight">Quote requests</h1>
+    <p class="text-sm text-[color:var(--text-muted)]">What visitors asked for on products sold by quote. Each one has a draft quote to price and send.</p>
+  </div>
+  <div class="card overflow-x-auto">
+    {% if rows %}
+    <table class="morph-table morph-table-zebra">
+      <thead><tr><th>Received</th><th>Name</th><th>Product</th><th>For</th><th>Country</th><th>How many</th><th>State</th></tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          <td class="whitespace-nowrap">{{ row.created_at|date:"j M Y, H:i" }}</td>
+          <td><a class="underline" href="{% url 'quote_requests_dashboard:detail' row.pk %}">{{ row.name }}</a><div class="text-xs text-[color:var(--text-muted)]">{{ row.email }}</div></td>
+          <td>{% if row.product %}{{ row.product.name }}{% else %}—{% endif %}</td>
+          <td>{{ row.get_use_display }}</td>
+          <td>{{ row.country_name }}</td>
+          <td>{{ row.quantity }}</td>
+          <td>{{ row.get_state_display }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="card-padded text-sm text-[color:var(--text-muted)]">No requests yet. Mark a product "Sold by quote" on its page and its page shows the form.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

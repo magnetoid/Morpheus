@@ -20,9 +20,9 @@ def _serialize_product(p, customer=None) -> dict:
     # Same PRODUCT_CALCULATE_PRICE seam the PDP and cart use — the home
     # merchandising cards would otherwise quote the raw list price while the
     # PDP quoted the rule-adjusted one.
-    from plugins.installed.catalog.shopper_price import shopper_price
+    from plugins.installed.catalog.shopper_price import shown_price
 
-    price = shopper_price(p, customer=customer)
+    price = shown_price(p, customer=customer)
     compare = getattr(p, 'compare_at_price', None)
     on_sale = bool(
         price and compare and getattr(compare, 'amount', None) and compare.amount > price.amount

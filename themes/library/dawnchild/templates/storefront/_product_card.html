@@ -33,7 +33,9 @@ A book with no cover gets the design's title card, never a stand-in picture.
       {% if product.is_on_sale or product.isOnSale %}<span class="ribbon">{% translate "Reduced" %}</span>{% endif %}
     </div>
   </a>
-  {% if product.is_free or product.isFree %}
+  {% sold_by_quote product as by_quote %}{% if by_quote %}
+  <a class="btn ghost btn-sm price-on-request" href="/products/{{ product.slug }}/#quote-request">{% translate "Price on request" %}<span class="sr-only">: {{ product.name }}</span></a>
+  {% elif product.is_free or product.isFree %}
   <a class="btn ghost btn-sm" href="/products/{{ product.slug }}/">{% translate "Get it free" %}<span class="sr-only">: {{ product.name }}</span></a>
   {% elif product.price_starts_from or product.priceStartsFrom or not card_price|priced %}
   {% if product.is_for_sale or product.isForSale %}<a class="btn ghost btn-sm" href="/products/{{ product.slug }}/">{% translate "Choose a format" %}<span class="sr-only">: {{ product.name }}</span></a>{% endif %}

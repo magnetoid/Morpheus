@@ -207,7 +207,9 @@ show, so an empty catalogue still reads as a finished page.
         {% if product.short_description %}<p class="meta" style="margin:0">{{ product.short_description|first_sentence }}</p>{% endif %}
         <div class="h-bundle__foot">
           <span class="h-bundle__price">{% if bundle_price %}{{ bundle_price|money }}{% endif %}</span>
-          {% if product.noindex %}
+          {% sold_by_quote product as by_quote %}{% if by_quote %}
+          <a class="meta" href="/products/{{ product.slug }}/#quote-request">{% translate "Price on request" %}</a>
+          {% elif product.noindex %}
           <span class="meta">{% translate "Irving Survival demo collection" %}</span>
           {% else %}
           <form method="post" action="/cart/add/{{ product.id }}/" class="h-bundle__add">

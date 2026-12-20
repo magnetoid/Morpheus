@@ -1,0 +1,37 @@
+{% extends "admin_dashboard/base.html" %}
+{% block title %}Quote request · Morpheus{% endblock %}
+{% block content %}
+<div class="space-y-4">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-semibold tracking-tight">{{ row.name }}</h1>
+      <p class="text-sm text-[color:var(--text-muted)]">{{ row.get_state_display }} · received {{ row.created_at|date:"j M Y, H:i" }}</p>
+    </div>
+    <div class="flex gap-2">
+      {% if row.quote %}<a class="btn btn-primary" href="/dashboard/b2b/quotes/{{ row.quote_id }}/">Price and send the quote</a>{% endif %}
+      {% if row.state != 'closed' %}
+      <form method="post" action="{% url 'quote_requests_dashboard:close' row.pk %}">{% csrf_token %}<button class="btn" type="submit">Mark closed</button></form>
+      {% endif %}
+    </div>
+  </div>
+  {% if quotes_off %}
+  <div class="card card-padded text-sm">
+    <strong>Quotes are switched off.</strong> The draft is ready, but it can only be sent once you switch on
+    <a class="underline" href="{% url 'admin_dashboard:plugin_settings' 'b2b' %}#f-b2b-quotes_enabled">Send quotes</a>.
+  </div>
+  {% endif %}
+  <div class="card card-padded">
+    <dl class="grid gap-3 sm:grid-cols-2 text-sm">
+      <div><dt class="text-xs text-[color:var(--text-muted)]">Email</dt><dd><a class="underline" href="mailto:{{ row.email }}">{{ row.email }}</a></dd></div>
+      <div><dt class="text-xs text-[color:var(--text-muted)]">Phone or WhatsApp</dt><dd>{{ row.phone|default:"—" }}</dd></div>
+      <div><dt class="text-xs text-[color:var(--text-muted)]">Product</dt><dd>{% if row.product %}<a class="underline" href="/dashboard/products/{{ row.product_id }}/edit/">{{ row.product.name }}</a>{% else %}—{% endif %}</dd></div>
+      <div><dt class="text-xs text-[color:var(--text-muted)]">For</dt><dd>{{ row.get_use_display }}</dd></div>
+      <div><dt class="text-xs text-[color:var(--text-muted)]">Country</dt><dd>{{ row.country_name }}</dd></div>
+      <div><dt class="text-xs text-[color:var(--text-muted)]">How many</dt><dd>{{ row.quantity }}</dd></div>
+      <div><dt class="text-xs text-[color:var(--text-muted)]">Quote</dt><dd>{% if row.quote %}{{ row.quote.quote_number }} ({{ row.quote.get_state_display }}){% else %}—{% endif %}</dd></div>
+      <div><dt class="text-xs text-[color:var(--text-muted)]">Asked from</dt><dd class="break-all">{{ row.page_url|default:"—" }}</dd></div>
+    </dl>
+    {% if row.message %}<div class="mt-4 text-sm"><div class="text-xs text-[color:var(--text-muted)] mb-1">Message</div>{{ row.message|linebreaksbr }}</div>{% endif %}
+  </div>
+</div>
+{% endblock %}

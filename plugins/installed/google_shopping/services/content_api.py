@@ -69,7 +69,9 @@ def push_products(*, dry_run: bool = False) -> dict:
     from plugins.installed.catalog.models import Product  # noqa: PLC0415
 
     entries = []
-    qs = Product.objects.shoppable().select_related('category')
+    from core.quote_only import without_by_quote  # noqa: PLC0415
+
+    qs = without_by_quote(Product.objects.shoppable()).select_related('category')
     for product in qs.iterator():
         try:
             item = map_product(product, settings)

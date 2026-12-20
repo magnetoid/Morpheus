@@ -1,0 +1,7 @@
+{% extends "storefront/base.html" %}{% load i18n quote_requests %}
+{% block content %}
+<main id="main" class="wrap" style="max-width: 44rem; margin: 2rem auto; padding: 0 1rem;">
+  <p><a href="/products/{{ product.slug }}/">{{ product.name }}</a></p>
+  {% quote_request_form product error=error values=values %}
+</main>
+{% endblock %}

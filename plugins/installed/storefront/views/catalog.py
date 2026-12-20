@@ -560,6 +560,23 @@ def _metafield_search_ids(q: str) -> list:
         return []
 
 
+def _without_prices_if_by_quote(product: dict) -> bool:
+    """A product sold by quote (core/quote_only.py) shows no price: the page's dict loses
+    its prices, so no theme can print one. Returns whether it is sold by quote."""
+    from core.quote_only import by_quote
+
+    if not by_quote(product):
+        return False
+    for row in [product, *(product.get('variants') or [])]:
+        for key in ('price', 'displayPrice', 'display_price', 'compareAtPrice'):
+            if key in row:
+                row[key] = None
+        for key in ('isOnSale', 'priceStartsFrom', 'isFree'):
+            if key in row:
+                row[key] = False
+    return True
+
+
 def product_detail(request, slug):
     data = internal_graphql(PRODUCT_DETAIL_QUERY, variables={'slug': slug}, request=request)
     product = (data or {}).get('product')
@@ -741,6 +758,8 @@ def product_detail(request, slug):
 
     product_codes = _product_codes(product_row)
     reviews_list = _published_reviews(slug, product_row=product_row)
+    # Before anything copies a price out of the page's dict (the book's own offer).
+    sold_by_quote = _without_prices_if_by_quote(product)
     book_jsonld_data = _book_jsonld_data(product_row, product, product_codes, out_of_stock)
     product_seo_extra = _product_seo_extra(
         product_row, primary_image, hero_image, review_summary, reviews_list
@@ -752,6 +771,7 @@ def product_detail(request, slug):
         'storefront/product_detail.html',
         {
             'product': product,
+            'sold_by_quote': sold_by_quote,
             'book_jsonld_data': book_jsonld_data,
             'product_seo_extra': product_seo_extra,
             'video_seo': video_seo,
@@ -1117,13 +1137,13 @@ def _related_products(current_slug: str, limit: int = 4, *, request=None) -> lis
             )
     except Exception:  # noqa: BLE001
         return []
-    from plugins.installed.catalog.shopper_price import shopper_price, signed_in
+    from plugins.installed.catalog.shopper_price import shown_price, signed_in
 
     customer = signed_in(request)
     out = []
     for p in rows:
         primary = p.primary_image
-        price = shopper_price(p, customer=customer)
+        price = shown_price(p, customer=customer)
         out.append(
             {
                 'id': str(p.id),
@@ -1800,7 +1820,7 @@ def quick_search(request):
     """
     from django.http import JsonResponse
 
-    from plugins.installed.catalog.shopper_price import shopper_price, signed_in
+    from plugins.installed.catalog.shopper_price import shown_price, signed_in
     from plugins.installed.storefront import search_suggest
 
     q = (request.GET.get('q') or '').strip()[:100]
@@ -1832,7 +1852,7 @@ def quick_search(request):
         price_str = ''
         # The price the PDP and the cart give this shopper, so the dropdown
         # never over/undersells.
-        price = shopper_price(p, customer=signed_in(request))
+        price = shown_price(p, customer=signed_in(request))
         if price:
             try:
                 price_str = (

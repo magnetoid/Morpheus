@@ -50,3 +50,14 @@ def shopper_price(product, *, variant=None, customer=None) -> Money | None:
     if product.price is None:
         return None
     return apply_price_filter(product.price, product=product, customer=customer)
+
+
+def shown_price(product, *, variant=None, customer=None) -> Money | None:
+    """The price a shopper may be shown: ``shopper_price``, or None for a product sold by
+    quote (core/quote_only.py), which has no price on any page, card, suggestion or feed.
+    Pricing a quote or an order keeps calling ``shopper_price``."""
+    from core.quote_only import by_quote
+
+    if by_quote(product):
+        return None
+    return shopper_price(product, variant=variant, customer=customer)

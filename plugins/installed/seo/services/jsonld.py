@@ -921,6 +921,17 @@ def product_jsonld(product, *, base_url: str = '', extra: dict | None = None, mo
                 if isinstance(item, dict):
                     item.update(regions)
 
+    # A product sold by quote makes no price claim (core/quote_only.py, v0.228.0): no
+    # offer, and its variants are no merchant listings of their own.
+    from core.quote_only import by_quote
+
+    if by_quote(orm if orm is not None else product):
+        out.pop('offers', None)
+        out.pop('hasVariant', None)
+        out.pop('variesBy', None)
+        if out.get('@type') == 'ProductGroup':
+            out['@type'] = 'Product'
+
     return out
 
 

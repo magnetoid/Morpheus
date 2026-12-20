@@ -50,11 +50,11 @@ both shapes.
       {# Pre-launch preview (ORM rows carry noindex; GraphQL dicts do not and keep the button). #}
       <p class="meta" style="margin: 0;">{% translate "Irving Survival demo collection" %}</p>
       {% else %}
-      <form method="post" action="/cart/add/{{ product.id }}/" class="book__add">
+      {% sold_by_quote product as by_quote %}{% if by_quote %}<a class="price-on-request" href="/products/{{ product.slug }}/#quote-request">{% translate "Price on request" %}</a>{% else %}<form method="post" action="/cart/add/{{ product.id }}/" class="book__add">
         {% csrf_token %}
         <input type="hidden" name="quantity" value="1">
         <button type="submit" class="btn btn-ghost btn-sm">{% translate "Add to cart" %}<span class="sr-only">: {{ product.name }}</span></button>
-      </form>
+      </form>{% endif %}
       {% endif %}
     </div>
   </div>

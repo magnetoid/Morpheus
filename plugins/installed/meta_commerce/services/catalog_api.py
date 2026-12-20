@@ -62,7 +62,11 @@ def push_products(*, dry_run: bool = False) -> dict:
     from plugins.installed.meta_commerce.services.mapping import expand_variants  # noqa: PLC0415
 
     requests_list: list[dict] = []
-    for product in Product.objects.shoppable().select_related('category').iterator():
+    from core.quote_only import without_by_quote  # noqa: PLC0415
+
+    for product in (
+        without_by_quote(Product.objects.shoppable()).select_related('category').iterator()
+    ):
         try:
             base = map_product(product, settings)
         except Exception:  # noqa: BLE001

@@ -1,0 +1,12 @@
+A quote request{% if product %} for {{ product.name }}{% endif %}.
+
+Name: {{ req.name }}
+Email: {{ req.email }}
+Phone: {{ req.phone|default:"-" }}
+For: {{ req.get_use_display }}
+Country: {{ req.country }}
+How many: {{ req.quantity }}
+
+{{ req.message }}
+
+Price and send the draft quote: {{ quote_admin_url }}

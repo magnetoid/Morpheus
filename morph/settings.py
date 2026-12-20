@@ -43,7 +43,7 @@ MORPHEUS_THEMES_DIR = BASE_DIR / 'themes' / 'library'
 MORPHEUS_ACTIVE_THEME = config('MORPHEUS_ACTIVE_THEME', default='dot_books')
 
 # Display version next to the logo in the admin sidebar.
-MORPHEUS_VERSION = config('MORPHEUS_VERSION', default='v0.227.0')
+MORPHEUS_VERSION = config('MORPHEUS_VERSION', default='v0.228.0')
 
 # The release stage shown beside the version (the dashboard, the README badge, the
 # GitHub Release title) while Morpheus is not finalized; '' once it is. The version
@@ -146,6 +146,7 @@ MORPHEUS_DEFAULT_APPS = [
     'plugins.installed.webhooks_ui',
     'plugins.installed.gift_cards',
     'plugins.installed.b2b',
+    'plugins.installed.quote_requests',
     'plugins.installed.subscriptions',
     'plugins.installed.cms',
     'plugins.installed.rbac',
