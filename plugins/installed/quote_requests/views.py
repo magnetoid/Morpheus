@@ -44,10 +44,10 @@ def _form_page(request):
     leads without scripts. `?product=` picks one."""
     from plugins.installed.quote_requests.selling import quote_products
 
-    choices = dict(quote_products())
+    chosen = request.GET.get('product') or ''
+    choices = dict(quote_products(include=chosen))
     if not choices:
         raise Http404
-    chosen = request.GET.get('product') or ''
     return render(
         request,
         'quote_requests/request.html',

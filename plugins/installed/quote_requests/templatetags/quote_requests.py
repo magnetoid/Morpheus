@@ -51,7 +51,7 @@ def quote_request_chooser(context, chosen='', error='', values=None):
     """The form with a product picker: the dialog's, and the form's own page."""
     from plugins.installed.quote_requests.selling import quote_products
 
-    choices = quote_products()
+    choices = quote_products(include=str(chosen or ''))
     form = _form(context, product_id=str(chosen or ''), choices=choices, error=error, values=values)
     form['show'] = bool(choices)
     return form

@@ -61,6 +61,22 @@ class QuoteProductsTests(TestCase):
         mark(_chamber('course', name='Course', product_type='service'), True)
         self.assertEqual(quote_products(), [(str(marked.pk), 'Oxy chamber')])
 
+    def test_a_long_catalogue_still_offers_the_product_on_screen(self):
+        first = _chamber('a-first', name='A first')
+        last = _chamber('z-last', name='Z last')
+        mark(first, True)
+        mark(last, True)
+        self.assertEqual(quote_products(limit=1), [(str(first.pk), 'A first')])
+        self.assertEqual(
+            quote_products(limit=1, include=str(last.pk)),
+            [(str(last.pk), 'Z last'), (str(first.pk), 'A first')],
+        )
+        self.assertEqual(len(quote_products(limit=1, include='not-an-id')), 1)
+
+    def test_a_product_not_sold_by_quote_is_never_added(self):
+        priced = _chamber('priced', name='Priced')
+        self.assertEqual(quote_products(include=str(priced.pk)), [])
+
 
 class DialogPagesTests(TestCase):
     def setUp(self):
