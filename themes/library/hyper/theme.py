@@ -73,7 +73,10 @@ class HyperTheme(MorpheusTheme):
                 'Tell us where the chamber goes and how it will be used. We answer with a quote, '
                 'delivery and installation.',
             ),
-            'hero_image_url': _text('Home banner image (an address in the media library)'),
+            'hero_image_url': _text(
+                'Home banner photo behind the words (an address in the media library; '
+                "empty shows the theme's own)"
+            ),
         }
         for n in range(1, 5):
             properties[f'fact_{n}_value'] = _text(f'Fact {n}: figure (empty hides it)')

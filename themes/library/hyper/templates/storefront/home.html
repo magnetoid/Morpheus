@@ -1,7 +1,8 @@
 {% extends "storefront/base.html" %}
 {% load morph %}{% load seo %}{% load i18n %}
 {% comment %}
-Home. Order: the banner (theme settings: headline, text, image); choose by use
+Home. Order: the banner (theme settings: headline, text, and a photo behind them,
+the theme's own until the merchant picks one); choose by use
 (the store's top-level categories); featured chambers; the facts band (only the
 facts the merchant typed); how buying works; the journal. Every section hides
 itself when it has nothing to show. The copy speaks of chambers, use and
@@ -11,14 +12,21 @@ buying, never of health.
 
 {% block extra_head %}
 <style>
-  .hx-hero { padding: clamp(2.5rem, 6vw, 4.5rem) 0; background: var(--surface); }
-  .hx-hero .wrap { display: grid; gap: clamp(2rem, 4vw, 4rem); align-items: center; }
-  .hx-hero.has-image .wrap { grid-template-columns: 1fr; }
-  @media (min-width: 960px) { .hx-hero.has-image .wrap { grid-template-columns: 1.05fr 1fr; } }
-  .hx-hero h1 { max-width: 16ch; text-wrap: balance; }
-  .hx-hero .lede { margin-top: 1.25rem; }
+  /* The banner: a photo behind the words (the theme's own until the merchant picks one),
+     darkened on the side the words sit so they stay readable. */
+  .hx-hero { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; min-height: clamp(30rem, 72vh, 46rem); padding: clamp(3rem, 7vw, 5rem) 0; background: var(--navy); color: #fff; }
+  .hx-hero__photo, .hx-hero__photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+  .hx-hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(11, 27, 51, .82) 0%, rgba(11, 27, 51, .55) 45%, rgba(11, 27, 51, .05) 85%); }
+  @media (max-width: 759px) { .hx-hero::after { background: linear-gradient(180deg, rgba(11, 27, 51, .35) 0%, rgba(11, 27, 51, .85) 70%); } .hx-hero { align-items: flex-end; } }
+  .hx-hero .wrap { width: 100%; }
+  .hx-hero h1 { max-width: 16ch; text-wrap: balance; color: #fff; }
+  .hx-hero .eyebrow { color: #A9C8FF; }
+  .hx-hero .lede { margin-top: 1.25rem; color: #E3EAF4; max-width: 34rem; }
   .hx-hero__cta { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
-  .hx-hero__img img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r-lg); }
+  .hx-hero .btn-primary { background: #fff; border-color: #fff; color: var(--navy); }
+  .hx-hero .btn-primary:hover { background: #E3EAF4; border-color: #E3EAF4; color: var(--navy); }
+  .hx-hero .btn-ghost { border-color: rgba(255, 255, 255, .6); color: #fff; }
+  .hx-hero .btn-ghost:hover { border-color: #fff; color: #fff; }
   .hx-head { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 2rem; }
   .hx-head .btn-link { white-space: nowrap; }
   .hx-uses { display: grid; gap: 1rem; grid-template-columns: 1fr; }
@@ -51,20 +59,16 @@ buying, never of health.
 {% endblock %}
 
 {% block content %}
-<section class="hx-hero{% if theme_config.hero_image_url %} has-image{% endif %}">
+{% load static %}<section class="hx-hero">
+  <div class="hx-hero__photo" data-hero-photo>{% if theme_config.hero_image_url %}{% seo_responsive_image theme_config.hero_image_url alt="" widths="960,1400,2000" sizes="100vw" priority=True %}{% else %}<img src="{% static 'hyper/hero-2000.jpg' %}" srcset="{% static 'hyper/hero-1200.jpg' %} 1200w, {% static 'hyper/hero-2000.jpg' %} 2000w" sizes="100vw" width="2000" height="1125" alt="" fetchpriority="high" decoding="async">{% endif %}</div>
   <div class="wrap">
-    <div>
-      <p class="eyebrow eyebrow--signal">{% translate "Hyperbaric chambers" %}</p>
-      <h1 class="display display-l" style="margin-top:.75rem">{% if theme_config.hero_headline %}{{ theme_config.hero_headline }}{% else %}{% translate "Hyperbaric chambers, chosen with you." %}{% endif %}</h1>
-      <p class="lede">{% if theme_config.hero_subline %}{{ theme_config.hero_subline }}{% else %}{% translate "Tell us where the chamber goes and how it will be used. We answer with a quote, delivery and installation." %}{% endif %}</p>
-      <div class="hx-hero__cta">
-        <a href="/products/" class="btn btn-primary">{% translate "Find your chamber" %}</a>
-        <a href="/contact/" class="btn btn-ghost" data-quote-link>{% translate "Request a quote" %}</a>
-      </div>
+    <p class="eyebrow">{% translate "Hyperbaric chambers" %}</p>
+    <h1 class="display display-l" style="margin-top:.75rem">{% if theme_config.hero_headline %}{{ theme_config.hero_headline }}{% else %}{% translate "Hyperbaric chambers, chosen with you." %}{% endif %}</h1>
+    <p class="lede">{% if theme_config.hero_subline %}{{ theme_config.hero_subline }}{% else %}{% translate "Tell us where the chamber goes and how it will be used. We answer with a quote, delivery and installation." %}{% endif %}</p>
+    <div class="hx-hero__cta">
+      <a href="/products/" class="btn btn-primary">{% translate "Find your chamber" %}</a>
+      <a href="/contact/" class="btn btn-ghost" data-quote-link>{% translate "Request a quote" %}</a>
     </div>
-    {% if theme_config.hero_image_url %}
-    <div class="hx-hero__img">{% seo_responsive_image theme_config.hero_image_url alt="" widths="640,960,1400" sizes="(min-width: 960px) 48vw, 100vw" priority=True %}</div>
-    {% endif %}
   </div>
 </section>
 

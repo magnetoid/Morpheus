@@ -138,3 +138,12 @@ class HyperPageTests(TestCase):
         response = self.client.get('/p/calculator/')
         self.assertEqual(response.status_code, 200)
         self.assertIn('Ours', response.content.decode())
+
+    def test_the_banner_photo_sits_behind_the_words(self):
+        html = self.client.get('/').content.decode()
+        self.assertIn('data-hero-photo', html)
+        self.assertIn('hyper/hero-2000', html)  # the theme's own photo until one is chosen
+        self.set_config(hero_image_url='/media/banner.jpg')
+        html = self.client.get('/').content.decode()
+        self.assertNotIn('hyper/hero-2000', html)
+        self.assertIn('banner', html)
