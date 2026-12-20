@@ -15,6 +15,12 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.229.1 — 2026-12-20
+
+**Hyper's home banner shows a photo behind the words**
+
+- The Hyper theme's home banner is now a full-width photo with the headline and buttons on top of it, darkened on the side the words sit. It ships with a photo of two chambers in a bright room; the theme setting for the banner photo replaces it with one from the media library.
+
 ## v0.229.0 — 2026-12-20
 
 **The Hyper theme, and product specifications**
