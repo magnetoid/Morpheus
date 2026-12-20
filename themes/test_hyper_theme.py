@@ -190,3 +190,15 @@ class HyperMotionTests(TestCase):
     def test_the_stagger_and_count_up_are_wired(self):
         self.assertIn('[data-reveal-group]', self.BASE)
         self.assertIn('[data-count-up]', self.BASE)
+
+
+class HyperMenuTests(TestCase):
+    """The menu names the catalogue "Products": the store sells accessories beside its
+    chambers (owner, 2026-12-20)."""
+
+    BASE = (THEME_DIR / 'templates' / 'storefront' / 'base.html').read_text()
+
+    def test_every_link_to_the_catalogue_says_products(self):
+        links = re.findall(r'<a href="/products/">\{% translate "([^"]+)" %\}</a>', self.BASE)
+        self.assertEqual(links, ['Products', 'Products', 'All products'])
+        self.assertNotIn('"Chambers"', self.BASE)

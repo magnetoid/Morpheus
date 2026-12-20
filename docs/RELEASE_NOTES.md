@@ -15,6 +15,12 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.230.2 — 2026-12-20
+
+**Hyper: the menu says Products**
+
+- Hyper: the header, the phone menu and the footer name the catalogue "Products" instead of "Chambers", since the store sells accessories, panels and other equipment beside its chambers. The footer's link reads "All products", and so does the button on an empty product list.
+
 ## v0.230.1 — 2026-12-20
 
 **Hyper: small animations on the storefront**
