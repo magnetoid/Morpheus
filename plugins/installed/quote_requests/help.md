@@ -9,6 +9,7 @@ For products you price per buyer, such as equipment for clinics. A product sold 
 ## Set it up
 
 - Open a product and tick Sold by quote on its card, or set [](field:quote_requests.sell_by_quote) to all in [](settings:quote_requests) to sell every product that way. Bookable services are never sold by quote.
+- Choose where the form is with [](field:quote_requests.form_display): under the price, or in a dialog that the button under the price and the theme's "Request a quote" links open. Left on theme, the store's theme decides; the dialog lets the visitor pick the product, so it works from any page.
 - Switch on Send quotes in [](settings:b2b), so you can send the quotes you price.
 - Set the store's contact email, which receives the requests.
 

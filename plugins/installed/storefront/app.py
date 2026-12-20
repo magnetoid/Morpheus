@@ -42,6 +42,9 @@ class StorefrontPlugin(Plugin):
         # one url per page (cms 301s /p/<slug>/ here, the sitemap lists these).
         self.register_hook(MorpheusEvents.CMS_PAGE_PATH, claim_cms_page_path, priority=50)
         self.register_hook(MorpheusEvents.HEALTH_CHECKS, self.on_health_checks, priority=40)
+        # "Edit theme" in the staff bar on the shop's own pages (home, about, contact…),
+        # after every app that owns a record on the page has answered.
+        self.register_hook(MorpheusEvents.STOREFRONT_STAFF_BAR, _on_staff_bar, priority=90)
 
     def on_dashboard_search(self, value, query='', words=None, **kwargs):
         """The active theme's own settings in the dashboard's search box."""
@@ -208,3 +211,24 @@ class StorefrontPlugin(Plugin):
             {'title': 'My account', 'url': '/account/'},
             {'title': 'Contact', 'url': '/contact/'},
         ]
+
+
+# The shop's own pages: their words and pictures come from the theme and its settings.
+_THEME_PAGES = frozenset({'home', 'about', 'contact', 'shipping', 'returns', 'staff_picks'})
+
+
+def _on_staff_bar(value, request=None, **kwargs):
+    """STOREFRONT_STAFF_BAR: "Edit theme" on a page the theme writes, when no app named
+    an editor and the active theme has settings to change."""
+    if any(item.get('kind') == 'edit' for item in value or []):
+        return value
+    match = getattr(request, 'resolver_match', None)
+    if getattr(match, 'namespace', '') != 'storefront' or match.url_name not in _THEME_PAGES:
+        return value
+    from themes.registry import theme_registry
+
+    theme = theme_registry.active
+    if theme is None or not (theme.get_config_schema() or {}).get('properties'):
+        return value
+    url = '/dashboard/apps/storefront/theme/'
+    return [*(value or []), {'kind': 'edit', 'label': 'Edit theme', 'url': url}]

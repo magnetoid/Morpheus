@@ -39,6 +39,7 @@ class HyperTheme(MorpheusTheme):
     author = 'Morph Team'
     supports_plugins = ['storefront', 'catalog', 'orders', 'quote_requests', 'metafields']
     head_contract = 1
+    quote_form = 'dialog'
     vendor_noun = 'Supplier'
     vendor_noun_plural = 'Suppliers'
     demo_topic = 'general_store'

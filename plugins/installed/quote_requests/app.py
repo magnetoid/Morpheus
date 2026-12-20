@@ -121,6 +121,13 @@ class QuoteRequestsPlugin(Plugin):
                 priority=10,
                 context_keys=['product', 'request'],
             ),
+            # In dialog mode: the one dialog every "Request a quote" link opens.
+            StorefrontBlock(
+                slot='global_below_body',
+                template='quote_requests/blocks/dialog.html',
+                priority=60,
+                context_keys=['product', 'request'],
+            ),
         ]
 
     def contribute_email_templates(self) -> list:
@@ -164,6 +171,16 @@ class QuoteRequestsPlugin(Plugin):
                     ),
                     'enum': ['marked', 'all'],
                     'default': 'marked',
+                },
+                'form_display': {
+                    'type': 'string',
+                    'title': 'Where the quote form is',
+                    'description': (
+                        'theme: as the theme shows it. inline: under the price. dialog: a '
+                        'button under the price, and a dialog any "Request a quote" link opens.'
+                    ),
+                    'enum': ['theme', 'inline', 'dialog'],
+                    'default': 'theme',
                 },
             },
         }

@@ -11,6 +11,10 @@
   .about__point h2 { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -.01em; }
   .about__point p { margin: 0; color: var(--ink2); line-height: 1.6; }
   .about__point a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  .about__rows { margin: 2rem 0 0; display: grid; gap: 0; }
+  .about__rows dt { padding-top: 1.25rem; border-top: 1px solid var(--line); font-weight: 650; font-size: 1.15rem; }
+  .about__rows dd { margin: .4rem 0 1.25rem; color: var(--ink2); line-height: 1.6; max-width: 46rem; }
+  .about__note { margin-top: 1rem; padding: 1.25rem 1.5rem; border-left: 3px solid var(--accent); background: var(--surface); border-radius: 0 var(--r-md) var(--r-md) 0; color: var(--ink2); }
 </style>
 {% endblock %}
 
@@ -34,7 +38,18 @@
         <p>{% translate "Once you accept a quote, we arrange delivery, installation and a walkthrough of the chamber." %}</p>
       </div>
     </div>
-    <p class="lede" style="margin-top: 1.5rem;">{% blocktranslate trimmed %}Questions? <a href="/contact/" class="btn-link" style="display:inline-flex;">Request a quote</a> or <a href="/products/" class="btn-link" style="display:inline-flex;">see the chambers</a>.{% endblocktranslate %}</p>
+    <dl class="about__rows">
+      <dt>{% translate "What we sell" %}</dt>
+      <dd>{% translate "OXYAIR chambers in three lines: multi-person sitting cabins, single-person hard-shell chambers and portable soft chambers, plus the oxygen and cooling equipment that runs beside them." %}</dd>
+      <dt>{% translate "How we choose with you" %}</dt>
+      <dd>{% translate "We ask about the room, the floor, the power supply, who will use the chamber and how often. Then we name the model that fits, and say so when a smaller one would do." %}</dd>
+      <dt>{% translate "Built to order" %}</dt>
+      <dd>{% translate "A chamber can carry your logo and colours, and its screen can be set up for how your staff work. Custom work is part of the quote, with its own delivery time." %}</dd>
+      <dt>{% translate "After delivery" %}</dt>
+      <dd>{% translate "We stay your contact for parts, accessories and questions about running the chamber." %}</dd>
+    </dl>
+    <p class="about__note">{% translate "We sell equipment and explain how it works. We do not give medical advice: ask your doctor whether using a chamber is right for you." %}</p>
+    <p class="lede" style="margin-top: 1.5rem;">{% blocktranslate trimmed %}Questions? <a href="/contact/" class="btn-link" style="display:inline-flex;" data-quote-link>Request a quote</a> or <a href="/products/" class="btn-link" style="display:inline-flex;">see the chambers</a>.{% endblocktranslate %}</p>
   </div>
 </section>
 {% endblock %}

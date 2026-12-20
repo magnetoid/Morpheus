@@ -88,16 +88,34 @@ _EDITORS = {
 }
 
 
-def _on_staff_bar(value, obj=None, **kwargs):
+# A listing shows many records, so its link is the list staff manage them in.
+_LISTS = {
+    'product_list': ('Edit products', 'admin_dashboard:products'),
+    'search': ('Edit products', 'admin_dashboard:products'),
+    'categories': ('Edit categories', 'admin_dashboard:categories'),
+}
+
+
+def _route(request) -> str:
+    match = getattr(request, 'resolver_match', None)
+    if getattr(match, 'namespace', '') != 'storefront':
+        return ''
+    return match.url_name or ''
+
+
+def _on_staff_bar(value, obj=None, request=None, **kwargs):
     """STOREFRONT_STAFF_BAR: the dashboard editor of the product, category or
-    collection the page shows."""
+    collection the page shows, or the list behind a listing page."""
     from django.urls import reverse
 
-    if obj is None or any(item.get('kind') == 'edit' for item in value or []):
+    if any(item.get('kind') == 'edit' for item in value or []):
         return value
-    editor = _EDITORS.get(obj._meta.label_lower)
+    editor = _EDITORS.get(obj._meta.label_lower) if obj is not None else None
     if editor is None:
-        return value
+        listing = _LISTS.get(_route(request))
+        if listing is None:
+            return value
+        return [*(value or []), {'kind': 'edit', 'label': listing[0], 'url': reverse(listing[1])}]
     label, name, kwarg = editor
     return [
         *(value or []),

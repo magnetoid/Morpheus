@@ -2,8 +2,9 @@
 {% load morph %}{% load seo %}{% load i18n %}
 {% comment %}
 Home. Order: the banner (theme settings: headline, text, and a photo behind them,
-the theme's own until the merchant picks one); choose by use
-(the store's top-level categories); featured chambers; the facts band (only the
+the theme's own until the merchant picks one); who it is for; the three
+chamber lines (each opens the quote dialog); the store's top-level categories;
+featured products; what is inside; custom builds; the facts band (only the
 facts the merchant typed); how buying works; the journal. Every section hides
 itself when it has nothing to show. The copy speaks of chambers, use and
 buying, never of health.
@@ -27,6 +28,41 @@ buying, never of health.
   .hx-hero .btn-primary:hover { background: #E3EAF4; border-color: #E3EAF4; color: var(--navy); }
   .hx-hero .btn-ghost { border-color: rgba(255, 255, 255, .6); color: #fff; }
   .hx-hero .btn-ghost:hover { border-color: #fff; color: #fff; }
+  /* Section rhythm: a small label over each heading, tinted bands between white ones. */
+  .hx-kicker { display: block; margin-bottom: .6rem; font: 500 .8rem/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accentText); }
+  .hx-band { background: var(--surface); }
+  .hx-intro { max-width: 44rem; margin: -.75rem 0 2rem; color: var(--ink2); font-size: 1.1rem; }
+  .hx-for { display: grid; gap: 1rem; grid-template-columns: 1fr; list-style: none; margin: 0; padding: 0; }
+  @media (min-width: 820px) { .hx-for { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .hx-for li { padding: 1.5rem; border-radius: var(--r-md); background: var(--bg); border: 1px solid var(--line); }
+  .hx-for h3 { margin: 0 0 .5rem; font-size: 1.2rem; }
+  .hx-for p { margin: 0; color: var(--ink2); }
+  .hx-lines { display: grid; gap: 1.25rem; grid-template-columns: 1fr; }
+  @media (min-width: 960px) { .hx-lines { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .hx-line { display: flex; flex-direction: column; padding: 1.75rem; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg); transition: border-color var(--motion-fast) var(--ease), box-shadow var(--motion-fast) var(--ease), transform var(--motion-fast) var(--ease); }
+  .hx-line:hover { border-color: var(--accent); box-shadow: 0 18px 40px -24px rgba(11, 27, 51, .45); transform: translateY(-2px); }
+  @media (prefers-reduced-motion: reduce) { .hx-line, .hx-line:hover { transition: none; transform: none; } }
+  .hx-line__grade { align-self: flex-start; padding: .3rem .65rem; border-radius: 999px; background: #E6EFFD; color: var(--accentText); font: 500 .8rem var(--mono); }
+  .hx-line h3 { margin: 1rem 0 .5rem; font-size: 1.4rem; letter-spacing: -.01em; }
+  .hx-line > p { margin: 0; color: var(--ink2); }
+  .hx-line ul { margin: 1.25rem 0 1.5rem; padding: 0; list-style: none; display: grid; gap: .55rem; }
+  .hx-line li { position: relative; padding-left: 1.4rem; }
+  .hx-line li::before { content: ''; position: absolute; left: 0; top: .55em; width: .5rem; height: .5rem; border-radius: 50%; background: var(--accent); }
+  .hx-line .btn { margin-top: auto; align-self: flex-start; }
+  .hx-tech { background: var(--navy); color: #fff; }
+  .hx-tech h2, .hx-tech h3 { color: #fff; }
+  .hx-tech .hx-kicker { color: #A9C8FF; }
+  .hx-tech .hx-intro { color: #B9C7DA; }
+  .hx-tech__grid { display: grid; gap: 1px; grid-template-columns: 1fr; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .14); border-radius: var(--r-lg); overflow: hidden; }
+  @media (min-width: 760px) { .hx-tech__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .hx-tech__item { padding: 1.75rem; background: var(--navy); }
+  .hx-tech__item h3 { margin: 0 0 .5rem; font-size: 1.2rem; }
+  .hx-tech__item p { margin: 0; color: #B9C7DA; }
+  .hx-brand { display: grid; gap: 2rem; grid-template-columns: 1fr; align-items: start; }
+  @media (min-width: 960px) { .hx-brand { grid-template-columns: 1fr 1.4fr; gap: 4rem; } }
+  .hx-brand dl { margin: 0; display: grid; gap: 0; }
+  .hx-brand dt { padding-top: 1.1rem; border-top: 1px solid var(--line); font-weight: 650; font-size: 1.1rem; }
+  .hx-brand dd { margin: .35rem 0 1.1rem; color: var(--ink2); }
   .hx-head { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 2rem; }
   .hx-head .btn-link { white-space: nowrap; }
   .hx-uses { display: grid; gap: 1rem; grid-template-columns: 1fr; }
@@ -72,12 +108,71 @@ buying, never of health.
   </div>
 </section>
 
+<section>
+  <div class="wrap">
+    <div class="hx-head"><h2 class="display display-m"><span class="hx-kicker">{% translate "Who it is for" %}</span>{% translate "Built for the room it goes in" %}</h2></div>
+    <ul class="hx-for">
+      <li><h3>{% translate "Teams and training centres" %}</h3><p>{% translate "Chambers that take several people a session and run all day, with seating and controls made for a busy facility." %}</p></li>
+      <li><h3>{% translate "Clinics, spas and studios" %}</h3><p>{% translate "Hard-shell chambers with staff controls outside and client controls inside, sized to your rooms and your schedule." %}</p></li>
+      <li><h3>{% translate "Homes" %}</h3><p>{% translate "Soft chambers that fit a spare room, set up in minutes and store away when you need the space." %}</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="hx-band" id="lines">
+  <div class="wrap">
+    <div class="hx-head">
+      <h2 class="display display-m"><span class="hx-kicker">{% translate "The range" %}</span>{% translate "Three chamber lines" %}</h2>
+      <a href="/products/" class="btn-link">{% translate "All products" %}</a>
+    </div>
+    <p class="hx-intro">{% translate "Every line is built to order. Tell us which one fits and we quote it with delivery and installation." %}</p>
+    <div class="hx-lines">
+      <article class="hx-line">
+        <span class="hx-line__grade">{% translate "2.0 ATA, built to order" %}</span>
+        <h3>{% translate "Multi-person sitting" %}</h3>
+        <p>{% translate "A walk-in pressurised cabin with seats for several people and an interior finished to your brief." %}</p>
+        <ul>
+          <li>{% translate "A mask breathing system at every seat" %}</li>
+          <li>{% translate "Its own climate control" %}</li>
+          <li>{% translate "Leather reclining seats" %}</li>
+          <li>{% translate "A built-in entertainment screen" %}</li>
+        </ul>
+        <a href="/contact/" class="btn btn-primary" data-quote-link>{% translate "Request a quote" %}</a>
+      </article>
+      <article class="hx-line">
+        <span class="hx-line__grade">{% translate "Up to 2.0 ATA" %}</span>
+        <h3>{% translate "Hard-shell lie-down" %}</h3>
+        <p>{% translate "A single-person chamber with an aluminium or stainless-steel shell and 18 mm safety glass, made for daily sessions." %}</p>
+        <ul>
+          <li>{% translate "A 10-inch control screen" %}</li>
+          <li>{% translate "Controls inside and outside" %}</li>
+          <li>{% translate "Oxygen ports on the main supply" %}</li>
+          <li>{% translate "An antibacterial paint finish" %}</li>
+        </ul>
+        <a href="/contact/" class="btn btn-primary" data-quote-link>{% translate "Request a quote" %}</a>
+      </article>
+      <article class="hx-line">
+        <span class="hx-line__grade">{% translate "1.3 to 1.5 ATA" %}</span>
+        <h3>{% translate "Soft chambers" %}</h3>
+        <p>{% translate "A portable chamber in five-layer TPU, welded without glue, for home and personal use." %}</p>
+        <ul>
+          <li>{% translate "Double-layer YKK zippers" %}</li>
+          <li>{% translate "Reinforced viewing windows" %}</li>
+          <li>{% translate "Sets up in about ten minutes" %}</li>
+          <li>{% translate "A quiet air compressor included" %}</li>
+        </ul>
+        <a href="/contact/" class="btn btn-primary" data-quote-link>{% translate "Request a quote" %}</a>
+      </article>
+    </div>
+  </div>
+</section>
+
 {% if categories %}
 <section>
   <div class="wrap">
     <div class="hx-head">
-      <h2 class="display display-m">{% translate "Where will it be used?" %}</h2>
-      <a href="/products/" class="btn-link">{% translate "All chambers" %}</a>
+      <h2 class="display display-m"><span class="hx-kicker">{% translate "Shop" %}</span>{% translate "Browse the range" %}</h2>
+      <a href="/products/" class="btn-link">{% translate "All products" %}</a>
     </div>
     <div class="hx-uses">
       {% for c in categories|slice:":3" %}
@@ -95,7 +190,7 @@ buying, never of health.
 <section>
   <div class="wrap">
     <div class="hx-head">
-      <h2 class="display display-m">{% translate "Featured chambers" %}</h2>
+      <h2 class="display display-m"><span class="hx-kicker">{% translate "In the shop" %}</span>{% translate "Featured products" %}</h2>
       <a href="/products/" class="btn-link">{% translate "See all" %}</a>
     </div>
     <div class="hx-chambers">
@@ -106,6 +201,33 @@ buying, never of health.
   </div>
 </section>
 {% endif %}
+
+<section class="hx-tech">
+  <div class="wrap">
+    <div class="hx-head"><h2 class="display display-m"><span class="hx-kicker">{% translate "Engineering" %}</span>{% translate "What is inside" %}</h2></div>
+    <p class="hx-intro">{% translate "The hard-shell and multi-person lines share the same control and breathing systems." %}</p>
+    <div class="hx-tech__grid">
+      <div class="hx-tech__item"><h3>{% translate "Mask breathing system" %}</h3><p>{% translate "Oxygen reaches each person through a mask with its own flow control, so the cabin air itself stays ordinary air." %}</p></div>
+      <div class="hx-tech__item"><h3>{% translate "Live pressure curve" %}</h3><p>{% translate "The screen draws the pressure through the whole session, so the operator sees every change as it happens." %}</p></div>
+      <div class="hx-tech__item"><h3>{% translate "22-inch touch display" %}</h3><p>{% translate "Seven preset session modes on one large screen, switched with a single tap." %}</p></div>
+      <div class="hx-tech__item"><h3>{% translate "Two-unit design" %}</h3><p>{% translate "The air and oxygen machinery sits in its own housing, which keeps its vibration out of the cabin." %}</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap hx-brand">
+    <div>
+      <h2 class="display display-m"><span class="hx-kicker">{% translate "Custom builds" %}</span>{% translate "Made to your brand" %}</h2>
+      <p class="lede" style="margin-top:1rem">{% translate "Tell us how the chamber should look and work in your space. We check what is possible and quote the build." %}</p>
+    </div>
+    <dl>
+      <dt>{% translate "Your logo" %}</dt><dd>{% translate "Placed on the shell, the door and the control screen." %}</dd>
+      <dt>{% translate "Your colours" %}</dt><dd>{% translate "A paint colour for a hard shell, or a jacket colour for a soft chamber." %}</dd>
+      <dt>{% translate "Your software" %}</dt><dd>{% translate "The screen layout and the preset session modes, set up for how your staff work." %}</dd>
+    </dl>
+  </div>
+</section>
 
 {% storefront_blocks "home_after_rails" %}
 
@@ -124,7 +246,7 @@ buying, never of health.
 
 <section>
   <div class="wrap">
-    <div class="hx-head"><h2 class="display display-m">{% translate "How buying works" %}</h2></div>
+    <div class="hx-head"><h2 class="display display-m"><span class="hx-kicker">{% translate "Three steps" %}</span>{% translate "How buying works" %}</h2></div>
     <ol class="hx-steps">
       <li class="hx-step"><h3>{% translate "Ask" %}</h3><p>{% translate "Pick a chamber and tell us where it goes, how it will be used and how many you need." %}</p></li>
       <li class="hx-step"><h3>{% translate "Quote" %}</h3><p>{% translate "We send a written quote with the model, options, delivery and installation." %}</p></li>

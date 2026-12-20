@@ -125,6 +125,12 @@ class MorpheusTheme:
     # the booking app's default, Montenegro.
     country: str = ''
 
+    # How the theme shows the quote request form of a product sold by quote: 'inline'
+    # (under the price) or 'dialog' (a button there, and one dialog that every
+    # `data-quote-link` link on a page opens). The quote_requests app reads it while its
+    # own `form_display` setting says `theme` (quote_requests/display.py).
+    quote_form: str = 'inline'
+
     #: Seconds after which this process reads the theme's settings from the
     #: database again. The cache is per process and a save clears only the
     #: worker that saved it, so without a re-read a setting changed on the

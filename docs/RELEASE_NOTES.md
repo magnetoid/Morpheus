@@ -15,6 +15,15 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.230.0 — 2026-12-20
+
+**The quote form opens in a dialog, Hyper's home page shows the range, and the staff bar edits more pages**
+
+- Quote requests: a new setting, Where the quote form is, puts the form in a dialog. A button under the price opens it, and so does any "Request a quote" link the theme marks; the dialog lets the visitor pick the product, so it works from every page. Left on theme, the theme decides: Hyper asks for the dialog, every other theme keeps the form under the price. The form is also a page of its own at /quote-request/ for a browser without scripts.
+- Hyper: the home page now shows who the chambers are for, the three chamber lines with their pressure grades and features, what is inside, and custom builds; section headings carry a small label and the bands alternate. The About page says what the store sells, how it chooses with the buyer, and that it gives no medical advice.
+- Staff bar: a page that shows no single record now names where to edit it. The product list leads to Products, the journal to its articles, and the home, about, contact, delivery and returns pages to the theme's settings.
+- API tokens: the approved protected tools list has Approve all and Clear all buttons.
+
 ## v0.229.2 — 2026-12-20
 
 **A store switched to another theme serves that theme's files**

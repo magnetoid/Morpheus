@@ -12,11 +12,16 @@
 </style>
 <section id="quote-request" class="quote-request" aria-labelledby="quote-request-title">
   <h2 id="quote-request-title" class="quote-request__title">{% translate "Request a quote" %}</h2>
-  <p class="quote-request__lead">{% blocktranslate with name=product_name %}Tell us where {{ name }} will be used and we will send you a quote.{% endblocktranslate %}</p>
+  <p class="quote-request__lead">{% if choices %}{% translate "Tell us what you need and where it will be used, and we will send you a quote." %}{% else %}{% blocktranslate with name=product_name %}Tell us where {{ name }} will be used and we will send you a quote.{% endblocktranslate %}{% endif %}</p>
   {% if error %}<p class="quote-request__error" role="alert">{{ error }}</p>{% endif %}
   <form method="post" action="/quote-request/" class="quote-request__form">
     {% csrf_token %}
-    <input type="hidden" name="product_id" value="{{ product_id }}">
+    {% if choices %}<label class="quote-request__wide">{% translate "Product" %}
+      <select name="product_id" required>
+        <option value="">{% translate "Choose" %}</option>
+        {% for pk, name in choices %}<option value="{{ pk }}"{% if pk == product_id %} selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select>
+    </label>{% else %}<input type="hidden" name="product_id" value="{{ product_id }}">{% endif %}
     <label>{% translate "Name" %}<input type="text" name="name" required maxlength="200" autocomplete="name" value="{{ values.name|default:'' }}"></label>
     <label>{% translate "Email" %}<input type="email" name="email" required autocomplete="email" value="{{ values.email|default:'' }}"></label>
     <label>{% translate "Phone or WhatsApp" %}<input type="tel" name="phone" maxlength="40" autocomplete="tel" value="{{ values.phone|default:'' }}"></label>
