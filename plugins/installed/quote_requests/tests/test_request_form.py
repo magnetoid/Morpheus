@@ -140,3 +140,15 @@ class RequestFormTests(TestCase):
 
         self.post(answers(self.chamber))
         self.assertTrue(AnalyticsEvent.objects.filter(kind='lead', name='quote.requested').exists())
+
+    def test_a_variable_product_gets_a_described_line(self):
+        from plugins.installed.catalog.models import ProductVariant
+
+        self.chamber.product_type = 'variable'
+        self.chamber.save()
+        ProductVariant.objects.create(
+            product=self.chamber, name='Two seats', sku='OXY-2', price=Money(0, 'USD')
+        )
+        self.assertEqual(self.post(answers(self.chamber)).status_code, 302)
+        line = QuoteRequest.objects.get().quote.lines.get()
+        self.assertIn('Oxy chamber', line.description)

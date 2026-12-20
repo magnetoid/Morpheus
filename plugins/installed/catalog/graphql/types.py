@@ -86,6 +86,7 @@ class AttributeValueType:
 from core.graphql.types import MoneyType  # noqa: E402 — deliberate late import
 from plugins.installed.catalog.shopper_price import (  # noqa: E402 — same late-import block
     shopper_price,
+    shown_price,
     signed_in,
 )
 
@@ -182,7 +183,7 @@ class ProductVariantType:
         base = self.effective_price
         if base is None or (not base.amount and not self.is_free):
             return None
-        return _money(shopper_price(self.product, variant=self, customer=_customer(info)))
+        return _money(shown_price(self.product, variant=self, customer=_customer(info)))
 
     @strawberry.field(
         description="True for a copy given away: a download whose own price is 0, or, where the store gives print away (catalog's give_away_print), a printed copy with no price above 0 of a product priced 0. On any other variant that ships, 0 means it takes the product price."
@@ -513,7 +514,7 @@ class ProductType:
         primary_image_url = primary.image.url if primary and primary.image else ''
         # Agent feed must quote the SAME price seam as the PDP + checkout, or an
         # AI buyer is told one price and charged another (displayed≠charged).
-        _priced = shopper_price(self, customer=_customer(info))
+        _priced = shown_price(self, customer=_customer(info))
         return AgentProductMetadata(
             id=str(self.id),
             sku=self.sku or '',

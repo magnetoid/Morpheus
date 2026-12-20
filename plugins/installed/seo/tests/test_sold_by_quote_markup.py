@@ -59,3 +59,24 @@ class SoldByQuoteMarkupTests(TestCase):
             result = get_schema().execute_sync(query % slug)
             self.assertIsNone(result.errors)
             self.assertEqual(result.data['product']['soldByQuote'], expected)
+
+    def test_no_price_in_search_suggestions_or_related_cards(self):
+        from django.test import RequestFactory
+
+        from plugins.installed.catalog.shopper_price import shown_price
+
+        self.assertIsNone(shown_price(self.chamber))
+        self.assertIsNotNone(shown_price(self.mug))
+        data = self.client.get('/api/quick-search/', {'q': 'oxy'}).json()
+        for row in data.get('results') or []:
+            if row['slug'] == 'oxy-chamber':
+                self.assertFalse(row['price'])
+        from plugins.installed.storefront.views.catalog import _related_products
+
+        for row in _related_products('mug', request=RequestFactory().get('/')):
+            if row['slug'] == 'oxy-chamber':
+                self.assertIsNone(row['price'])
+
+    def test_the_book_markup_has_no_price(self):
+        html = self.client.get('/products/oxy-chamber/').content.decode()
+        self.assertNotIn('7777', html)

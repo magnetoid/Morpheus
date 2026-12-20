@@ -41,9 +41,9 @@ def storefront_price(context, product):
     if isinstance(product, dict):
         return product.get('display_price') or product.get('price')
 
-    from plugins.installed.catalog.shopper_price import shopper_price, signed_in
+    from plugins.installed.catalog.shopper_price import shown_price, signed_in
 
-    return shopper_price(product, customer=signed_in(context.get('request')))
+    return shown_price(product, customer=signed_in(context.get('request')))
 
 
 @register.filter

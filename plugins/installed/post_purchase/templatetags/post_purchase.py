@@ -42,7 +42,7 @@ def post_order_upsell_pick(order):
         product = _pick_product(order)
         if product is None:
             return None
-        from plugins.installed.catalog.shopper_price import shopper_price
+        from plugins.installed.catalog.shopper_price import shown_price
         from plugins.registry import app_registry
 
         image = product.primary_image
@@ -54,7 +54,7 @@ def post_order_upsell_pick(order):
         return {
             'name': product.name,
             'slug': product.slug,
-            'price': shopper_price(product, customer=order.customer),
+            'price': shown_price(product, customer=order.customer),
             'image_url': getattr(getattr(image, 'image', None), 'url', '') if image else '',
             'copy': copy,
         }

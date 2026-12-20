@@ -81,7 +81,8 @@ def request_quote(*, product, answers: dict, page_url: str = '', request=None):
             if part
         )
         quote = quotes.update(quote, country=answers['country'], internal_note=note)
-        if product.sku:
+        # A variable product's own SKU names no edition, and the form asks for none.
+        if product.sku and product.product_type != 'variable':
             quote = quotes.add_line(quote, sku=product.sku, price=0, quantity=answers['quantity'])
         else:
             quote = quotes.add_line(
