@@ -50,7 +50,7 @@ def _kind_for(name: str) -> str:  # noqa: PLR0911
         return 'cart'
     if name == 'customer.registered':
         return 'signup'
-    if name == 'enquiry.created':
+    if name in ('enquiry.created', 'quote.requested'):
         return 'lead'
     if name in ('booking.created', 'booking.confirmed'):
         return 'booking'

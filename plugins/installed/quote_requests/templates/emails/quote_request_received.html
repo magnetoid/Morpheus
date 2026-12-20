@@ -1,0 +1,7 @@
+{% extends "emails/_layout.html" %}
+{% block title %}We have your request{% endblock %}
+{% block preheader %}We will reply with a quote by email.{% endblock %}
+{% block body %}
+  <p>Hi {{ req.name }},</p>
+  <p>Thank you for asking about {% if product %}<strong>{{ product.name }}</strong>{% else %}our products{% endif %}. We have your request and will reply with a quote by email.</p>
+{% endblock %}

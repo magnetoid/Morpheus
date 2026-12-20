@@ -222,6 +222,12 @@ class CloudflarePlugin(Plugin):
                     'description': 'The "Withdraw from contract here" form, where anyone can '
                     'type an order number.',
                 },
+                'turnstile_quote': {
+                    'type': 'boolean',
+                    'default': True,
+                    'title': 'Protect the quote request form',
+                    'description': 'The "Request a quote" form on a product sold by quote.',
+                },
             },
         }
 

@@ -1,0 +1,30 @@
+{% load i18n morph %}{% if show %}
+<section id="quote-request" class="quote-request" aria-labelledby="quote-request-title">
+  <h2 id="quote-request-title" class="quote-request__title">{% translate "Request a quote" %}</h2>
+  <p class="quote-request__lead">{% blocktranslate with name=product_name %}Tell us where {{ name }} will be used and we will send you a quote.{% endblocktranslate %}</p>
+  {% if error %}<p class="quote-request__error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="/quote-request/" class="quote-request__form">
+    {% csrf_token %}
+    <input type="hidden" name="product_id" value="{{ product_id }}">
+    <label>{% translate "Name" %}<input type="text" name="name" required maxlength="200" autocomplete="name" value="{{ values.name|default:'' }}"></label>
+    <label>{% translate "Email" %}<input type="email" name="email" required autocomplete="email" value="{{ values.email|default:'' }}"></label>
+    <label>{% translate "Phone or WhatsApp" %}<input type="tel" name="phone" maxlength="40" autocomplete="tel" value="{{ values.phone|default:'' }}"></label>
+    <label>{% translate "What is it for?" %}
+      <select name="use" required>
+        <option value="">{% translate "Choose" %}</option>
+        {% for code, label in uses %}<option value="{{ code }}"{% if values.use == code %} selected{% endif %}>{% translate label %}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{% translate "Country" %}
+      <select name="country" required autocomplete="country">
+        <option value="">{% translate "Choose" %}</option>
+        {% for code, name in countries %}<option value="{{ code }}"{% if values.country == code %} selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{% translate "How many" %}<input type="number" name="quantity" min="1" max="50" value="{{ values.quantity|default:'1' }}" inputmode="numeric"></label>
+    <label class="quote-request__wide">{% translate "Anything we should know" %}<textarea name="message" rows="4" maxlength="5000">{{ values.message|default:'' }}</textarea></label>
+    {% bot_check "quote" %}
+    <button type="submit" class="btn btn-primary quote-request__send">{% translate "Request a quote" %}</button>
+  </form>
+</section>
+{% endif %}

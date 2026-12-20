@@ -11,7 +11,12 @@ _BROWSING = (events.PRODUCT_VIEWED, events.SEARCH_PERFORMED, events.ADD_TO_CART)
 _NAMES = {events.ADD_TO_CART: 'cart.add'}
 #: An enquiry or a booking (core/hooks.py): recorded with its value in the payload,
 #: never as revenue, since the store's sales are its orders.
-_CONVERSIONS = (events.ENQUIRY_CREATED, events.BOOKING_CREATED, events.BOOKING_CONFIRMED)
+_CONVERSIONS = (
+    events.ENQUIRY_CREATED,
+    events.BOOKING_CREATED,
+    events.BOOKING_CONFIRMED,
+    events.QUOTE_REQUESTED,
+)
 
 
 def _filters(raw) -> list[dict]:

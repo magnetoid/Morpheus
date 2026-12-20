@@ -1,0 +1,15 @@
+{% extends "emails/_layout.html" %}
+{% block title %}Quote request{% if product %}: {{ product.name }}{% endif %}{% endblock %}
+{% block preheader %}{{ req.name }} asked for a quote.{% endblock %}
+{% block body %}
+  <p><strong>{{ req.name }}</strong> asked for a quote{% if product %} for <strong>{{ product.name }}</strong>{% endif %}.</p>
+  <table class="items" role="presentation" cellspacing="0" cellpadding="0" border="0">
+    <tr><td>Email</td><td class="right">{{ req.email }}</td></tr>
+    <tr><td>Phone</td><td class="right">{{ req.phone|default:"-" }}</td></tr>
+    <tr><td>For</td><td class="right">{{ req.get_use_display }}</td></tr>
+    <tr><td>Country</td><td class="right">{{ req.country }}</td></tr>
+    <tr><td>How many</td><td class="right">{{ req.quantity }}</td></tr>
+  </table>
+  {% if req.message %}<p>{{ req.message|linebreaksbr }}</p>{% endif %}
+  <p style="margin-top:18px;"><a href="{{ quote_admin_url }}" style="display:inline-block;background:#0e0e0e;color:#f6f1e7;text-decoration:none;padding:12px 22px;border-radius:9999px;font-size:14px;font-weight:600;">Price and send the quote</a></p>
+{% endblock %}
