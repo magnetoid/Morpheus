@@ -118,4 +118,4 @@ class CardsAskForTheShoppersPriceTests(TestCase):
                     shelves += 1
                     with self.subTest(theme=page.parts[-4]):
                         self.assertIn('request.user.pk', line)
-        self.assertEqual(shelves, 6)
+        self.assertEqual(shelves, 7)

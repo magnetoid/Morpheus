@@ -52,7 +52,7 @@ one gets its own short plan file when it starts (the code will have moved by the
 | R6 | B2B at checkout (no VAT ID in the first cut) | A9 | L |
 | R7 | Catalogue 1, in two releases: duplicate, bulk edit, scheduled publish, review replies (v0.225.0); then customs fields and parcel sizes (F7, v0.226.0) | cat. | M |
 | R8 | Catalogue 2: CSV with variants and images, option matrix (v0.227.0, `catalogue-2-2026-12.md`) | cat. | M |
-| — | Quote requests app (owner's ask for hyper.aispona.com, v0.228.0), then the Hyper theme (v0.229.0) | new | M |
+| — | Quote requests app (owner's ask for hyper.aispona.com, v0.228.0), then the Hyper theme (v0.229.0, `hyper-theme-2026-12.md`) | new | M |
 | R9 | Bundles | cat. | L |
 | R10 | Browser tests of checkout in CI | tests | M |
 | R11 | Paginated catalogue and facets over GraphQL | B2 | M |

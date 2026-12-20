@@ -258,6 +258,7 @@ class SurfaceTests(_Base):
             'dawnchild',
             'supernatural_shop',
             'irving_survival',
+            'hyper',
             'montenegro',
             'croatia',
         ]

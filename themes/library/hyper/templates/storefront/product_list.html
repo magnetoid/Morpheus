@@ -1,0 +1,194 @@
+{% extends "storefront/base.html" %}
+{% load morph %}{% load breadcrumbs %}
+{% load i18n %}{% load tracking %}
+{% comment %}
+The shop and its filtered views, on the direction-1a category design: a large
+title with its description beside it, then one row of filters above a
+four-column grid (owner's ask, 2026-10-11: no sidebar, four products a row,
+the dropdowns above the products). Category, brand, every attribute facet and
+the sort are ONE form, so no control drops another's selection. Search lives
+in the top bar; an active query rides along as a hidden field so a filter
+change keeps it, and shows as a removable chip.
+{% endcomment %}
+
+{% block extra_head %}
+{% dl_view_item_list products list_id=selected_category|default:'all' list_name=plp_name %}
+<style>
+  .plp-head { padding: clamp(2.5rem, 5vw, 3.5rem) 0 clamp(1.5rem, 3vw, 2.5rem); }
+  .plp-title { display: grid; gap: 1rem; align-items: end; }
+  @media (min-width: 900px) { .plp-title { grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); } .plp-title .plp-aside { text-align: right; } }
+  .plp-title h1 { font-size: clamp(2.6rem, 6vw, 4.5rem); letter-spacing: -.04em; }
+  .plp-title .lede { font-size: 1rem; max-width: 26rem; margin-left: auto; }
+  /* Filters: one row above the grid. Each control is a field with its name
+     set small above the value; the select (or summary) covers the whole field,
+     so a click anywhere on it opens it. */
+  .plp-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: 1.25rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 2rem; }
+  .plp-pick { position: relative; flex: 0 1 15rem; min-width: 11rem; }
+  .plp-pick--sort { margin-left: auto; flex-basis: 13rem; }
+  .plp-pick__label { position: absolute; left: 1rem; top: .6rem; z-index: 1; font: 500 .6875rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); pointer-events: none; }
+  .plp-pick__control { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 56px; margin: 0; padding: 1.5rem 2.5rem .45rem 1rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: .9375rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: border-color var(--motion-fast) var(--ease-out); }
+  .plp-pick__control:hover, .plp-drop[open] > .plp-pick__control { border-color: var(--ink); }
+  .plp-pick--text .plp-pick__control { padding-right: 1rem; cursor: text; }
+  .plp-pick:not(.plp-pick--text)::after { content: ""; position: absolute; right: 1.1rem; top: 50%; width: 7px; height: 7px; border-right: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); transform: translateY(-65%) rotate(45deg); pointer-events: none; transition: transform var(--motion-fast) var(--ease-out); }
+  .plp-drop[open]::after { transform: translateY(-25%) rotate(-135deg); }
+  .plp-drop > summary { list-style: none; }
+  .plp-drop > summary::-webkit-details-marker { display: none; }
+  .plp-drop__panel { position: absolute; z-index: 20; top: calc(100% + .4rem); left: 0; margin: 0; min-width: 100%; width: max-content; max-width: min(20rem, calc(100vw - 2 * var(--gutter))); max-height: 20rem; overflow: auto; display: flex; flex-direction: column; gap: .6rem; padding: .9rem 1rem; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-sm); box-shadow: 0 18px 40px -18px rgba(18, 19, 17, .35); font-size: .9375rem; }
+  .plp-check { display: flex; align-items: center; gap: .65rem; cursor: pointer; }
+  .plp-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); }
+  .plp-swatch { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--line-strong); }
+  @media (max-width: 639px) {
+    .plp-toolbar { gap: .6rem; }
+    .plp-pick, .plp-pick--sort { flex: 1 1 calc(50% - .3rem); min-width: 0; margin-left: 0; }
+    .plp-drop__panel { max-width: calc(100vw - 2 * var(--gutter)); }
+  }
+  .plp-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; font-size: .875rem; margin-bottom: 1.5rem; }
+  .plp-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .chip { display: inline-flex; align-items: center; gap: .4rem; padding: .45rem .8rem; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink); font-size: .875rem; }
+  .chip:hover { border-color: var(--ink); color: var(--ink); }
+  .chip-clear { color: var(--ink2); border-style: dashed; }
+  @media (min-width: 1024px) { .plp-main .grid-books { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .plp-pagination { display: flex; justify-content: center; align-items: center; gap: .5rem; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); flex-wrap: wrap; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="plp-head">
+  <div class="wrap">
+    {% breadcrumb_trail %}
+    <div class="plp-title">
+      <h1 class="display">
+        {% if selected_author %}{{ selected_author }}
+        {% elif selected_publisher %}{{ selected_publisher }}
+        {% elif selected_category_obj %}{{ selected_category_obj.name }}
+        {% elif selected_tag %}{{ selected_tag_obj.name|default:selected_tag }}
+        {% elif search_query %}{% blocktranslate trimmed %}Results for “{{ search_query }}”{% endblocktranslate %}
+        {% else %}{% translate "All products" %}{% endif %}
+      </h1>
+      <div class="plp-aside">
+        {% comment %}Ledes prefer the dashboard-editable description for the term
+           (tags: Tag descriptions; categories on their own pages), falling back
+           to house copy.{% endcomment %}
+        <p class="lede">{% if selected_author %}{% if not author_lede %}{% blocktranslate trimmed with name=selected_author %}Products from {{ name }}.{% endblocktranslate %}{% endif %}{% elif selected_publisher %}{% if not publisher_lede %}{% blocktranslate trimmed with name=selected_publisher %}From {{ name }}.{% endblocktranslate %}{% endif %}{% elif selected_tag %}{% if selected_tag_obj.description %}{{ selected_tag_obj.description|linebreaksbr }}{% else %}{% blocktranslate trimmed with tag=selected_tag %}Everything tagged “{{ tag }}”.{% endblocktranslate %}{% endif %}{% elif selected_category_obj.description %}{{ selected_category_obj.description|linebreaksbr }}{% elif page_intro %}{{ page_intro|linebreaksbr }}{% else %}{% translate "Water, food, light, power and first aid for your household." %}{% endif %}{% if page_obj %} <span class="plp-count">{% blocktranslate count counter=page_obj.paginator.count %}{{ counter }} product.{% plural %}{{ counter }} products.{% endblocktranslate %}</span>{% endif %}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <form method="get" id="plp-filters" class="plp-toolbar" aria-label="{% translate 'Filter products' %}">
+    {% comment %}Filters with no control of their own ride along, so changing
+       one dropdown never drops them (each shows as a removable chip).{% endcomment %}
+    {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
+    {% if selected_tag %}<input type="hidden" name="tag" value="{{ selected_tag }}">{% endif %}
+    {% if selected_publisher %}<input type="hidden" name="publisher" value="{{ selected_publisher }}">{% endif %}
+    {% if price_min %}<input type="hidden" name="price_min" value="{{ price_min }}">{% endif %}
+    {% if price_max %}<input type="hidden" name="price_max" value="{{ price_max }}">{% endif %}
+    {% if categories|length > 1 %}
+    <div class="plp-pick">
+      <label class="plp-pick__label" for="plp-category">{% translate "Category" %}</label>
+      <select id="plp-category" class="plp-pick__control" name="category" onchange="this.form.requestSubmit()">
+        <option value="">{% translate "All categories" %}</option>
+        {% for c in categories %}<option value="{{ c.slug }}" {% if c.slug == selected_category %}selected{% endif %}>{% if c.depth %}&nbsp;&nbsp;&nbsp;{% if c.depth > 1 %}&nbsp;&nbsp;&nbsp;{% endif %}{% endif %}{{ c.name }}</option>{% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    {% if available_authors %}
+    <div class="plp-pick plp-pick--text">
+      <label class="plp-pick__label" for="plp-author">{% translate "Brand" %}</label>
+      <input id="plp-author" class="plp-pick__control" name="author" list="plp-author-list" value="{{ selected_author }}" placeholder="{% translate 'Any brand' %}" autocomplete="off" onchange="this.form.requestSubmit()">
+      <datalist id="plp-author-list">{% for a in available_authors %}<option value="{{ a }}"></option>{% endfor %}</datalist>
+    </div>
+    {% endif %}
+    {% for f in facets %}
+    <details class="plp-pick plp-drop" data-plp-drop>
+      <summary class="plp-pick__control"><span class="plp-pick__label">{{ f.attr.name }}</span>{% if f.selected %}{% blocktranslate count counter=f.selected|length %}{{ counter }} selected{% plural %}{{ counter }} selected{% endblocktranslate %}{% else %}{% translate "Any" %}{% endif %}</summary>
+      <fieldset class="plp-drop__panel">
+        <legend class="sr-only">{{ f.attr.name }}</legend>
+        {% for v in f.values %}
+        <label class="plp-check">
+          <input type="checkbox" name="attr_{{ f.attr.slug }}" value="{{ v.slug }}" {% if v.slug in f.selected %}checked{% endif %} onchange="this.form.requestSubmit()">
+          {% if f.attr.input_type == 'color' and v.value %}<span class="plp-swatch" style="background:{{ v.value }};" aria-hidden="true"></span>{% endif %}
+          <span>{{ v.name }}</span>
+        </label>
+        {% endfor %}
+      </fieldset>
+    </details>
+    {% endfor %}
+    <div class="plp-pick plp-pick--sort">
+      <label class="plp-pick__label" for="plp-sort">{% translate "Sort" %}</label>
+      <select id="plp-sort" class="plp-pick__control" name="sort" onchange="this.form.requestSubmit()">
+        <option value="for_you" {% if selected_sort == 'for_you' %}selected{% endif %}>{% translate "Recommended" %}</option>
+        <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>{% translate "Newest" %}</option>
+        <option value="price_asc" {% if selected_sort == 'price_asc' %}selected{% endif %}>{% translate "Price, low to high" %}</option>
+        <option value="price_desc" {% if selected_sort == 'price_desc' %}selected{% endif %}>{% translate "Price, high to low" %}</option>
+        <option value="name" {% if selected_sort == 'name' %}selected{% endif %}>{% translate "Name" %}</option>
+      </select>
+    </div>
+    <noscript><button class="btn btn-primary">{% translate "Apply" %}</button></noscript>
+  </form>
+
+  <div class="plp-main">
+    {% if selected_author or selected_publisher or selected_category or selected_tag or search_query %}
+    <div class="plp-bar">
+      <div class="plp-chips">
+        {% if search_query %}<a href="?{% if selected_category %}category={{ selected_category }}&{% endif %}{% if selected_author %}author={{ selected_author }}&{% endif %}{% if selected_publisher %}publisher={{ selected_publisher }}&{% endif %}{% if selected_tag %}tag={{ selected_tag }}&{% endif %}" class="chip">{{ search_query }} <span aria-hidden="true">×</span><span class="sr-only">{% translate "remove" %}</span></a>{% endif %}
+        {% if selected_author %}<a href="?{% if search_query %}q={{ search_query }}&{% endif %}{% if selected_category %}category={{ selected_category }}&{% endif %}{% if selected_publisher %}publisher={{ selected_publisher }}&{% endif %}{% if selected_tag %}tag={{ selected_tag }}&{% endif %}" class="chip">{{ selected_author }} <span aria-hidden="true">×</span><span class="sr-only">{% translate "remove" %}</span></a>{% endif %}
+        {% if selected_publisher %}<a href="?{% if search_query %}q={{ search_query }}&{% endif %}{% if selected_category %}category={{ selected_category }}&{% endif %}{% if selected_author %}author={{ selected_author }}&{% endif %}{% if selected_tag %}tag={{ selected_tag }}&{% endif %}" class="chip">{{ selected_publisher }} <span aria-hidden="true">×</span><span class="sr-only">{% translate "remove" %}</span></a>{% endif %}
+        {% if selected_category %}<a href="?{% if search_query %}q={{ search_query }}&{% endif %}{% if selected_author %}author={{ selected_author }}&{% endif %}{% if selected_publisher %}publisher={{ selected_publisher }}&{% endif %}{% if selected_tag %}tag={{ selected_tag }}&{% endif %}" class="chip">{{ selected_category_obj.name|default:selected_category }} <span aria-hidden="true">×</span><span class="sr-only">{% translate "remove" %}</span></a>{% endif %}
+        {% if selected_tag %}<a href="?{% if search_query %}q={{ search_query }}&{% endif %}{% if selected_category %}category={{ selected_category }}&{% endif %}{% if selected_author %}author={{ selected_author }}&{% endif %}{% if selected_publisher %}publisher={{ selected_publisher }}&{% endif %}" class="chip">{{ selected_tag }} <span aria-hidden="true">×</span><span class="sr-only">{% translate "remove" %}</span></a>{% endif %}
+        <a href="/products/" class="chip chip-clear">{% translate "Clear all" %}</a>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if products %}
+    <div class="grid-books">
+      {% for p in products %}
+      {% include "storefront/_product_card.html" with product=p %}
+      {% endfor %}
+    </div>
+
+    {% if page_obj and page_obj.paginator.num_pages > 1 %}
+    <nav class="plp-pagination" aria-label="{% translate 'Pages' %}">
+      {% if page_obj.has_previous %}<a class="btn btn-ghost" href="{% page_href page_obj.previous_page_number %}" rel="prev">{% translate "Previous" %}</a>{% endif %}
+      <span class="meta" style="padding: 0 1rem;">{% blocktranslate trimmed with n=page_obj.number total=page_obj.paginator.num_pages %}Page {{ n }} of {{ total }}{% endblocktranslate %}</span>
+      {% if page_obj.has_next %}<a class="btn btn-ghost" href="{% page_href page_obj.next_page_number %}" rel="next">{% translate "Next" %}</a>{% endif %}
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <div class="tile empty-shelf">
+      <h2>{% translate "Nothing here yet." %}</h2>
+      <p>{% translate "Nothing matches these filters right now. Clear them, or ask us which chamber fits." %}</p>
+      <div class="actions">
+        <a href="/products/" class="btn btn-primary">{% translate "See all chambers" %}</a>
+        <a href="/contact/" class="btn btn-ghost">{% translate "Request a quote" %}</a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% if facets %}
+<script>
+  // One facet panel open at a time; a click elsewhere or Escape closes it.
+  (function () {
+    var drops = Array.prototype.slice.call(document.querySelectorAll('[data-plp-drop]'));
+    drops.forEach(function (d) {
+      d.addEventListener('toggle', function () {
+        if (d.open) drops.forEach(function (o) { if (o !== d) o.open = false; });
+      });
+    });
+    document.addEventListener('click', function (e) {
+      drops.forEach(function (d) { if (d.open && !d.contains(e.target)) d.open = false; });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      drops.forEach(function (d) {
+        if (d.open) { d.open = false; d.querySelector('summary').focus(); }
+      });
+    });
+  })();
+</script>
+{% endif %}
+{% endblock %}

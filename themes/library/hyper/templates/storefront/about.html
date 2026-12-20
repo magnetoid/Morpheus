@@ -1,0 +1,40 @@
+{% extends "storefront/base.html" %}
+{% load i18n %}
+
+{% block extra_head %}
+<style>
+  .about { padding: clamp(3rem, 6vw, 4.5rem) 0 4rem; }
+  .about .wrap { max-width: 860px; display: flex; flex-direction: column; gap: 1.25rem; }
+  .about__points { display: grid; gap: 1rem; margin-top: 1.5rem; }
+  @media (min-width: 760px) { .about__points { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .about__point { background: var(--surface); border-radius: var(--r-md); padding: 1.75rem; display: flex; flex-direction: column; gap: .5rem; }
+  .about__point h2 { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -.01em; }
+  .about__point p { margin: 0; color: var(--ink2); line-height: 1.6; }
+  .about__point a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="about">
+  <div class="wrap">
+    <p class="eyebrow">{% translate "About us" %}</p>
+    <h1 class="display display-l">{% translate "Chambers chosen with you." %}</h1>
+    <p class="lede">{% blocktranslate trimmed with name=STORE_NAME|default:"Hyper" %}{{ name }} sells hyperbaric chambers to homes, studios, gyms and teams. Every chamber is priced on request, because the right model, its options, delivery and installation depend on where it goes and how it will be used.{% endblocktranslate %}</p>
+    <div class="about__points">
+      <div class="about__point">
+        <h2>{% translate "A written quote" %}</h2>
+        <p>{% translate "Tell us about the space and the use. We answer with the model, its options, delivery and installation, in writing." %}</p>
+      </div>
+      <div class="about__point">
+        <h2>{% translate "Plain specifications" %}</h2>
+        <p>{% translate "Each chamber's page lists its pressure, type, size and weight, as the maker states them." %}</p>
+      </div>
+      <div class="about__point">
+        <h2>{% translate "Delivered and installed" %}</h2>
+        <p>{% translate "Once you accept a quote, we arrange delivery, installation and a walkthrough of the chamber." %}</p>
+      </div>
+    </div>
+    <p class="lede" style="margin-top: 1.5rem;">{% blocktranslate trimmed %}Questions? <a href="/contact/" class="btn-link" style="display:inline-flex;">Request a quote</a> or <a href="/products/" class="btn-link" style="display:inline-flex;">see the chambers</a>.{% endblocktranslate %}</p>
+  </div>
+</section>
+{% endblock %}

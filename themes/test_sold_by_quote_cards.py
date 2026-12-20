@@ -11,7 +11,7 @@ from plugins.installed.catalog.models import Product
 from plugins.installed.quote_requests.selling import mark
 from themes.registry import theme_registry
 
-THEMES = ['dot_books', 'supernatural_shop', 'irving_survival', 'dawnchild']
+THEMES = ['dot_books', 'supernatural_shop', 'irving_survival', 'dawnchild', 'hyper']
 if apps.is_installed('plugins.installed.booking_marketplace'):
     THEMES += ['montenegro', 'croatia']
 

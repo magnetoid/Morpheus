@@ -26,7 +26,7 @@ from themes.test_head_contract import _activate_theme, _contract_themes
 _ICON = re.compile(r'<link[^>]+rel="icon"[^>]*>')
 _TOUCH = re.compile(r'<link[^>]+rel="apple-touch-icon"[^>]*>')
 #: Themes whose design has a small mark beside the store's name.
-_HAVE_A_MARK = ('montenegro', 'croatia', 'irving_survival', 'dawnchild')
+_HAVE_A_MARK = ('montenegro', 'croatia', 'irving_survival', 'dawnchild', 'hyper')
 #: Themes that ship a tab icon of their own.
 _OWN_ICON = ('montenegro', 'croatia')
 
