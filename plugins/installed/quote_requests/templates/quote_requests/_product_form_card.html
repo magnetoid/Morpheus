@@ -1,0 +1,10 @@
+{% comment %}"Sold by quote" on the product editor (PRODUCT_FORM_CARDS). quote_card tells the
+save that the card was on the form, since an unticked box posts nothing.{% endcomment %}
+<div class="card card-padded mb-4" data-quote-card>
+  <h2 class="text-base font-semibold mb-1">Sold by quote</h2>
+  <input type="hidden" name="quote_card" value="1">
+  <label class="flex items-start gap-2 text-sm">
+    <input type="checkbox" name="sold_by_quote"{% if quote_marked %} checked{% endif %}{% if quote_all %} disabled{% endif %}>
+    <span>Show "Price on request" and a quote form instead of the price and the cart button.{% if quote_all %} The store sells every product by quote, so this is set in the app's settings.{% endif %}</span>
+  </label>
+</div>
