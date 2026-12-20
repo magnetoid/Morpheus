@@ -15,6 +15,15 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.230.1 — 2026-12-20
+
+**Hyper: small animations on the storefront**
+
+- Hyper: the home banner's words rise in one after another and its photo settles from a slight zoom; each group of cards (who it is for, the chamber lines, the range, what is inside, custom builds, the steps, the journal) appears in a short stagger as it scrolls in, and so do the About page's rows.
+- Hyper: cards lift a little under the pointer, a chamber line's pressure badge fills, arrows nudge forward, menu links grow an underline, buttons lift and settle when pressed, and the header gains a soft shadow once the page scrolls. A figure in the facts band that starts with a number counts up to it once.
+- Quote requests: the dialog fades and rises in when it opens, on every theme.
+- None of it runs for a visitor who asks their device for less motion, and nothing is hidden from a browser without scripts.
+
 ## v0.230.0 — 2026-12-20
 
 **The quote form opens in a dialog, Hyper's home page shows the range, and the staff bar edits more pages**

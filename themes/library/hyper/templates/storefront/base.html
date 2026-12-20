@@ -365,6 +365,18 @@ this template never needs to know what kind of page it is rendering. Do NOT add 
   .newsletter input:focus { outline: none; border-color: var(--ink); }
   .newsletter button { height: 46px; padding: 0 1.3rem; border-radius: 999px; background: var(--ink); color: var(--inv); border: none; font: 500 .9375rem var(--sans); cursor: pointer; }
 
+  /* Small movements that answer the pointer: a link's underline grows from the left,
+     a button lifts a little and settles when pressed, the mark's ring breathes once. */
+  @media (prefers-reduced-motion: no-preference) {
+    .topbar .nav a { position: relative; }
+    .topbar .nav a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform var(--motion-med) var(--ease-out); }
+    .topbar .nav a:hover::after, .topbar .nav a[aria-current="page"]::after { transform: scaleX(1); }
+    .btn-primary, .btn-signal, .btn-ghost { transition: background var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out), box-shadow var(--motion-med) var(--ease-out); }
+    .btn-primary:hover, .btn-signal:hover { transform: translateY(-1px); box-shadow: 0 10px 24px -12px rgba(11, 27, 51, .55); }
+    .btn-primary:active, .btn-signal:active, .btn-ghost:active { transform: translateY(0) scale(.98); box-shadow: none; }
+    .topbar.is-scrolled { box-shadow: 0 8px 24px -18px rgba(11, 27, 51, .45); }
+  }
+
   /* Scroll reveal — content is never hidden without JS (html.has-motion). */
   @media (prefers-reduced-motion: no-preference) {
     html.has-motion .will-reveal { opacity: 0; transform: translateY(14px); transition: opacity 520ms var(--ease-out), transform 520ms var(--ease-out); transition-delay: var(--reveal-delay, 0ms); }
@@ -1010,21 +1022,36 @@ mis-measured under the staff admin bar and opened a gap.{% endcomment %}
   });
   
 
+  // A [data-reveal-group] reveals its children one after another.
+  document.querySelectorAll('[data-reveal-group]').forEach(function (group) {
+    Array.prototype.forEach.call(group.children, function (el, i) {
+      el.style.setProperty('--reveal-delay', (i < 8 ? i : 8) * 70 + 'ms');
+      reveal.push(el);
+    });
+  });
+
   reveal.forEach(function (el) { el.classList.add('will-reveal'); });
   var all = reveal.concat(stamp);
+  // Once an element has appeared it drops the reveal's own transition and delay, so a
+  // card's hover movement is its own and starts at once.
+  var show = function (el, settle) {
+    el.classList.add('is-in');
+    var done = function () { el.classList.remove('will-reveal'); el.style.removeProperty('--reveal-delay'); };
+    if (settle) setTimeout(done, 1300); else done();
+  };
   if (reduced || !('IntersectionObserver' in window)) {
-    all.forEach(function (el) { el.classList.add('is-in'); });
+    all.forEach(function (el) { show(el, false); });
   } else {
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (!en.isIntersecting) return;
-        en.target.classList.add('is-in');
+        show(en.target, true);
         io.unobserve(en.target);
       });
     }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
     all.forEach(function (el) {
       var r = el.getBoundingClientRect();
-      if (r.top < window.innerHeight * 0.95 && r.bottom > 0) el.classList.add('is-in');
+      if (r.top < window.innerHeight * 0.95 && r.bottom > 0) show(el, false);
       else io.observe(el);
     });
   }
@@ -1059,6 +1086,33 @@ mis-measured under the staff admin bar and opened a gap.{% endcomment %}
     window.addEventListener('resize', sync, { passive: true });
     sync();
   });
+
+  /* Count-up: a [data-count-up] figure that starts with a number counts to it once,
+     when it scrolls in. Anything after the number ("+", " ATA") stays as typed. */
+  var figures = document.querySelectorAll('[data-count-up]');
+  if (figures.length && !reduced && 'IntersectionObserver' in window) {
+    var count = function (el) {
+      var text = el.textContent.trim();
+      var m = text.match(/^(\d{1,7})(.*)$/);
+      if (!m) return;
+      var goal = parseInt(m[1], 10), rest = m[2], began = null;
+      var tick = function (now) {
+        if (began === null) began = now;
+        var t = Math.min((now - began) / 900, 1);
+        el.textContent = Math.round(goal * (1 - Math.pow(1 - t, 3))) + rest;
+        if (t < 1) requestAnimationFrame(tick); else el.textContent = text;
+      };
+      requestAnimationFrame(tick);
+    };
+    var cio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        cio.unobserve(en.target);
+        count(en.target);
+      });
+    }, { threshold: 0.6 });
+    figures.forEach(function (el) { cio.observe(el); });
+  }
 
   /* Topbar elevation once the page has scrolled a beat. */
   var bar = document.querySelector('.topbar');

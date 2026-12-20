@@ -154,3 +154,39 @@ class HyperPageTests(TestCase):
         html = self.client.get('/').content.decode()
         self.assertNotIn('hyper/hero-2000', html)
         self.assertIn('banner', html)
+
+    def test_the_home_sections_reveal_as_they_scroll_in(self):
+        """Each group of cards is marked for the staggered reveal, and a fact's figure
+        for the count-up; the banner's words are marked for their entrance."""
+        self.set_config(fact_1_value='12', fact_1_label='Countries delivered to')
+        html = self.client.get('/').content.decode()
+        self.assertGreaterEqual(html.count('data-reveal-group'), 6)
+        self.assertIn('data-count-up', html)
+        self.assertIn('hx-hero__in', html)
+
+
+class HyperMotionTests(TestCase):
+    """Movement never hides content from a visitor without scripts, and stops for one
+    who asks for less motion."""
+
+    BASE = (THEME_DIR / 'templates' / 'storefront' / 'base.html').read_text()
+    HOME = (THEME_DIR / 'templates' / 'storefront' / 'home.html').read_text()
+
+    def test_a_reveal_hides_only_once_scripts_run(self):
+        for line in self.BASE.splitlines():
+            if '.will-reveal' in line and 'opacity: 0' in line:
+                self.assertIn('html.has-motion', line)
+
+    def test_new_movement_is_inside_the_motion_preference(self):
+        # Every keyframe animation the home page starts sits in a no-preference block.
+        blocks = re.findall(
+            r'@media \(prefers-reduced-motion: no-preference\) \{(.*?)\n  \}', self.HOME, flags=re.S
+        )
+        inside = ' '.join(blocks)
+        for name in re.findall(r'animation:\s*(hx-[\w-]+)', self.HOME):
+            with self.subTest(animation=name):
+                self.assertIn(f'animation: {name}', inside)
+
+    def test_the_stagger_and_count_up_are_wired(self):
+        self.assertIn('[data-reveal-group]', self.BASE)
+        self.assertIn('[data-count-up]', self.BASE)
