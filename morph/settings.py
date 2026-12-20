@@ -43,7 +43,7 @@ MORPHEUS_THEMES_DIR = BASE_DIR / 'themes' / 'library'
 MORPHEUS_ACTIVE_THEME = config('MORPHEUS_ACTIVE_THEME', default='dot_books')
 
 # Display version next to the logo in the admin sidebar.
-MORPHEUS_VERSION = config('MORPHEUS_VERSION', default='v0.229.1')
+MORPHEUS_VERSION = config('MORPHEUS_VERSION', default='v0.229.2')
 
 # The release stage shown beside the version (the dashboard, the README badge, the
 # GitHub Release title) while Morpheus is not finalized; '' once it is. The version
@@ -599,14 +599,20 @@ if _RUNNING_TESTS:
 # ── Static & Media ─────────────────────────────────────────────────────────────
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+# Every theme's files, not only the active one's: the image is built once for all stores,
+# and a store switched to another theme later (env or the dashboard's picker) asked for
+# files the image never collected. Each theme keeps them under static/<its name>/, so
+# they cannot collide (core/tests/test_static_storage.py).
 STATICFILES_DIRS = [
     d
     for d in [
         BASE_DIR / 'static',
         BASE_DIR / 'themes' / 'library' / MORPHEUS_ACTIVE_THEME / 'static',
+        *sorted((BASE_DIR / 'themes' / 'library').glob('*/static')),
     ]
     if d.exists()
 ]
+STATICFILES_DIRS = list(dict.fromkeys(STATICFILES_DIRS))
 
 # Django 5.1 removed STATICFILES_STORAGE and DEFAULT_FILE_STORAGE; both were still set
 # here and silently ignored, so static files were served under fixed names
