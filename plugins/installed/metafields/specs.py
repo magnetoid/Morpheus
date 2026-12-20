@@ -4,8 +4,7 @@ The merchant names them (pressure, type, seats, size, weight…) and they are sh
 in the order they were added: a table on the product page (the
 ``pdp_above_long_description`` block) and the first two on a product card
 (PRODUCT_CARD_META). A row's description is its label, else its key in words.
-Inside a request every product's specifications are read once, since a listing
-asks for each of its cards.
+Inside a request each product is read once.
 """
 
 from __future__ import annotations
@@ -33,24 +32,22 @@ def _label(row) -> str:
     return (row.description or '').strip() or row.key.replace('_', ' ').strip().capitalize()
 
 
-def _all_specs() -> dict[str, list[dict]]:
+def _read(pk: str) -> list[dict]:
     from plugins.installed.metafields.models import Metafield
 
     # By name, so this app imports nothing from the catalog.
     rows = Metafield.objects.filter(
         namespace=NAMESPACE,
+        object_id=pk,
         content_type__app_label='catalog',
         content_type__model='product',
     ).order_by('created_at', 'key')
-    out: dict[str, list[dict]] = {}
-    for row in rows:
-        if (row.value or '').strip():
-            out.setdefault(row.object_id, []).append({'label': _label(row), 'value': row.value})
-    return out
+    return [{'label': _label(row), 'value': row.value} for row in rows if (row.value or '').strip()]
 
 
 def product_specs(product) -> list[dict]:
-    """``[{'label', 'value'}, …]`` for a product (a model, a GraphQL dict or a pk)."""
+    """``[{'label', 'value'}, …]`` for a product (a model, a GraphQL dict or a pk).
+    Each product is read once per request (a page and its card may both ask)."""
     pk = _pk(product)
     if not pk:
         return []
@@ -59,19 +56,22 @@ def product_specs(product) -> list[dict]:
 
     if not app_registry.is_active('metafields'):
         return []
-
     request = current_request.get(None)
-    specs = getattr(request, '_morph_specs', None) if request is not None else None
-    if specs is None:
-        try:
-            specs = _all_specs()
-        except Exception:  # noqa: BLE001 — a product page never breaks on its specs
-            logger.exception('specs: could not read them')
-            return []
-        if request is not None:
+    memo = getattr(request, '_morph_specs', None) if request is not None else None
+    if memo is not None and pk in memo:
+        return list(memo[pk])
+    try:
+        specs = _read(pk)
+    except Exception:  # noqa: BLE001 — a product page never breaks on its specs
+        logger.exception('specs: could not read them')
+        return []
+    if request is not None:
+        if memo is None:
+            memo = {}
             with contextlib.suppress(AttributeError):
-                request._morph_specs = specs
-    return list(specs.get(pk, []))
+                request._morph_specs = memo
+        memo[pk] = specs
+    return list(specs)
 
 
 def on_card_meta(value, product=None, **kwargs):

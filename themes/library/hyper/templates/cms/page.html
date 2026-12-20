@@ -2,10 +2,8 @@
 {% load cms %}{% load i18n %}
 
 {% comment %}
-CMS pages in the Irving style. Two slugs carry this theme's planning tools:
-"calculator" renders the supply calculator and "readiness" the readiness check,
-each under the page's own title and excerpt, with the page body below as the
-merchant's own words (sources, an introduction). Any other page renders its body.
+CMS pages in Hyper's style: the page's sections when it has any, else its title,
+excerpt and body.
 {% endcomment %}
 
 {% block extra_head %}
@@ -36,20 +34,7 @@ merchant's own words (sources, an introduction). Any other page renders its body
 
 {% block content %}
 {% render_page_sections page as sections_html %}
-{% if page.slug == 'calculator' or page.slug == 'readiness' %}
-<section class="page-head">
-  <div class="wrap">
-    <p class="eyebrow">{% if page.slug == 'calculator' %}{% translate "Supply calculator" %}{% else %}{% translate "Readiness check" %}{% endif %}</p>
-    <h1 class="display display-l">{{ page.title }}</h1>
-    {% if page.excerpt %}<p class="lede">{{ page.excerpt }}</p>{% endif %}
-  </div>
-</section>
-<div class="wrap">
-  {% if page.slug == 'calculator' %}{% include "storefront/_irving_calculator.html" %}{% else %}{% include "storefront/_irving_readiness.html" %}{% endif %}
-  {% if sections_html %}{{ sections_html }}{% elif page.body %}<div class="page-prose" style="margin-top:3rem">{{ page.body|safe }}</div>{% endif %}
-</div>
-{% include "storefront/_irving_tools_script.html" %}
-{% elif sections_html %}
+{% if sections_html %}
 {{ sections_html }}
 {% else %}
 <article>

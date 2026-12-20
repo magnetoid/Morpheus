@@ -128,3 +128,13 @@ class HyperPageTests(TestCase):
         for path in ('/products/', '/about/', '/contact/', '/category/home-use/', '/journal/'):
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 200)
+
+    def test_a_cms_page_named_like_another_themes_tool_renders(self):
+        from plugins.installed.cms.models import Page
+
+        Page.objects.create(
+            title='Calculator', slug='calculator', state='published', body='<p>Ours</p>'
+        )
+        response = self.client.get('/p/calculator/')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('Ours', response.content.decode())
