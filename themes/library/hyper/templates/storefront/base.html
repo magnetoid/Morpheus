@@ -462,11 +462,11 @@ the theme's own defaults.
       {% comment %}Menu-driven (dashboard → CMS → Menus, key "header"). Falls back to the theme's own links when no header menu is configured.{% endcomment %}
       {% if header_menu and header_menu.items %}
         {% for item in header_menu.items %}
-          {% if item.kind == 'mega_categories' or item.kind == 'mega_topics' or item.kind == 'mega_authors' %}<a href="{{ item.url|default:'/products/' }}">{{ item.label|default:_("Chambers") }}</a>
+          {% if item.kind == 'mega_categories' or item.kind == 'mega_topics' or item.kind == 'mega_authors' %}<a href="{{ item.url|default:'/products/' }}">{{ item.label|default:_("Products") }}</a>
           {% else %}<a href="{{ item.url }}"{% if item.target == '_blank' %} target="_blank" rel="noopener"{% endif %}>{{ item.label }}</a>{% endif %}
         {% endfor %}
       {% else %}
-        <a href="/products/">{% translate "Chambers" %}</a>
+        <a href="/products/">{% translate "Products" %}</a>
         <a href="/about/">{% translate "About" %}</a>
         <a href="/journal/">{% translate "Journal" %}</a>
         <a href="/contact/">{% translate "Contact" %}</a>
@@ -780,7 +780,7 @@ the theme's own defaults.
       <a href="/account/">{% translate "Account" %}</a>
       {% plugin_enabled "marketplace" as marketplace_on %}{% plugin_enabled "affiliates" as affiliates_on %}{% if affiliates_on %}<a href="/affiliates/me/">{% if user.is_authenticated %}{% translate "Affiliate dashboard" %}{% else %}{% translate "Affiliate login" %}{% endif %}</a>{% endif %}{% if marketplace_on %}<a href="/vendor/me/">{% if user.is_authenticated %}{% translate "Supplier dashboard" %}{% else %}{% translate "Supplier login" %}{% endif %}</a>{% endif %}
     {% else %}
-      <a href="/products/">{% translate "Chambers" %}</a>
+      <a href="/products/">{% translate "Products" %}</a>
       <a href="/about/">{% translate "About" %}</a>
       <a href="/journal/">{% translate "Journal" %}</a>
       <a href="/contact/">{% translate "Request a quote" %}</a>
@@ -842,8 +842,8 @@ the theme's own defaults.
       {% endif %}
     </div>
     <div class="col">
-      <h2>{% translate "Chambers" %}</h2>
-      <a href="/products/">{% translate "All chambers" %}</a>
+      <h2>{% translate "Products" %}</h2>
+      <a href="/products/">{% translate "All products" %}</a>
       <a href="/contact/">{% translate "Request a quote" %}</a>
       {% storefront_blocks "footer_extra" %}
     </div>
