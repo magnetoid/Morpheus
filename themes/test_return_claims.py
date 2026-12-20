@@ -35,6 +35,7 @@ class ReturnClaimsTests(SimpleTestCase):
             'supernatural_shop': ('dot books', 'dotbooks', 'Irving Survival'),
             'irving_survival': ('Supernatural', 'dot books', 'dotbooks'),
             'dawnchild': ('Supernatural', 'Irving Survival', 'dot books', 'dotbooks'),
+            'hyper': ('Supernatural', 'Irving Survival', 'dot books', 'dotbooks', 'Dawnchild'),
         }
         found = []
         for theme, others in names.items():

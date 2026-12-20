@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from morpheus.app import DashboardPage, Plugin
+from morpheus.app import DashboardPage, Plugin, StorefrontBlock
 from morpheus.core import MorpheusEvents
 
 logger = logging.getLogger('morpheus.metafields')
@@ -25,11 +25,28 @@ class MetafieldsPlugin(Plugin):
     def ready(self) -> None:
         self.register_hook(MorpheusEvents.DASHBOARD_SEARCH, self.on_dashboard_search)
         self.register_hook(MorpheusEvents.PRODUCT_DUPLICATED, self.on_product_duplicated)
+        self.register_hook(MorpheusEvents.PRODUCT_CARD_META, self.on_product_card_meta, priority=50)
         self.register_urls(
             'plugins.installed.metafields.urls',
             prefix='dashboard/metafields/',
             namespace='metafields',
         )
+
+    def on_product_card_meta(self, value, product=None, **kwargs):
+        from plugins.installed.metafields.specs import on_card_meta
+
+        return on_card_meta(value, product=product, **kwargs)
+
+    def contribute_storefront_blocks(self) -> list:
+        # A product's specifications above its long description, while it has any.
+        return [
+            StorefrontBlock(
+                slot='pdp_above_long_description',
+                template='metafields/blocks/specs.html',
+                priority=20,
+                context_keys=['product'],
+            ),
+        ]
 
     def on_product_duplicated(self, source=None, product=None, **kwargs):
         """PRODUCT_DUPLICATED: the copy takes the product's custom fields, an AI-written

@@ -15,6 +15,15 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.229.0 — 2026-12-20
+
+**The Hyper theme, and product specifications**
+
+- A new theme, Hyper, for a shop that sells hyperbaric chambers by quote: white, cool grey and navy with one oxygen blue, a home page with a banner, a choice by use, featured chambers, a facts band and how buying works, and its own product, listing, about and contact pages. Its copy makes no health claim, and it calls no font host.
+- Theme settings: the banner's headline, text and image, up to four facts (an empty one is not shown) and a WhatsApp number for the header and footer (empty hides it).
+- Any product can now have specifications: custom fields under the namespace specs. The product page shows them as a table in every theme, and cards show the first two.
+- No store uses Hyper yet; switching hyper.aispona.com to it is a separate step.
+
 ## v0.228.0 — 2026-12-20
 
 **Quote requests: products sold by quote, and a form that turns a request into a draft quote**

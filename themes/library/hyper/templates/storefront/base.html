@@ -1,0 +1,1144 @@
+{% load morph %}{% load caching %}{% load i18n %}<!DOCTYPE html>
+<html lang="{% get_current_language as LANG %}{{ LANG|default:'en' }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#FFFFFF">
+{% brand_icons %}
+{% comment %}The entire SEO head — title, description, canonical, robots, Open Graph,
+Twitter, hreflang, pagination, verification metas and the JSON-LD graph — comes from
+one core tag (ADR 0036). The theme supplies fallback copy for a store that has not
+filled in its SEO settings; everything else is resolved per page by the seo app, so
+this template never needs to know what kind of page it is rendering. Do NOT add a
+<title>, canonical or og:* tag alongside this call: they would duplicate.{% endcomment %}
+{% image_frame_style %}
+{% block seo %}
+{% storefront_head title=seo_title description=seo_description %}
+{% endblock %}
+
+{% caching_resource_hints %}
+{% caching_preload_fonts %}
+{% caching_font_display %}
+{% caching_service_worker_register %}
+
+<style>
+  /* ── Hyper ─────────────────────────────────────────────────────────────
+     Clinical and athletic: white and a cool grey ground, deep navy ink and one
+     oxygen blue for the action a page needs. The system sans carries
+     everything (no font host is called); figures are tabular. The legacy token
+     names below (--paper, --rule, --serif…) are kept as aliases because the
+     shared page templates style themselves with them. */
+  :root {
+    --bg:         #FFFFFF;
+    --surface:    #F2F5F9;
+    --surface2:   #E4EAF2;
+    --ink:        #0B1B33;
+    --ink2:       #4A5A70;
+    --line:       #D9E0EA;
+    --line-strong: #B9C4D3;
+    --accent:     #1F6FEB;
+    --accentText: #1558C0;
+    --ok:         #1E7A46;
+    --inv:        #FFFFFF;
+    --navy:       #0B1B33;
+
+    --paper:      var(--bg);
+    --paper-2:    var(--surface2);
+    --ink-2:      var(--ink2);
+    --muted:      var(--ink2);
+    --rule:       var(--line);
+    --accent-ink: var(--accentText);
+
+    --sans:  ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --serif: var(--sans);
+    --mono:  ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    --r-sm: 8px;
+    --r-md: 12px;
+    --r-lg: 18px;
+    --max: 1360px;
+    --gutter: 20px;
+    /* PDP chrome above the product_gallery hero: topbar 76 + section padding 40.
+       The gallery caps its height against the viewport minus this. */
+    --pdp-hero-offset: 116px;
+    --motion-fast: 140ms;
+    --motion-med:  240ms;
+    --motion-slow: 420ms;
+    --ease-out:    cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @media (min-width: 768px)  { :root { --gutter: 32px; } }
+  @media (min-width: 1200px) { :root { --gutter: 48px; } }
+
+  @keyframes ko-reveal-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  @keyframes ko-pop       { 0% { transform: scale(1); } 30% { transform: scale(1.18); } 100% { transform: scale(1); } }
+  @keyframes ko-shimmer   { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+  .ko-reveal { animation: ko-reveal-up var(--motion-med) var(--ease-out) both; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+      view-transition-name: none !important;
+    }
+  }
+  @view-transition { navigation: auto; }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  html, body { background: var(--bg); color: var(--ink); color-scheme: light; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    font-variant-numeric: tabular-nums;
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  a { color: inherit; text-decoration: none; transition: color var(--motion-fast) var(--ease-out); }
+  a:hover { color: var(--accentText); }
+  img { max-width: 100%; display: block; }
+  ::selection { background: var(--ink); color: var(--inv); }
+  a:focus-visible, button:focus-visible, input:focus-visible,
+  textarea:focus-visible, select:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  img.ko-fade-img { opacity: 0; transition: opacity 400ms var(--ease-out); }
+  img.ko-fade-img.is-loaded { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { img.ko-fade-img { opacity: 1; } }
+
+  .skip-link {
+    position: fixed; top: .5rem; left: .5rem; z-index: 200;
+    transform: translateY(-150%);
+    background: var(--ink); color: var(--inv);
+    padding: .6rem 1rem; border-radius: 999px; font-weight: 500; font-size: .9rem;
+    transition: transform var(--motion-fast) var(--ease-out);
+  }
+  .skip-link:focus { transform: translateY(0); }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+
+  /* Toast */
+  .sf-toast { position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); z-index: 1200; display: flex; flex-direction: column; gap: .5rem; width: min(92vw, 30rem); pointer-events: none; }
+  .sf-toast:empty { display: none; }
+  .sf-toast__msg { pointer-events: auto; background: var(--ink); color: var(--inv); padding: .85rem 1.15rem; border-radius: var(--r-sm); font-size: .92rem; line-height: 1.4; transition: opacity .3s ease; animation: sf-toast-in .25s var(--ease-out) both; }
+  .sf-toast__msg--error, .sf-toast__msg--danger, .sf-toast__msg--warning { background: var(--accentText); }
+  @keyframes sf-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* Layout */
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter); }
+  section { padding: 3.5rem 0; }
+  @media (min-width: 1024px) { section { padding: 5rem 0; } }
+  section.tight { padding: 3rem 0; }
+  hr.rule { border: 0; border-top: 1px solid var(--line); margin: 0; }
+
+  /* Type */
+  h1.hero, .display { font-family: var(--sans); font-weight: 600; letter-spacing: -.035em; line-height: 1.02; margin: 0; }
+  .display-xl { font-size: clamp(2.6rem, 7vw, 6.5rem); letter-spacing: -.045em; line-height: .96; }
+  .display-l  { font-size: clamp(2.2rem, 5.2vw, 5rem); letter-spacing: -.04em; line-height: 1; }
+  .display-m  { font-size: clamp(1.75rem, 3.2vw, 2.75rem); letter-spacing: -.03em; line-height: 1.05; }
+  /* Shared templates end headings with a brand period; here it is plain punctuation. */
+  .display .text-accent, h1 .text-accent, h2 .text-accent { color: inherit; }
+  .lede { font-size: clamp(1.05rem, 1.4vw, 1.375rem); line-height: 1.45; color: var(--ink2); max-width: 40rem; margin: 0; text-wrap: pretty; }
+  .eyebrow, .label { font: 500 .8rem/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); margin: 0; }
+  .eyebrow--signal { color: var(--accentText); }
+  .meta { font-size: .875rem; color: var(--ink2); }
+  /* The breadcrumb trail (storefront/_breadcrumb_trail.html), in mono, on every page that has one. */
+  .plp-crumbs { font: 400 .8125rem var(--mono); color: var(--ink2); margin: 0 0 .75rem; }
+  .plp-crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; }
+  .plp-crumbs a { color: var(--ink2); }
+  .plp-crumbs span[aria-hidden] { margin: 0 .4rem; }
+  .mono { font-family: var(--mono); }
+  .text-accent { color: var(--accentText); }
+  .center { text-align: center; }
+  .stack-3 > * + * { margin-top: .75rem; }
+  .stack-6 > * + * { margin-top: 1.5rem; }
+
+  /* Buttons — pills. Ink is the primary action; orange is kept for the one
+     signal a page needs. */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    padding: .95rem 1.6rem; border-radius: 999px;
+    font: 500 1rem/1.2 var(--sans); cursor: pointer;
+    border: 1px solid transparent; background: transparent; color: var(--ink);
+    transition: background var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out), transform 80ms var(--ease-out);
+  }
+  .btn:active, button:not(.ck-input):active { transform: scale(.97); }
+  .btn-primary { background: var(--ink); color: var(--inv); border-color: var(--ink); }
+  .btn-primary:hover { background: #16305A; border-color: #16305A; color: var(--inv); }
+  .btn-ghost { border-color: var(--line-strong); }
+  .btn-ghost:hover { border-color: var(--ink); color: var(--ink); }
+  .btn-signal { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-signal:hover { background: var(--accentText); border-color: var(--accentText); color: #fff; }
+  .btn-sm { padding: .6rem 1rem; font-size: .875rem; }
+  .btn-link { display: inline-flex; align-items: center; gap: .35rem; font-size: .95rem; font-weight: 500; }
+  .btn-link::after { content: '→'; transition: transform var(--motion-fast) var(--ease-out); }
+  .btn-link:hover::after { transform: translateX(3px); }
+  .btn.is-added, .btn.is-added:hover { background: var(--ok); border-color: var(--ok); color: #fff; transform: none; }
+
+  /* Float-label fields */
+  .field { position: relative; }
+  .field > input, .field > textarea { padding-top: 1.25rem; }
+  .field > label { position: absolute; top: 50%; left: 1rem; transform: translateY(-50%); transform-origin: 0 50%; color: var(--ink2); pointer-events: none; transition: transform var(--motion-fast) var(--ease-out); font-size: .95rem; }
+  .field > input:focus + label, .field > textarea:focus + label,
+  .field > input:not(:placeholder-shown) + label, .field > textarea:not(:placeholder-shown) + label { transform: translateY(-150%) scale(.78); color: var(--ink); }
+
+  /* Status line + header */
+  .statusbar {
+    border-bottom: 1px solid var(--line);
+    font: 400 .75rem/1.4 var(--mono); letter-spacing: .04em; color: var(--ink2);
+  }
+  .statusbar .wrap { min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: .45rem; padding-bottom: .45rem; }
+  .statusbar__now { display: flex; align-items: center; gap: .6rem; color: var(--ink); }
+  .statusbar__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
+  .statusbar__aside { display: none; color: var(--accentText); font-weight: 600; }
+  @media (min-width: 768px) { .statusbar__aside { display: block; } }
+
+  .topbar { position: sticky; top: 0; z-index: 50; background: var(--bg); border-bottom: 1px solid transparent; transition: border-color var(--motion-med) var(--ease-out), background var(--motion-med) var(--ease-out); }
+  .topbar.is-scrolled { border-bottom-color: var(--line); background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); }
+  .topbar-row { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 76px; }
+  .wordmark { display: inline-flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.125rem; letter-spacing: .02em; line-height: 1; white-space: nowrap; }
+  .wordmark__mark { width: 18px; height: 18px; border-radius: 50%; border: 4px solid var(--accent); flex: none; }
+  .wordmark:hover { color: var(--ink); }
+  .nav { display: none; gap: 2.25rem; font-size: .9375rem; }
+  .nav a { color: var(--ink); }
+  .nav a:hover, .nav a[aria-current="page"] { color: var(--accentText); }
+  @media (min-width: 1024px) { .nav { display: flex; } }
+  .icons { display: flex; align-items: center; gap: 1.25rem; font-size: .9375rem; }
+  .icons__link { background: none; border: 0; padding: .25rem 0; color: var(--ink); font: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: .5rem; }
+  .icons__link:hover { color: var(--accentText); }
+  .icons__account { display: none; }
+  @media (min-width: 640px) { .icons__account { display: inline-flex; } }
+  /* Account menu: "Account" opens it (owner's ask, 2026-10-10). It names links,
+     never the shopper, so a cached page can carry nothing personal. */
+  .acct { position: relative; display: inline-flex; }
+  .acct__menu { position: absolute; top: calc(100% + .6rem); right: 0; z-index: 60; width: max-content; min-width: 15rem; max-width: calc(100vw - 2rem); display: grid; gap: 2px; padding: .5rem; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-sm); box-shadow: 0 18px 40px -18px rgba(18, 19, 17, .35); font-size: .9375rem; }
+  .acct__menu[hidden] { display: none; }
+  .acct__menu a { display: block; padding: .6rem .8rem; border-radius: 10px; color: var(--ink); text-decoration: none; }
+  .acct__menu a:hover, .acct__menu a:focus-visible { background: var(--surface2); }
+  .acct__menu a.acct__primary, .acct__menu a.acct__primary:hover, .acct__menu a.acct__primary:focus-visible { background: var(--ink); color: var(--inv); text-align: center; font-weight: 600; }
+  .acct__label { margin: .55rem .8rem .15rem; font-family: var(--mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); }
+  .acct__sep { border: 0; border-top: 1px solid var(--line); margin: .35rem .25rem; }
+  .topbar__quote { display: none; white-space: nowrap; }
+  @media (min-width: 900px) { .topbar__quote { display: inline-flex; } }
+  .cart-icon { position: relative; }
+  .cart-badge { min-width: 22px; height: 20px; padding: 0 7px; border-radius: 10px; background: var(--ink); color: var(--inv); font: 500 .75rem/20px var(--sans); text-align: center; display: inline-block; }
+  .cart-badge[hidden] { display: none; }
+  .icon-btn { width: 44px; height: 44px; border-radius: 999px; border: 1px solid transparent; display: inline-flex; align-items: center; justify-content: center; background: none; color: var(--ink); cursor: pointer; }
+  .icon-btn:hover { background: var(--surface2); }
+  .nav-burger { display: inline-flex; }
+  @media (min-width: 1024px) { .icon-btn.nav-burger { display: none; } }
+  /* Phones: wordmark, Search, Cart and the menu button share one row. At the
+     desktop letter-spacing that row needed about 485px, so on a 390px phone the
+     page scrolled sideways and the menu button sat off screen (live, 2026-10-11).
+     The button keeps its 40px target; its glyph lines up with the gutter. */
+  @media (max-width: 479px) {
+    .topbar-row { gap: .75rem; }
+    .wordmark { font-size: .875rem; letter-spacing: .12em; gap: .5rem; }
+    .icons { gap: .875rem; }
+    .icon-btn.nav-burger { width: 40px; margin-right: -10px; }
+  }
+  .fly-cart-clone { position: fixed; z-index: 1000; pointer-events: none; border-radius: var(--r-sm); will-change: transform, opacity; }
+
+  /* Mobile drawer */
+  .drawer { position: fixed; inset: 0; background: var(--bg); z-index: 100; transform: translateY(-100%); transition: transform .25s ease-out; padding: 1.25rem var(--gutter); overflow-y: auto; }
+  .drawer.open { transform: translateY(0); }
+  .drawer .nav-mobile { margin-top: 2.5rem; display: flex; flex-direction: column; gap: .35rem; font-size: 1.75rem; font-weight: 600; letter-spacing: -.03em; }
+  .drawer .nav-mobile a { padding: .2rem 0; }
+
+  /* Product card — a white tile, the name and price on one row beneath it. */
+  .book { display: flex; flex-direction: column; gap: .85rem; min-width: 0; }
+  .book__hit { display: flex; flex-direction: column; gap: .85rem; color: inherit; }
+  .book__hit:hover { color: inherit; }
+  .book__hit:hover .title { color: var(--accentText); }
+  .book .cover-wrap {
+    position: relative; overflow: hidden; width: 100%;
+    aspect-ratio: var(--img-ratio, 1 / 1);
+    border-radius: 24px; background: var(--surface);
+  }
+  .book .cover-wrap img { width: 100%; height: 100%; object-fit: contain; padding: 6%; transition: transform 600ms var(--ease-out); }
+  @media (hover: hover) { .book:hover .cover-wrap img { transform: scale(1.03); } }
+  .book .cover-wrap .placeholder,
+  .placeholder {
+    width: 100%; height: 100%; display: flex; align-items: flex-end; padding: 1.1rem;
+    font: 400 .8125rem/1.4 var(--mono); color: var(--ink2);
+    background: repeating-linear-gradient(135deg, transparent 0 13px, var(--line) 13px 14px), var(--surface);
+  }
+  .card__tag, .book .ribbon {
+    position: absolute; top: 14px; left: 14px; z-index: 1;
+    font: 500 .6875rem/1 var(--mono); letter-spacing: .06em; text-transform: uppercase;
+    border: 1px solid var(--line-strong); border-radius: 999px; padding: .4rem .65rem;
+    background: var(--surface); color: var(--ink);
+  }
+  .book .ribbon { left: auto; right: 14px; background: var(--ink); color: var(--inv); border-color: var(--ink); }
+  .card__row { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
+  .card__text { min-width: 0; }
+  .book .title { margin: 0; font-size: 1.0625rem; font-weight: 500; line-height: 1.3; letter-spacing: -.01em; }
+  .book .author, .card__spec { margin: .15rem 0 0; font-size: .875rem; line-height: 1.4; color: var(--ink2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .book__excerpt { display: none; }
+  .book .price { margin: 0; font-size: 1.0625rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .book .price .compare { color: var(--ink2); text-decoration: line-through; margin-left: .35rem; }
+  .book__cover, .book__titlelink { display: block; color: inherit; }
+  .book__body { display: flex; flex-direction: column; flex: 1; }
+  .book__actions { display: grid; gap: .4rem; margin-top: auto; padding-top: .25rem; }
+  .book__add { margin: 0; }
+  .book__add .btn { width: 100%; }
+
+  .grid-books { display: grid; gap: 2.25rem 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (min-width: 768px)  { .grid-books { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 1280px) { .grid-books { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+  /* Horizontal rail */
+  .book-rail-wrap { position: relative; }
+  .grid-books--rail {
+    display: flex; grid-template-columns: none; gap: 1rem;
+    overflow-x: auto; scroll-snap-type: x proximity; scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    padding: .25rem 0 1rem;
+  }
+  .grid-books--rail::-webkit-scrollbar { display: none; }
+  .grid-books--rail > .book { flex: 0 0 auto; width: 70vw; max-width: 300px; scroll-snap-align: start; }
+  @media (min-width: 768px) { .grid-books--rail > .book { width: 280px; } }
+  /* A bare arrow on each side of the rail, centred on the covers: the rail's top
+     padding plus half a cover 280px wide (the rail's card from 768px up). */
+  .book-rail-nav {
+    flex: 0 0 auto; width: 2.5rem; height: 2.5rem; padding: 0;
+    margin-top: calc(.25rem + 140px / (var(--img-ratio, 1 / 1)) - 1.25rem);
+    display: none; align-items: center; justify-content: center;
+    background: none; color: var(--ink); border: none;
+    cursor: pointer; font-size: 1.75rem; line-height: 1;
+    transition: color .18s, transform .18s var(--ease-out), opacity .2s;
+  }
+  .book-rail-nav:hover { color: var(--accentText); }
+  .book-rail-nav--prev:hover { transform: translateX(-3px); }
+  .book-rail-nav--next:hover { transform: translateX(3px); }
+  /* Hidden at either end, keeping its place so the rail does not move. */
+  .book-rail-nav[disabled] { opacity: 0; pointer-events: none; }
+  /* Arrows only where there's a real pointer + room; touch = swipe. */
+  @media (min-width: 1024px) and (hover: hover) {
+    .book-rail-wrap { display: flex; align-items: flex-start; gap: .75rem; }
+    .book-rail-wrap > [data-book-rail] { flex: 1 1 auto; min-width: 0; }
+    .book-rail-nav { display: flex; }
+  }
+
+  /* Tiles and panels used across pages */
+  .tile { background: var(--surface); border-radius: var(--r-lg); padding: clamp(1.5rem, 3vw, 3rem); }
+  .tile--ink { background: var(--ink); color: var(--inv); }
+  .tile--ink .lede, .tile--ink .meta, .tile--ink .eyebrow { color: rgba(243, 242, 238, .72); }
+  .hatch { background: repeating-linear-gradient(135deg, transparent 0 13px, var(--line) 13px 14px), var(--surface); }
+
+  /* Empty states */
+  .empty-shelf { text-align: center; padding: 4rem 1.5rem; max-width: 38rem; margin: 0 auto; }
+  .empty-shelf .glyph { display: none; }
+  .empty-shelf h2 { font-size: 1.6rem; font-weight: 600; letter-spacing: -.02em; margin: 0 0 .5rem; }
+  .empty-shelf p { color: var(--ink2); margin: 0 auto 1.5rem; max-width: 30rem; }
+  .empty-shelf .actions { display: flex; gap: .65rem; justify-content: center; flex-wrap: wrap; }
+  blockquote.editorial { font-size: 1.2rem; line-height: 1.45; padding: .25rem 0 .25rem 1.25rem; margin: 1.5rem 0; border-left: 2px solid var(--accent); color: var(--ink2); }
+
+  /* Footer */
+  footer { border-top: 1px solid var(--line); margin-top: 6rem; font-size: .875rem; color: var(--ink2); }
+  footer .grid { display: grid; gap: 2.25rem; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-top: 4rem; padding-bottom: 3rem; }
+  footer .grid > .col:first-child { grid-column: 1 / -1; }
+  @media (min-width: 1024px) {
+    footer .grid { grid-template-columns: 2fr repeat(4, minmax(0, 1fr)); }
+    footer .grid > .col:first-child { grid-column: auto; }
+  }
+  footer .col { display: flex; flex-direction: column; gap: .65rem; }
+  footer .col h2 { margin: 0 0 .15rem; font-size: .9375rem; font-weight: 500; color: var(--ink); letter-spacing: 0; text-transform: none; }
+  footer .col a { color: var(--ink2); }
+  footer .col a:hover { color: var(--accentText); }
+  footer .wordmark { font-size: .9375rem; color: var(--ink); }
+  footer .tagline { margin: .25rem 0 0; max-width: 26rem; }
+  footer .signoff { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem 1.5rem; padding: 1.5rem 0 2rem; border-top: 1px solid var(--line); font-size: .8125rem; }
+  footer .signoff .footer-legal { display: flex; flex-wrap: wrap; gap: .25rem 1.15rem; }
+  footer .signoff .footer-legal:empty { display: none; }
+  footer .signoff .footer-legal a { color: var(--ink2); }
+
+  /* Newsletter */
+  .newsletter { display: flex; gap: .5rem; max-width: 26rem; margin-top: .75rem; }
+  .newsletter input { flex: 1; min-width: 0; height: 46px; padding: 0 1.1rem; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-size: .9375rem; }
+  .newsletter input:focus { outline: none; border-color: var(--ink); }
+  .newsletter button { height: 46px; padding: 0 1.3rem; border-radius: 999px; background: var(--ink); color: var(--inv); border: none; font: 500 .9375rem var(--sans); cursor: pointer; }
+
+  /* Scroll reveal — content is never hidden without JS (html.has-motion). */
+  @media (prefers-reduced-motion: no-preference) {
+    html.has-motion .will-reveal { opacity: 0; transform: translateY(14px); transition: opacity 520ms var(--ease-out), transform 520ms var(--ease-out); transition-delay: var(--reveal-delay, 0ms); }
+    html.has-motion .will-reveal.is-in { opacity: 1; transform: none; }
+    .quicksearch__hit { animation: ko-reveal-up 220ms var(--ease-out) both; }
+    .drawer .nav-mobile a { opacity: 0; transform: translateY(10px); transition: opacity 300ms var(--ease-out), transform 300ms var(--ease-out); }
+    .drawer.open .nav-mobile a { opacity: 1; transform: none; }
+  }
+
+  .pdp-hero__slide { position: relative; aspect-ratio: var(--img-ratio, 1 / 1) !important; max-width: 100%; }
+  .pdp-hero__thumbs img, .pdp-hero__thumb { aspect-ratio: var(--img-ratio, 1 / 1) !important; }
+
+  @media print { .statusbar, .topbar, footer, .drawer, .no-print { display: none !important; } }
+</style>
+{% block extra_head %}{% endblock %}
+
+{% comment %}Site-wide JSON-LD, verification metas, hreflang, the OpenSearch link and
+the LLM hint now arrive in the single storefront_head call at the top of this file.
+Journal RSS/Atom autodiscovery still arrives via seo's global_head block — a hard
+url tag for the seo namespace here 500'd every page once seo was disabled.{% endcomment %}
+
+{# PWA manifest + apple-touch-icon are injected by the pwa plugin's storefront block (global_below_body), which also registers the service worker. #}
+
+{# Speculation Rules API — hover-prerenders PDP/category/vendor links. Skips side-effect-y paths. #}
+<script nonce="{{ csp_nonce }}" type="speculationrules">
+{
+  "prerender": [{
+    "where": {
+      "and": [
+        { "href_matches": "/*" },
+        { "not": { "href_matches": "/cart/*" } },
+        { "not": { "href_matches": "/checkout/*" } },
+        { "not": { "href_matches": "/account/*" } },
+        { "not": { "href_matches": "/auth/*" } },
+        { "not": { "href_matches": "/api/*" } },
+        { "not": { "href_matches": "/r/*" } }
+      ]
+    },
+    "eagerness": "moderate"
+  }]
+}
+</script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="{{ STORE_NAME|default:'Hyper' }}">
+{# apple-touch-icon now provided by the pwa plugin block (real icon, was a 404). #}
+
+{# Catch unhandled JS errors + unhandledrejection → /api/errors/client/. #}
+{% load static %}
+<script nonce="{{ csp_nonce }}" src="{% static 'core/error-capture.js' %}" {% error_capture_attrs %} defer></script>
+
+{# Motion One — ~3kb vanilla animator with spring built-in. Exposed as window.__motion #}
+<script nonce="{{ csp_nonce }}" type="module">
+  import { animate, stagger } from 'https://cdn.jsdelivr.net/npm/motion@10.18.0/+esm';
+  window.__motion = { animate, stagger };
+  window.dispatchEvent(new CustomEvent('motion:ready'));
+</script>
+
+{% comment %}
+Plugin-contributed <head> content — motion's animation CSS and seo's feed
+links arrive here. Must stay LAST in <head> so a contributed style overrides
+the theme's own defaults.
+{% endcomment %}
+{% storefront_blocks "global_head" %}
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to content</a>
+{% include "storefront/_admin_bar.html" %}
+
+{% if theme_config.whatsapp_number %}
+<aside class="statusbar" aria-label="{% translate 'Contact' %}">
+  <div class="wrap">
+    <p class="statusbar__now" style="margin:0"><span class="statusbar__dot" aria-hidden="true"></span><span>{% translate "Questions about a chamber? We answer on WhatsApp." %}</span></p>
+    <a class="statusbar__aside" data-whatsapp href="https://wa.me/{{ theme_config.whatsapp_number|cut:' '|cut:'+'|cut:'-'|cut:'('|cut:')' }}" target="_blank" rel="noopener">{{ theme_config.whatsapp_number }}<span class="sr-only"> {% translate "(opens WhatsApp)" %}</span></a>
+  </div>
+</aside>
+{% endif %}
+
+<header class="topbar">
+  <div class="wrap topbar-row">
+    {% include "storefront/_wordmark.html" %}
+    <nav class="nav" aria-label="{% translate 'Primary' %}">
+      {% comment %}Menu-driven (dashboard → CMS → Menus, key "header"). Falls back to the theme's own links when no header menu is configured.{% endcomment %}
+      {% if header_menu and header_menu.items %}
+        {% for item in header_menu.items %}
+          {% if item.kind == 'mega_categories' or item.kind == 'mega_topics' or item.kind == 'mega_authors' %}<a href="{{ item.url|default:'/products/' }}">{{ item.label|default:_("Chambers") }}</a>
+          {% else %}<a href="{{ item.url }}"{% if item.target == '_blank' %} target="_blank" rel="noopener"{% endif %}>{{ item.label }}</a>{% endif %}
+        {% endfor %}
+      {% else %}
+        <a href="/products/">{% translate "Chambers" %}</a>
+        <a href="/about/">{% translate "About" %}</a>
+        <a href="/journal/">{% translate "Journal" %}</a>
+        <a href="/contact/">{% translate "Contact" %}</a>
+        {% plugin_enabled "marketplace" as marketplace_on %}{% plugin_enabled "affiliates" as affiliates_on %}
+        {% if marketplace_on %}<a href="/marketplace/">{% translate "Suppliers" %}</a>{% endif %}
+        {% if affiliates_on %}<a href="/affiliates/">{% translate "Affiliates" %}</a>{% endif %}
+      {% endif %}
+      {% storefront_blocks "nav_primary_extra" %}
+    </nav>
+    <div class="icons">
+      <button type="button" id="quicksearch-toggle" class="icons__link" aria-expanded="false" aria-controls="quicksearch-panel">{% translate "Search" %}</button>
+      {% plugin_enabled "marketplace" as marketplace_on %}{% plugin_enabled "affiliates" as affiliates_on %}
+      <div class="acct">
+        <a href="/account/" class="icons__link icons__account" aria-expanded="false" aria-controls="acct-menu" data-acct-toggle>{% translate "Account" %}</a>
+        <div class="acct__menu" id="acct-menu" hidden>
+          {% if user.is_authenticated %}
+          <a href="/account/" data-acct-item="account">{% translate "My account" %}</a>
+          <a href="/account/orders/" data-acct-item="orders">{% translate "Orders" %}</a>
+          {% else %}
+          <a href="/auth/login/" class="acct__primary" data-acct-item="sign-in">{% translate "Sign in" %}</a>
+          <a href="/auth/signup/" data-acct-item="sign-up">{% translate "Create an account" %}</a>
+          {% endif %}
+          {% if affiliates_on or marketplace_on %}
+          <p class="acct__label">{% translate "Partners" %}</p>
+          {% if affiliates_on %}<a href="/affiliates/me/" data-acct-item="affiliate">{% if user.is_authenticated %}{% translate "Affiliate dashboard" %}{% else %}{% translate "Affiliate login" %}{% endif %}</a>{% endif %}
+          {% if marketplace_on %}<a href="/vendor/me/" data-acct-item="vendor">{% if user.is_authenticated %}{% translate "Supplier dashboard" %}{% else %}{% translate "Supplier login" %}{% endif %}</a>{% endif %}
+          {% endif %}
+          {% if user.is_authenticated %}
+          <hr class="acct__sep">
+          <a href="/auth/logout/" data-acct-item="sign-out">{% translate "Sign out" %}</a>
+          {% endif %}
+        </div>
+      </div>
+      <a href="/contact/" class="btn btn-signal btn-sm topbar__quote" data-quote-link>{% translate "Request a quote" %}</a>
+      <a href="/cart/" class="icons__link cart-icon" id="cart-icon-link">{% translate "Cart" %} <span class="cart-badge" id="cart-badge" hidden></span></a>
+      <button id="drawer-open" class="icon-btn nav-burger" aria-label="{% translate 'Menu' %}" aria-controls="drawer" aria-expanded="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="7" x2="21" y2="7"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="17" x2="21" y2="17"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- Quick search overlay — opened by the topbar search icon. Search-as-
+     you-type with a debounced fetch to /api/quick-search/. ESC or
+     backdrop click closes; Enter submits to /products/?q=. -->
+<div id="quicksearch-panel" class="quicksearch" hidden>
+  <button type="button" class="quicksearch__backdrop" data-quicksearch-close aria-label="Close search"></button>
+  <form class="quicksearch__panel" role="search" action="/products/" method="get">
+    <div class="quicksearch__head">
+      <svg class="quicksearch__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path>
+      </svg>
+      <input type="search" name="q" id="quicksearch-input" autocomplete="off" spellcheck="false"
+             placeholder="Search the shop…" aria-label="Search the shop"
+             role="combobox" aria-expanded="false"
+             aria-autocomplete="list" aria-controls="quicksearch-results">
+      <button type="button" class="quicksearch__close" data-quicksearch-close aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div id="quicksearch-results" class="quicksearch__results" role="listbox" aria-label="Search suggestions"></div>
+    <div class="quicksearch__foot">
+      <span class="meta">Press <kbd>Enter</kbd> for all results · <kbd>Esc</kbd> to close</span>
+    </div>
+  </form>
+</div>
+
+<style>
+.quicksearch {
+  position: fixed; inset: 0; z-index: 90;
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 4rem 1rem 1rem;
+  animation: quicksearch-fade .15s ease-out;
+}
+/* Critical: CSS display: flex above would override the [hidden] attribute's
+   default display: none. Without this rule, the panel is permanently
+   visible and the toggle button can't dismiss it. */
+.quicksearch[hidden] { display: none; }
+@keyframes quicksearch-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .quicksearch { animation: none; } }
+.quicksearch__backdrop {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  background: rgba(20, 20, 18, .55);
+  backdrop-filter: blur(3px);
+  border: 0; padding: 0; cursor: pointer;
+}
+.quicksearch__panel {
+  position: relative; z-index: 1;
+  width: 100%; max-width: 600px;
+  background: var(--paper);
+  border-radius: var(--r-md);
+  box-shadow: 0 30px 60px -20px rgba(18,19,17,.35);
+  overflow: hidden;
+}
+.quicksearch__head {
+  display: flex; align-items: center; gap: .65rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+.quicksearch__icon { color: var(--muted); flex-shrink: 0; }
+#quicksearch-input {
+  flex: 1; min-width: 0;
+  background: transparent; border: 0; outline: 0;
+  font-family: var(--sans); font-size: 1.15rem;
+  color: var(--ink);
+}
+.quicksearch__close {
+  background: transparent; border: 0; padding: .25rem; cursor: pointer;
+  color: var(--muted); border-radius: 4px;
+}
+.quicksearch__close:hover { color: var(--ink); background: rgba(0,0,0,.04); }
+.quicksearch__results {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.quicksearch__hit {
+  display: flex; gap: .75rem; align-items: center;
+  padding: .75rem 1.25rem;
+  border-bottom: 1px solid var(--rule);
+  color: inherit; text-decoration: none;
+}
+.quicksearch__hit:hover, .quicksearch__hit.is-focused {
+  background: var(--paper-2, rgba(0,0,0,.03));
+}
+.quicksearch__hit-cover {
+  width: 40px; height: 56px; flex-shrink: 0;
+  object-fit: cover;
+  border: 1px solid var(--rule);
+  background: var(--surface, var(--paper));
+}
+.quicksearch__hit-meta { flex: 1; min-width: 0; }
+.quicksearch__hit-name {
+  font-family: var(--serif); font-size: 1rem; line-height: 1.25;
+  color: var(--ink); margin: 0 0 .15rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.quicksearch__hit-price {
+  font-size: .8rem; color: var(--muted); margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.quicksearch__group-label {
+  margin: 0; padding: .75rem 1.25rem .3rem;
+  font-family: var(--sans); font-size: .7rem; font-weight: 600;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+}
+.quicksearch__group:last-child .quicksearch__hit--page { justify-content: space-between; padding-top: .6rem; padding-bottom: .6rem; }
+.quicksearch__hit--page .quicksearch__hit-name { flex: 1; min-width: 0; margin: 0; }
+.quicksearch__hit--page .quicksearch__hit-price { flex-shrink: 0; }
+.quicksearch__empty {
+  padding: 2rem 1.25rem;
+  text-align: center; color: var(--muted); font-size: .9rem;
+}
+.quicksearch__foot {
+  padding: .65rem 1.25rem;
+  background: var(--paper-2, rgba(0,0,0,.02));
+  border-top: 1px solid var(--rule);
+}
+.quicksearch__foot kbd {
+  font-family: var(--sans); font-size: .7rem;
+  padding: .1rem .35rem; border-radius: 3px;
+  background: var(--paper); border: 1px solid var(--rule);
+}
+</style>
+
+<script nonce="{{ csp_nonce }}">
+/* Topbar quick-search overlay — opens on icon click, fetches results
+   via /api/quick-search/?q=… (250ms debounce), arrow-key + Enter
+   navigation, ESC + backdrop close. Submitting the form jumps to the
+   full /products/?q=… results page. */
+(function () {
+  var toggle = document.getElementById('quicksearch-toggle');
+  var panel  = document.getElementById('quicksearch-panel');
+  if (!toggle || !panel) return;
+  var input   = document.getElementById('quicksearch-input');
+  var results = document.getElementById('quicksearch-results');
+  var ctrl    = null;
+  var debounce;
+
+  function open() {
+    panel.hidden = false;
+    toggle.setAttribute('aria-expanded', 'true');
+    document.body.style.overflow = 'hidden';
+    setTimeout(function () { input.focus(); }, 50);
+  }
+  function close() {
+    panel.hidden = true;
+    toggle.setAttribute('aria-expanded', 'false');
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+    document.body.style.overflow = '';
+    input.value = '';
+    results.innerHTML = '';
+    toggle.focus();
+  }
+  function escapeHTML(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  /* A landing page's address comes from the server; anything but a path on
+     this site is dropped rather than linked. */
+  function sitePath(url) {
+    return typeof url === 'string' && url.charAt(0) === '/' && url.charAt(1) !== '/' ? url : '';
+  }
+  function option(n, href, inner, extra) {
+    return '<a class="quicksearch__hit' + (extra || '') + '" role="option" id="qs-opt-' + n
+      + '" aria-selected="false" href="' + escapeHTML(href) + '">' + inner + '</a>';
+  }
+  function group(label, rows) {
+    return '<div class="quicksearch__group" role="group" aria-label="' + escapeHTML(label) + '">'
+      + '<p class="quicksearch__group-label" aria-hidden="true">' + escapeHTML(label) + '</p>'
+      + rows + '</div>';
+  }
+  /* Matching landing pages (categories, genres, authors…) first, then products. */
+  function render(d) {
+    var groups = d.groups || [];
+    var items = d.results || [];
+    var n = 0;
+    input.removeAttribute('aria-activedescendant');
+    if (!items.length && !groups.length) {
+      input.setAttribute('aria-expanded', 'false');
+      results.innerHTML = '<div class="quicksearch__empty">No matches yet. Try a different word.</div>';
+      return;
+    }
+    input.setAttribute('aria-expanded', 'true');
+    var html = groups.map(function (g) {
+      return group(g.label, (g.items || []).map(function (it) {
+        var href = sitePath(it.url);
+        if (!href) return '';
+        return option(n++, href,
+          '<span class="quicksearch__hit-name">' + escapeHTML(it.name) + '</span>'
+          + (it.meta ? '<span class="quicksearch__hit-price">' + escapeHTML(it.meta) + '</span>' : ''),
+          ' quicksearch__hit--page');
+      }).join(''));
+    }).join('');
+    if (items.length) {
+      html += group('Products', items.map(function (r) {
+        var img = r.image_url
+          ? '<img class="quicksearch__hit-cover" src="' + escapeHTML(r.image_url) + '" alt="" loading="lazy" decoding="async">'
+          : '<div class="quicksearch__hit-cover" aria-hidden="true"></div>';
+        return option(n++, '/products/' + encodeURIComponent(r.slug) + '/',
+          img
+          + '<div class="quicksearch__hit-meta">'
+          +   '<p class="quicksearch__hit-name">' + escapeHTML(r.name) + '</p>'
+          +   '<p class="quicksearch__hit-price">' + escapeHTML(r.price || '') + '</p>'
+          + '</div>');
+      }).join(''));
+    }
+    results.innerHTML = html;
+  }
+  function fetchResults(q) {
+    if (ctrl) ctrl.abort();
+    if (!q || q.length < 2) { results.innerHTML = ''; return; }
+    ctrl = new AbortController();
+    fetch('/api/quick-search/?q=' + encodeURIComponent(q), { signal: ctrl.signal, credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : { results: [] }; })
+      .then(function (d) { render(d || {}); })
+      .catch(function (e) { if (e.name !== 'AbortError') results.innerHTML = ''; });
+  }
+
+  toggle.addEventListener('click', function () {
+    if (panel.hidden) open(); else close();
+  });
+  panel.addEventListener('click', function (e) {
+    if (e.target.matches('[data-quicksearch-close]')) close();
+  });
+  input.addEventListener('input', function () {
+    clearTimeout(debounce);
+    debounce = setTimeout(function () { fetchResults(input.value.trim()); }, 250);
+  });
+  /* Arrow-key navigation through the results list. */
+  input.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Enter' && e.key !== 'Escape') return;
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    var hits = Array.prototype.slice.call(results.querySelectorAll('.quicksearch__hit'));
+    if (!hits.length) return;
+    var idx = hits.findIndex(function (h) { return h.classList.contains('is-focused'); });
+    if (e.key === 'ArrowDown') { e.preventDefault(); idx = (idx + 1) % hits.length; }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); idx = (idx <= 0 ? hits.length - 1 : idx - 1); }
+    else if (e.key === 'Enter' && idx >= 0) { e.preventDefault(); window.location.href = hits[idx].href; return; }
+    hits.forEach(function (h, i) {
+      var on = i === idx;
+      h.classList.toggle('is-focused', on);
+      h.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    if (idx >= 0 && hits[idx].id) { input.setAttribute('aria-activedescendant', hits[idx].id); }
+    else { input.removeAttribute('aria-activedescendant'); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !panel.hidden) close();
+    /* Cmd/Ctrl+K opens the panel — power-user shortcut. */
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); open(); }
+  });
+})();
+</script>
+
+<!-- Mobile drawer -->
+<div id="drawer" class="drawer" role="dialog" aria-modal="true" aria-label="Menu" aria-hidden="true">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    {% include "storefront/_wordmark.html" %}
+    <button id="drawer-close" class="icon-btn" aria-label="Close">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m18 6-12 12"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </div>
+  <nav class="nav-mobile" aria-label="{% translate 'Menu' %}">
+    {% if mobile_menu and mobile_menu.items %}
+      {% for item in mobile_menu.items %}
+        {% if item.kind == 'mega_categories' or item.kind == 'mega_topics' or item.kind == 'mega_authors' %}<a href="{{ item.url|default:'/products/' }}">{{ item.label|default:_("Shop") }}</a>
+        {% else %}<a href="{{ item.url }}"{% if item.target == '_blank' %} target="_blank" rel="noopener"{% endif %}>{{ item.label }}</a>{% endif %}
+      {% endfor %}
+      <a href="/account/">{% translate "Account" %}</a>
+      {% plugin_enabled "marketplace" as marketplace_on %}{% plugin_enabled "affiliates" as affiliates_on %}{% if affiliates_on %}<a href="/affiliates/me/">{% if user.is_authenticated %}{% translate "Affiliate dashboard" %}{% else %}{% translate "Affiliate login" %}{% endif %}</a>{% endif %}{% if marketplace_on %}<a href="/vendor/me/">{% if user.is_authenticated %}{% translate "Supplier dashboard" %}{% else %}{% translate "Supplier login" %}{% endif %}</a>{% endif %}
+    {% else %}
+      <a href="/products/">{% translate "Chambers" %}</a>
+      <a href="/about/">{% translate "About" %}</a>
+      <a href="/journal/">{% translate "Journal" %}</a>
+      <a href="/contact/">{% translate "Request a quote" %}</a>
+      {% plugin_enabled "marketplace" as marketplace_on %}{% plugin_enabled "affiliates" as affiliates_on %}
+      {% if marketplace_on %}<a href="/marketplace/">{% translate "Suppliers" %}</a>{% endif %}
+      {% if affiliates_on %}<a href="/affiliates/">{% translate "Affiliates" %}</a>{% endif %}
+      {% storefront_blocks "nav_primary_extra" %}
+      <a href="/account/">{% translate "Account" %}</a>
+      {% if affiliates_on %}<a href="/affiliates/me/">{% if user.is_authenticated %}{% translate "Affiliate dashboard" %}{% else %}{% translate "Affiliate login" %}{% endif %}</a>{% endif %}{% if marketplace_on %}<a href="/vendor/me/">{% if user.is_authenticated %}{% translate "Supplier dashboard" %}{% else %}{% translate "Supplier login" %}{% endif %}</a>{% endif %}
+    {% endif %}
+  </nav>
+</div>
+
+<!-- Global feedback toast: a polite live-region for post-redirect flashes
+     (cart/coupon/subscribe) + JS-driven notices, replacing native alert(). -->
+<div id="sf-toast" class="sf-toast" role="status" aria-live="polite" aria-atomic="true">
+  {% if messages %}{% for message in messages %}<div class="sf-toast__msg{% if message.tags %} sf-toast__msg--{{ message.tags }}{% endif %}">{{ message }}</div>{% endfor %}{% endif %}
+</div>
+<main id="main-content" tabindex="-1">
+  {% block content %}{% endblock %}
+</main>
+
+<footer>
+  <div class="wrap grid">
+    <div class="col">
+      {% include "storefront/_wordmark.html" %}
+      <p class="tagline">{% if theme_config.tagline %}{{ theme_config.tagline }}{% else %}{% translate "Hyperbaric chambers for home, studio and team use, priced on request." %}{% endif %}</p>
+      {% plugin_enabled "newsletter" as has_newsletter %}
+      {% if has_newsletter %}
+      <form class="newsletter" id="footer-newsletter" method="post" action="/newsletter/subscribe/" toolname="subscribe_to_newsletter" tooldescription="Subscribe an email address to the shop newsletter">
+        {% csrf_token %}
+        <input type="email" name="email" placeholder="{% translate 'your@email.com' %}" aria-label="{% translate 'Email' %}" required toolparamdescription="The email address to subscribe">
+        <button type="submit">{% translate "Subscribe" %}</button>
+        {% bot_check "newsletter" %}
+      </form>
+      <p id="footer-newsletter-msg" class="meta" style="margin:.25rem 0 0;" aria-live="polite"></p>
+      <script nonce="{{ csp_nonce }}">
+      (function () {
+        var f = document.getElementById('footer-newsletter');
+        var msg = document.getElementById('footer-newsletter-msg');
+        if (!f || !msg) return;
+        f.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var btn = f.querySelector('button[type=submit]');
+          if (btn) { btn.disabled = true; }
+          fetch(f.action, { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' }, body: new FormData(f) })
+            .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+            .then(function (res) {
+              // A Turnstile token answers once; get a fresh one for the next try.
+              if (window.turnstile) { var tw = f.querySelector('.cf-turnstile'); if (tw) window.turnstile.reset(tw); }
+              if (btn) { btn.disabled = false; }
+              if (res.ok) { msg.textContent = "{% translate 'Thanks. You are on the list.' %}"; f.reset(); }
+              else { msg.textContent = (res.data && res.data.error) || "{% translate 'That did not work. Please check the address.' %}"; }
+            })
+            .catch(function () { if (btn) { btn.disabled = false; } f.submit(); });
+        });
+      })();
+      </script>
+      {% endif %}
+    </div>
+    <div class="col">
+      <h2>{% translate "Chambers" %}</h2>
+      <a href="/products/">{% translate "All chambers" %}</a>
+      <a href="/contact/">{% translate "Request a quote" %}</a>
+      {% storefront_blocks "footer_extra" %}
+    </div>
+    <div class="col">
+      <h2>{% translate "Company" %}</h2>
+      <a href="/about/">{% translate "About" %}</a>
+      <a href="/journal/">{% translate "Journal" %}</a>
+      {% if theme_config.whatsapp_number %}<a data-whatsapp href="https://wa.me/{{ theme_config.whatsapp_number|cut:' '|cut:'+'|cut:'-'|cut:'('|cut:')' }}" target="_blank" rel="noopener">WhatsApp {{ theme_config.whatsapp_number }}</a>{% endif %}
+    </div>
+    <div class="col">
+      <h2>{% translate "Help" %}</h2>
+      <a href="/p/faq/">{% translate "FAQ" %}</a>
+      <a href="/shipping/">{% translate "Shipping" %}</a>
+      <a href="/returns/">{% translate "Returns" %}</a>
+      <a href="/contact/">{% translate "Contact" %}</a>
+      <a href="/account/">{% translate "Account" %}</a>
+    </div>
+    {% plugin_enabled "marketplace" as marketplace_on %}{% plugin_enabled "affiliates" as affiliates_on %}
+    {% if marketplace_on or affiliates_on %}
+    <div class="col">
+      <h2>{% translate "Work with us" %}</h2>
+      {% if marketplace_on %}<a href="/vendor/me/" data-partner-link="vendor">{% if user.is_authenticated %}{% translate "Supplier dashboard" %}{% else %}{% translate "Supplier login" %}{% endif %}</a>
+      <a href="/vendors/">{% translate "Our suppliers" %}</a>
+      <a href="/marketplace/">{% translate "Sell with us" %}</a>{% endif %}
+      {% if affiliates_on %}<a href="/affiliates/me/" data-partner-link="affiliate">{% if user.is_authenticated %}{% translate "Affiliate dashboard" %}{% else %}{% translate "Affiliate login" %}{% endif %}</a>
+      <a href="/affiliates/">{% translate "Affiliate program" %}</a>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+  <div class="wrap signoff">
+    <span>© {{ now|default:"2026" }} {{ STORE_NAME|default:"Hyper" }}. {% translate "All rights reserved." %}</span>
+    <span class="footer-legal">{% storefront_blocks "footer_legal" %}</span>
+  </div>
+</footer>
+
+<script nonce="{{ csp_nonce }}">
+(() => {
+  // The account menu (owner's ask, 2026-10-10). Without this script the icon is a
+  // plain link to /account/, so nothing is lost when it does not run.
+  const toggle = document.querySelector('[data-acct-toggle]');
+  const menu = document.getElementById('acct-menu');
+  if (!toggle || !menu) return;
+  const setOpen = (open) => {
+    menu.hidden = !open;
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  toggle.addEventListener('click', (e) => {
+    e.preventDefault();
+    const open = menu.hidden;
+    setOpen(open);
+    if (open && e.detail === 0) menu.querySelector('a')?.focus();
+  });
+  document.addEventListener('click', (e) => {
+    if (!menu.hidden && !menu.contains(e.target) && !toggle.contains(e.target)) setOpen(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !menu.hidden) { setOpen(false); toggle.focus(); }
+  });
+  menu.addEventListener('focusout', (e) => {
+    const next = e.relatedTarget;
+    if (next && !menu.contains(next) && next !== toggle) setOpen(false);
+  });
+})();
+</script>
+<script nonce="{{ csp_nonce }}">
+(() => {
+  const dr = document.getElementById('drawer');
+  const openBtn = document.getElementById('drawer-open');
+  const closeBtn = document.getElementById('drawer-close');
+  if (!dr || !openBtn) return;
+  let lastFocus = null;
+  const focusable = () => dr.querySelectorAll('a[href], button:not([disabled])');
+  function open() {
+    lastFocus = document.activeElement;
+    dr.classList.add('open');
+    dr.setAttribute('aria-hidden', 'false');
+    openBtn.setAttribute('aria-expanded', 'true');
+    (closeBtn || focusable()[0])?.focus();
+    document.addEventListener('keydown', onKey);
+  }
+  function close() {
+    dr.classList.remove('open');
+    dr.setAttribute('aria-hidden', 'true');
+    openBtn.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('keydown', onKey);
+    (lastFocus || openBtn)?.focus();
+  }
+  function onKey(e) {
+    if (e.key === 'Escape') { close(); return; }
+    if (e.key !== 'Tab') return;
+    const items = focusable(); if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+  openBtn.addEventListener('click', open);
+  closeBtn?.addEventListener('click', close);
+})();
+
+// Global feedback toast — append a polite live-region notice; auto-dismiss.
+window.sfToast = function (msg, kind) {
+  var root = document.getElementById('sf-toast');
+  if (!root || !msg) return;
+  var el = document.createElement('div');
+  el.className = 'sf-toast__msg' + (kind ? ' sf-toast__msg--' + kind : '');
+  el.textContent = msg;
+  root.appendChild(el);
+  setTimeout(function () { el.style.opacity = '0'; setTimeout(function () { el.remove(); }, 300); }, 4000);
+};
+document.querySelectorAll('#sf-toast .sf-toast__msg').forEach(function (el) {
+  setTimeout(function () { el.style.opacity = '0'; setTimeout(function () { el.remove(); }, 300); }, 5000);
+});
+</script>
+{% comment %}The mega-menu panel now anchors to the topbar via pure CSS
+(top:100% inside .topbar's backdrop-filter containing block), so the old
+JS that measured a viewport pixel into --mega-menu-top is gone — it
+mis-measured under the staff admin bar and opened a gap.{% endcomment %}
+{% storefront_blocks "global_below_body" %}
+
+
+{% include "storefront/_cart_drawer.html" %}
+
+
+<script nonce="{{ csp_nonce }}">
+(function () {
+  function tagFade(img) {
+    if (img.classList.contains('is-loaded') || img.classList.contains('ko-fade-img')) return;
+    // Already decoded (cache / eager) — never hide the cover for a paint frame.
+    if (img.complete && img.naturalWidth > 0) {
+      img.classList.add('is-loaded');
+      return;
+    }
+    img.classList.add('ko-fade-img');
+    img.addEventListener('load', function () { img.classList.add('is-loaded'); }, {once: true});
+    img.addEventListener('error', function () { img.classList.add('is-loaded'); }, {once: true});
+  }
+  document.querySelectorAll('img[loading="lazy"]').forEach(tagFade);
+  // Catch images added dynamically (e.g. cart drawer, infinite scroll later).
+  new MutationObserver(function (records) {
+    records.forEach(function (r) {
+      r.addedNodes.forEach(function (n) {
+        if (n.nodeType !== 1) return;
+        if (n.tagName === 'IMG' && n.getAttribute('loading') === 'lazy') tagFade(n);
+        n.querySelectorAll && n.querySelectorAll('img[loading="lazy"]').forEach(tagFade);
+      });
+    });
+  }).observe(document.documentElement, {childList: true, subtree: true});
+})();
+</script>
+
+<script nonce="{{ csp_nonce }}">
+/* Motion II — scroll-reveal engine, dot-stamp trigger, topbar elevation,
+   and PLP→PDP cover-morph wiring. Kept as one small IIFE at the end of
+   <body> so it runs after the DOM exists and before first user scroll. */
+(function () {
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Gates the CSS initial-hidden states — without JS nothing is ever hidden.
+  document.documentElement.classList.add('has-motion');
+
+  /* Scroll reveal. Targets: manual [data-reveal] hooks, every .grid-books
+     child present now (staggered per row position), and .display headings
+     (which only stamp their brand period — the heading itself never hides).
+     Elements already in the viewport get .is-in in this same synchronous
+     pass so they never paint hidden (LCP-safe); the rest reveal on entry. */
+  var reveal = [];
+  var stamp = [];
+  document.querySelectorAll('[data-reveal]').forEach(function (el) { reveal.push(el); });
+  // Skip rail (.grid-books--rail) children: in a horizontal scroller the
+  // off-screen-right cards would never satisfy the vertical in-view check and
+  // could stay hidden. The rail wrapper carries its own [data-reveal] instead.
+  document.querySelectorAll('.grid-books:not(.grid-books--rail)').forEach(function (grid) {
+    Array.prototype.forEach.call(grid.children, function (el, i) {
+      el.style.setProperty('--reveal-delay', (i % 12 < 8 ? i % 12 : 8) * 55 + 'ms');
+      reveal.push(el);
+    });
+  });
+  
+
+  reveal.forEach(function (el) { el.classList.add('will-reveal'); });
+  var all = reveal.concat(stamp);
+  if (reduced || !('IntersectionObserver' in window)) {
+    all.forEach(function (el) { el.classList.add('is-in'); });
+  } else {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        en.target.classList.add('is-in');
+        io.unobserve(en.target);
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
+    all.forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight * 0.95 && r.bottom > 0) el.classList.add('is-in');
+      else io.observe(el);
+    });
+  }
+
+  /* Book-rail carousels — prev/next turn a page of whole cards (as many as the
+     rail shows), so a page never starts on a cut-off cover; each arrow hides at
+     its end. */
+  document.querySelectorAll('[data-book-rail]').forEach(function (rail) {
+    var wrap = rail.closest('.book-rail-wrap');
+    if (!wrap) return;
+    var prev = wrap.querySelector('[data-rail-prev]');
+    var next = wrap.querySelector('[data-rail-next]');
+    var step = function () {
+      var cards = rail.children;
+      if (cards.length < 2) return rail.clientWidth;
+      var pitch = cards[1].offsetLeft - cards[0].offsetLeft;
+      if (pitch <= 0) return rail.clientWidth;
+      // Whole cards in view: the first starts after the rail's padding, and the
+      // last needs no gap after it.
+      var room = rail.clientWidth - (parseFloat(getComputedStyle(rail).paddingLeft) || 0)
+        + (pitch - cards[0].offsetWidth);
+      return Math.max(Math.floor((room + 1) / pitch), 1) * pitch;
+    };
+    var sync = function () {
+      var max = rail.scrollWidth - rail.clientWidth - 2;
+      if (prev) prev.disabled = rail.scrollLeft <= 2;
+      if (next) next.disabled = rail.scrollLeft >= max;
+    };
+    if (prev) prev.addEventListener('click', function () { rail.scrollBy({ left: -step(), behavior: 'smooth' }); });
+    if (next) next.addEventListener('click', function () { rail.scrollBy({ left: step(), behavior: 'smooth' }); });
+    rail.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', sync, { passive: true });
+    sync();
+  });
+
+  /* Topbar elevation once the page has scrolled a beat. */
+  var bar = document.querySelector('.topbar');
+  if (bar) {
+    var scrolled = null;
+    var onScroll = function () {
+      var s = window.scrollY > 12;
+      if (s !== scrolled) { scrolled = s; bar.classList.toggle('is-scrolled', s); }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
+  /* Cover morph — the PDP gallery already names its hero image
+     `cover-<slug>` for cross-document view transitions; give the clicked
+     card's cover the matching name at click time (not statically, so a
+     product repeated across two rails never creates a duplicate name,
+     which would abort the whole transition). */
+  if (!reduced) {
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="/products/"]');
+      if (!a) return;
+      var m = (a.getAttribute('href') || '').match(/^\/products\/([\w-]+)\/$/);
+      if (!m) return;
+      var img = a.querySelector('.cover-wrap img');
+      if (img) img.style.viewTransitionName = 'cover-' + m[1];
+    }, true);
+  }
+})();
+</script>
+
+<script nonce="{{ csp_nonce }}">
+/* A product row can outlive its image FILE — an import that carried rows but not
+   uploads, or media restored without its objects. The template can only test
+   whether a primaryImage row exists, so a missing file reaches the browser as a
+   broken <img> with its alt text showing. Degrade to the same title-card
+   placeholder an image-less product already gets.
+   Capture phase: `error` does not bubble. With <picture>, this fires only once
+   every candidate source has failed, so a working webp still wins over a
+   missing avif. */
+(function () {
+  function swap(img) {
+    if (!img || img.tagName !== 'IMG') return;
+    var wrap = img.closest('.cover-wrap, .window__cover, .pdp-hero__slide');
+    if (!wrap || wrap.querySelector('.placeholder')) return;
+    var ph = document.createElement('div');
+    ph.className = 'placeholder';
+    ph.textContent = img.getAttribute('alt') || '';
+    (img.closest('picture') || img).replaceWith(ph);
+  }
+  document.addEventListener('error', function (e) { swap(e.target); }, true);
+  /* A listener added at the end of <body> cannot see an error that already
+     fired. The hero is loading="eager" fetchpriority="high", so a 404 on it
+     resolves while the parser is still working through the page — the lazy
+     card images below error later and are caught, the hero never was. Sweep
+     whatever has already failed, and again once decoding settles. */
+  function sweep() {
+    var imgs = document.querySelectorAll('img');
+    for (var i = 0; i < imgs.length; i++) {
+      if (imgs[i].complete && imgs[i].naturalWidth === 0) swap(imgs[i]);
+    }
+  }
+  sweep();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', sweep);
+  }
+  window.addEventListener('load', sweep);
+})();
+</script>
+
+{# Speculation Rules — Chrome 122+ prefetches/prerenders PDPs on hover. #}
+{# No-op on browsers without support. Eagerness 'moderate' = on hover/touchstart. #}
+<script nonce="{{ csp_nonce }}" type="speculationrules">
+{
+  "prefetch": [{
+    "source": "document",
+    "where": { "href_matches": "/products/*" },
+    "eagerness": "moderate"
+  }]
+}
+</script>
+</body>
+</html>

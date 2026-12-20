@@ -11,6 +11,7 @@ This app lets you store extra pieces of information on a record that the store's
 - Change the value of a custom field already shown on a product, customer or order's edit page.
 - Browse, search and filter every custom field store-wide from [Metafields](page:index).
 - Add a brand new custom field, or delete one, from [Metafields](page:index).
+- Give a product its specifications: add fields under the namespace `specs` (pressure, size, weight…), with the label as the field's description. The product page shows them as a Specifications table in the order you added them, and product cards show the first two.
 
 ## Good to know
 

@@ -1,0 +1,130 @@
+"""The Hyper theme: a hyperbaric-chamber shop sold by quote (v0.229.0).
+
+Its copy never makes a health claim and carries no bookshop or survival words,
+it calls no font host and shows no image from another site, its pages render,
+a chamber sold by quote shows "Price on request" and the request form, and the
+facts band and the WhatsApp line show only what the merchant typed.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from django.test import TestCase, override_settings
+from djmoney.money import Money
+
+from plugins.installed.catalog.models import Category, Product
+from plugins.installed.metafields.models import Metafield
+from plugins.installed.quote_requests.selling import mark
+from themes.registry import theme_registry
+
+THEME_DIR = Path(__file__).parent / 'library' / 'hyper'
+TEMPLATES = sorted((THEME_DIR / 'templates').rglob('*.html'))
+# The author page is reached only through a product that names an author (the book
+# app's data), so its wording is the shared page's; every other page is Hyper's.
+SHOP_COPY = [p for p in TEMPLATES if p.name != 'author_detail.html']
+
+HEALTH_CLAIMS = re.compile(
+    r'\b(heal|heals|healing|cure|cures|treat|treats|treatment|therapy|therapeutic|'
+    r'recovery from|disease|wound|autism|concussion|anti-aging|detox|FDA)\b',
+    re.IGNORECASE,
+)
+OTHER_SHOPS = re.compile(
+    r'\b(book|books|bookshop|author|authors|genre|reader|readers|survival|preparedness|'
+    r'household|Irving|dot books)\b',
+    re.IGNORECASE,
+)
+# What a template may load from another host: payment and address scripts, the shared
+# motion library and the AMP runtime. Never a font host, never an image.
+FONT_HOSTS = ('fonts.googleapis.com', 'fonts.gstatic.com', 'use.typekit.net', 'fonts.bunny.net')
+
+
+def _copy(path: Path) -> str:
+    """The text a visitor reads: template tags, comments, styles and scripts removed."""
+    text = path.read_text()
+    text = re.sub(r'{%\s*comment\s*%}.*?{%\s*endcomment\s*%}', ' ', text, flags=re.S)
+    text = re.sub(r'<(style|script)\b.*?</\1>', ' ', text, flags=re.S)
+    text = re.sub(r'{#.*?#}', ' ', text, flags=re.S)
+    text = re.sub(r'{%.*?%}|{{.*?}}', ' ', text, flags=re.S)
+    return re.sub(r'<[^>]+>', ' ', text)
+
+
+class HyperCopyTests(TestCase):
+    def test_no_health_claim(self):
+        for path in TEMPLATES:
+            with self.subTest(template=str(path.relative_to(THEME_DIR))):
+                self.assertIsNone(HEALTH_CLAIMS.search(_copy(path)))
+
+    def test_no_other_shops_words(self):
+        for path in SHOP_COPY:
+            with self.subTest(template=str(path.relative_to(THEME_DIR))):
+                found = OTHER_SHOPS.search(_copy(path))
+                self.assertIsNone(found, found and found.group(0))
+
+    def test_no_font_host_and_no_image_from_another_site(self):
+        for path in TEMPLATES:
+            text = path.read_text()
+            with self.subTest(template=str(path.relative_to(THEME_DIR))):
+                for host in FONT_HOSTS:
+                    self.assertNotIn(host, text)
+                self.assertIsNone(re.search(r'<img[^>]+src="https?://', text))
+
+
+class HyperPageTests(TestCase):
+    def setUp(self):
+        override = override_settings(MORPHEUS_ACTIVE_THEME='hyper')
+        override.enable()
+        self.addCleanup(override.disable)
+        self.addCleanup(setattr, theme_registry, '_active_name', theme_registry._active_name)
+        theme_registry.set_active('hyper')
+        self.chamber = Product.objects.create(
+            name='Oxy chamber', slug='oxy-chamber', sku='OXY', status='active',
+            price=Money(7777, 'EUR'), is_featured=True,
+            category=Category.objects.create(name='Home use', slug='home-use'),
+        )  # fmt: skip
+        mark(self.chamber, True)
+        Metafield.objects.set(self.chamber, namespace='specs', key='pressure', value='1.5 ATA')
+        Metafield.objects.set(self.chamber, namespace='specs', key='seats', value='2')
+
+    def set_config(self, **values):
+        theme = theme_registry.active
+        self.addCleanup(theme.invalidate_config_cache)
+        for key, value in values.items():
+            theme.set_config(key, value)
+
+    def test_home(self):
+        html = self.client.get('/').content.decode()
+        self.assertIn('Hyperbaric chambers, chosen with you.', html)
+        self.assertIn('Featured chambers', html)
+        self.assertIn('Oxy chamber', html)
+        self.assertIn('Price on request', html)
+        self.assertIn('Pressure 1.5 ATA', html)  # the card's first two specifications
+        self.assertIn('/category/home-use/', html)
+        self.assertNotIn('data-fact', html)
+        self.assertNotIn('data-whatsapp', html)
+        self.assertNotIn('fonts.googleapis.com', html)
+
+    def test_the_facts_band_shows_only_typed_facts(self):
+        self.set_config(fact_1_value='12', fact_1_label='Countries delivered to', fact_3_value='')
+        html = self.client.get('/').content.decode()
+        self.assertEqual(html.count('data-fact'), 1)
+        self.assertIn('Countries delivered to', html)
+
+    def test_the_whatsapp_line_only_when_set(self):
+        self.set_config(whatsapp_number='+382 67 111 222')
+        html = self.client.get('/').content.decode()
+        self.assertIn('https://wa.me/38267111222', html)
+
+    def test_the_product_page(self):
+        html = self.client.get('/products/oxy-chamber/').content.decode()
+        self.assertIn('Price on request', html)
+        self.assertIn('id="quote-request"', html)
+        self.assertIn('data-product-specs', html)
+        self.assertNotIn('7,777', html)
+        self.assertNotIn(f'/cart/add/{self.chamber.pk}/', html)
+
+    def test_the_other_pages(self):
+        for path in ('/products/', '/about/', '/contact/', '/category/home-use/', '/journal/'):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path).status_code, 200)

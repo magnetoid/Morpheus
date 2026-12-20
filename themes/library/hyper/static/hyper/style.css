@@ -1,0 +1,6 @@
+/* hyper — tokens live in templates/storefront/base.html :root. */
+:root {
+  --bg: #FFFFFF;
+  --fg: #0B1B33;
+  --accent: #1F6FEB;
+}

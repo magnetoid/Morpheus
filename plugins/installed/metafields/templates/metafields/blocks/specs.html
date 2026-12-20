@@ -1,0 +1,11 @@
+{% load metafields_specs %}{% product_specs product as specs %}{% if specs %}<section class="product-specs" data-product-specs aria-labelledby="product-specs-title">
+<style>
+.product-specs{margin:2rem 0}
+.product-specs h2{font-size:1.25rem;margin:0 0 .75rem}
+.product-specs table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.product-specs th,.product-specs td{padding:.7rem 0;border-top:1px solid color-mix(in srgb,currentColor 15%,transparent);text-align:left;vertical-align:top}
+.product-specs th{font-weight:500;width:40%;opacity:.75}
+</style>
+<h2 id="product-specs-title">Specifications</h2>
+<table><tbody>{% for spec in specs %}<tr><th scope="row">{{ spec.label }}</th><td>{{ spec.value }}</td></tr>{% endfor %}</tbody></table>
+</section>{% endif %}

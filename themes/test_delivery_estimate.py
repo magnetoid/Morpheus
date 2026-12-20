@@ -22,7 +22,7 @@ from plugins.installed.shipping.models import ShippingRate, ShippingZone
 from plugins.testing import set_app_settings
 from themes.registry import theme_registry
 
-THEMES = ['dot_books', 'supernatural_shop', 'irving_survival', 'dawnchild']
+THEMES = ['dot_books', 'supernatural_shop', 'irving_survival', 'dawnchild', 'hyper']
 if apps.is_installed('plugins.installed.booking_marketplace'):
     THEMES += ['montenegro', 'croatia']
 
