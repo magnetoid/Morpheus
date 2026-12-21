@@ -120,6 +120,10 @@ services:
       # The backup safe_migrate takes before migrating lands here, on the volume
       # the worker's nightly backups use, so it survives the next deploy.
       - backup_data:/app/backups
+      # The country database core/geo.py reads. The worker refreshes it twice a
+      # month (core.tasks.update_geoip_database); sharing the volume is how the
+      # web processes see the new file. An empty volume starts as the image's copy.
+      - geo_data:/app/geo
       # /app/staticfiles is intentionally NOT a volume — collected static is
       # baked into the image at build time so admin/dashboard CSS/JS exist
       # immediately on first boot. A volume would shadow them with empty
@@ -168,6 +172,8 @@ services:
       # redeploy (the old /tmp path was wiped on every deploy). Off-host/S3
       # copies still need configuring separately for host-loss protection.
       - backup_data:/app/backups
+      # Shared with web: the refresh written here is the file web reads.
+      - geo_data:/app/geo
     depends_on:
       postgres:
         condition: service_healthy
@@ -234,4 +240,5 @@ volumes:
   redis_data:
   media_data:
   backup_data:
+  geo_data:
   # nats_data:

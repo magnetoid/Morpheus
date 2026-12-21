@@ -2339,7 +2339,8 @@ part whole. Guarded by `shipping/tests/test_organization_shipping.py`,
 answers for analytics, the sale-country rule and markets: Cloudflare's `CF-IPCountry` (not `XX` or `T1`), else the
 visitor's address (`core.ratelimit.client_ip_address`, public addresses only) looked up in DB-IP's free country file at
 `GEOIP_COUNTRY_DB` (`/app/geo/country.mmdb`). The image fetches it at build (`python -m core.geo_fetch`, never failing the
-build) and `core.tasks.update_geoip_database` refreshes it twice a month; a file replaces the old one only once it opens and
+build) and `core.tasks.update_geoip_database` refreshes it twice a month in the worker, which shares the `geo_data` volume with
+web (a refresh in the worker's own filesystem would never reach a request); a file replaces the old one only once it opens and
 answers a lookup. Hyper, Irving and Dawnchild sent no Cloudflare label, so their Countries report was all "Not known". Never
 read `HTTP_CF_IPCOUNTRY` in an app, and never send an address to an online lookup. Its licence (CC BY 4.0) asks for the
 "IP Geolocation by DB-IP" credit beside the countries it fills (both analytics country reports, while the file is in use).

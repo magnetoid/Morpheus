@@ -201,3 +201,16 @@ class CreditTests(SimpleTestCase):
             self.assertTrue(views._geo_credit())
         with mock.patch.object(geo, '_reader', return_value=None):
             self.assertFalse(views._geo_credit())
+
+
+class SharedVolumeTests(SimpleTestCase):
+    """The worker refreshes the file; web must read that same file."""
+
+    def test_web_and_worker_share_the_geo_volume(self):
+        import yaml
+
+        compose = yaml.safe_load(Path('docker-compose.yml').read_text())
+        for service in ('web', 'worker'):
+            with self.subTest(service=service):
+                self.assertIn('geo_data:/app/geo', compose['services'][service]['volumes'])
+        self.assertIn('geo_data', compose['volumes'])

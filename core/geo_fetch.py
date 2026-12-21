@@ -74,8 +74,8 @@ def _urlopen(url: str, timeout=None):
     except ImportError:
         context = ssl.create_default_context()
     # DB-IP answers 403 to urllib's own "Python-urllib/3.x" agent.
-    request = urllib.request.Request(url, headers={'User-Agent': 'Morpheus-geo-fetch/1.0'})  # noqa: S310
-    return urllib.request.urlopen(request, timeout=timeout, context=context)  # noqa: S310 — a fixed https address
+    request = urllib.request.Request(url, headers={'User-Agent': 'Morpheus-geo-fetch/1.0'})  # noqa: S310  # nosec B310
+    return urllib.request.urlopen(request, timeout=timeout, context=context)  # noqa: S310  # nosec B310 — a fixed https address
 
 
 def fetch(dest, *, today: date | None = None, opener=None, validate=valid_database) -> bool:
