@@ -122,6 +122,29 @@ def product_ids_for(field: str, value: str) -> list[str]:
     return list(ids)
 
 
+_NOT_JOINED = object()
+
+
+def _joined_book(product):
+    """The product's book details when a batch loaded them with the product
+    (``FeedMapper.prefetch`` marks those), None when it found none; else
+    ``_NOT_JOINED``. Only a marked batch counts: a value remembered from earlier
+    in a request may be out of date."""
+    if not getattr(product, '_one_to_one_joined', False):
+        return _NOT_JOINED
+    descriptor = getattr(type(product), 'book', None)
+    if (
+        descriptor is None
+        or not hasattr(descriptor, 'is_cached')
+        or not descriptor.is_cached(product)
+    ):
+        return _NOT_JOINED
+    try:
+        return product.book
+    except Exception:  # noqa: BLE001 — joined, and the product is no book
+        return None
+
+
 def book_attrs(product) -> dict:
     """A product's book attributes as a flat ``{key: value}`` dict with bare
     keys ('author', 'publisher', 'pages', 'format', 'language',
@@ -132,7 +155,9 @@ def book_attrs(product) -> dict:
     try:
         from plugins.installed.book_product.models import BookProduct  # noqa: PLC0415
 
-        book = BookProduct.objects.filter(product=product).first()
+        book = _joined_book(product)
+        if book is _NOT_JOINED:
+            book = BookProduct.objects.filter(product=product).first()
     except Exception:  # noqa: BLE001
         book = None
     if book is not None:

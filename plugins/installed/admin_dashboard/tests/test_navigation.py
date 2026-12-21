@@ -27,6 +27,7 @@ from django.core.cache import cache
 from django.test import TestCase
 
 from plugins.installed.admin_dashboard import navigation
+from plugins.installed.admin_dashboard.tests._shell import shell_source
 from plugins.registry import app_registry
 
 _SIDEBAR = re.compile(r'<nav id="nav-main".*?</nav>', re.S)
@@ -318,17 +319,11 @@ class IconMapTests(TestCase):
     before v0.81.0: Stays, Redirects, Attribution, Feedback, NPS)."""
 
     def test_every_navigation_icon_has_a_glyph(self):
-        from pathlib import Path
-
-        from django.conf import settings
 
         from plugins.installed.admin_dashboard import cards
         from plugins.installed.admin_dashboard.settings_categories import SETTINGS_CATEGORIES
 
-        base = Path(settings.BASE_DIR) / (
-            'plugins/installed/admin_dashboard/templates/admin_dashboard/base.html'
-        )
-        mapped = set(re.findall(r"'([a-z0-9-]+)':'ri-", base.read_text(encoding='utf-8')))
+        mapped = set(re.findall(r"'([a-z0-9-]+)':'ri-", shell_source()))
         used = {
             *(p.icon for p in app_registry.dashboard_pages()),
             *(c.icon for c in app_registry.dashboard_cards()),

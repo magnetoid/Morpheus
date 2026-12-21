@@ -138,6 +138,26 @@ class FeedMapper:
             item['google_product_category'] = over['google_product_category']
 
     # ── Shared internals ────────────────────────────────────────────────
+    @staticmethod
+    def prefetch(products) -> list:
+        """Load what mapping a batch of products reads per product: their photos,
+        variants, one-to-one extras and custom fields. Pass the queryset; returns
+        the products."""
+        # A product's one-to-one extras (an app's details, such as a book's) joined in:
+        # a reverse one-to-one that is missing is not remembered, so each read of a
+        # product that is no book asked the database again, twice per product here.
+        extras = [r.name for r in products.model._meta.related_objects if r.one_to_one]
+        products = list(products.select_related(*extras).prefetch_related('images', 'variants'))
+        for product in products:
+            product._one_to_one_joined = True  # readers may trust these joined values
+        try:
+            from plugins.installed.metafields.models import Metafield  # noqa: PLC0415
+
+            Metafield.objects.prefetch(products)
+        except Exception as exc:  # noqa: BLE001 — without the metafields app each product asks on its own
+            logging.getLogger(__name__).debug('feed: custom fields not prefetched (%s)', exc)
+        return products
+
     def _overrides(self, product) -> dict:
         try:
             from plugins.installed.metafields.models import Metafield  # noqa: PLC0415

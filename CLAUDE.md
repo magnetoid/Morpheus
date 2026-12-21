@@ -1793,6 +1793,15 @@ values: the error log's refresh failed on that, so a poll that waits for a visib
 utility on every tab and tool has a rule) and `core/tests/test_csp_richtext.py` (no eval in the CSP or
 asked for by a template).
 
+**Convention — the dashboard shell's own styles and scripts are cached files (v0.231.1).** `admin_dashboard/base.html`
+used to carry ~80 KB of `<style>` and `<script>` (~21 KB compressed) in every page, and a boosted click downloads the whole
+page again. They live in `static/admin_dashboard/shell-tokens.css`, `shell.css`, `shell-icons.js` and `shell-body.js`, each
+loaded at the spot its block had (not deferred), so the cascade and run order are unchanged; only small blocks and those
+using template tags stay inline. A test that checks a shell rule or script reads `admin_dashboard/tests/_shell.py:shell_source()`,
+which puts the files back in place. A page's query count must not grow with its rows (`tests/test_page_queries.py`): a feed
+batch loads products through `FeedMapper.prefetch` (photos, variants, one-to-one extras, custom fields via
+`Metafield.objects.prefetch`), and only a product it marked may be read from those joined values.
+
 **Convention — a payment page runs only the scripts that carry its nonce (v0.137.0).** The cart, the
 checkout steps, saved cards and the membership card form carry `@payment_page`
 (`core/security_headers.py`): an enforced CSP whose `script-src` is `'nonce-…' 'strict-dynamic'`,

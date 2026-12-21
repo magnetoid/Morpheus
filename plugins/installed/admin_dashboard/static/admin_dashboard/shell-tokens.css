@@ -1,0 +1,111 @@
+/* Moved out of admin_dashboard/base.html so browsers cache it instead of
+   downloading it with every page (v0.231.1). Loaded at the same spot. */
+  /* Remix glyphs sized to match the Tailwind h-N and w-N classes the existing markup uses.
+     Font icons size by font-size. The `.hidden`/`md:inline` utilities below are
+     re-asserted on our icons so responsive show/hide keeps working. */
+  /* Remix icon-font glyphs sit low on the text baseline, so `vertical-align`
+     alone left icons a touch below their label/box everywhere the per-surface
+     flex-centering below doesn't reach (e.g. the top-bar search field, badges,
+     table cells). Flex-center the glyph in its own box on EVERY icon so the
+     whole dashboard aligns uniformly; `vertical-align:middle` still positions
+     that box against adjacent text. */
+  i[data-lucide] { font-style:normal; line-height:1; vertical-align:middle; display:inline-flex; align-items:center; justify-content:center; }
+  i[data-lucide].h-3,  i[data-lucide].w-3  { font-size:.75rem; }
+  i[data-lucide].h-3\.5, i[data-lucide].w-3\.5 { font-size:.9rem; }
+  i[data-lucide].h-4,  i[data-lucide].w-4  { font-size:1rem; }
+  i[data-lucide].h-5,  i[data-lucide].w-5  { font-size:1.2rem; }
+  i[data-lucide].h-6,  i[data-lucide].w-6  { font-size:1.45rem; }
+  i[data-lucide].h-8,  i[data-lucide].w-8  { font-size:1.8rem; }
+  i[data-lucide].hidden { display: none; }
+  @media (min-width:768px) { i[data-lucide].md\:inline { display: inline-flex; } }
+  /* Remix icon-font glyphs render low on their text baseline, so icon+text
+     controls looked like the icon sat slightly below the label. Flex-center
+     the glyph inside its own box on the interactive surfaces (the icon box is
+     already vertically centered by the control's own flex, so this only lifts
+     the glyph to that box's true center). */
+  :is(.btn, .nav-link, .pill, .dropdown-item, .rte-btn) i[data-lucide] {
+    display: inline-flex; align-items: center; justify-content: center; line-height: 1;
+  }
+  /* Optical centering: the icon box centers on the text line box, but text
+     glyphs (cap-height, no descenders on most labels) sit high in that box, so
+     a box-centered icon reads a touch low. A 1px lift aligns the icon to the
+     visual centre of the label. */
+  .nav-link i[data-lucide] { margin-top: -1px; }
+
+  /* ── Micro-interaction flows ──────────────────────────────────────────
+     Tasteful, GPU-cheap (transform/opacity only), fully disabled under
+     reduce-motion. The new Remix glyphs come alive on interaction. */
+  /* Context-correct icon sizing inside buttons regardless of the per-template
+     h-* class — every .btn glyph reads at the button's own scale. */
+  .btn i[data-lucide] { font-size: 1rem; }
+  .btn.text-xs i[data-lucide], .btn.text-sm i[data-lucide], .btn-sm i[data-lucide] { font-size: .9rem; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.nav-link, .btn, a, button) i[data-lucide] {
+      transition: transform .18s var(--ease-out, cubic-bezier(.2,.8,.2,1)), color .15s ease;
+    }
+    :is(.nav-link, .btn):hover i[data-lucide] { transform: scale(1.15); }
+    .nav-link.active i[data-lucide] { transform: scale(1.06); }
+
+    /* Glyph-specific character */
+    :is(a, button, .btn, .nav-link):hover > i[data-lucide="bell"] {
+      animation: mi-swing .6s ease; transform-origin: 50% 10%;
+    }
+    @keyframes mi-swing { 0%,100%{transform:rotate(0)} 20%{transform:rotate(14deg)}
+      40%{transform:rotate(-10deg)} 60%{transform:rotate(6deg)} 80%{transform:rotate(-3deg)} }
+
+    :is(a, button, .btn):hover > i[data-lucide="refresh-cw"] { animation: mi-spin .7s ease; }
+    /* keep spinning while an htmx request fired from this control is in flight */
+    .htmx-request i[data-lucide="refresh-cw"] { animation: mi-spin .8s linear infinite; }
+    /* A loader glyph is never static — fetch()-driven busy states (no
+       .htmx-request ancestor) get the same spin. */
+    i[data-lucide="loader"] { animation: mi-spin .8s linear infinite; }
+    @keyframes mi-spin { to { transform: rotate(360deg); } }
+
+    :is(a, button, .btn, .nav-link):hover > i[data-lucide="sparkles"],
+    :is(a, button, .btn, .nav-link):hover > i[data-lucide="brain"],
+    :is(a, button, .btn):hover > i[data-lucide="wand-2"],
+    :is(a, button, .btn):hover > i[data-lucide="zap"] { animation: mi-pulse 1s ease infinite; }
+    @keyframes mi-pulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.2);opacity:.85} }
+
+    :is(a, button, .btn):hover > i[data-lucide="trash-2"] { animation: mi-shake .5s ease; transform-origin:50% 0; }
+    @keyframes mi-shake { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-12deg)} 75%{transform:rotate(12deg)} }
+
+    :is(a, button, .btn):hover > i[data-lucide="arrow-right"],
+    :is(a, button, .btn):hover > i[data-lucide="external-link"] { transform: translateX(2px); }
+    :is(a, button, .btn):hover > i[data-lucide="arrow-left"] { transform: translateX(-2px); }
+    :is(a, button, .btn):hover > i[data-lucide="download"],
+    :is(a, button, .btn):hover > i[data-lucide="upload"] { animation: mi-bob .6s ease; }
+    @keyframes mi-bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(2px)} }
+
+    /* Nav rows nudge in on hover — applied to EVERY row type (top-level links,
+       section buttons, and submenu children) so the micro-animation is uniform
+       across the whole menu. Base matches the real .55rem row padding so the
+       nudge is a clean, smooth +4px slide, not a jump. */
+    .nav-link { transition: background var(--motion-fast,.14s) ease, color var(--motion-fast,.14s) ease, padding-left .16s var(--ease-out, cubic-bezier(.2,.8,.2,1)); }
+    .nav-link:hover { padding-left: calc(.55rem + 4px); }
+
+    /* Page entrance is owned by the view transition on #main-content (see
+       mc-vt-in below) — the old per-card mi-rise stagger stacked a second
+       opacity animation on top of it and the two fought on every boosted
+       navigation. Opt-in stagger lives on .reveal-stagger instead. */
+    .reveal-stagger > * { animation: ko-reveal-up var(--motion-med, .24s) var(--ease-out, cubic-bezier(.2,.8,.2,1)) backwards; }
+    .reveal-stagger > *:nth-child(2) { animation-delay: .05s; }
+    .reveal-stagger > *:nth-child(3) { animation-delay: .1s; }
+    .reveal-stagger > *:nth-child(4) { animation-delay: .15s; }
+    .reveal-stagger > *:nth-child(5) { animation-delay: .2s; }
+    .reveal-stagger > *:nth-child(n+6) { animation-delay: .25s; }
+
+    /* Reusable success pop (add .mi-pop to an element to play it once) */
+    @keyframes mi-pop { 0%{transform:scale(.5);opacity:0} 60%{transform:scale(1.18)} 100%{transform:scale(1);opacity:1} }
+    .mi-pop { animation: mi-pop .35s var(--ease-out, cubic-bezier(.2,.8,.2,1)); }
+
+    /* Overlay entrance — one primitive for every pop-in surface. display:none
+       → visible restarts CSS animations, so the existing hidden-toggle JS
+       needs no changes. */
+    @keyframes overlay-in { from { opacity: 0; transform: translateY(4px) scale(.98); } to { opacity: 1; transform: none; } }
+    .dropdown-menu:not([hidden]),
+    #morph-palette:not([hidden]) .card,
+    #morph-confirm-modal:not([hidden]) .card,
+    dialog.morph-modal[open] { animation: overlay-in var(--motion-fast, .14s) var(--ease-out, cubic-bezier(.2,.8,.2,1)); }
+  }

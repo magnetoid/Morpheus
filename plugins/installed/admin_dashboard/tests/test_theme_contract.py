@@ -15,14 +15,11 @@ from pathlib import Path
 from django.conf import settings
 from django.test import SimpleTestCase
 
-BASE = (
-    Path(settings.BASE_DIR)
-    / 'plugins/installed/admin_dashboard/templates/admin_dashboard/base.html'
-)
+from plugins.installed.admin_dashboard.tests._shell import shell_source
 
 
 def _base() -> str:
-    return BASE.read_text(encoding='utf-8')
+    return shell_source()
 
 
 class ThemeTokenTests(SimpleTestCase):

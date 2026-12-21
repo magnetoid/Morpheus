@@ -144,8 +144,11 @@ def build_rows() -> list[dict[str, Any]]:
     seller = _seller(cfg, base)
     rows: list[dict[str, Any]] = []
     from core.quote_only import without_by_quote  # noqa: PLC0415
+    from plugins.feed_mapping import FeedMapper  # noqa: PLC0415
 
-    products = without_by_quote(Product.objects.shoppable()).order_by('-created_at')[:_FEED_LIMIT]
+    products = FeedMapper.prefetch(
+        without_by_quote(Product.objects.shoppable()).order_by('-created_at')[:_FEED_LIMIT]
+    )
     for product in products:
         try:
             item = map_product(product, cfg)

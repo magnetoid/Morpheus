@@ -90,7 +90,9 @@ class TailwindStylesheetTests(TestCase):
         # stylesheet lost to them, and the mobile menu buttons showed on desktop.
         head = self.client.get('/dashboard/').content.decode().split('</head>')[0]
         tailwind = head.index(f'/static/{_STYLESHEET}')
-        self.assertGreater(tailwind, head.rindex('<style'))
+        # The shell's own rules (its stylesheets since v0.231.1) come before it.
+        self.assertGreater(tailwind, head.rindex('admin_dashboard/shell'))
+        self.assertNotIn('<style', head[tailwind:])
         self.assertEqual(head.rindex('<link rel="stylesheet"'), head.rindex('<link', 0, tailwind))
 
     def test_no_dashboard_template_loads_the_play_cdn(self):

@@ -216,6 +216,9 @@ class AnalyticsVisit(models.Model):
         indexes = [
             models.Index(fields=['day', 'channel']),
             models.Index(fields=['day', 'visitor']),
+            # "Returning visitor" asks whether a visitor came on an earlier day; with
+            # only (day, visitor) that searched every earlier day (v0.231.1).
+            models.Index(fields=['visitor', 'day'], name='analytics_visit_visitor_day'),
         ]
 
 

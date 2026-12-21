@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import re
-from pathlib import Path
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -17,8 +16,7 @@ from django.test import Client, TestCase
 
 from morpheus.core import MorpheusEvents, hook_registry
 from plugins import dashboard_search as ds
-
-BASE = Path(__file__).resolve().parents[1] / 'templates' / 'admin_dashboard' / 'base.html'
+from plugins.installed.admin_dashboard.tests._shell import shell_source
 
 
 def _client():
@@ -109,7 +107,7 @@ class AppsSettingsAndGuidesTests(TestCase):
         self.assertEqual(shop[0]['url'], '/products/?q=a%26b')
 
     def test_every_icon_is_one_the_dashboard_draws(self):
-        drawn = set(re.findall(r"'([a-z0-9-]+)':", BASE.read_text()))
+        drawn = set(re.findall(r"'([a-z0-9-]+)':", shell_source()))
         for q in ('audiobooks', 'tax', 'order', 'elevenlabs', 'stripe', 'email'):
             for h in _hits(self.client, q):
                 self.assertIn(h['icon'], drawn, f'{q!r}: {h["label"]} uses {h["icon"]!r}')

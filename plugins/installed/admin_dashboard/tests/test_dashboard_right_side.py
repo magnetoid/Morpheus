@@ -22,10 +22,11 @@ from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase
 
 from plugins.installed.admin_dashboard.templatetags.morph_dashboard import email_name
+from plugins.installed.admin_dashboard.tests._shell import shell_source
 
 _ROOT = Path(settings.BASE_DIR)
 _APP = _ROOT / 'plugins/installed/admin_dashboard'
-_BASE = (_APP / 'templates/admin_dashboard/base.html').read_text()
+_BASE = shell_source()
 _JS = (_APP / 'static/admin_dashboard/dashboard.js').read_text()
 _WIDGET = (_ROOT / 'core/assistant/templates/assistant/_floating_widget.html').read_text()
 

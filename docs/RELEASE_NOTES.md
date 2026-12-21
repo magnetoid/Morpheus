@@ -15,6 +15,14 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.231.1 — 2026-12-21
+
+**Faster dashboard pages**
+
+- Dashboard: the styles and scripts every dashboard page carried in its own HTML (about 80 KB, 21 KB compressed) are now files the browser keeps, so each click after the first downloads less. Nothing on the pages looks or works differently.
+- The ChatGPT Shopping overview no longer reads each product's photo, custom fields and book details one product at a time: it was about three times faster on a test store of 88 products, and the gap grows with the catalogue.
+- The SEO audit page loads each row's product together with the rows, and the traffic report's new-versus-returning count has the index it needed (196 ms to 4 ms on 3,558 visits).
+
 ## v0.231.0 — 2026-12-21
 
 **Every store knows its visitors' countries, without Cloudflare**
