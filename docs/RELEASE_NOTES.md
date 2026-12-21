@@ -15,6 +15,12 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.230.4 — 2026-12-21
+
+**Product pages: the picture arrows move only the pictures**
+
+- Product galleries, on every theme: a click on an arrow or a thumbnail used to scroll the whole page too whenever the top of the picture was above the screen, so the arrow moved out from under the pointer and the next click could miss it. On a phone, where a picture is nearly as tall as the screen, that happened on most clicks. The arrows now move the pictures alone.
+
 ## v0.230.3 — 2026-12-20
 
 **Hyper: a fuller home page**
