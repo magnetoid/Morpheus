@@ -198,6 +198,12 @@ def _arrival(request, *, referrer=None, landing=None) -> tuple[str, str, dict, b
     return referrer or '', parts.path or '', parse_qs(parts.query), bool(carried)
 
 
+def _visit_country(request) -> str:
+    from core import geo
+
+    return geo.country(request)
+
+
 def page_arrival(request, *, referrer: str, landing: str, session=None) -> dict:
     """What a page would start a visit with (``sources.classify``), plus the
     visitor's country and device, for the visit's row on the Sources page.
@@ -220,8 +226,8 @@ def page_arrival(request, *, referrer: str, landing: str, session=None) -> dict:
         # the cookie went with its answer), so this beacon's referrer is the
         # store's own page. The session was saved with the visitor's real one.
         arrival = classify(session.referrer, query, host)
-    country = (request.META.get('HTTP_CF_IPCOUNTRY') or '').strip().upper()
-    if len(country) == 2 and country.isalpha() and country != 'XX':
+    country = _visit_country(request)
+    if country:
         arrival['cc'] = country
     device = _device_from_ua(request.META.get('HTTP_USER_AGENT', ''))
     if device:
@@ -302,7 +308,7 @@ def get_or_create_session(request, *, response=None, referrer=None, landing=None
         cross_device_id = hashlib.sha256(cookie_id.encode()).hexdigest()[:32]
 
     geo_location = {
-        'country': request.META.get('HTTP_CF_IPCOUNTRY', ''),
+        'country': _visit_country(request),
         'city': request.headers.get('x-city', ''),
     }
     device_specs = {

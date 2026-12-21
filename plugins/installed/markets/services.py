@@ -15,8 +15,9 @@ logger = logging.getLogger('morpheus.markets')
 def _country_from_request(request) -> str:
     """Pick the visitor's country code.
 
-    Priority: explicit `?country=XX` (debugging) → Cloudflare's
-    `CF-IPCountry` header → empty string (caller treats as 'unknown').
+    Priority: explicit `?country=XX` (debugging) → ``core.geo.country``
+    (Cloudflare's label, else the store's own country database) → empty string
+    (caller treats as 'unknown').
     Always uppercased.
     """
     if request is None:
@@ -24,10 +25,9 @@ def _country_from_request(request) -> str:
     explicit = (request.GET.get('country') or '').strip().upper()
     if explicit:
         return explicit
-    cf = (request.META.get('HTTP_CF_IPCOUNTRY') or '').strip().upper()
-    if cf and cf not in ('XX', 'T1'):  # T1 = Tor, XX = unknown
-        return cf
-    return ''
+    from core import geo
+
+    return geo.country(request)
 
 
 def resolve_market(request) -> Market | None:  # noqa: F821

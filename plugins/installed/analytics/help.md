@@ -11,6 +11,7 @@ Nothing to connect: tracking starts when the app is on. On [Analytics](settings:
 ## Common tasks
 - Follow visits, visitors, pageviews or sales day by day against the period before on [Traffic](page:overview), with the pages people read and who came back
 - See where visits came from and what they bought, by channel, source, campaign, landing page, country or device, on [Sources](page:sources)
+- Countries come from Cloudflare, else your server's database
 - See what shoppers searched for, what found nothing (also by region or date) and what they searched before ordering on [Search terms](page:search-terms)
 - Watch the storefront live on [Real-time](page:realtime)
 - See where shoppers drop out on [Funnel](page:funnel), to an order or, on a travel store, a booking

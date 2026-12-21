@@ -15,6 +15,14 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.231.0 — 2026-12-21
+
+**Every store knows its visitors' countries, without Cloudflare**
+
+- Analytics: a visit's country now comes from Cloudflare where a store is behind it, and otherwise from a free country database (DB-IP's IP to Country Lite) kept on the store's own server. Stores served without Cloudflare (Dawnchild, and any self-hosted store) used to show every visit as "Not known". Visitors' addresses are only looked up in memory and never sent anywhere; only the two-letter country is kept, as before.
+- The same answer serves the rule that limits where a book may be sold and the markets app, so the three always agree.
+- The image downloads the database when it is built, and it is refreshed in place twice a month; a download that does not read never replaces the file in use. manage.py update_geoip fetches it by hand. The Countries reports carry the database's credit line, as its licence asks.
+
 ## v0.230.5 — 2026-12-21
 
 **One button selects every token permission; switching Marketplace off takes its landing page too**

@@ -89,5 +89,6 @@
     A visit ends after 30 minutes without a page. Conversion is visits that placed an order over visits.
     Sales are those orders' net amounts, after refunds. "Not known" is a visit whose first page was counted before this report existed.
   </p>
+  {% if report.by == 'country' and geo_credit %}<p class="text-xs text-[color:var(--text-muted)]"><a class="hover:underline" href="https://db-ip.com" target="_blank" rel="noopener" hx-boost="false">IP Geolocation by DB-IP</a></p>{% endif %}
 </div>
 {% endblock %}

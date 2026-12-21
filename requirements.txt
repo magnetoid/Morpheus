@@ -26,6 +26,9 @@ redis>=8.2.0
 # Was only present transitively (via boto3/allauth/sentry) — pin it so a
 # transitive drop can't break HTTP calls at runtime.
 requests>=2.32.0
+# Reads the country database core/geo.py looks visitors up in (DB-IP's free
+# IP to Country Lite file, MaxMind's .mmdb format). MaxMind's own reader, Apache 2.0.
+maxminddb>=3.3.0
 django-redis>=7.0.0
 django-storages>=1.14.6
 boto3>=1.44.20
