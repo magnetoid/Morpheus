@@ -114,9 +114,14 @@ class StorefrontSurvivesOptionalPluginDisableTests(TestCase):
                     for path in paths:
                         r = self.client.get(path)
                         # The author landing IS a book_product surface (its
-                        # bibliography + slug resolution live there): with the
-                        # plugin off it 404s — the surface is gone, not broken.
-                        expected = 404 if (name == 'book_product' and path == author_path) else 200
+                        # bibliography + slug resolution live there), and the
+                        # marketplace landing is the marketplace's doorway: with
+                        # their app off they 404 — the surface is gone, not broken.
+                        gone = (name, path) in {
+                            ('book_product', author_path),
+                            ('marketplace', '/marketplace/'),
+                        }
+                        expected = 404 if gone else 200
                         self.assertEqual(
                             r.status_code,
                             expected,
@@ -137,6 +142,29 @@ class StorefrontSurvivesOptionalPluginDisableTests(TestCase):
             self.assertNotIn(_VIDEO_URL, r.content.decode())
         finally:
             self._toggle_on('product_videos')
+
+    def test_marketplace_landing_vanishes_on_disable(self):
+        """The storefront serves the marketplace's landing page, so switching the app
+        off left "a marketplace of independent suppliers" up on a store with none
+        (hyper.aispona.com, 2026-12-21). The theme's links to it vanish with it."""
+        self.assertEqual(self.client.get('/marketplace/').status_code, 200)
+        self._toggle_off('marketplace')
+        try:
+            self.assertEqual(self.client.get('/marketplace/').status_code, 404)
+            home = self.client.get('/').content.decode()
+            self.assertNotIn('href="/marketplace/"', home)
+            self.assertNotIn('href="/vendor/apply/"', home)
+        finally:
+            self._toggle_on('marketplace')
+
+    def test_affiliate_link_vanishes_on_disable(self):
+        self.assertIn('href="/affiliates/apply/"', self.client.get('/').content.decode())
+        self._toggle_off('affiliates')
+        try:
+            home = self.client.get('/').content.decode()
+            self.assertNotIn('href="/affiliates/apply/"', home)
+        finally:
+            self._toggle_on('affiliates')
 
     def test_cms_journal_surface_vanishes_on_disable(self):
         marker = f'/journal/{_JOURNAL_SLUG}/'

@@ -48,6 +48,12 @@
       <input type="hidden" name="action" value="save_scopes">
       <input type="hidden" name="id" value="{{ edit.id }}">
 
+      <p class="flex flex-wrap items-center gap-2 mb-4">
+        <button type="button" class="btn btn-sm" data-select-all="1"><i data-lucide="check-check" class="h-3.5 w-3.5"></i> Select all permissions</button>
+        <button type="button" class="btn btn-sm" data-select-all="0">Clear all</button>
+        <span class="text-xs text-[color:var(--text-muted)]">Full access on both surfaces, every scope and every protected tool. Nothing changes until you save.</span>
+      </p>
+
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label class="inline-flex items-center gap-2 text-sm font-semibold">
@@ -272,6 +278,15 @@
     btn.addEventListener('click', () => {
       const on = btn.dataset.approveAll === '1';
       document.querySelectorAll('[data-approval-list] input[type="checkbox"]').forEach((box) => {
+        box.checked = on;
+      });
+    });
+  });
+  // "Select all permissions" / "Clear all": every box in this permissions form.
+  document.querySelectorAll('[data-select-all]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const on = btn.dataset.selectAll === '1';
+      btn.closest('form').querySelectorAll('input[type="checkbox"]').forEach((box) => {
         box.checked = on;
       });
     });

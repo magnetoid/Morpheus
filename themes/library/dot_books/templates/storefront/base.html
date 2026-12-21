@@ -1119,10 +1119,11 @@ the theme's own defaults.
     </div>
     <div class="col">
       <h2>Sell</h2>
-      <a href="/marketplace/">Marketplace</a>
+      {% plugin_enabled "marketplace" as marketplace_on %}{% plugin_enabled "affiliates" as affiliates_on %}
+      {% if marketplace_on %}<a href="/marketplace/">Marketplace</a>{% endif %}
       <a href="/vendors/">Publishers</a>
-      <a href="/vendor/apply/">Sell with us</a>
-      <a href="/affiliates/apply/">Become an affiliate</a>
+      {% if marketplace_on %}<a href="/vendor/apply/">Sell with us</a>{% endif %}
+      {% if affiliates_on %}<a href="/affiliates/apply/">Become an affiliate</a>{% endif %}
     </div>
     <div class="col">
       <h2>Help</h2>

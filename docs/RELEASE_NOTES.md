@@ -15,6 +15,13 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.230.5 — 2026-12-21
+
+**One button selects every token permission; switching Marketplace off takes its landing page too**
+
+- API tokens: the permissions form has a Select all permissions button at the top that ticks full access on MCP and GraphQL, every scope and every protected tool, and a Clear all beside it. Nothing changes until you save.
+- Marketplace: the storefront's marketplace landing page (/marketplace/) now goes away with the app, so a store that switches Marketplace off no longer shows "a marketplace of independent suppliers". The dot_books theme's footer shows its Marketplace and Sell with us links only while Marketplace is on, and Become an affiliate only while Affiliates is on.
+
 ## v0.230.4 — 2026-12-21
 
 **Product pages: the picture arrows move only the pictures**
