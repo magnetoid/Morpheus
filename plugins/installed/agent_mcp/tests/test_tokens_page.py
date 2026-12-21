@@ -9,6 +9,7 @@ and the approval checklist was always empty, so every save wiped the grants.
 from __future__ import annotations
 
 import json
+import re
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -116,6 +117,40 @@ class TokensPageTests(TestCase):
         self.assertIn('data-approve-all="1"', html)
         self.assertIn('data-approve-all="0"', html)
         self.assertIn('data-approval-list', html)
+
+    def test_one_button_selects_every_permission(self):
+        """Select all ticks both surfaces' full access, every scope and every
+        protected tool in the form; Clear all unticks them (owner, 2026-12-21)."""
+        self._create('custom')
+        (entry,) = _entries()
+        html = self.c.get(PAGE, {'edit': entry['id']}).content.decode()
+        self.assertIn('data-select-all="1"', html)
+        self.assertIn('data-select-all="0"', html)
+        self.assertIn('Select all permissions', html)
+        form = html[html.index('name="action" value="save_scopes"') :]
+        form = form[: form.index('</form>')]
+        # The buttons sit in the permissions form, ahead of the boxes they tick.
+        self.assertLess(form.index('data-select-all="1"'), form.index('name="mcp_wildcard"'))
+        script = html[html.index("document.querySelectorAll('[data-select-all]')") :]
+        script = script[: script.index('</script>')]
+        self.assertIn("closest('form')", script)
+
+    def test_a_form_with_every_box_ticked_saves_every_permission(self):
+        from plugins.installed.agent_mcp.dashboard import _approval_tool_names
+
+        self._create('custom')
+        (entry,) = _entries()
+        html = self.c.get(PAGE, {'edit': entry['id']}).content.decode()
+        form = html[html.index('name="action" value="save_scopes"') :]
+        form = form[: form.index('</form>')]
+        boxes = re.findall(r'<input type="checkbox" name="([^"]+)"', form)
+        self.assertIn('mcp_wildcard', boxes)
+        data = {'action': 'save_scopes', 'id': entry['id'], **{name: 'on' for name in boxes}}
+        self.c.post(PAGE, data)
+        (saved,) = _entries()
+        self.assertEqual(sorted(saved['approved_tools']), sorted(_approval_tool_names()))
+        self.assertIn('*', saved['mcp_scopes'])
+        self.assertIn('*', saved['graphql_scopes'])
 
     def test_the_approval_list_names_protected_tools_and_a_save_keeps_the_rest(self):
         from plugins.installed.agent_mcp.dashboard import _approval_tool_names

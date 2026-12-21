@@ -268,7 +268,12 @@ def marketplace_landing(request):
     rotating 6-card grid of featured vendors. FAQ entries come from
     ``Metafield(namespace='marketplace', key='faq_*')`` if any are set;
     otherwise the template renders the editorial defaults.
+
+    It is the marketplace app's doorway, so it goes with the app: switched off,
+    the page answered "a marketplace of independent suppliers" on a store with none.
     """
+    if not app_registry.is_active('marketplace'):
+        raise Http404
     # Real ORM counts — the three top-of-page numbers are full-table
     # aggregates so we cache them for 5 minutes to spare the DB on bursty
     # landing traffic.
