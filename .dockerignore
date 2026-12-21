@@ -24,3 +24,6 @@ db.sqlite3
 *.log
 .env
 
+
+# The image fetches its own country database
+geo/

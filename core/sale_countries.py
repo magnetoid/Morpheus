@@ -22,8 +22,6 @@ from core.utils.countries import country_choices, normalise_country
 logger = logging.getLogger(__name__)
 
 RULES = ('everywhere', 'only', 'except')
-#: Cloudflare's codes for "no country": unknown, and the Tor network.
-_NO_COUNTRY = frozenset({'XX', 'T1'})
 
 
 class SaleRule(NamedTuple):
@@ -77,17 +75,17 @@ def _verified_api_client(request) -> bool:
 
 
 def connection_country(request) -> str:
-    """The country Cloudflare says the visitor connects from; '' when it said none, or
-    when the caller is a verified API client (its server is not the shopper)."""
+    """The country the visitor connects from (``core.geo``: Cloudflare's label, else
+    the store's own country database); '' when neither knows, or when the caller is
+    a verified API client (its server is not the shopper)."""
     if request is None:
         return ''
-    meta = getattr(request, 'META', {}) or {}
     if _verified_api_client(request):
         return ''
-    code = str(meta.get('HTTP_CF_IPCOUNTRY', '') or '').strip().upper()
-    if not code or code in _NO_COUNTRY:
-        return ''
-    return normalise_country(code)
+    from core import geo
+
+    code = geo.country(request)
+    return normalise_country(code) if code else ''
 
 
 def country_name(code: str) -> str:

@@ -43,7 +43,7 @@ MORPHEUS_THEMES_DIR = BASE_DIR / 'themes' / 'library'
 MORPHEUS_ACTIVE_THEME = config('MORPHEUS_ACTIVE_THEME', default='dot_books')
 
 # Display version next to the logo in the admin sidebar.
-MORPHEUS_VERSION = config('MORPHEUS_VERSION', default='v0.230.5')
+MORPHEUS_VERSION = config('MORPHEUS_VERSION', default='v0.231.0')
 
 # The release stage shown beside the version (the dashboard, the README badge, the
 # GitHub Release title) while Morpheus is not finalized; '' once it is. The version
@@ -642,6 +642,16 @@ STORAGES = {
 }
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# The country database core/geo.py reads when Cloudflare names no country (DB-IP's
+# free IP to Country Lite file, refreshed monthly by core.tasks.update_geoip_database).
+# The image puts it in /app/geo; a store without the file knows no country.
+# Tests never read a developer's local file: a test that wants a country patches core.geo.
+GEOIP_COUNTRY_DB = (
+    ''
+    if _RUNNING_TESTS
+    else config('GEOIP_COUNTRY_DB', default=str(BASE_DIR / 'geo' / 'country.mmdb'))
+)
 
 USE_S3 = config('USE_S3', default=False, cast=bool)
 if USE_S3:

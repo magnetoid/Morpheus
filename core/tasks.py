@@ -387,6 +387,16 @@ def check_for_updates() -> dict:
     return status
 
 
+@shared_task(name='core.tasks.update_geoip_database', time_limit=600, soft_time_limit=540)
+def update_geoip_database() -> bool:
+    """Fetch this month's country database (core/geo_fetch.py) into place."""
+    from django.conf import settings
+
+    from core.geo_fetch import fetch
+
+    return fetch(settings.GEOIP_COUNTRY_DB)
+
+
 @shared_task(name='core.tasks.clear_expired_sessions', time_limit=300, soft_time_limit=240)
 def clear_expired_sessions() -> None:
     """Delete expired sessions (database-backed). Nothing ever ran Django's

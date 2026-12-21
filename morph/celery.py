@@ -62,6 +62,11 @@ _CORE_BEAT_SCHEDULE = {
     },
     # Expired sessions are deleted daily: database sessions are never removed
     # otherwise, and every store had a row per crawler hit until v0.113.0.
+    # The country database core/geo.py reads; DB-IP publishes a new one each month.
+    'core-update-geoip': {
+        'task': 'core.tasks.update_geoip_database',
+        'schedule': crontab(day_of_month='3,17', hour=3, minute=40),
+    },
     'core-clear-sessions': {
         'task': 'core.tasks.clear_expired_sessions',
         'schedule': crontab(hour=4, minute=15),  # 04:15 UTC daily

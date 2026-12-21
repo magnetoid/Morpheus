@@ -1196,9 +1196,9 @@ the app: `CartService.add_item` (a download, against the connection), `create_fr
 line), a draft's `convert_to_order` and `edit_order`. A line that ships is judged by its shipping
 country; a download by the address country, else the stated `buyer_country` (orders declares it on
 `CHECKOUT_FIELDS` as a required `country` field when a cart of downloads holds a restricted
-product, so the wallet buttons step aside), and by the connection country (`CF-IPCountry`; `XX`,
-`T1`, a missing header and a verified API client give none; a Bearer header alone proves nothing, and a missing country never refuses).
-Dawnchild is not behind Cloudflare, so there only the buyer's word counts. The page stays the same for
+product, so the wallet buttons step aside), and by the connection country (`core.geo.country`: `CF-IPCountry`,
+else the store's own country database; a verified API client gives none; a Bearer header alone proves nothing,
+and a missing country never refuses). The page stays the same for
 every visitor (`pdp_below_price` block, "Sold in: …"); its script asks `/books/sale-check/<id>/`
 (`private, no-store`) and disables the cart button for a blocked download. Offers carry
 `eligibleRegion` / `ineligibleRegion`; an `only` with no country claims no region. The suggestion
@@ -2334,6 +2334,18 @@ part whole. Guarded by `shipping/tests/test_organization_shipping.py`,
 `returns_portal/tests/test_return_terms.py`, `catalog/tests/test_brand.py`, `test_variant_axes.py`,
 `seo/tests/test_schema_editor.py`, `test_article_markup.py`, `test_sitemap_images.py` and
 `booking_marketplace/tests/test_listing_claims.py`.
+
+**Convention — a visit's country is one function, and no address leaves the store (v0.231.0).** `core/geo.py:country(request)`
+answers for analytics, the sale-country rule and markets: Cloudflare's `CF-IPCountry` (not `XX` or `T1`), else the
+visitor's address (`core.ratelimit.client_ip_address`, public addresses only) looked up in DB-IP's free country file at
+`GEOIP_COUNTRY_DB` (`/app/geo/country.mmdb`). The image fetches it at build (`python -m core.geo_fetch`, never failing the
+build) and `core.tasks.update_geoip_database` refreshes it twice a month in the worker, which shares the `geo_data` volume with
+web (a refresh in the worker's own filesystem would never reach a request); a file replaces the old one only once it opens and
+answers a lookup. Hyper, Irving and Dawnchild sent no Cloudflare label, so their Countries report was all "Not known". Never
+read `HTTP_CF_IPCOUNTRY` in an app, and never send an address to an online lookup. Its licence (CC BY 4.0) asks for the
+"IP Geolocation by DB-IP" credit beside the countries it fills (both analytics country reports, while the file is in use).
+Tests read no file (`GEOIP_COUNTRY_DB` is empty under tests) and patch `core.geo._reader`. DB-IP answers 403 to urllib's
+own user agent. Guarded by `core/tests/test_geo.py`.
 
 **Convention — a store fact comes from the app that owns it (v0.218.0).** `core/store_facts.py:collect()`
 fires `STORE_FACTS`; returns_portal (return window and postage), shipping (countries and delivery days),

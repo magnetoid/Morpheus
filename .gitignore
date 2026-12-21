@@ -74,3 +74,6 @@ README.html
 
 # Local AI-session screenshots / scratch images
 ai-overhaul.png
+
+# The country database core/geo.py reads (fetched by manage.py update_geoip)
+/geo/

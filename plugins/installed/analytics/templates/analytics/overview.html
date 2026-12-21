@@ -72,6 +72,7 @@
         <span>{{ r.label }}</span><strong>{{ r.visits }} · {{ r.share }}%</strong>
       </div>
       {% empty %}<p class="text-sm text-[color:var(--text-muted)]">No visits yet.</p>{% endfor %}
+      {% if b.by == 'country' and geo_credit %}<p class="text-xs text-[color:var(--text-muted)] mt-2"><a class="hover:underline" href="https://db-ip.com" target="_blank" rel="noopener" hx-boost="false">IP Geolocation by DB-IP</a></p>{% endif %}
     </div>
     {% endfor %}
   </div>

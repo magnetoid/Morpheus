@@ -302,9 +302,18 @@ def overview(request):
             'agent_activity': agent_activity(days=days),
             'forecast': predictive_trends(days=days),
             'days': days,
+            'geo_credit': _geo_credit(),
             'active_nav': 'analytics',
         },
     )
+
+
+def _geo_credit() -> bool:
+    """Whether countries come from the store's own database, whose licence
+    (DB-IP, CC BY 4.0) asks for a credit beside what it fills."""
+    from core import geo  # noqa: PLC0415
+
+    return geo.in_use()
 
 
 #: The periods the Sources and Search terms pages offer.
@@ -336,6 +345,7 @@ def sources_view(request):
             'periods': _PERIODS,
             'dimensions': [(key, label) for key, (label, _cols) in DIMENSIONS.items()],
             'by_label': DIMENSIONS[report['by']][0],
+            'geo_credit': _geo_credit(),
             'active_nav': 'analytics',
         },
     )

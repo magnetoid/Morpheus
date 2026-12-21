@@ -128,6 +128,15 @@ COPY --chown=morpheus:morpheus . /app
 RUN mkdir -p /app/backups /app/media \
  && chown morpheus:morpheus /app/backups /app/media
 
+# The country database core/geo.py looks visitors up in when Cloudflare names no
+# country (DB-IP IP to Country Lite, CC BY 4.0). Fetched at every build, so each
+# deploy carries a recent one, and refreshed monthly in place by
+# core.tasks.update_geoip_database, so the directory belongs to the app user. A
+# failed download never fails the build: the store then knows no country, as before.
+RUN mkdir -p /app/geo \
+ && python -m core.geo_fetch /app/geo/country.mmdb \
+ && chown -R morpheus:morpheus /app/geo
+
 # Ensure the entrypoint is executable inside the image even if the host bit was lost.
 RUN chmod +x /app/scripts/docker-entrypoint.sh
 
