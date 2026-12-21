@@ -207,10 +207,14 @@ class SharedVolumeTests(SimpleTestCase):
     """The worker refreshes the file; web must read that same file."""
 
     def test_web_and_worker_share_the_geo_volume(self):
-        import yaml
+        import re
 
-        compose = yaml.safe_load(Path('docker-compose.yml').read_text())
-        for service in ('web', 'worker'):
-            with self.subTest(service=service):
-                self.assertIn('geo_data:/app/geo', compose['services'][service]['volumes'])
-        self.assertIn('geo_data', compose['volumes'])
+        compose = Path('docker-compose.yml').read_text()
+
+        def service(name):
+            return re.search(rf'^  {name}:\n(.*?)(?=^  \S|^\S)', compose, re.M | re.S).group(1)
+
+        for name in ('web', 'worker'):
+            with self.subTest(service=name):
+                self.assertIn('- geo_data:/app/geo', service(name))
+        self.assertRegex(compose, r'(?m)^volumes:(?:\n  \w+:)*\n  geo_data:')
