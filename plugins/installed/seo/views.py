@@ -763,7 +763,12 @@ def audit_page(request):
         return redirect('seo_dashboard:audit')
     from plugins.installed.seo.models import SeoAuditResult
 
-    rows = SeoAuditResult.objects.order_by('score')[:100]
+    # Each row links its product: load them with the rows, not one query per row.
+    rows = (
+        SeoAuditResult.objects.select_related('content_type')
+        .prefetch_related('target')
+        .order_by('score')[:100]
+    )
     return render(request, 'seo/audit.html', {'rows': rows, 'active_nav': 'seo'})
 
 

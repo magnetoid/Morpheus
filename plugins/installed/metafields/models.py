@@ -25,8 +25,29 @@ class MetafieldManager(models.Manager):
         Metafield.objects.delete_for(product, namespace='', key='warranty_months')
     """
 
+    def prefetch(self, instances) -> list:
+        """Load every field of these objects (one model) in one query, so each
+        ``for_obj`` on them reads from memory. A feed or a list that asks for
+        every row's fields used to cost one query per row and namespace."""
+        instances = list(instances)
+        if not instances:
+            return instances
+        ct = ContentType.objects.get_for_model(type(instances[0]))
+        by_id: dict[str, dict[str, dict[str, Any]]] = {str(i.pk): {} for i in instances}
+        for m in self.filter(content_type=ct, object_id__in=list(by_id)):
+            full_key = f'{m.namespace}.{m.key}' if m.namespace else m.key
+            by_id[m.object_id].setdefault(m.namespace, {})[full_key] = m.typed_value
+        for instance in instances:
+            instance._metafields_prefetched = by_id[str(instance.pk)]
+        return instances
+
     def for_obj(self, instance, *, ns: str | None = None) -> dict[str, Any]:
         """Return a flat ``{"namespace.key": typed_value}`` dict."""
+        prefetched = getattr(instance, '_metafields_prefetched', None)
+        if prefetched is not None:
+            if ns is not None:
+                return dict(prefetched.get(ns, {}))
+            return {k: v for fields in prefetched.values() for k, v in fields.items()}
         ct = ContentType.objects.get_for_model(type(instance))
         qs = self.filter(content_type=ct, object_id=str(instance.pk))
         if ns is not None:

@@ -10,10 +10,11 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase
 
+from plugins.installed.admin_dashboard.tests._shell import shell_source
 from plugins.installed.catalog.models import Product
 
 _APP = Path(settings.BASE_DIR) / 'plugins/installed/admin_dashboard'
-_BASE = (_APP / 'templates/admin_dashboard/base.html').read_text()
+_BASE = shell_source()
 _JS = (_APP / 'static/admin_dashboard/dashboard.js').read_text()
 _MOTION = (_APP / 'static/admin_dashboard/motion.css').read_text()
 

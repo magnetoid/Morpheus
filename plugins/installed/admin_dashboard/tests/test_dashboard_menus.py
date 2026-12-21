@@ -23,6 +23,7 @@ from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase
 from djmoney.money import Money
 
+from plugins.installed.admin_dashboard.tests._shell import shell_source
 from plugins.installed.catalog.models import Product
 
 _ROOT = Path(settings.BASE_DIR)
@@ -42,7 +43,7 @@ class OneMenuControllerTests(SimpleTestCase):
         js = _JS.read_text(encoding='utf-8')
         self.assertIn('Morph.menus = (function', js)
         self.assertEqual(js.count("querySelectorAll('[data-dropdown]')"), 1)
-        base = _BASE.read_text(encoding='utf-8')
+        base = shell_source()
         self.assertNotIn("querySelectorAll('[data-dropdown]')", base)
         self.assertNotIn("'user-menu-panel').style", base)
 
@@ -67,7 +68,7 @@ class OneMenuControllerTests(SimpleTestCase):
     def test_a_closed_menu_stays_hidden_whatever_its_own_display(self):
         # The date range panel carries an inline display: flex, which beats the
         # browser's rule that hides a closed popover.
-        css = _BASE.read_text(encoding='utf-8')
+        css = shell_source()
         self.assertIn(
             'display: none !important', _rule(css, '.dropdown-menu[popover]:not(:popover-open)')
         )
@@ -86,7 +87,7 @@ class OneMenuControllerTests(SimpleTestCase):
         self.assertEqual(floating, [])
 
     def test_the_phone_drawer_sits_above_its_backdrop(self):
-        css = _BASE.read_text(encoding='utf-8')
+        css = shell_source()
         drawer = re.search(r'z-index:\s*(\d+)', _rule(css, '#sidebar.sidebar'))
         backdrop = re.search(r'z-index:\s*(\d+)', _rule(css, '#sidebar-backdrop'))
         self.assertTrue(drawer and backdrop)

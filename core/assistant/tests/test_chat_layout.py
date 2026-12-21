@@ -88,7 +88,11 @@ class LindaChatLayoutTests(TestCase):
         """
         import re
 
-        html = self._html()
+        from django.contrib.staticfiles import finders
+
+        # The shell's rules live in a cached stylesheet since v0.231.1.
+        with open(finders.find('admin_dashboard/shell.css'), encoding='utf-8') as fh:
+            html = self._html() + fh.read()
         rules = ' '.join(re.findall(r'#sidebar\s*\{([^}]*)\}', html))
         self.assertIn('position: sticky', rules)
         self.assertRegex(rules, r'height:\s*100dvh')
