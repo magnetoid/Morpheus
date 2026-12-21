@@ -97,8 +97,24 @@ class HyperPageTests(TestCase):
         html = self.client.get('/').content.decode()
         self.assertIn('Hyperbaric chambers, chosen with you.', html)
         self.assertIn('Featured products', html)
-        for section in ('Three chamber lines', 'What is inside', 'Made to your brand'):
+        for section in (
+            'Three chamber lines',
+            'What is inside',
+            'Made to your brand',
+            'Who makes the chambers',
+            'Tested before it ships',
+            'Questions buyers ask',
+        ):
             self.assertIn(section, html)
+        # Four audiences, four custom-build options, and the FAQ opens and closes.
+        self.assertEqual(html.count('<li><h3>'), 4)
+        self.assertIn('Sports clubs and gyms', html)
+        self.assertIn('Your size and layout', html)
+        self.assertGreaterEqual(html.count('<details class="hx-faq__item"'), 6)
+        # The maker's figures are said to be the maker's.
+        self.assertIn('Olive Oxygen', html)
+        for cert in ('CE', 'PED', 'ISO', 'UKCA'):
+            self.assertIn(f'<li>{cert}</li>', html)
         # Hyper asks for the quote form as a dialog: one on every page.
         self.assertEqual(html.count('<dialog id="quote-dialog"'), 1)
         self.assertIn('Oxy chamber', html)
