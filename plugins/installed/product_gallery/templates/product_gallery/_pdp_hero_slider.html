@@ -313,7 +313,9 @@ Backward compatible with single-image / no-image products:
       if (i < 0) i = 0;
       if (i >= slides.length) i = slides.length - 1;
       current = i;
-      slides[i].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      // Scroll the track alone. Bringing the slide into view scrolled the page too
+      // whenever its top was off screen, and the arrow moved out from under the pointer.
+      track.scrollTo({ left: slides[i].offsetLeft - slides[0].offsetLeft, behavior: 'smooth' });
       thumbs.forEach((t, idx) => t.setAttribute('aria-selected', String(idx === i)));
       if (prev) prev.setAttribute('aria-disabled', String(i === 0));
       if (next) next.setAttribute('aria-disabled', String(i === slides.length - 1));
