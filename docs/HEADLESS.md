@@ -41,6 +41,27 @@ query Products($first: Int!, $category: String) {
 }
 ```
 
+### Browse it a page at a time, with the shop's filters
+
+```graphql
+query Shelf($after: String, $filter: ProductListingFilter, $sort: String) {
+  productsConnection(first: 24, after: $after, filter: $filter, sort: $sort) {
+    totalCount
+    nodes { slug name price { amount currency } }
+    pageInfo { hasNextPage endCursor }
+    facets { key label lazy options { value label count selected } }
+    sorts { key label }
+  }
+}
+```
+
+`products` stops at 100. `productsConnection` narrows and orders exactly as the shop's product list does
+(`catalog/listing.py`): `filter` takes `search`, `category` (with its subcategories), `collection`, `tag`,
+`featured`, `priceMin`, `priceMax` and `choices`, a list of `{ key, values }` where a key is one the
+`facets` list names (an attribute as `attr_<slug>`, or an app's filter such as the book app's `genre` or
+`author`). Pass `endCursor` back as `after` for the next page. A facet marked `lazy` lists only its chosen
+options; ask again with `expandFacet: "<key>"` for all of them. `sort` takes a key from `sorts`.
+
 ### Fill the basket
 
 ```graphql

@@ -81,14 +81,7 @@ def _surface_reorder(request, surface, products):
 def product_list(request):
     """Product list with merchant-friendly facets: category, tag, price range,
     attribute facets (size/color/brand/...), and sort."""
-    from decimal import Decimal, InvalidOperation
-    from django.db.models import Q
-    from plugins.installed.catalog.models import (
-        Attribute,
-        AttributeValue,
-        Category,
-        Product,
-    )
+    from plugins.installed.catalog.models import Product
 
     # prefetch_related('images') feeds the cache-friendly primary_image property
     # so each product card resolves its cover from memory, not a per-row query
@@ -104,35 +97,6 @@ def product_list(request):
     q = (request.GET.get('q') or '').strip()
     if q:
         qs = _apply_search(qs, q)
-
-    # Category filter — the category and its active subcategories, by primary
-    # category or cross-listing (catalog/category_tree.py), as category_detail lists.
-    cat_slug = (request.GET.get('category') or '').strip()
-    if cat_slug:
-        from plugins.installed.catalog.category_tree import in_categories  # noqa: PLC0415
-
-        cat = Category.objects.filter(slug=cat_slug, is_active=True).first()
-        qs = qs.filter(in_categories([cat]) if cat else Q(pk__in=[])).distinct()
-
-    # Collection filter — `?collection=<slug>` (curated merchandising sets;
-    # the PDP "Featured in" chips link here so a shopper can browse the set).
-    col_slug = (request.GET.get('collection') or '').strip()
-    if col_slug:
-        qs = qs.filter(collections__slug=col_slug)
-
-    # Tag filter
-    tag_slug = (request.GET.get('tag') or '').strip()
-    selected_tag_obj = None
-    if tag_slug:
-        # Match by slug OR name — product cards link by tag.slug while the tag
-        # itself is stored by name, so a name-only filter missed slugged links.
-        from django.db.models import Q  # noqa: PLC0415
-
-        qs = qs.filter(Q(tags__name__iexact=tag_slug) | Q(tags__slug__iexact=tag_slug))
-        # Editorial copy for the tag landing (title + description below it).
-        from plugins.installed.catalog.models import TagProfile  # noqa: PLC0415
-
-        selected_tag_obj = TagProfile.for_tag(tag_slug)
 
     # Book filters — `?author=Hanna Rieder`, `?publisher=Pelican Press`.
     # Model-first (BookProduct) with a legacy book.* metafield fallback.
@@ -150,51 +114,25 @@ def product_list(request):
         except Exception:  # noqa: BLE001
             pass
 
-    # Price range
+    # Category, collection, tag, price, attribute values, the filters other apps own (the
+    # book app: genre, topic, author, format, length) and the sort: one rule, shared with
+    # GraphQL's productsConnection (catalog/listing.py).
+    from plugins.installed.catalog.listing import narrow  # noqa: PLC0415
+
+    cat_slug = (request.GET.get('category') or '').strip()
+    col_slug = (request.GET.get('collection') or '').strip()
+    tag_slug = (request.GET.get('tag') or '').strip()
     pmin = request.GET.get('price_min')
     pmax = request.GET.get('price_max')
-    try:
-        if pmin:
-            qs = qs.filter(price__gte=Decimal(pmin))
-        if pmax:
-            qs = qs.filter(price__lte=Decimal(pmax))
-    except (InvalidOperation, TypeError):
-        pass
-
-    # Attribute facets — `?attr_<slug>=value1,value2`.
-    selected_attrs: dict[str, list[str]] = {}
-    for key, raw in request.GET.lists():
-        if not key.startswith('attr_'):
-            continue
-        attr_slug = key[len('attr_') :]
-        values = [
-            v for chunk in raw for v in (chunk.split(',') if isinstance(chunk, str) else []) if v
-        ]
-        if not values:
-            continue
-        selected_attrs[attr_slug] = values
-        q_obj = Q(
-            productattribute__attribute__slug=attr_slug, productattribute__values__slug__in=values
-        ) | Q(
-            variants__attribute_values__attribute__slug=attr_slug,
-            variants__attribute_values__slug__in=values,
-        )
-        qs = qs.filter(q_obj)
-
-    qs = qs.distinct()
-
-    # Filters other apps own (the book app: genre, topic, author, format, length).
-    listing = hook_registry.filter(
-        MorpheusEvents.LISTING_FACETS,
-        {'queryset': qs, 'facets': [], 'sorts': [], 'chosen': {}},
-        params=request.GET,
-        surface='product_list',
-    )
-    if not isinstance(listing, dict) or listing.get('queryset') is None:
-        listing = {'queryset': qs, 'facets': [], 'sorts': [], 'chosen': {}}
-    qs = listing['queryset']
-    listing_facets = listing.get('facets') or []
-    chosen_facets = listing.get('chosen') or {}
+    listing = narrow(qs, request.GET)
+    qs = listing.queryset
+    selected_tag_obj = listing.tag_profile
+    selected_attrs = listing.selected_attributes
+    listing_facets = listing.facets
+    chosen_facets = listing.chosen
+    sort = listing.sort
+    listing_sorts = listing.sorts
+    facets = listing.attribute_facets
 
     # A long filter panel (a facet the owning app marks `lazy`) arrives with its chosen
     # options only and fetches the whole list when opened: the same listing, with
@@ -221,55 +159,6 @@ def product_list(request):
         if facet.get('lazy'):
             _panel_qs['facet_panel'] = facet['key']
             facet['options_url'] = f'{request.path}?{_panel_qs.urlencode()}'
-
-    # Sort
-    sort = (request.GET.get('sort') or 'for_you').strip()
-    sort_map = {
-        'for_you': ('-created_at',),  # Base sort, dynamically reordered later
-        'newest': ('-created_at',),
-        'oldest': ('created_at',),
-        'price_asc': ('price',),
-        'price_desc': ('-price',),
-        'name': ('name',),
-    }
-    extra_sorts = [s for s in listing.get('sorts') or [] if len(s) == 3]
-    for key, _label, order in extra_sorts:
-        sort_map[key] = tuple(order)
-    qs = qs.order_by(*sort_map.get(sort, ('-created_at',)))
-    listing_sorts = [('newest', gettext('Newest')), ('name', gettext('Title A–Z'))]
-    listing_sorts += [(k, label) for k, label, _o in extra_sorts if k == 'author']
-    listing_sorts += [('price_asc', gettext('Price ↑')), ('price_desc', gettext('Price ↓'))]
-    listing_sorts += [(k, label) for k, label, _o in extra_sorts if k != 'author']
-
-    # Build facet panel: the values any listed product (or its variants) carries, for
-    # every filterable attribute at once — four queries however many filters there are
-    # (it was three per attribute, two of them embedding the whole product query).
-    facet_attributes = list(
-        Attribute.objects.filter(is_filterable=True).order_by('sort_order', 'name')
-    )
-    facets = []
-    if facet_attributes:
-        value_ids = set(
-            AttributeValue.objects.filter(
-                attribute__in=facet_attributes, productattribute__product__in=qs
-            ).values_list('id', flat=True)
-        ) | set(
-            AttributeValue.objects.filter(
-                attribute__in=facet_attributes, productvariant__product__in=qs
-            ).values_list('id', flat=True)
-        )
-        values_by_attr: dict = {}
-        for value in AttributeValue.objects.filter(id__in=value_ids).order_by('sort_order', 'name'):
-            values_by_attr.setdefault(value.attribute_id, []).append(value)
-        for attr in facet_attributes:
-            if values_by_attr.get(attr.id):
-                facets.append(
-                    {
-                        'attr': attr,
-                        'values': values_by_attr[attr.id],
-                        'selected': set(selected_attrs.get(attr.slug, [])),
-                    }
-                )
 
     # Pagination — 60 per page. ?page=N navigates; a number past the end 404s
     # rather than silently serving page 1 under its own canonical.

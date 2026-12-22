@@ -284,6 +284,13 @@ GraphQL `products(category:)` query, Linda's product tools and the dashboard cou
 Never filter on `category__slug` alone; a parent then shows nothing unless every
 product is cross-listed by hand. Guarded by `storefront/tests/test_category_tree.py`.
 
+**Convention — a product list is narrowed by one rule (v0.233.0).** `catalog/listing.py:narrow(qs, params)`
+applies the category subtree, collection, tag, price, `attr_<slug>` values, then `LISTING_FACETS`, then the
+sort, and describes the filters. The shop's product list and GraphQL's `productsConnection` (cursor pages,
+`ProductListingFilter`, `facets`, `sorts`, `expandFacet` for a lazy facet) both call it; search, pagination
+and how filters are shown stay with each caller. A new filter goes there, never into one door. Guarded by
+`catalog/tests/test_listing.py` and `test_products_connection.py`.
+
 **Convention — a listing's extra filters come from the app that owns the data (v0.114.0).** The
 storefront's product list fires `LISTING_FACETS` after its own filters; book_product answers with
 genre, topic, author, format and length (`book_product/listing_facets.py`: OR inside a facet, AND

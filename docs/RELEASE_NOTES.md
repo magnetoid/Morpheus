@@ -15,6 +15,13 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.233.0 — 2026-12-22
+
+**Browse the whole catalogue over GraphQL**
+
+- GraphQL's new productsConnection lists every product a page at a time, with a total, cursors, and the same filters and sorts as the shop's product list: category with its subcategories, collection, tag, price, attributes, and each app's own filters (the book app's genre, topic, author, format and length).
+- The shop's product list and GraphQL now narrow products through one rule (catalog/listing.py), so the two can never offer different filters.
+
 ## v0.232.1 — 2026-12-22
 
 **A browser buys under every theme in CI**
