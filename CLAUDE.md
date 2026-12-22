@@ -2003,7 +2003,7 @@ afterwards by `importers.fetch_images`, once per product and address (`SourceMap
 `catalog/bundles.py:set_components` (the editor's "In this bundle" card, Linda's `products.set_bundle`): at most 20
 lines, no bundle inside a bundle, no service, a product sold in several forms named by its variant. Inventory turns an
 order line into stock through `bundles.stock_lines`, so one bundle line holds, sells, releases and restocks each
-component; the order keeps one line. Pages and feeds read `product_availability`, which asks the components
+component; the order keeps one line, and records what each bundle line held in `metadata['bundle_lines']` when it is first held, so a return or an edit after the contents change counts what was sold. A bundle with tracking off counts nothing. Pages and feeds read `product_availability`, which asks the components
 (`_bundle_availability`), the cart refuses more than they cover (`inventory.bundles_left`), and a bundle with contents
 has no Stock card. A bundle with no contents is sold as itself, as before. Guarded by `catalog/tests/test_bundles.py`,
 `test_bundle_surfaces.py` and `inventory/tests/test_bundle_stock.py`.

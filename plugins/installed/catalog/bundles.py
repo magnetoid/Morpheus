@@ -113,13 +113,13 @@ def stock_lines(product, variant, quantity: int) -> list:
     A bundle with contents takes each component's variant (the one named, else
     the product's one stock variant) times its quantity; a component whose
     product counts no stock is left out. Anything else, an empty bundle too,
-    takes its own variant."""
+    takes its own variant. A product with tracking off takes nothing."""
     from plugins.installed.catalog.variants import stock_variant  # noqa: PLC0415
 
+    if product is not None and getattr(product, 'track_inventory', True) is False:
+        return []  # the merchant said not to count this one, bundle or not
     lines = components(product)
     if not lines:
-        if product is not None and getattr(product, 'track_inventory', True) is False:
-            return []
         own = variant or stock_variant(product)
         return [(own, quantity)] if own is not None else []
     out = []

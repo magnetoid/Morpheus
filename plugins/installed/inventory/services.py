@@ -82,11 +82,20 @@ class InventoryService:
 
         movements = 0
         backordered: list[tuple] = []
+        sold = _bundle_snapshot(order)
+        recorded = dict(sold)
         for item in order.items.select_related('variant', 'product').all():
             if item.quantity <= 0:
                 continue
-            for variant, wanted in _line_stock(item):
+            lines = _line_stock(item, snapshot=sold)
+            if _is_bundle_line(item) and str(item.pk) not in recorded:
+                recorded[str(item.pk)] = [
+                    [str(variant.pk), units // item.quantity] for variant, units in lines
+                ]
+            for variant, wanted in lines:
                 movements += cls._reserve_line(order, ref, variant, wanted, backordered)
+        if recorded != sold:
+            _record_bundle_snapshot(order, recorded)
         for variant, short in backordered:
             order.log_event(
                 'backordered',
@@ -458,6 +467,7 @@ class InventoryService:
             )
         }
         movements = 0
+        snapshot = _bundle_snapshot(return_request.order)
         for entry in return_request.items or []:
             oi = items_by_id.get(str(entry.get('order_item_id', '')))
             qty = int(entry.get('quantity', 0) or 0)
@@ -466,7 +476,7 @@ class InventoryService:
             # The variants the sale took the units from, found the way checkout
             # found them: a line that names no variant sold its product's one,
             # and a bundle sold its components'.
-            for variant, units in _line_stock(oi, qty):
+            for variant, units in _line_stock(oi, qty, snapshot=snapshot):
                 movements += cls._restock_line(variant, units, rma)
         return movements
 
@@ -544,13 +554,50 @@ def _levels(reference: str, movement_type: str) -> set:
     )
 
 
-def _line_stock(item, quantity: int | None = None) -> list:
+#: Where an order keeps what each of its bundle lines held when it was placed:
+#: ``{order item id: [[variant id, units per bundle], ...]}``. A bundle's contents
+#: may change after the sale; a return, an edit's new hold and a cancel must
+#: still count what was sold.
+BUNDLE_SNAPSHOT_KEY = 'bundle_lines'
+
+
+def _is_bundle_line(item) -> bool:
+    return getattr(getattr(item, 'product', None), 'product_type', '') == 'bundle'
+
+
+def _bundle_snapshot(order) -> dict:
+    found = (getattr(order, 'metadata', None) or {}).get(BUNDLE_SNAPSHOT_KEY)
+    return dict(found) if isinstance(found, dict) else {}
+
+
+def _record_bundle_snapshot(order, recorded: dict) -> None:
+    """Write the bundle record into the order's stored metadata, merged with what
+    is stored now, so a stale copy of the order loses nothing else."""
+    model = type(order)
+    with transaction.atomic():
+        row = model.objects.select_for_update().filter(pk=order.pk).first()
+        if row is None:
+            return
+        meta = dict(row.metadata or {})
+        meta[BUNDLE_SNAPSHOT_KEY] = recorded
+        model.objects.filter(pk=order.pk).update(metadata=meta)
+    order.metadata = {**(order.metadata or {}), BUNDLE_SNAPSHOT_KEY: recorded}
+
+
+def _line_stock(item, quantity: int | None = None, *, snapshot: dict | None = None) -> list:
     """The (variant, units) an order line takes from stock: its variant, its
     product's one stock variant, or a bundle's components
-    (``catalog.bundles.stock_lines``). [] when it counts none."""
+    (``catalog.bundles.stock_lines``). A bundle line already sold reads what it
+    held then from ``snapshot``. [] when it counts none."""
     from plugins.installed.catalog.bundles import stock_lines  # noqa: PLC0415
 
     qty = item.quantity if quantity is None else quantity
+    held = (snapshot or {}).get(str(item.pk))
+    if held is not None:
+        from plugins.installed.catalog.models import ProductVariant  # noqa: PLC0415
+
+        variants = ProductVariant.objects.in_bulk([vid for vid, _ in held])
+        return [(variants[_uuid(vid)], per * qty) for vid, per in held if _uuid(vid) in variants]
     product = getattr(item, 'product', None)
     if product is None:
         return [(item.variant, qty)] if item.variant_id else []
@@ -775,6 +822,15 @@ def _availability_from_stock(product_pk) -> str:
     if any(policy == 'continue' for _vid, policy in tracked):
         return 'backorder'
     return 'out_of_stock'
+
+
+def _uuid(value):
+    import uuid  # noqa: PLC0415
+
+    try:
+        return uuid.UUID(str(value))
+    except ValueError:
+        return value
 
 
 def _bundle_availability(product) -> str:

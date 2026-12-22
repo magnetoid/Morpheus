@@ -118,3 +118,26 @@ class BundleStockTests(TestCase):
         self.assertIsNone(card(self.kit))
         bundles.set_components(self.kit, [])
         self.assertIsNotNone(card(self.kit))
+
+    def test_a_return_restocks_what_was_sold_even_after_the_bundle_changed(self):
+        order = self._order(1)
+        InventoryService.commit_for_order(order)
+        bundles.set_components(self.kit, [{'code': 'LAMP', 'quantity': 3}])  # bulbs gone
+        line = order.items.get()
+        rma = SimpleNamespace(
+            rma_number='RMA-2',
+            id='y',
+            order=order,
+            items=[{'order_item_id': str(line.id), 'quantity': 1}],
+        )
+        InventoryService.restock_for_return(rma)
+        self.assertEqual(self._level(self.lamp_v).quantity, 5)  # 5 - 1 + 1
+        self.assertEqual(self._level(self.bulb_v).quantity, 10)  # 10 - 3 + 3
+
+    def test_a_bundle_that_counts_no_stock_takes_none_anywhere(self):
+        self.kit.track_inventory = False
+        self.kit.save()
+        InventoryService.set_quantity(self.bulb_v, self.main, 0)
+        self.assertEqual(product_availability(self.kit), 'in_stock')
+        self._order(2)  # the cart and checkout let it through
+        self.assertEqual(self._level(self.lamp_v).reserved_quantity, 0)
