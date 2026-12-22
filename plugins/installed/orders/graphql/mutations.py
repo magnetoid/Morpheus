@@ -124,13 +124,29 @@ class OrdersMutationExtension:
             # add to — and read back — another visitor's cart). The session is
             # derived from the request cookie; mint one when absent so the
             # anonymous cart gets a real owner instead of the shared ''-key cart.
-            session_key = ''
-            if request is not None and hasattr(request, 'session'):
-                if not request.session.session_key:
-                    request.session.create()
-                session_key = request.session.session_key or ''
+            from plugins.installed.orders import cart_tokens
+            from plugins.installed.orders.models import Cart
 
-            cart = CartService.get_or_create_cart(session_key=session_key, customer=customer)
+            # A headless shop's X-Cart-Token names its anonymous cart (R12); no session
+            # is minted for it.
+            cart = None
+            token_cart_id = cart_tokens.header_cart_id(request)
+            if token_cart_id and customer is None:
+                cart = Cart.objects.filter(id=token_cart_id, customer__isnull=True).first()
+            # A cookieless shop (either token) keeps no session; a browser does.
+            keeps_session = (
+                cart is None
+                and request is not None
+                and hasattr(request, 'session')
+                and not getattr(request, '_morpheus_customer_token', False)
+            )
+            if cart is None:
+                session_key = ''
+                if keeps_session:
+                    if not request.session.session_key:
+                        request.session.create()
+                    session_key = request.session.session_key or ''
+                cart = CartService.get_or_create_cart(session_key=session_key, customer=customer)
             currency = ''
             if request is not None and hasattr(request, 'session'):
                 currency = (request.session.get('display_currency') or '').strip().upper()
@@ -142,11 +158,7 @@ class OrdersMutationExtension:
                 currency=currency or None,
                 connection_country=connection_country(request),
             )
-            if (
-                request is not None
-                and hasattr(request, 'session')
-                and not request.session.get('cart_id')
-            ):
+            if keeps_session and not request.session.get('cart_id'):
                 request.session['cart_id'] = str(cart.id)
             return CartPayload(cart=cart, errors=[])
         except SoldByQuote as e:

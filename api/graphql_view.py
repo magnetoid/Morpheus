@@ -41,6 +41,24 @@ def attach_api_key(request: HttpRequest) -> None:
         request._morpheus_api_key = key
 
 
+def _apply_customer_token(request: HttpRequest) -> None:
+    """A headless shop's shopper: ``X-Customer-Token`` names who the request is for.
+
+    Read only when no Bearer token is sent (that is an agent or an integration). A header
+    that names nobody leaves the request anonymous, whatever its cookie says.
+    """
+    from core.auth import customer_tokens
+
+    token = request.META.get(customer_tokens.HEADER)
+    if not token or request.META.get('HTTP_AUTHORIZATION', '').startswith('Bearer '):
+        return
+    from django.contrib.auth.models import AnonymousUser
+
+    user = customer_tokens.user_for(token)
+    request.user = user if user is not None else AnonymousUser()
+    request._morpheus_customer_token = user is not None
+
+
 class MorpheusGraphQLView(GraphQLView):
     """GraphQL view with extra hardening."""
 
@@ -61,6 +79,7 @@ class MorpheusGraphQLView(GraphQLView):
                 attach_api_key(request)
         except Exception as e:  # noqa: BLE001 — never block the request on auth resolver
             logger.warning('agent_mcp: bearer auth resolver failed: %s', e, exc_info=True)
+        _apply_customer_token(request)
 
         if self.agent_only and not getattr(request, 'agent_capabilities', None):
             return JsonResponse(
@@ -117,6 +136,8 @@ class MorpheusGraphQLView(GraphQLView):
 
             is_authenticated = bool(
                 request.META.get('HTTP_AUTHORIZATION')
+                or request.META.get('HTTP_X_CUSTOMER_TOKEN')
+                or request.META.get('HTTP_X_CART_TOKEN')
                 or getattr(request, 'user', None)
                 and request.user.is_authenticated
                 or getattr(request, 'agent_capabilities', None)

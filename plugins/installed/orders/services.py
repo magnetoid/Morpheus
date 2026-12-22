@@ -1012,13 +1012,19 @@ def merge_session_cart_on_login(request, user) -> None:
     so we just match on ``customer=user``. Both lookups use ``.first()``
     because neither side is guaranteed to exist.
     """
+    from plugins.installed.orders import cart_tokens  # noqa: PLC0415
     from plugins.installed.orders.models import Cart  # noqa: PLC0415
 
-    session_key = getattr(getattr(request, 'session', None), 'session_key', '') or ''
-    if not session_key:
-        return
-
-    session_cart = Cart.objects.filter(session_key=session_key, customer=None).first()
+    # A headless shop signs in with its anonymous cart named by X-Cart-Token (R12).
+    session_cart = None
+    token_cart_id = cart_tokens.header_cart_id(request)
+    if token_cart_id:
+        session_cart = Cart.objects.filter(id=token_cart_id, customer=None).first()
+    if session_cart is None:
+        session_key = getattr(getattr(request, 'session', None), 'session_key', '') or ''
+        if not session_key:
+            return
+        session_cart = Cart.objects.filter(session_key=session_key, customer=None).first()
     if session_cart is None:
         return
 

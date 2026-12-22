@@ -597,7 +597,7 @@ def _siteverify(secret: str, token: str, ip: str = '') -> dict:
     return {'success': False, 'error-codes': ['siteverify-unreachable']}
 
 
-def verify_turnstile(request, action: str = '') -> bool:
+def verify_turnstile(request, action: str = '', token: str | None = None) -> bool:
     """Verify a Turnstile token server-side, the way Cloudflare's Spin wires it.
 
     True when Turnstile is off (not enforced). While it is on, the answer must say
@@ -609,7 +609,7 @@ def verify_turnstile(request, action: str = '') -> bool:
     if not cfg.get('turnstile_enabled'):
         return True
     secret = (cfg.get('turnstile_secret_key') or '').strip()
-    token = (request.POST.get('cf-turnstile-response') or '').strip()
+    token = (token or request.POST.get('cf-turnstile-response') or '').strip()
     if not (secret and token) or len(token) > TOKEN_MAX_LENGTH:
         return False
     result = _siteverify(secret, token, _client_ip(request))
@@ -735,8 +735,8 @@ def turnstile_widget(value='', form='', context=None, **kwargs):
     return (value or '') + html
 
 
-def turnstile_passes(value=True, request=None, form='', **kwargs):
+def turnstile_passes(value=True, request=None, form='', token=None, **kwargs):
     """BOT_CHECK_PASSES: verify the request's token when `form` is protected."""
     if not turnstile_protects(form) or request is None:
         return value
-    return verify_turnstile(request, action=turnstile_action(form))
+    return verify_turnstile(request, action=turnstile_action(form), token=token)

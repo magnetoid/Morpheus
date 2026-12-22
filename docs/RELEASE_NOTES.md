@@ -15,6 +15,15 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.234.0 — 2026-12-22
+
+**A headless shop signs shoppers in and keeps carts over GraphQL**
+
+- customerRequestCode and customerVerifyCode sign a shopper in with the store's emailed code and answer with a customer token, sent back as the X-Customer-Token header; customerSignOut ends every one of their tokens. Staff never get one, and an account with a second factor signs in on the store.
+- me, myOrders, myAddresses, saveAddress and deleteAddress give a signed-in shopper their own account.
+- A cart answers with cartToken: sent back as X-Cart-Token it keeps an anonymous cart without the store's cookie, for adding, reading and checking out, and becomes the shopper's when they sign in with it.
+- The storefront's code page and GraphQL check a code by one rule (the lock after five wrong codes, the per-address window). A GraphQL or API request that carries either header, or no session cookie at all, needs no CSRF token; CORS allows both headers.
+
 ## v0.233.0 — 2026-12-22
 
 **Browse the whole catalogue over GraphQL**
