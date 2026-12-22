@@ -48,6 +48,10 @@ def card(product, user=None) -> dict | None:
         return None
     if product.product_type in UNSTOCKED_TYPES:
         return None
+    from plugins.installed.catalog.bundles import components  # noqa: PLC0415
+
+    if components(product):
+        return None  # a bundle's stock is its contents' (the "In this bundle" card says so)
     variants = _stocked_variants(product)
     if not variants and product.product_type == 'variable':
         return None  # nothing to count until it has a variant that ships
