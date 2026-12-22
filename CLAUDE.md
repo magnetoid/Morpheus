@@ -2728,6 +2728,16 @@ with a token wraps its view in `core.auth.csrf.csrf_exempt_for_bearer` (a sessio
 is still checked; CORS keeps the header to the store's own origins), and its test posts
 with `enforce_csrf_checks=True` and no cookies (`api/tests_csrf_bearer.py`).
 
+**Convention — a browser buys under every theme in CI (v0.232.1).** The test client runs no script,
+applies no CSP and posts no real form, so a theme whose checkout script throws or is blocked passed every
+test. `storefront/tests/test_browser_checkout.py` (Playwright, a live server) adds a product with the page's
+own button, goes to checkout from the cart's own link, types the address, picks cash on delivery and places
+the order under each goods theme, failing on a page error or a `securitypolicyviolation`. It runs only with
+`MORPHEUS_BROWSER_TESTS=1` (CI's `browser-checkout` job, which fails on a skip); locally add
+`PLAYWRIGHT_CHANNEL=chrome` and a file or Postgres database, since an in-memory sqlite database is not shared
+with the thread Playwright's event loop runs in. A field tucked in a closed `<details>` is not filled, as a
+shopper would not, so a required field must never be tucked away. A new goods theme joins `THEMES`.
+
 **Landmine — an edge-cached page carries someone else's CSRF token.** The storefront marks its
 pages `public, s-maxage=60` (`storefront/middleware.py`), and a CDN that caches them (Montenegro's
 Cloudflare) serves the token minted for whoever filled the cache and drops `Set-Cookie`: every form
