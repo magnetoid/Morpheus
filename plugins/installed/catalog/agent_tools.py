@@ -873,3 +873,88 @@ def products_bulk_edit_tool(  # noqa: PLR0913
     return ToolResult(
         output={'products': result.products, 'prices': result.prices}, display=str(result)
     )
+
+
+def _bundle_output(product) -> dict:
+    from plugins.installed.catalog.bundles import components
+
+    return {
+        'id': str(product.pk),
+        'name': product.name,
+        'is_bundle': product.product_type == 'bundle',
+        'components': [
+            {
+                'product': line.product.name,
+                'sku': line.variant.sku if line.variant else line.product.sku,
+                'variant': line.variant.name if line.variant else '',
+                'quantity': line.quantity,
+            }
+            for line in components(product)
+        ],
+    }
+
+
+@tool(
+    name='products.bundle',
+    description=(
+        'What a bundle (a product of the type bundle) holds: each product or variant and how '
+        'many. Pass `id`, `sku` or `slug`. A bundle sells at its own price and its stock is '
+        "its components': it sells out when one of them does."
+    ),
+    scopes=['catalog.read'],
+    schema={'type': 'object', 'properties': _WHICH},
+)
+def products_bundle_tool(*, id: str = '', sku: str = '', slug: str = '') -> ToolResult:
+    product = _find(id=id, sku=sku, slug=slug)
+    if product is None:
+        raise ToolError('product not found — pass id, sku, or slug')
+    out = _bundle_output(product)
+    return ToolResult(output=out, display=f'{product.name}: {len(out["components"])} line(s)')
+
+
+@tool(
+    name='products.set_bundle',
+    description=(
+        'Set what a bundle holds, replacing its contents. `components` is a list of '
+        '{code, quantity}: `code` is a product SKU, a product address (slug) or a variant SKU '
+        '(a product sold in several forms needs its variant). Up to 20 lines, 1 to 99 units '
+        'each; no bundle inside a bundle and no service. An empty list empties it. The product '
+        'must already be of the type bundle.'
+    ),
+    scopes=['catalog.write'],
+    schema={
+        'type': 'object',
+        'properties': {
+            **_WHICH,
+            'components': {
+                'type': 'array',
+                'maxItems': 20,
+                'items': {
+                    'type': 'object',
+                    'properties': {
+                        'code': {'type': 'string'},
+                        'quantity': {'type': 'integer', 'minimum': 1, 'maximum': 99},
+                    },
+                    'required': ['code'],
+                },
+            },
+        },
+        'required': ['components'],
+    },
+)
+def products_set_bundle_tool(
+    *, components: list, id: str = '', sku: str = '', slug: str = ''
+) -> ToolResult:
+    from plugins.installed.catalog.bundles import BundleError, set_components
+
+    product = _find(id=id, sku=sku, slug=slug)
+    if product is None:
+        raise ToolError('product not found — pass id, sku, or slug')
+    try:
+        set_components(product, components)
+    except BundleError as e:
+        raise ToolError(str(e)) from None
+    out = _bundle_output(product)
+    return ToolResult(
+        output=out, display=f'{product.name} now holds {len(out["components"])} line(s)'
+    )

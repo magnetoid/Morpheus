@@ -15,6 +15,14 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.232.0 — 2026-12-22
+
+**Bundles**
+
+- Products: a product of the type Bundle now lists what it holds, under In this bundle on its editor: products or variants by SKU or address, and how many of each (up to 20 lines). It sells at its own price.
+- A bundle's stock is its contents': an order holds, sells, releases and restocks each product inside it, the cart refuses more bundles than they cover, and the shop page's markup and the shopping feeds say sold out when one of them is.
+- The product page lists what is in the bundle under the price, in every theme. Linda reads and sets a bundle's contents (products.bundle, products.set_bundle).
+
 ## v0.231.1 — 2026-12-21
 
 **Faster dashboard pages**

@@ -40,11 +40,64 @@ class CatalogPlugin(Plugin):
         self.register_hook(events.BRAIN_SIGNALS, self.on_brain_signals, priority=50)
         # Product text a shopper reads, for the store's other languages (core.i18n).
         self.register_hook(events.TRANSLATABLE_CONTENT, self.on_translatable_content, priority=10)
+        # What a bundle holds: its card on the product editor (v0.232.0).
+        self.register_hook(events.PRODUCT_FORM_CARDS, self.on_product_form_cards, priority=46)
+        self.register_hook(events.PRODUCT_FORM_SAVED, self.on_product_form_saved, priority=46)
         # A draft with a publish date goes live within a minute of it.
         self.register_celery_beat(
             'catalog:publish_due', {'task': 'catalog.publish_due', 'schedule': 60}
         )
         from plugins.installed.catalog import signals  # noqa - register signals
+
+    def on_product_form_cards(self, value, product=None, **kwargs):
+        """PRODUCT_FORM_CARDS: "In this bundle", rendered for every product and shown
+        by the editor's type switch only while the type is Bundle."""
+        from plugins.installed.catalog.bundles import components  # noqa: PLC0415
+
+        lines = components(product) if product is not None else []
+        rows = [
+            {
+                'code': (
+                    line.variant.sku if line.variant else line.product.sku or line.product.slug
+                ),
+                'quantity': line.quantity,
+            }
+            for line in lines
+        ]
+        value.append(
+            {
+                'template': 'catalog/dashboard/_bundle_card.html',
+                'context': {
+                    'bundle_lines': rows or [{'code': '', 'quantity': 1}],
+                    'bundle_names': ', '.join(str(x) for x in lines) if lines else '',
+                },
+                'order': 46,
+            }
+        )
+        return value
+
+    def on_product_form_saved(self, product=None, post=None, request=None, **kwargs):
+        """PRODUCT_FORM_SAVED: store the card's rows. A product that is not a bundle
+        keeps none: the hidden card still posts when the type was switched away."""
+        from plugins.installed.catalog import bundles  # noqa: PLC0415
+
+        if product is None or post is None or not post.get('bundle_card'):
+            return
+        if not bundles.is_bundle(product):
+            return
+        codes = post.getlist('bundle_code')
+        qtys = post.getlist('bundle_qty')
+        rows = [
+            {'code': code, 'quantity': qtys[i] if i < len(qtys) else 1}
+            for i, code in enumerate(codes)
+        ]
+        try:
+            bundles.set_components(product, rows)
+        except bundles.BundleError as e:
+            if request is not None:
+                from django.contrib import messages  # noqa: PLC0415
+
+                messages.error(request, f'The bundle was not changed: {e}')
 
     def on_translatable_content(self, value, **kwargs):
         """TRANSLATABLE_CONTENT — a product's text (an experience's included, a service
@@ -351,6 +404,7 @@ class CatalogPlugin(Plugin):
         from plugins.installed.catalog.agent_tools import (  # noqa: PLC0415
             list_translations_tool,
             products_bulk_edit_tool,
+            products_bundle_tool,
             products_count_tool,
             products_create_variants_tool,
             products_duplicate_tool,
@@ -358,6 +412,7 @@ class CatalogPlugin(Plugin):
             products_price_history_tool,
             products_schedule_publish_tool,
             products_search_tool,
+            products_set_bundle_tool,
             products_update_price_tool,
             products_update_status_tool,
             translate_product_tool,
@@ -386,6 +441,8 @@ class CatalogPlugin(Plugin):
             products_schedule_publish_tool,
             products_bulk_edit_tool,
             products_create_variants_tool,
+            products_bundle_tool,
+            products_set_bundle_tool,
             translate_product_tool,
             list_translations_tool,
         ]
@@ -397,6 +454,13 @@ class CatalogPlugin(Plugin):
                 slot='pdp_below_price',
                 template='catalog/blocks/prior_price.html',
                 priority=10,
+                context_keys=['product'],
+            ),
+            # What a bundle holds, under its price (v0.232.0).
+            StorefrontBlock(
+                slot='pdp_below_price',
+                template='catalog/blocks/bundle_contents.html',
+                priority=20,
                 context_keys=['product'],
             ),
         ]

@@ -1998,6 +1998,16 @@ afterwards by `importers.fetch_images`, once per product and address (`SourceMap
 `catalog/tests/test_options.py`, `importers/tests/test_csv_variants.py` and
 `admin_dashboard/tests/test_variant_options.py`.
 
+**Convention — a bundle sells at its own price and counts its contents' stock (v0.232.0).** A product of the type
+`bundle` lists `catalog.BundleComponent` rows (a product, or one of its variants, and a quantity), written only by
+`catalog/bundles.py:set_components` (the editor's "In this bundle" card, Linda's `products.set_bundle`): at most 20
+lines, no bundle inside a bundle, no service, a product sold in several forms named by its variant. Inventory turns an
+order line into stock through `bundles.stock_lines`, so one bundle line holds, sells, releases and restocks each
+component; the order keeps one line. Pages and feeds read `product_availability`, which asks the components
+(`_bundle_availability`), the cart refuses more than they cover (`inventory.bundles_left`), and a bundle with contents
+has no Stock card. A bundle with no contents is sold as itself, as before. Guarded by `catalog/tests/test_bundles.py`,
+`test_bundle_surfaces.py` and `inventory/tests/test_bundle_stock.py`.
+
 **Convention — stock has one write path, and a product sold in one form counts it on a default variant
 (v0.152.0).** Units on hand change only through `InventoryService.set_quantity` / `adjust` / `transfer`
 (`inventory/services.py`): the product page's Stock card, the Stock page (Products → Inventory, v0.166.0),

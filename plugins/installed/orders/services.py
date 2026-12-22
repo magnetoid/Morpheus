@@ -225,6 +225,9 @@ class CartService:
             except Exception:  # noqa: BLE001 — reservation is best-effort
                 logger.exception('cart_reservations: reserve raised; allowing cart-add through')
 
+        if getattr(product, 'product_type', '') == 'bundle':
+            _check_bundle_stock(cart, product, variant, int(quantity))
+
         item, created = CartItem.objects.get_or_create(
             cart=cart,
             product=product,
@@ -372,6 +375,28 @@ def check_sale_countries(
             connection=connection,
             require_country=True,
         )
+
+
+def _check_bundle_stock(cart, product, variant, quantity: int) -> None:
+    """Refuse more of a bundle than its components cover. A bundle holds no stock
+    of its own, so the cart's stock hold skips it; checkout's reservation is still
+    the boundary, this only says so before the shopper gets there."""
+    try:
+        from plugins.installed.inventory.services import bundles_left  # noqa: PLC0415
+
+        left = bundles_left(product)
+    except Exception:  # noqa: BLE001 — without the inventory app nothing is counted
+        logger.debug('bundle stock check skipped', exc_info=True)
+        return
+    if left is None:
+        return
+    held = sum(
+        cart.items.filter(product=product, variant=variant).values_list('quantity', flat=True)
+    )
+    if held + quantity > left:
+        if left <= 0:
+            raise ValueError('This bundle is sold out.')
+        raise ValueError(f'Only {left} of this bundle can be sold now.')
 
 
 def _is_inventoried(product, variant) -> bool:

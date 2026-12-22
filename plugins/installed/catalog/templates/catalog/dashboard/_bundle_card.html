@@ -1,0 +1,35 @@
+{% comment %}"In this bundle" on the product editor (PRODUCT_FORM_CARDS), shown for the Bundle
+type only. bundle_card tells the save the card was on the form; a blank row is ignored.{% endcomment %}
+<div class="card card-padded space-y-3" data-pt-show="bundle" data-bundle-card>
+  <div>
+    <h2 class="text-base font-semibold">In this bundle</h2>
+    <p class="text-sm text-muted">The products a bundle holds, by SKU or address, and how many of each. The bundle sells at its own price; its stock is theirs, so it sells out when one of them does.</p>
+  </div>
+  <input type="hidden" name="bundle_card" value="1">
+  <div class="space-y-2" data-bundle-rows>
+    {% for line in bundle_lines %}
+    <div class="flex gap-2" data-bundle-row>
+      <input type="number" name="bundle_qty" value="{{ line.quantity }}" min="1" max="99" class="input w-20" aria-label="How many">
+      <input type="text" name="bundle_code" value="{{ line.code }}" class="input flex-1" placeholder="SKU or product address" aria-label="Product">
+    </div>
+    {% endfor %}
+  </div>
+  <button type="button" class="btn btn-secondary btn-sm" data-bundle-add>Add a product</button>
+  {% if bundle_lines|length > 0 and bundle_names %}<p class="text-xs text-muted">Now: {{ bundle_names }}</p>{% endif %}
+</div>
+<script>
+(function () {
+  var card = document.currentScript.previousElementSibling;
+  if (!card || card._bundleBound) return;
+  card._bundleBound = true;
+  card.querySelector('[data-bundle-add]').addEventListener('click', function () {
+    var rows = card.querySelector('[data-bundle-rows]');
+    var last = rows.querySelector('[data-bundle-row]:last-child');
+    var row = last.cloneNode(true);
+    row.querySelector('[name="bundle_qty"]').value = '1';
+    row.querySelector('[name="bundle_code"]').value = '';
+    rows.appendChild(row);
+    row.querySelector('[name="bundle_code"]').focus();
+  });
+})();
+</script>

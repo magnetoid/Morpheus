@@ -80,19 +80,31 @@ class InventoryService:
         ).exists():
             return 0
 
-        from plugins.installed.inventory.allocator import plan_allocation
-
         movements = 0
         backordered: list[tuple] = []
         for item in order.items.select_related('variant', 'product').all():
             if item.quantity <= 0:
                 continue
-            variant = _line_variant(item)
-            if variant is None:
-                continue
-            plan = plan_allocation(variant.pk, item.quantity)
+            for variant, wanted in _line_stock(item):
+                movements += cls._reserve_line(order, ref, variant, wanted, backordered)
+        for variant, short in backordered:
+            order.log_event(
+                'backordered',
+                f'{short}× {variant.sku} ordered beyond the stock on hand; '
+                'it ships once it is restocked.',
+            )
+        return movements
+
+    @classmethod
+    def _reserve_line(cls, order, ref, variant, wanted: int, backordered: list) -> int:
+        """Hold ``wanted`` units of ``variant`` for ``order``; the movements written."""
+        from plugins.installed.inventory.allocator import plan_allocation
+
+        movements = 0
+        if wanted > 0:
+            plan = plan_allocation(variant.pk, wanted)
             allocated = sum(a.qty for a in plan)
-            if allocated < item.quantity:
+            if allocated < wanted:
                 # An empty plan is ambiguous: either (a) NO StockLevel exists —
                 # the variant is untracked, so skip; or (b) StockLevels exist but
                 # not enough is available (fully reserved / zero on hand) — a
@@ -105,13 +117,13 @@ class InventoryService:
                         variant.pk,
                         order.order_number,
                     )
-                    continue
+                    return 0
                 if getattr(variant, 'inventory_policy', 'deny') != 'continue':
                     raise InsufficientStockError(
                         f'Short stock for variant {variant.pk}: '
-                        f'wanted {item.quantity}, available {allocated}'
+                        f'wanted {wanted}, available {allocated}'
                     )
-                backordered.append((variant, item.quantity - allocated))
+                backordered.append((variant, wanted - allocated))
             for alloc in plan:
                 try:
                     with transaction.atomic():
@@ -155,12 +167,6 @@ class InventoryService:
                         f'Could not confirm reservation for variant {variant.pk} '
                         f'on {order.order_number}: {e}'
                     ) from e
-        for variant, short in backordered:
-            order.log_event(
-                'backordered',
-                f'{short}× {variant.sku} ordered beyond the stock on hand; '
-                'it ships once it is restocked.',
-            )
         return movements
 
     # ── Stock written by people and tools ─────────────────────────────────
@@ -454,46 +460,47 @@ class InventoryService:
         movements = 0
         for entry in return_request.items or []:
             oi = items_by_id.get(str(entry.get('order_item_id', '')))
-            # The variant the sale took the units from, found the way checkout
-            # found it: a line that names no variant sold its product's one.
-            variant = _line_variant(oi) if oi else None
-            if variant is None:
-                continue
             qty = int(entry.get('quantity', 0) or 0)
-            if qty <= 0:
+            if oi is None or qty <= 0:
                 continue
-            sl = (
-                StockLevel.objects.filter(variant_id=variant.pk, warehouse__is_active=True)
-                .order_by('-quantity')
-                .first()
-            )
-            if sl is None:
-                continue
-            try:
-                with transaction.atomic():
-                    sl = StockLevel.objects.select_for_update().get(pk=sl.pk)
-                    before = sl.quantity
-                    sl.quantity = sl.quantity + qty
-                    sl.save(update_fields=['quantity', 'updated_at'])
-                    StockMovement.objects.create(
-                        stock_level=sl,
-                        movement_type='return',
-                        quantity_change=qty,
-                        quantity_before=before,
-                        quantity_after=sl.quantity,
-                        reference=rma,
-                        notes=f'Restocked {qty}× from return {rma}',
-                    )
-                    movements += 1
-            except DatabaseError as e:
-                logger.warning(
-                    'inventory: restock failed rma=%s level=%s: %s',
-                    rma,
-                    sl.pk,
-                    e,
-                    exc_info=True,
-                )
+            # The variants the sale took the units from, found the way checkout
+            # found them: a line that names no variant sold its product's one,
+            # and a bundle sold its components'.
+            for variant, units in _line_stock(oi, qty):
+                movements += cls._restock_line(variant, units, rma)
         return movements
+
+    @classmethod
+    def _restock_line(cls, variant, qty: int, rma: str) -> int:
+        """Put ``qty`` units of ``variant`` back in its fullest active warehouse."""
+        sl = (
+            StockLevel.objects.filter(variant_id=variant.pk, warehouse__is_active=True)
+            .order_by('-quantity')
+            .first()
+        )
+        if sl is None or qty <= 0:
+            return 0
+        try:
+            with transaction.atomic():
+                sl = StockLevel.objects.select_for_update().get(pk=sl.pk)
+                before = sl.quantity
+                sl.quantity = sl.quantity + qty
+                sl.save(update_fields=['quantity', 'updated_at'])
+                StockMovement.objects.create(
+                    stock_level=sl,
+                    movement_type='return',
+                    quantity_change=qty,
+                    quantity_before=before,
+                    quantity_after=sl.quantity,
+                    reference=rma,
+                    notes=f'Restocked {qty}× from return {rma}',
+                )
+                return 1
+        except DatabaseError as e:
+            logger.warning(
+                'inventory: restock failed rma=%s level=%s: %s', rma, sl.pk, e, exc_info=True
+            )
+            return 0
 
 
 def _qty_from_note(note: str) -> int:
@@ -537,16 +544,17 @@ def _levels(reference: str, movement_type: str) -> set:
     )
 
 
-def _line_variant(item):
-    """The variant whose stock an order line takes, or None when it takes none."""
-    product = getattr(item, 'product', None)
-    if product is not None and getattr(product, 'track_inventory', True) is False:
-        return None
-    if item.variant_id:
-        return item.variant
-    from plugins.installed.catalog.variants import stock_variant  # noqa: PLC0415
+def _line_stock(item, quantity: int | None = None) -> list:
+    """The (variant, units) an order line takes from stock: its variant, its
+    product's one stock variant, or a bundle's components
+    (``catalog.bundles.stock_lines``). [] when it counts none."""
+    from plugins.installed.catalog.bundles import stock_lines  # noqa: PLC0415
 
-    return stock_variant(product)
+    qty = item.quantity if quantity is None else quantity
+    product = getattr(item, 'product', None)
+    if product is None:
+        return [(item.variant, qty)] if item.variant_id else []
+    return stock_lines(product, item.variant if item.variant_id else None, qty)
 
 
 def _person(user):
@@ -699,6 +707,10 @@ def product_availability(product) -> str:  # noqa: PLR0911 — one early answer 
     if pk is None:
         return ''
     try:
+        if getattr(product, 'product_type', '') == 'bundle':
+            found = _bundle_availability(product)
+            if found:
+                return found
         return _availability_from_stock(pk)
     except Exception:  # noqa: BLE001 — an unmigrated DB must not change the answer
         return ''
@@ -763,6 +775,67 @@ def _availability_from_stock(product_pk) -> str:
     if any(policy == 'continue' for _vid, policy in tracked):
         return 'backorder'
     return 'out_of_stock'
+
+
+def _bundle_availability(product) -> str:
+    """A bundle's availability from its contents, '' when it holds none.
+
+    Out of stock when a counted component cannot cover one bundle and takes no
+    backorders; backorder when one is short but takes them. A component with no
+    stock row, or whose product counts no stock, never holds a bundle back."""
+    from django.db.models import F, Sum
+
+    from plugins.installed.catalog.bundles import components, stock_lines
+
+    if not components(product):
+        return ''
+    needs = stock_lines(product, None, 1)
+    if not needs:
+        return 'in_stock'
+    rows = (
+        StockLevel.objects.filter(
+            variant_id__in=[v.pk for v, _ in needs], warehouse__is_active=True
+        )
+        .values('variant_id')
+        .annotate(qty=Sum(F('quantity') - F('reserved_quantity')))
+    )
+    free = {row['variant_id']: (row['qty'] or 0) for row in rows}
+    answer = 'in_stock'
+    for variant, units in needs:
+        if variant.pk not in free or free[variant.pk] >= units:
+            continue
+        if getattr(variant, 'inventory_policy', 'deny') != 'continue':
+            return 'out_of_stock'
+        answer = 'backorder'
+    return answer
+
+
+def bundles_left(product) -> int | None:
+    """How many of a bundle its components cover now, or None when nothing
+    limits it (no contents, nothing counted, or a short component takes
+    backorders). The cart reads it, since a bundle has no stock of its own."""
+    from django.db.models import F, Sum
+
+    from plugins.installed.catalog.bundles import components, stock_lines
+
+    if not components(product):
+        return None
+    needs = stock_lines(product, None, 1)
+    rows = (
+        StockLevel.objects.filter(
+            variant_id__in=[v.pk for v, _ in needs], warehouse__is_active=True
+        )
+        .values('variant_id')
+        .annotate(qty=Sum(F('quantity') - F('reserved_quantity')))
+    )
+    free = {row['variant_id']: max(0, row['qty'] or 0) for row in rows}
+    left = None
+    for variant, units in needs:
+        if variant.pk not in free or getattr(variant, 'inventory_policy', 'deny') == 'continue':
+            continue
+        covered = free[variant.pk] // units
+        left = covered if left is None else min(left, covered)
+    return left
 
 
 def variant_availability(variant) -> str:

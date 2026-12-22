@@ -1013,3 +1013,23 @@ class PriceHistory(models.Model):
 
     def __str__(self) -> str:
         return f'{self.amount} {self.currency} at {self.changed_at:%Y-%m-%d}'
+
+
+class BundleComponent(models.Model):
+    """One line of what a bundle holds (v0.232.0): a product, or one of its
+    variants, and how many of it. The bundle sells at its own price; its stock
+    is these lines' (``catalog/bundles.py``, which is the only writer)."""
+
+    bundle = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='bundle_components')
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='in_bundles')
+    variant = models.ForeignKey(
+        ProductVariant, on_delete=models.CASCADE, null=True, blank=True, related_name='in_bundles'
+    )
+    quantity = models.PositiveIntegerField(default=1)
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['position', 'id']
+
+    def __str__(self) -> str:
+        return f'{self.quantity} × {self.variant or self.product}'
