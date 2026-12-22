@@ -15,6 +15,13 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.232.1 — 2026-12-22
+
+**A browser buys under every theme in CI**
+
+- A new CI check, browser-checkout, has Chromium buy a product under each goods theme (dot_books, supernatural_shop, dawnchild, hyper, irving_survival) with the page's own buttons and links, the address typed in and cash on delivery; a script error or a script the checkout's security policy blocks fails it.
+- Runs only with MORPHEUS_BROWSER_TESTS=1, so the main suite is unchanged; the CI job fails if the test is skipped.
+
 ## v0.232.0 — 2026-12-22
 
 **Bundles**

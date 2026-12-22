@@ -292,6 +292,56 @@ jobs:
         run: |
           { echo '## Janus conformance'; echo; echo '```json'; cat /tmp/janus-conformance.json 2>/dev/null || echo '{}'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
+  browser-checkout:
+    # A real browser buys a product under every goods theme
+    # (storefront/tests/test_browser_checkout.py): the page's own buttons and
+    # links, the address typed in, cash on delivery, and no script error or CSP
+    # block on the way. Postgres, so the live server and the test each get
+    # their own connection.
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: "postgres://postgres:postgres@localhost:5432/morph_ci?sslmode=disable"
+      MORPHEUS_BROWSER_TESTS: "1"
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: morph_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: |
+          python -m pip install --upgrade pip
+          pip install --require-hashes -r requirements.lock.txt
+          pip install playwright==1.66.1
+          python -m playwright install --with-deps chromium
+      - name: Checkout in a browser, every theme
+        run: |
+          set -o pipefail
+          python manage.py test plugins.installed.storefront.tests.test_browser_checkout -v 2 --noinput 2>&1 | tee /tmp/browser.txt
+          # A skip is not a pass: this job exists to run these.
+          if grep -q 'skipped=' /tmp/browser.txt; then echo 'browser tests were skipped' >&2; exit 1; fi
+
   api-stability:
     # Gates docs/API_STABILITY.md — diff the SDK doors, MorpheusEvents, agent
     # tool names, contribution fields and the app base class against
