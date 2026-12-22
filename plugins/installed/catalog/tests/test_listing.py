@@ -83,6 +83,13 @@ class NarrowTests(TestCase):
         self.assertEqual(_narrow('sort=bogus').sort, 'for_you')
         self.assertIn('price_asc', [key for key, _label in _narrow().sorts])
 
+    def test_ties_keep_one_order_so_pages_never_repeat_or_skip(self):
+        # Postgres may return rows that tie on the sort key in any order, and a
+        # different order for each LIMIT/OFFSET: the product id breaks the tie.
+        for key in ('price_asc', 'name', 'for_you'):
+            order = list(_narrow(f'sort={key}').queryset.query.order_by)
+            self.assertEqual(order[-1], 'pk', key)
+
     def test_an_app_narrows_and_describes_through_the_hook(self):
         def only_mugs(value, params, surface, **kw):
             if params.get('kind') == 'mug':

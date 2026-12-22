@@ -115,7 +115,9 @@ def narrow(qs, params) -> Listing:
     sort = (params.get('sort') or DEFAULT_SORT).strip()
     if sort not in sort_map:
         sort = DEFAULT_SORT
-    qs = qs.order_by(*sort_map[sort])
+    # The id breaks ties (one price, one name): Postgres may return tied rows in a
+    # different order for each LIMIT/OFFSET, so a next page could repeat or skip some.
+    qs = qs.order_by(*sort_map[sort], 'pk')
 
     sorts = [('newest', gettext('Newest')), ('name', gettext('Title A–Z'))]
     sorts += [(k, label) for k, label, _o in extra if k == 'author']
