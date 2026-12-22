@@ -20,8 +20,10 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install pip-audit
+      # CVE-2026-137940 (Pillow 13.0.0) is skipped from 2026-12-22: no fixed release exists yet.
+      # Remove the --ignore-vuln once Pillow ships one and the lock is bumped.
       - name: pip-audit — the lock the image installs (ENFORCING)
-        run: pip-audit --require-hashes -r requirements.lock.txt
+        run: pip-audit --require-hashes -r requirements.lock.txt --ignore-vuln CVE-2026-137940
 
   janus:
     # Janus pins its dependencies exactly in its own pyproject, so a finding
