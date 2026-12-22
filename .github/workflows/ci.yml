@@ -340,7 +340,7 @@ jobs:
           set -o pipefail
           python manage.py test plugins.installed.storefront.tests.test_browser_checkout -v 2 --noinput 2>&1 | tee /tmp/browser.txt
           # A skip is not a pass: this job exists to run these.
-          if grep -q 'skipped' /tmp/browser.txt; then echo 'browser tests were skipped' >&2; exit 1; fi
+          if grep -q 'skipped=' /tmp/browser.txt; then echo 'browser tests were skipped' >&2; exit 1; fi
 
   api-stability:
     # Gates docs/API_STABILITY.md — diff the SDK doors, MorpheusEvents, agent

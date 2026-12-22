@@ -30,11 +30,12 @@ from themes.registry import theme_registry
 ENABLED = os.environ.get('MORPHEUS_BROWSER_TESTS') == '1'
 THEMES = ['dot_books', 'supernatural_shop', 'dawnchild', 'hyper', 'irving_survival']
 
-# Collected in the page before any of its own scripts run.
+# Installed before any of the page's own scripts run. Each violation goes to Python as it
+# happens: one kept in the page would be lost when a submit or a click navigates away.
 WATCH = """
-window.__problems = [];
 document.addEventListener('securitypolicyviolation', e => {
-  window.__problems.push('CSP blocked ' + e.violatedDirective + ': ' + (e.blockedURI || 'inline'));
+  window.__morphProblem(location.href + ': CSP blocked ' + e.violatedDirective + ': '
+                        + (e.blockedURI || 'inline'));
 });
 """
 
@@ -88,21 +89,17 @@ class BrowserCheckoutTests(StaticLiveServerTestCase):
     def _page(self):
         context = self.browser.new_context()
         self.addCleanup(context.close)
+        problems = []
+        context.expose_function('__morphProblem', problems.append)
         context.add_init_script(WATCH)
         page = context.new_page()
-        errors = []
-        page.on('pageerror', lambda exc: errors.append(f'{page.url}: {exc}'))
-        return page, errors
-
-    def _problems(self, page):
-        return [f'{page.url}: {p}' for p in page.evaluate('window.__problems || []')]
+        page.on('pageerror', lambda exc: problems.append(f'{page.url}: {exc}'))
+        return page, problems
 
     def _buy(self, theme):
-        page, errors = self._page()
-        problems = []
+        page, problems = self._page()
 
         page.goto(f'{self.live_server_url}/products/{self.product.slug}/')
-        problems += self._problems(page)
         add = page.locator(f'form[action*="/cart/add/{self.product.id}/"]').first
         # The theme may post the form itself (a drawer opens) or let the browser
         # navigate: either way the cart is read only once the add has answered.
@@ -112,17 +109,15 @@ class BrowserCheckoutTests(StaticLiveServerTestCase):
 
         page.goto(f'{self.live_server_url}/cart/')
         self.assertIn('Browser Book', page.content(), f'{theme}: the cart has no product')
-        problems += self._problems(page)
         page.locator('a[href*="/checkout"], button[formaction*="/checkout"]').first.click()
         page.wait_for_load_state('networkidle')
 
         for _ in range(3):  # the delivery price is shown once before it is charged
             if '/order' in page.url or '/confirmation' in page.url:
                 break
-            problems += self._problems(page)
             self._fill_checkout(page, theme)
-        problems += self._problems(page)
-        self.assertEqual(errors + problems, [], f'{theme}: script errors or CSP blocks')
+        page.wait_for_load_state('networkidle')
+        self.assertEqual(problems, [], f'{theme}: script errors or CSP blocks')
         return page
 
     def _fill_checkout(self, page, theme):
