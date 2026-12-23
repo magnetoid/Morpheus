@@ -15,6 +15,14 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.234.1 — 2026-12-23
+
+**Bookstore: series in reading order, shared books on every author's page**
+
+- A series page lists its books by the number in each position, so Book 2 comes before Book 10 (positions were sorted as text).
+- A book whose Author field names several people ("and", "&" or ";") appears on each person's author page, and the authors list, sitemap and menu name each person once. A comma stays part of a name.
+- Pages named after the whole field (/author/mark-twain-and-charles-dudley-warner/) still answer with the book.
+
 ## v0.234.0 — 2026-12-23
 
 **A headless shop signs shoppers in and keeps carts over GraphQL**
