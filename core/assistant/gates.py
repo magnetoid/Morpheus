@@ -255,8 +255,9 @@ def is_write_tool(tool) -> bool:
 # Help page's "What Linda can do here" (release_notes/help_facts.py); two copies
 # of a rule drift, and the page would promise tools she is never offered.
 
-#: A shopper's own cart, checkout and wishlist — not the merchant's.
-SHOPPER_PREFIXES: tuple[str, ...] = ('cart.', 'checkout.', 'wishlist.')
+#: A shopper's own cart, checkout and wishlist, and the shop as a shopper reads it
+#: (`shop.*`, catalog/shopper_tools.py) — not the merchant's.
+SHOPPER_PREFIXES: tuple[str, ...] = ('cart.', 'checkout.', 'wishlist.', 'shop.')
 
 #: Platform internals: only in Developer mode (superusers).
 DEVELOPER_TOOLS: frozenset[str] = frozenset(

@@ -16,6 +16,7 @@ Create an [API token](page:tokens) for anything that needs one: another system, 
 - Turn on more permissions for a token, or tick the extra sensitive actions it may take. Select all permissions at the top ticks everything, full access and every sensitive action included; Approve all ticks only the sensitive actions; each Clear all unticks them. Nothing changes until you save.
 - Make a new secret for a token that may have leaked, without changing anything else about it.
 - Revoke a token that should no longer be able to reach the store.
+- Switch on [AI shopping agents](field:agent_mcp.public_storefront_mcp) to let an agent search what the shop sells and fill a cart without a token. It sees only what a shopper sees, and may make only so many calls a minute.
 
 ## Good to know
 

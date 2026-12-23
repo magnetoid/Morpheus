@@ -15,6 +15,14 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.236.0 — 2026-12-23
+
+**AI shopping agents can read the shop and fill a cart without a token**
+
+- A new setting, AI shopping agents (Settings → Sales channels, off by default), lets an agent search the products the shop sells and read one over /mcp/storefront/v1/, and fill a cart over /mcp/cart/v1/, without an API token.
+- Those new shop tools show what a shopper sees: the shopper's price (none when sold by quote), availability and picture, never drafts, SKUs, vendors, stock counts or sales. Checkout and every other tool still need a token.
+- Calls are limited per address (30 a minute) or per verified agent (300), both adjustable.
+
 ## v0.235.0 — 2026-12-23
 
 **The REST API describes itself, and its lists page by cursor**

@@ -1018,6 +1018,15 @@ customer timelines, agent runs with full tool output, payment intents for any
 order did until v0.87.3): ask `has_scope` for the surface's own scope, and add
 the scope to `AVAILABLE_SCOPES` + `_CAPABILITY_FOR_SCOPE` in the same change.
 
+**Convention — an AI shopping agent reads the shop without a token, as a shopper (v0.236.0).** While agent_mcp's
+`public_storefront_mcp` is on (off by default, the merchant's alone), an anonymous `tools/call` on `/mcp/storefront/v1/`
+runs only `shop.search_products` / `shop.get_product` (`catalog/shopper_tools.py`: `shoppable()`, `shopper_price`, no
+price when sold by quote, no SKU, vendor, stock count or sales), and on `/mcp/cart/v1/` also the cart tools
+(`servers.PUBLIC_*_TOOLS`); an anonymous `tools/list` shows just that set, and checkout keeps its token. Calls are counted
+per address (`core.ratelimit.client_ip_address`, never a header read raw) or per verified agent's name. The merchant's
+`products.search` / `analytics.top_products` stay on the storefront server for tokens. `shop.` is a shopper prefix, so
+Linda is never offered these tools. Guarded by `agent_mcp/tests/test_public_storefront.py`.
+
 **Landmine — an external agent's message is stored like the merchant's, so the
 consent kernel would read its "yes" as the merchant's.** Janus answers external agents
 since v0.96.0 (`janus.ask`/`janus.reply`, `askJanus`/`janusTurn`; `agent_mcp/janus_door.py`).

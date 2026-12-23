@@ -311,6 +311,8 @@
     "shipping.customs_details",
     "shipping.list_zones",
     "shipping.set_rate",
+    "shop.get_product",
+    "shop.search_products",
     "snapchat.ads_report",
     "snapchat.feed_coverage",
     "snapchat.feed_url",

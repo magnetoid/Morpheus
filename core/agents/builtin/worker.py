@@ -116,6 +116,7 @@ class Worker(MorpheusAgent):
         'seo.write',
         'shipping.read',
         'shipping.write',
+        'shop.read',
         'system.read',
         'system.write',
         'tax.read',

@@ -76,6 +76,11 @@ AVAILABLE_SCOPES: dict[str, tuple[str, str]] = {
         'Translations · write',
         'Set translations for any object field in any enabled language.',
     ),
+    # The shop as a shopper sees it
+    'shop.read': (
+        'Shop · read',
+        'What the shop sells, at the price a shopper pays: no drafts, stock or sales.',
+    ),
     # Cart
     'cart.read': (
         'Cart · read',

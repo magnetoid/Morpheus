@@ -424,8 +424,14 @@ class CatalogPlugin(Plugin):
             collections_list_tool,
             collections_update_tool,
         )
+        from plugins.installed.catalog.shopper_tools import (  # noqa: PLC0415
+            shop_get_product_tool,
+            shop_search_products_tool,
+        )
 
         return [
+            shop_search_products_tool,
+            shop_get_product_tool,
             collections_list_tool,
             collections_get_tool,
             collections_create_tool,
