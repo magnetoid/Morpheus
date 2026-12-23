@@ -15,6 +15,15 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.233.1 — 2026-12-23
+
+**Linda's chat: tables, Copy, Try again, and it stops jumping**
+
+- Linda's answers show tables as tables, and each answer and code block has a Copy button.
+- While you read further up, the chat stays put; a Latest button takes you back to her newest words.
+- A reply that fails offers Try again, which sends your same message again.
+- The full Linda page and the small Linda window now share one chat script, so a fix to one reaches both.
+
 ## v0.233.0 — 2026-12-22
 
 **Browse the whole catalogue over GraphQL**

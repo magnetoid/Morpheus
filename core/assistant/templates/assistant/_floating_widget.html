@@ -83,6 +83,8 @@
   </div>
 </div>
 <link rel="stylesheet" href="{% static 'assistant/activity.css' %}">
+<link rel="stylesheet" href="{% static 'assistant/chat.css' %}">
+<script src="{% static 'assistant/chat.js' %}" defer></script>
 <script src="{% static 'assistant/activity.js' %}" defer></script>
 <script>
 (() => {
@@ -105,42 +107,13 @@
     });
   }
 
-  /* Minimal Markdown — same renderer as the full page. */
-  function escapeMd(s) {
-    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  }
-  function renderMarkdown(src) {
-    if (!src) return '';
-    var out = escapeMd(src);
-    out = out.replace(/```([\s\S]*?)```/g, function (_, body) {
-      return '<pre><code>' + body.replace(/^\n/, '') + '</code></pre>';
-    });
-    out = out.replace(/`([^`\n]+)`/g, '<code>$1</code>');
-    out = out.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
-    out = out.replace(/(^|[\s\(])\*([^*\n]+)\*/g, '$1<em>$2</em>');
-    out = out.replace(
-      /\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]*)\)/g,
-      '<a href="$2" target="_blank" rel="noopener">$1</a>'
-    );
-    out = out.replace(/((?:(?:^|\n)[-*]\s+.+)+)/g, function (block) {
-      var items = block.trim().split(/\n[-*]\s+/).map(function (s) {
-        return '<li>' + s.replace(/^[-*]\s+/, '') + '</li>';
-      });
-      return '\n<ul>' + items.join('') + '</ul>';
-    });
-    out = out.replace(/((?:(?:^|\n)\d+\.\s+.+)+)/g, function (block) {
-      var items = block.trim().split(/\n\d+\.\s+/).map(function (s) {
-        return '<li>' + s.replace(/^\d+\.\s+/, '') + '</li>';
-      });
-      return '\n<ol>' + items.join('') + '</ol>';
-    });
-    out = out.split(/\n{2,}/).map(function (chunk) {
-      chunk = chunk.trim();
-      if (!chunk) return '';
-      if (/^<(ul|ol|pre|p)/.test(chunk)) return chunk;
-      return '<p>' + chunk.replace(/\n/g, ' ') + '</p>';
-    }).join('\n');
-    return out;
+  /* Formatting, the typed reveal, following new text, Copy and Try again come
+     from chat.js, shared with the full page. It loads deferred, so the chat
+     reaches for it when the panel is first used. */
+  let follower = null;
+  function chat() {
+    if (!follower) follower = LindaChat.follow(log);
+    return LindaChat;
   }
 
   function pushLine(role, text, toolName) {
@@ -151,59 +124,16 @@
       background: ${isUser ? 'var(--surface-2,#fafafa)' : isTool ? 'rgba(0,150,255,0.06)' : 'var(--surface,#fff)'};
       border: ${isUser ? 'none' : '1px solid var(--border,#e3e3e3)'}; font-size: .85rem;`;
     const label = isTool ? `🔧 ${toolName || 'tool'}` : isUser ? 'You' : 'Linda';
-    const body = role === 'assistant' ? renderMarkdown(text || '') :
+    const body = role === 'assistant' ? chat().renderMarkdown(text || '') :
       (text || '').replace(/[<>&]/g, m => ({'<':'&lt;','>':'&gt;','&':'&amp;'})[m]);
     const avatar = role === 'assistant'
       ? `<img src="${LINDA_AVATAR}" alt="" style="width:16px;height:16px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:.25rem;">`
       : '';
     div.innerHTML = `<strong style="font-size:.65rem;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted,#6b7280);">${avatar}${label}</strong>
       <div class="morph-msg-body" style="margin-top:.2rem;">${body}</div>`;
-    log.appendChild(div); log.scrollTop = log.scrollHeight;
+    log.appendChild(div);
+    if (role === 'assistant') chat().decorate(div, div.querySelector('.morph-msg-body'));
     return div;
-  }
-
-  /* Typewriter — same paced reveal as the full page (22 ms/char by
-     default; adaptive to backlog). */
-  function makeTypewriter(bodyEl) {
-    var queue = [];
-    var raw = '';
-    var draining = false;
-    function drain() {
-      draining = true;
-      function tick() {
-        if (!queue.length) {
-          draining = false;
-          bodyEl.classList.remove('is-typing');
-          return;
-        }
-        var delay = queue.length > 200 ? 4 : (queue.length > 60 ? 12 : 22);
-        raw += queue.shift();
-        bodyEl.innerHTML = renderMarkdown(raw);
-        bodyEl.classList.add('is-typing');
-        log.scrollTop = log.scrollHeight;
-        setTimeout(tick, delay);
-      }
-      tick();
-    }
-    return {
-      enqueue: function (text) {
-        for (var i = 0; i < text.length; i++) queue.push(text[i]);
-        if (!draining) drain();
-      },
-      finalize: function (text) {
-        queue.length = 0;
-        raw = text || raw;
-        bodyEl.innerHTML = renderMarkdown(raw);
-        bodyEl.classList.remove('is-typing');
-        log.scrollTop = log.scrollHeight;
-      },
-    };
-  }
-
-  function escapeHtml(s) {
-    return String(s == null ? '' : s).replace(/[<>&"]/g, function (c) {
-      return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c];
-    });
   }
 
   // The answer is on screen only while the panel is open and the tab is shown;
@@ -245,6 +175,8 @@
     nextIsAnswer = false;
     if (!text) return;
     pushLine('user', text); input.value = '';
+    // Only the latest failed message can be sent again.
+    log.querySelectorAll('.lc-retry').forEach(function (r) { r.remove(); });
     // What Linda is doing, live (static/assistant/activity.js).
     var turn = window.LindaActivity.start(log, {
       avatar: LINDA_AVATAR,
@@ -252,15 +184,19 @@
       reply: reply,
       focus: function () { input.focus(); },
     });
-    log.scrollTop = log.scrollHeight;
+    chat();
+    follower.toBottom();
 
     var assistantTextEl = null;
     var typer = null;
+    // Sends the same message again, still marked as an answer if it was one.
+    function again() { reply(text, {answer: isAnswer}); }
     function ensureAssistant() {
       if (!assistantTextEl) {
         assistantTextEl = pushLine('assistant', '');
         var body = assistantTextEl.querySelector('.morph-msg-body');
-        typer = makeTypewriter(body);
+        var msgEl = assistantTextEl;
+        typer = chat().makeTypewriter(body, function () { chat().decorate(msgEl, body); });
       }
       return assistantTextEl;
     }
@@ -321,10 +257,10 @@
                   + ' font-size:.8rem; text-decoration:none; font-weight:500;'
                 );
                 chip.innerHTML = (
-                  '<span>' + escapeHtml(ev.output.reason || 'Open in dashboard')
+                  '<span>' + chat().escapeHtml(ev.output.reason || 'Open in dashboard')
                   + '</span><span style="opacity:.7;">→</span>'
                 );
-                log.appendChild(chip); log.scrollTop = log.scrollHeight;
+                log.appendChild(chip);
               }
             } else if (ev.type === 'assistant_text') {
               ensureAssistant();
@@ -338,6 +274,7 @@
               turn.finish('error');
               ensureAssistant();
               if (typer) typer.finalize(ev.text || ev.error || '(error)');
+              chat().retry(assistantTextEl, again);
               if (ev.error && ev.error !== ev.text) console.warn('[linda]', ev.error);
             }
           });
@@ -347,7 +284,7 @@
       return pump();
     }).catch(function() {
       turn.finish('error');
-      pushLine('assistant', 'connection error');
+      chat().retry(pushLine('assistant', 'Connection lost.'), again);
     });
   });
 

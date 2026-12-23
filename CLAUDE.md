@@ -851,6 +851,8 @@ also says `.install_method` `docker`, which skips Janus's PyPI update check. Gua
 `test_janus_updates.py`, `test_janus_activity.py` and the conformance suite's tool-search
 tests.
 
+**Convention — Linda's chat page and small window share one script (v0.233.1).** `core/assistant/static/assistant/chat.js` (`window.LindaChat`) holds the Markdown renderer (tables included; it escapes first and keeps code blocks aside), the typewriter, `follow(log)`, `decorate` (Copy) and `retry`; `chat.css` styles them. `follow` watches the log, so no caller scrolls: it keeps new text in view only while the reader is at the bottom and otherwise shows "Latest"; activity.js brings only a question or an approval card into view. Both chats used to carry their own renderer, and every word yanked a reader back to the bottom. "Try again" resends the failed message with its answer mark (`reply(text, {answer: isAnswer})`), and appears only after a failure: a retry on a good answer could resend a yes. There is no Stop (the turn finishes on the server anyway) and no starter questions (the owner had them removed in v0.83.3). Guarded by `core/assistant/tests/test_chat_ui.py`.
+
 **Convention — everything in a Linda call is paid for again by the next one (v0.224.0).** A turn is
 several model calls and each resends the prompt, the tool descriptions and every old result, so measure
 what a call carries (the conformance suite's stub model records each request) before adding to it. What
