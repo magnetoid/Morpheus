@@ -103,7 +103,9 @@
       time.textContent = clock((Date.now() - startedAt) / 1000);
     }, 1000);
 
-    function scroll() { log.scrollTop = log.scrollHeight; }
+    // chat.js keeps new steps in view while the reader is at the bottom; a
+    // question or an approval card is brought into view even if they are not.
+    function scroll() { if (log._lindaFollow) log._lindaFollow.toBottom(); }
     function say(text) { if (now.textContent !== text) now.textContent = text; }
     function running() { return steps.querySelectorAll('.lt-step[data-state="running"]').length; }
 
@@ -141,7 +143,6 @@
       } else if (!running()) {
         say('Thinking…');
       }
-      scroll();
     }
 
     // Her words before the next tool calls, as a line between the steps.
@@ -150,7 +151,6 @@
       steps.appendChild(li);
       var line = String(ev.text || '').replace(/\s+/g, ' ');
       if (line) say(line.length > 90 ? line.slice(0, 89) + '…' : line);
-      scroll();
     }
 
     function compact(n) {
@@ -174,7 +174,6 @@
       li.querySelector('.lt-detail').textContent = (ev.status ? 'HTTP ' + ev.status : '')
         + (ev.retrying ? (ev.status ? ' · ' : '') + 'trying again' : '');
       say(ev.retrying ? 'The AI provider did not answer, trying again…' : 'The AI provider did not answer');
-      scroll();
     }
 
     function onPlan(ev) {
@@ -186,7 +185,6 @@
         plan.appendChild(li);
       });
       plan.hidden = !items.length;
-      scroll();
     }
 
     // A store tool's question and answer, folded into the step that ran it. An
