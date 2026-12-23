@@ -335,9 +335,13 @@ def _in_print_counts(key: str) -> dict[str, int]:
         .values(key)
         .annotate(n=Count('pk'))
     )
+    from plugins.installed.book_product.compat import author_names  # noqa: PLC0415
+
     for row in rows:
-        slug = slugify(row[key] or '')
-        if slug:
+        value = row[key] or ''
+        # A shared book counts once for each person its author field names.
+        names = author_names(value) if key == 'author' else [value]
+        for slug in {slugify(name) for name in names} - {''}:
             counts[slug] = counts.get(slug, 0) + row['n']
     return counts
 

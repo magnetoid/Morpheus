@@ -101,6 +101,11 @@ class MultiAuthorPageTests(TestCase):
         for names in (distinct_values('author'), distinct_active_values('author')):
             self.assertEqual(names, ['Charles Dudley Warner', 'Mark Twain'])
 
+    def test_the_authors_index_counts_shared_books_for_each_person(self):
+        body = self.client.get('/authors/').content.decode()
+        self.assertIn('aria-label="Mark Twain — 2 books"', body)
+        self.assertIn('aria-label="Charles Dudley Warner — 1 book"', body)
+
     def test_a_name_inside_another_is_no_match(self):
         from plugins.installed.book_product.compat import product_ids_for
 
