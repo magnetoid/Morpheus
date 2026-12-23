@@ -122,6 +122,33 @@ class PublicShopperMcpTests(TestCase):
         self.assertEqual(self._call('cart.create', url=CHECKOUT)['error']['code'], _E_AUTH)
         self.assertEqual(self._call('cart.create')['error']['code'], _E_AUTH)  # storefront server
 
+    def test_a_shopper_adds_what_it_found_to_a_cart(self):
+        _settings(public_storefront_mcp=True)
+        found = self._output(self._call('shop.search_products', {'query': 'lamp'}, url=CART))
+        session = self._output(self._call('cart.create', url=CART))
+        cart = self._output(
+            self._call(
+                'cart.add_item',
+                {'session_id': session['id'], 'product_id': found['products'][0]['product_id']},
+                url=CART,
+            )
+        )
+        self.assertEqual(len(cart['line_items']), 1, cart)
+
+    def test_a_product_sold_in_several_forms_lists_them(self):
+        from plugins.installed.catalog.models import ProductVariant
+
+        _settings(public_storefront_mcp=True)
+        lamp = Product.objects.get(slug='lamp')
+        for name in ('Small', 'Large'):
+            ProductVariant.objects.create(
+                product=lamp, name=name, sku=f'V-{name}', price=Money(Decimal('9.00'), 'EUR')
+            )
+        out = self._output(self._call('shop.get_product', {'slug': 'lamp'}))
+        self.assertEqual(sorted(v['name'] for v in out['variants']), ['Large', 'Small'])
+        self.assertTrue(all(v['variant_id'] for v in out['variants']))
+        self.assertNotIn('V-Small', json.dumps(out))
+
     def test_each_address_has_its_own_limit(self):
         _settings(public_storefront_mcp=True, public_mcp_calls_per_minute=2)
         for _ in range(2):
@@ -147,11 +174,14 @@ class PublicShopperMcpTests(TestCase):
 
 class LimitBucketTests(TestCase):
     def test_a_verified_agent_is_counted_by_its_name_not_its_address(self):
+        from plugins.installed.agent_mcp.middleware import TrustedAgent
         from plugins.installed.agent_mcp.views import _public_bucket
 
-        request = SimpleNamespace(trusted_agent=SimpleNamespace(name='Comet'), META={})
+        request = SimpleNamespace(
+            trusted_agent=TrustedAgent(agent_id='comet', provider='cloudflare'), META={}
+        )
         self.assertEqual(
-            _public_bucket(request), ('agent:Comet', 'verified_agent_calls_per_minute')
+            _public_bucket(request), ('agent:comet', 'verified_agent_calls_per_minute')
         )
 
     def test_linda_is_never_offered_the_shoppers_tools(self):

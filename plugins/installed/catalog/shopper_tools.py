@@ -49,6 +49,8 @@ def _card(product, *, full: bool = False) -> dict:
     from core.text import clip, plain_text  # noqa: PLC0415
 
     card = {
+        # What cart.add_item takes (`product_id`), with no SKU.
+        'product_id': str(product.pk),
         'name': product.name,
         'slug': product.slug,
         'url': f'/products/{product.slug}/',
@@ -60,7 +62,33 @@ def _card(product, *, full: bool = False) -> dict:
     }
     if full:
         card['description'] = clip(plain_text(product.description or ''), 4000)
+        card['variants'] = _variants(product)
     return card
+
+
+def _money(money):
+    if money is None:
+        return None
+    return {'amount': f'{money.amount:.2f}', 'currency': str(money.currency)}
+
+
+def _variants(product) -> list[dict]:
+    """The forms a product is sold in, each with the `variant_id` cart.add_item
+    takes; empty for one sold in one form (its hidden Default edition)."""
+    from core.quote_only import by_quote  # noqa: PLC0415
+    from plugins.installed.catalog.shopper_price import shopper_price  # noqa: PLC0415
+    from plugins.installed.catalog.variants import is_default_variant  # noqa: PLC0415
+
+    quote = by_quote(product)
+    return [
+        {
+            'variant_id': str(variant.pk),
+            'name': variant.name,
+            'price': None if quote else _money(shopper_price(product, variant=variant)),
+        }
+        for variant in product.variants.order_by('name', 'pk')
+        if not is_default_variant(variant)
+    ]
 
 
 def _shoppable():
@@ -109,7 +137,9 @@ def shop_search_products_tool(
     name='shop.get_product',
     description=(
         'One product this shop sells, by its `slug` (from shop.search_products): '
-        'name, link, description, price (none when sold by quote), availability, picture.'
+        'name, link, description, price (none when sold by quote), availability, picture '
+        "and the forms it is sold in. Add it to a cart with its `product_id`, or a form's "
+        '`variant_id`.'
     ),
     scopes=['shop.read'],
     schema={

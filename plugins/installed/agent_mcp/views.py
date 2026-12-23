@@ -142,11 +142,11 @@ def _public_bucket(request) -> tuple[str, str]:
     """(who an anonymous caller is counted as, the setting holding its limit).
 
     A verified agent (Cloudflare or a Web Bot Auth signature, middleware.py) is
-    counted by its name, whatever address it calls from; anyone else by address.
+    counted by its agent id, whatever address it calls from; anyone else by address.
     """
-    agent = getattr(request, 'trusted_agent', None)
-    if agent is not None and getattr(agent, 'name', ''):
-        return f'agent:{agent.name}', 'verified_agent_calls_per_minute'
+    agent_id = getattr(getattr(request, 'trusted_agent', None), 'agent_id', '')
+    if agent_id:
+        return f'agent:{agent_id}', 'verified_agent_calls_per_minute'
     from core.ratelimit import client_ip_address
 
     return f'ip:{client_ip_address(request) or "unknown"}', 'public_mcp_calls_per_minute'
