@@ -1,0 +1,57 @@
+/* Linda's chat, shared by the full page and the small window (chat.js). */
+
+/* Tables in an answer: they scroll sideways rather than widen the chat. */
+.lc-table { overflow-x: auto; margin: .45rem 0 .7rem; }
+.lc-table table { border-collapse: collapse; font-size: .9em; min-width: 100%; }
+.lc-table th, .lc-table td {
+  padding: .35rem .65rem; border-bottom: 1px solid var(--border, #e3e3e3);
+  text-align: left; vertical-align: top;
+}
+.lc-table th { font-weight: 600; white-space: nowrap; color: var(--text, #1a1a1a); }
+.lc-table tbody tr:last-child td { border-bottom: 0; }
+.lc-table td { font-variant-numeric: tabular-nums; }
+
+/* Copy under an answer, and in the corner of a code block. */
+.lc-actions { display: flex; gap: .25rem; margin-top: .35rem; }
+.lc-copy {
+  display: inline-flex; align-items: center; gap: .3rem;
+  border: 0; background: transparent; cursor: pointer;
+  padding: .2rem .4rem; border-radius: 6px;
+  font: inherit; font-size: .75rem; color: var(--text-muted, #6b7280);
+}
+.lc-copy:hover, .lc-copy:focus-visible { background: var(--surface-2, #f3f3f5); color: var(--text, #1a1a1a); }
+.lc-copy:focus-visible { outline: 2px solid var(--primary, #1a1a1a); outline-offset: 1px; }
+pre:has(> .lc-copy-code) { position: relative; }
+.lc-copy-code {
+  position: absolute; top: .3rem; right: .3rem;
+  background: var(--surface, #fff); opacity: 0; transition: opacity .15s ease;
+}
+pre:hover > .lc-copy-code, .lc-copy-code:focus-visible { opacity: 1; }
+@media (hover: none) { .lc-copy-code { opacity: 1; } }
+
+/* "Latest": sits at the foot of the visible chat while you read higher up. */
+.lc-jump {
+  position: sticky; bottom: .75rem; height: 0;
+  display: flex; justify-content: center; pointer-events: none; z-index: 2;
+}
+.lc-jump-btn {
+  pointer-events: auto; transform: translateY(-100%);
+  border: 0; background: var(--text, #1a1a1a); color: var(--surface, #fff);
+  border-radius: 999px; padding: .35rem .85rem;
+  font: inherit; font-size: .78rem; font-weight: 500; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .22);
+}
+.lc-jump-btn[hidden] { display: none; }
+.lc-jump-btn:hover { opacity: .9; }
+.lc-jump-btn:focus-visible { outline: 2px solid var(--primary, #1a1a1a); outline-offset: 2px; }
+
+/* Try again, under a reply that failed. */
+.lc-retry { margin-top: .4rem; }
+.lc-retry button {
+  border: 1px solid var(--border, #e3e3e3); background: var(--surface, #fff);
+  color: var(--text, #1a1a1a); border-radius: 999px; padding: .3rem .85rem;
+  font: inherit; font-size: .8rem; cursor: pointer;
+}
+.lc-retry button:hover { background: var(--surface-2, #f3f3f5); }
+
+@media (prefers-reduced-motion: reduce) { .lc-copy-code { transition: none; } }
