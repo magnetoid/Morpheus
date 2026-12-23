@@ -137,3 +137,89 @@ def send_otp_email(*, to: str, code: str) -> None:
         msg.send(fail_silently=False)  # so a failure reaches the log below
     except Exception as e:  # noqa: BLE001 — never bubble; caller will handle
         logger.warning('otp send failed for %s: %s', redact_email(to), e, exc_info=True)
+
+
+# ── One rule for checking a code, shared by the storefront view and GraphQL ──
+
+VERIFY_MAX_ATTEMPTS = 5
+VERIFY_WINDOW_SECONDS = 15 * 60
+EMAIL_LOCK_TTL_SECONDS = 15 * 60
+_EMAIL_FAIL_KEY = 'otp_verify_fails:{email}'
+_EMAIL_LOCK_KEY = 'otp_verify_lock:{email}'
+
+LOCKED = 'locked'
+WRONG = 'wrong'
+
+
+def request_code(request, email: str) -> bool:
+    """Send a sign-in code to `email`. False only for an address that is no address.
+
+    A rate-capped or failed send looks the same as a sent one, so the answer never says
+    whether an account exists.
+    """
+    from core.ratelimit import client_ip_address
+
+    email = (email or '').strip().lower()
+    if not email or '@' not in email or len(email) > 254:
+        return False
+    code, _obj = issue_otp(email, request_ip=client_ip_address(request))
+    if code:
+        send_otp_email(to=email, code=code)
+    return True
+
+
+def verify_code(request, email: str, code: str):
+    """``(user, None)`` when `code` is the live code for `email`, else ``(None, reason)``.
+
+    Five wrong codes in 15 minutes lock the address from every source; each address and
+    IP pair has its own window too; while the cache is down no code is tried, since nothing
+    could count the wrong ones. A right code records the address as verified and fires
+    ``CUSTOMER_EMAIL_VERIFIED``. It signs nobody in: the caller fires the second factor
+    and then signs the person in its own way.
+    """
+    from django.core.cache import cache
+
+    from core.auth import verified
+    from core.hooks import MorpheusEvents, hook_registry
+    from core.ratelimit import client_ip_address
+    from core.utils.rate_limit import RateLimitExceeded, check_and_consume
+
+    email = (email or '').strip().lower()
+    ip = client_ip_address(request) or 'unknown'
+    if cache.get(_EMAIL_LOCK_KEY.format(email=email)):
+        logger.warning('otp_verify: email locked %s', redact_email(email))
+        return None, LOCKED
+    fail_key = _EMAIL_FAIL_KEY.format(email=email)
+    if cache.add(fail_key, 0, timeout=EMAIL_LOCK_TTL_SECONDS) is None:
+        logger.warning('otp_verify: cache unavailable, refusing %s', redact_email(email))
+        return None, LOCKED
+    try:
+        check_and_consume(
+            key=f'otp_verify:{email}:{ip}',
+            max_per_window=VERIFY_MAX_ATTEMPTS,
+            window_seconds=VERIFY_WINDOW_SECONDS,
+        )
+    except RateLimitExceeded:
+        logger.warning('otp_verify: rate limit hit for %s ip=%s', redact_email(email), ip)
+        return None, LOCKED
+
+    code = ''.join(ch for ch in (code or '') if ch.isdigit())
+    user = consume_otp(email, code) if code else None
+    if user is None:
+        try:
+            fails = cache.incr(fail_key) or 0
+        except ValueError:
+            cache.set(fail_key, 1, timeout=EMAIL_LOCK_TTL_SECONDS)
+            fails = 1
+        if fails >= VERIFY_MAX_ATTEMPTS:
+            cache.set(_EMAIL_LOCK_KEY.format(email=email), 1, timeout=EMAIL_LOCK_TTL_SECONDS)
+            logger.warning(
+                'otp_verify: locking %s after %d cumulative failures', redact_email(email), fails
+            )
+        return None, WRONG
+
+    cache.delete(fail_key)
+    # The code reached the inbox, so this person controls the address.
+    verified.record(user, user.email)
+    hook_registry.fire(MorpheusEvents.CUSTOMER_EMAIL_VERIFIED, customer=user, email=user.email)
+    return user, None

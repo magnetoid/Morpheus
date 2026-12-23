@@ -28,10 +28,14 @@ def _request_of(info):
     return ctx.get('request') if isinstance(ctx, dict) else getattr(ctx, 'request', None)
 
 
-def may_access_cart(info, cart) -> bool:
-    """True if the caller owns `cart` (or holds read:carts). Mirrors exactly the
-    read check in queries._resolve_cart — keep them one function, not two."""
+def owns_cart(info, cart) -> bool:
+    """True if the caller owns `cart`: its customer, its session, or its cart token.
+    A read:carts token reads carts but owns none (it never gets a cart's token)."""
     request = _request_of(info)
+    from plugins.installed.orders import cart_tokens
+
+    if cart_tokens.opens(request, cart):
+        return True
     if cart.customer_id is not None:
         user = getattr(request, 'user', None) if request else None
         if user and getattr(user, 'is_authenticated', False) and user.pk == cart.customer_id:
@@ -41,7 +45,13 @@ def may_access_cart(info, cart) -> bool:
         # is claimable by the current session (same as the read resolver).
         if not cart.session_key or cart.session_key == request.session.session_key:
             return True
-    return has_scope(info, 'read:carts')
+    return False
+
+
+def may_access_cart(info, cart) -> bool:
+    """True if the caller owns `cart` (or holds read:carts). Mirrors exactly the
+    read check in queries._resolve_cart — keep them one function, not two."""
+    return owns_cart(info, cart) or has_scope(info, 'read:carts')
 
 
 def load_owned_cart(info, cart_id):

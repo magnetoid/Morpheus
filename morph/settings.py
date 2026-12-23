@@ -43,7 +43,7 @@ MORPHEUS_THEMES_DIR = BASE_DIR / 'themes' / 'library'
 MORPHEUS_ACTIVE_THEME = config('MORPHEUS_ACTIVE_THEME', default='dot_books')
 
 # Display version next to the logo in the admin sidebar.
-MORPHEUS_VERSION = config('MORPHEUS_VERSION', default='v0.233.1')
+MORPHEUS_VERSION = config('MORPHEUS_VERSION', default='v0.234.0')
 
 # The release stage shown beside the version (the dashboard, the README badge, the
 # GitHub Release title) while Morpheus is not finalized; '' once it is. The version
@@ -750,6 +750,10 @@ if not DEBUG and not CORS_ALLOWED_ORIGINS:
 
     raise ImproperlyConfigured('CORS_ALLOWED_ORIGINS must be set when DEBUG=False')
 CORS_ALLOW_CREDENTIALS = True
+# A headless shop on an allowed origin sends its shopper's tokens as headers (R12).
+from corsheaders.defaults import default_headers as _cors_default_headers  # noqa: E402
+
+CORS_ALLOW_HEADERS = (*_cors_default_headers, 'x-customer-token', 'x-cart-token')
 
 # ── GraphQL hardening ─────────────────────────────────────────────────────────
 GRAPHQL_MAX_QUERY_DEPTH = config('GRAPHQL_MAX_QUERY_DEPTH', default=10, cast=int)

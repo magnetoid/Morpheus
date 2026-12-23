@@ -75,6 +75,57 @@ mutation Add($input: AddToCartInput!) {
 
 `updateCartItem` and `removeCartItem` take the line's `itemId` and answer in the same shape.
 
+A client that keeps no cookie asks for the cart's token and sends it back as the `X-Cart-Token` header
+on every later call: `addToCart` then adds to that cart, `cart` (with no id) returns it, and the cart
+mutations and `completeOrder` accept it. The token opens an anonymous cart only.
+
+```graphql
+mutation AddKeepingTheCart($input: AddToCartInput!) {
+  addToCart(input: $input) {
+    cart { id itemCount cartToken }
+    errors { code message }
+  }
+}
+```
+
+### Sign the shopper in
+
+```graphql
+mutation Ask($email: String!) {
+  customerRequestCode(email: $email) { ok errors { code message } }
+}
+
+mutation SignIn($email: String!, $code: String!) {
+  customerVerifyCode(email: $email, code: $code) {
+    customerToken
+    customer { email firstName lastName }
+    errors { code message }
+  }
+}
+```
+
+The store emails a six-digit code; the answer to `customerRequestCode` is the same for every address.
+Five wrong codes lock the address for 15 minutes (`LOCKED`). Send `customerToken` back as the
+`X-Customer-Token` header; it lasts 30 days and `customerSignOut` ends every one of the shopper's tokens.
+Staff never get one (`NOT_FOR_STAFF`), and an account with a second factor signs in on the store
+(`SECOND_FACTOR_REQUIRED`). A cart named by `X-Cart-Token` on the sign-in call becomes the shopper's.
+When the store protects sign-in with Turnstile, pass the widget's answer as `botToken`.
+
+```graphql
+query MyAccount {
+  me { email firstName lastName }
+  myOrders(first: 10) { orderNumber status }
+  myAddresses { id city country isDefault }
+}
+
+mutation SaveAddress($id: ID, $input: CustomerAddressInput!) {
+  saveAddress(id: $id, input: $input) { address { id } errors { code message } }
+}
+```
+
+`deleteAddress(id:)` removes one. A request with either header, or with no session cookie at all,
+needs no CSRF token; allow your shop's origin in `CORS_ALLOWED_ORIGINS`.
+
 ### Delivery choices
 
 ```graphql
@@ -140,7 +191,7 @@ neither gets no protection.
 
 ## Auth
 
-- **Customers**: cookie-session by default, JWT optional. Set `Authorization: Bearer <token>` once authenticated.
+- **Customers**: the store's session cookie, or a customer token from `customerVerifyCode` sent as `X-Customer-Token` (see "Sign the shopper in").
 - **Staff / agents**: bearer token from `/dashboard/apps/agent_mcp/tokens/`. A `core.APIKey` works on `/graphql/` and `/v1/` with the scopes written on it (`read:orders` lists orders).
 - **MCP clients**: bearer token with the `agent` scope.
 

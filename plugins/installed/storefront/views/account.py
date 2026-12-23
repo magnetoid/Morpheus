@@ -191,26 +191,12 @@ def account_address_form(request, address_id=None):
     if request.method == 'POST':
         from django.shortcuts import redirect as _redirect
 
-        data = {
-            'first_name': (request.POST.get('first_name') or '')[:100],
-            'last_name': (request.POST.get('last_name') or '')[:100],
-            'company': (request.POST.get('company') or '')[:200],
-            'address_line1': (request.POST.get('address_line1') or '')[:255],
-            'address_line2': (request.POST.get('address_line2') or '')[:255],
-            'city': (request.POST.get('city') or '')[:100],
-            'state': (request.POST.get('state') or '')[:100],
-            'postal_code': (request.POST.get('postal_code') or '')[:20],
-            'country': (request.POST.get('country') or 'US')[:2].upper(),
-            'phone': (request.POST.get('phone') or '')[:30],
-            'is_default': bool(request.POST.get('is_default')),
-            'address_type': request.POST.get('address_type', 'shipping'),
-        }
-        if address is not None:
-            for k, v in data.items():
-                setattr(address, k, v)
-            address.save()
-        else:
-            Address.objects.create(customer=request.user, **data)
+        from plugins.installed.customers import addresses as _addresses
+
+        data = {key: request.POST.get(key) for key in (*_addresses.LIMITS, 'country')}
+        data['is_default'] = bool(request.POST.get('is_default'))
+        data['address_type'] = request.POST.get('address_type', 'shipping')
+        _addresses.save(request.user, data, address)
         return _redirect('storefront:account_addresses')
     return render(request, 'storefront/account_address_form.html', {'address': address})
 
