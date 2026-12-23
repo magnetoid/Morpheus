@@ -153,6 +153,18 @@ class CartType:
     def item_count(self) -> int:
         return self.item_count
 
+    @strawberry.field(
+        description='Send back as the X-Cart-Token header to keep this cart without a cookie. '
+        'Given only to whoever owns an anonymous cart; null once a shopper owns it.'
+    )
+    def cart_token(self, info: strawberry.Info) -> str | None:
+        from plugins.installed.orders import cart_tokens
+        from plugins.installed.orders.graphql._ownership import owns_cart
+
+        if self.customer_id is not None or not owns_cart(info, self):
+            return None
+        return cart_tokens.issue(self)
+
     @strawberry.field
     def subtotal(self) -> MoneyType:
         # Cart.subtotal is a Decimal property (sums line items in Python).

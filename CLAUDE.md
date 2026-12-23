@@ -291,6 +291,20 @@ sort, and describes the filters. The shop's product list and GraphQL's `products
 and how filters are shown stay with each caller. A new filter goes there, never into one door. Guarded by
 `catalog/tests/test_listing.py` and `test_products_connection.py`.
 
+**Convention — a headless shop's shopper and cart travel as two signed headers (v0.234.0).** A sign-in code is
+checked by one rule, `core/auth/services.py:verify_code` (the lock after five wrong codes, the address-and-IP
+window, refusing while the cache is down, recording the address as verified), for the storefront's `otp_verify`
+and GraphQL's `customerVerifyCode`. GraphQL answers with a customer token (`core/auth/customer_tokens.py`, 30
+days, its version in `Customer.metadata['token_version']`, which `customerSignOut` bumps), sent back as
+`X-Customer-Token`; it is never issued to or accepted for staff, a superuser or an inactive account, since a token
+user passes every `is_staff` check. The call fires `AUTH_SECOND_FACTOR` (any answer refuses) and sends
+`user_logged_in` as `login()` would, so the sign-in log and the guest-cart merge run. `CartType.cartToken`
+(`orders/cart_tokens.py`) is given only to the owner of an anonymous cart (`_ownership.owns_cart`, never a
+`read:carts` reader) and opens only an anonymous cart. `csrf_exempt_for_bearer` also exempts a request carrying
+either header or no session cookie (it signs nobody in), CORS allows both headers, and either header makes a
+GraphQL answer `no-store`. Guarded by `core/tests/test_customer_tokens.py`,
+`customers/tests/test_graphql_identity.py` and `orders/tests/test_cart_token.py`.
+
 **Convention — a listing's extra filters come from the app that owns the data (v0.114.0).** The
 storefront's product list fires `LISTING_FACETS` after its own filters; book_product answers with
 genre, topic, author, format and length (`book_product/listing_facets.py`: OR inside a facet, AND
@@ -850,6 +864,8 @@ also says `.install_method` `docker`, which skips Janus's PyPI update check. Gua
 `core/assistant/tests/test_janus_engine.py::AgentToolsetTests`, `test_janus_contract.py`,
 `test_janus_updates.py`, `test_janus_activity.py` and the conformance suite's tool-search
 tests.
+
+**Convention — Linda's chat page and small window share one script (v0.233.1).** `core/assistant/static/assistant/chat.js` (`window.LindaChat`) holds the Markdown renderer (tables included; it escapes first and keeps code blocks aside), the typewriter, `follow(log)`, `decorate` (Copy) and `retry`; `chat.css` styles them. `follow` watches the log, so no caller scrolls: it keeps new text in view only while the reader is at the bottom and otherwise shows "Latest"; activity.js brings only a question or an approval card into view. Both chats used to carry their own renderer, and every word yanked a reader back to the bottom. "Try again" resends the failed message with its answer mark (`reply(text, {answer: isAnswer})`), and appears only after a failure: a retry on a good answer could resend a yes. There is no Stop (the turn finishes on the server anyway) and no starter questions (the owner had them removed in v0.83.3). Guarded by `core/assistant/tests/test_chat_ui.py`.
 
 **Convention — everything in a Linda call is paid for again by the next one (v0.224.0).** A turn is
 several model calls and each resends the prompt, the tool descriptions and every old result, so measure

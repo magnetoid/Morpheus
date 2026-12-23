@@ -18,7 +18,6 @@ import logging
 
 from django.contrib import messages
 from django.contrib.auth import login
-from django.core.cache import cache
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -27,11 +26,8 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods
 
 from core import bot_check
-from core.auth import verified
-from core.auth.services import consume_otp, issue_otp, send_otp_email
+from core.auth.services import LOCKED, request_code, verify_code
 from core.hooks import MorpheusEvents, hook_registry
-from core.ratelimit import client_ip_address
-from core.utils.rate_limit import RateLimitExceeded, check_and_consume
 
 logger = logging.getLogger('morpheus.core.auth.views')
 
@@ -78,9 +74,7 @@ def otp_request(request: HttpRequest) -> HttpResponse:
         elif not email or '@' not in email:
             error = 'Enter a valid email address.'
         else:
-            code, obj = issue_otp(email, request_ip=client_ip_address(request))
-            if code:
-                send_otp_email(to=email, code=code)
+            request_code(request, email)
             # Even on rate-cap we proceed to the verify step + show a
             # generic message so we don't leak rate-cap state.
             request.session['morph_otp_email'] = email
@@ -96,13 +90,6 @@ def otp_request(request: HttpRequest) -> HttpResponse:
             'prefill_email': request.session.get('morph_otp_email', ''),
         },
     )
-
-
-_OTP_VERIFY_MAX_ATTEMPTS = 5
-_OTP_VERIFY_WINDOW_SECONDS = 15 * 60
-_OTP_EMAIL_LOCK_TTL_SECONDS = 15 * 60
-_OTP_EMAIL_FAIL_KEY = 'otp_verify_fails:{email}'
-_OTP_EMAIL_LOCK_KEY = 'otp_verify_lock:{email}'
 
 
 def _otp_locked_response(request: HttpRequest, email: str, nxt: str) -> HttpResponse:
@@ -130,68 +117,12 @@ def otp_verify(request: HttpRequest) -> HttpResponse:  # noqa: PLR0911 — one r
 
     if request.method == 'POST':
         email_lower = email.strip().lower()
-        ip = client_ip_address(request) or 'unknown'
-
-        # Per-email hard lock after 5 cumulative failures in 15 min —
-        # blocks the whole email regardless of source IP so the attacker
-        # can't IP-rotate around the per-(email,ip) limiter below.
-        if cache.get(_OTP_EMAIL_LOCK_KEY.format(email=email_lower)):
-            logger.warning('otp_verify: email locked %s', email_lower)
+        user, refused = verify_code(request, email, request.POST.get('code') or '')
+        if refused == LOCKED:
             return _otp_locked_response(request, email, nxt)
-        # While the cache is down (django-redis then answers None) nothing
-        # counts wrong codes, so no code is tried.
-        fail_key = _OTP_EMAIL_FAIL_KEY.format(email=email_lower)
-        if cache.add(fail_key, 0, timeout=_OTP_EMAIL_LOCK_TTL_SECONDS) is None:
-            logger.warning('otp_verify: cache unavailable, refusing %s', email_lower)
-            return _otp_locked_response(request, email, nxt)
-
-        # Per-(email, ip) sliding-window rate limit.
-        try:
-            check_and_consume(
-                key=f'otp_verify:{email_lower}:{ip}',
-                max_per_window=_OTP_VERIFY_MAX_ATTEMPTS,
-                window_seconds=_OTP_VERIFY_WINDOW_SECONDS,
-            )
-        except RateLimitExceeded:
-            logger.warning(
-                'otp_verify: rate limit hit for %s ip=%s',
-                email_lower,
-                ip,
-            )
-            return _otp_locked_response(request, email, nxt)
-
-        code = (request.POST.get('code') or '').strip()
-        # Allow a 6-digit code with stray spaces / dashes.
-        code = ''.join(ch for ch in code if ch.isdigit())
-        user = consume_otp(email, code) if code else None
         if user is None:
             error = "That code didn't work. Try again, or request a new one."
-            # Track cumulative failures per-email. When it hits 5, set a
-            # 15-min lock — blocks all sources, not just this IP.
-            try:
-                fails = cache.incr(fail_key) or 0
-            except ValueError:
-                cache.set(fail_key, 1, timeout=_OTP_EMAIL_LOCK_TTL_SECONDS)
-                fails = 1
-            if fails >= _OTP_VERIFY_MAX_ATTEMPTS:
-                cache.set(
-                    _OTP_EMAIL_LOCK_KEY.format(email=email_lower),
-                    1,
-                    timeout=_OTP_EMAIL_LOCK_TTL_SECONDS,
-                )
-                logger.warning(
-                    'otp_verify: locking %s after %d cumulative failures',
-                    email_lower,
-                    fails,
-                )
         else:
-            # Successful verify clears any pending fail counter.
-            cache.delete(fail_key)
-            # The code reached the inbox, so this person controls the address.
-            verified.record(user, user.email)
-            hook_registry.fire(
-                MorpheusEvents.CUSTOMER_EMAIL_VERIFIED, customer=user, email=user.email
-            )
             # Required when the project has multiple auth backends —
             # allauth registers more than one. Pin to the model backend.
             user.backend = 'django.contrib.auth.backends.ModelBackend'

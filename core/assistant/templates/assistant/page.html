@@ -285,6 +285,8 @@ chat would cover them.{% endcomment %}
 </style>
 
 <link rel="stylesheet" href="{% static 'assistant/activity.css' %}">
+<link rel="stylesheet" href="{% static 'assistant/chat.css' %}">
+<script src="{% static 'assistant/chat.js' %}"></script>
 <script src="{% static 'assistant/activity.js' %}"></script>
 <script>
 (function () {
@@ -299,11 +301,7 @@ chat would cover them.{% endcomment %}
     var c = document.cookie.match(/csrftoken=([^;]+)/);
     return c ? c[1] : '';
   };
-  function escapeHtml(s) {
-    return String(s == null ? '' : s).replace(/[<>&"]/g, function (c) {
-      return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c];
-    });
-  }
+  var escapeHtml = LindaChat.escapeHtml;
 
   function clearEmpty() {
     var empty = log.querySelector('.linda-empty');
@@ -364,107 +362,13 @@ chat would cover them.{% endcomment %}
     }
     wrap.appendChild(body);
     log.appendChild(wrap);
-    log.scrollTop = log.scrollHeight;
+    if (role === 'assistant') LindaChat.decorate(wrap, body);
     return wrap;
   }
 
-  /* Minimal Markdown renderer — covers the 90% Linda actually emits:
-     **bold**, *italic*, `inline code`, ```code blocks```, > blockquote,
-     - / 1. lists, [links](url), paragraph breaks. No external dep, no
-     XSS exposure — we escape first, then re-introduce the markup. */
-  function escapeMd(s) {
-    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  }
-  function renderMarkdown(src) {
-    if (!src) return '';
-    var out = escapeMd(src);
-    // Fenced code blocks first (so their inner content isn't mangled).
-    out = out.replace(/```([\s\S]*?)```/g, function (_, body) {
-      return '<pre><code>' + body.replace(/^\n/, '') + '</code></pre>';
-    });
-    // Inline code.
-    out = out.replace(/`([^`\n]+)`/g, '<code>$1</code>');
-    // Bold + italic.
-    out = out.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
-    out = out.replace(/(^|[\s\(])\*([^*\n]+)\*/g, '$1<em>$2</em>');
-    // Links — [text](https?://…) only.
-    out = out.replace(
-      /\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]*)\)/g,
-      '<a href="$2" target="_blank" rel="noopener">$1</a>'
-    );
-    // Blockquotes.
-    out = out.replace(/(^|\n)>\s?(.+)(?=\n|$)/g, '$1<blockquote>$2</blockquote>');
-    // Lists — collapse consecutive `- ` or `* ` or `1. ` lines into one <ul>/<ol>.
-    out = out.replace(/((?:(?:^|\n)[-*]\s+.+)+)/g, function (block) {
-      var items = block.trim().split(/\n[-*]\s+/).map(function (s) {
-        return '<li>' + s.replace(/^[-*]\s+/, '') + '</li>';
-      });
-      return '\n<ul>' + items.join('') + '</ul>';
-    });
-    out = out.replace(/((?:(?:^|\n)\d+\.\s+.+)+)/g, function (block) {
-      var items = block.trim().split(/\n\d+\.\s+/).map(function (s) {
-        return '<li>' + s.replace(/^\d+\.\s+/, '') + '</li>';
-      });
-      return '\n<ol>' + items.join('') + '</ol>';
-    });
-    // Paragraph breaks — double newlines become <p>, single newlines
-    // collapse to a single space (Markdown convention).
-    out = out
-      .split(/\n{2,}/)
-      .map(function (chunk) {
-        chunk = chunk.trim();
-        if (!chunk) return '';
-        // Don't wrap block elements in <p>.
-        if (/^<(ul|ol|pre|blockquote|p|h\d)/.test(chunk)) return chunk;
-        return '<p>' + chunk.replace(/\n/g, ' ') + '</p>';
-      })
-      .join('\n');
-    return out;
-  }
-
-  /* Typewriter buffer — assistant_text events arrive in chunks; we
-     render them character-by-character to give the response a paced,
-     ChatGPT-style feel. The buffer drains at ~22 ms/char (~45 chars/s)
-     unless the server is ahead, in which case it speeds up so we
-     never lag the network. */
-  function makeTypewriter(bodyEl) {
-    var queue = [];
-    var raw = '';
-    var draining = false;
-    function drain() {
-      draining = true;
-      function tick() {
-        if (!queue.length) {
-          draining = false;
-          bodyEl.classList.remove('is-typing');
-          return;
-        }
-        // Speed adapts: backlog > 200 chars → flush fast (~5ms);
-        // typical backlog → human-readable 22ms.
-        var delay = queue.length > 200 ? 4 : (queue.length > 60 ? 12 : 22);
-        raw += queue.shift();
-        bodyEl.innerHTML = renderMarkdown(raw);
-        bodyEl.classList.add('is-typing');
-        log.scrollTop = log.scrollHeight;
-        setTimeout(tick, delay);
-      }
-      tick();
-    }
-    return {
-      enqueue: function (text) {
-        for (var i = 0; i < text.length; i++) queue.push(text[i]);
-        if (!draining) drain();
-      },
-      // Force-finish: set the full text instantly (used on `final` event).
-      finalize: function (text) {
-        queue.length = 0;
-        raw = text || raw;
-        bodyEl.innerHTML = renderMarkdown(raw);
-        bodyEl.classList.remove('is-typing');
-        log.scrollTop = log.scrollHeight;
-      },
-    };
-  }
+  // Formatting, the typed reveal, following new text, Copy and Try again (chat.js).
+  var renderMarkdown = LindaChat.renderMarkdown;
+  var follower = LindaChat.follow(log);
 
   // Auto-grow the textarea up to its max-height.
   function autoresize() {
@@ -527,6 +431,8 @@ chat would cover them.{% endcomment %}
     nextIsAnswer = false;
     if (!text) return;
     pushLine('user', text);
+    // Only the latest failed message can be sent again.
+    log.querySelectorAll('.lc-retry').forEach(function (r) { r.remove(); });
     input.value = '';
     autoresize();
     // What Linda is doing, live (static/assistant/activity.js).
@@ -535,16 +441,19 @@ chat would cover them.{% endcomment %}
       reply: reply,
       focus: function () { input.focus(); },
     });
-    log.scrollTop = log.scrollHeight;
+    follower.toBottom();
 
     var assistantEl = null;
     var typer = null;
+    // Sends the same message again, still marked as an answer if it was one.
+    function again() { reply(text, {answer: isAnswer}); }
 
     function ensureAssistant() {
       if (!assistantEl) {
         assistantEl = pushLine('assistant', '');
         var bodyEl = assistantEl.querySelector('.linda-msg-body');
-        typer = makeTypewriter(bodyEl);
+        var msgEl = assistantEl;
+        typer = LindaChat.makeTypewriter(bodyEl, function () { LindaChat.decorate(msgEl, bodyEl); });
       }
       return assistantEl;
     }
@@ -601,7 +510,6 @@ chat would cover them.{% endcomment %}
                 a.innerHTML = '<span>' + escapeHtml(ev.output.reason || 'Open in dashboard') + '</span><span style="opacity:.7;">→</span>';
                 clearEmpty();
                 log.appendChild(a);
-                log.scrollTop = log.scrollHeight;
               }
             } else if (ev.type === 'assistant_text') {
               ensureAssistant();
@@ -615,6 +523,7 @@ chat would cover them.{% endcomment %}
               turn.finish('error');
               ensureAssistant();
               if (typer) typer.finalize(ev.text || ev.error || '(connection error)');
+              LindaChat.retry(assistantEl, again);
             }
           });
           return pump();
@@ -623,7 +532,7 @@ chat would cover them.{% endcomment %}
       return pump();
     }).catch(function () {
       turn.finish('error');
-      pushLine('assistant', 'Connection lost — try again.');
+      LindaChat.retry(pushLine('assistant', 'Connection lost.'), again);
     });
   });
 

@@ -23,6 +23,24 @@ surfaced in **Dashboard → Settings → Version & updates**.
 - A book whose Author field names several people ("and", "&" or ";") appears on each person's author page, and the authors list, sitemap and menu name each person once. A comma stays part of a name.
 - Pages named after the whole field (/author/mark-twain-and-charles-dudley-warner/) still answer with the book.
 
+## v0.234.0 — 2026-12-23
+
+**A headless shop signs shoppers in and keeps carts over GraphQL**
+
+- customerRequestCode and customerVerifyCode sign a shopper in with the store's emailed code and answer with a customer token, sent back as the X-Customer-Token header; customerSignOut ends every one of their tokens. Staff never get one, and an account with a second factor signs in on the store.
+- me, myOrders, myAddresses, saveAddress and deleteAddress give a signed-in shopper their own account.
+- A cart answers with cartToken: sent back as X-Cart-Token it keeps an anonymous cart without the store's cookie, for adding, reading and checking out, and becomes the shopper's when they sign in with it.
+- The storefront's code page and GraphQL check a code by one rule (the lock after five wrong codes, the per-address window). A GraphQL or API request that carries either header, or no session cookie at all, needs no CSRF token; CORS allows both headers.
+
+## v0.233.1 — 2026-12-23
+
+**Linda's chat: tables, Copy, Try again, and it stops jumping**
+
+- Linda's answers show tables as tables, and each answer and code block has a Copy button.
+- While you read further up, the chat stays put; a Latest button takes you back to her newest words.
+- A reply that fails offers Try again, which sends your same message again.
+- The full Linda page and the small Linda window now share one chat script, so a fix to one reaches both.
+
 ## v0.233.0 — 2026-12-22
 
 **Browse the whole catalogue over GraphQL**

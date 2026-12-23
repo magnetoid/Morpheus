@@ -94,13 +94,13 @@ class OtpVerifyCacheDownTests(TestCase):
 
     def test_no_code_is_tried_while_nothing_can_count(self):
         # django-redis with IGNORE_EXCEPTIONS answers None when Redis is down.
-        with patch('core.auth.views.cache.add', return_value=None):
+        with patch('django.core.cache.cache.add', return_value=None):
             response = self.client.post(reverse('core_auth:otp_verify'), {'code': self.code})
         self.assertEqual(response.status_code, 429)
         self.assertIsNone(self.client.session.get('_auth_user_id'))
         self.assertTrue(EmailOTP.objects.filter(consumed_at__isnull=True).exists())
 
     def test_a_wrong_code_when_the_count_is_lost_is_no_500(self):
-        with patch('core.auth.views.cache.incr', return_value=None):
+        with patch('django.core.cache.cache.incr', return_value=None):
             response = self.client.post(reverse('core_auth:otp_verify'), {'code': '000000'})
         self.assertEqual(response.status_code, 200)

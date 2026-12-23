@@ -1399,7 +1399,8 @@ class MorpheusEvents:
     #   template Context. The `{% bot_check %}` tag fires it inside a form; an
     #   app that protects that kind (cloudflare's Turnstile) returns its widget.
     # BOT_CHECK_PASSES — filter, value=True, kwargs: request=HttpRequest,
-    #   form=str. The form's view fires it before acting; the protecting app
+    #   form=str, token=str|None (the widget answer when it is no form field, e.g. a
+    #   GraphQL argument). The form's view fires it before acting; the protecting app
     #   returns False for a missing or failed check. Nothing answers → the
     #   value stays True and every form works (core/bot_check.py).
     BOT_CHECK_WIDGET = 'bot_check.widget'  # filter

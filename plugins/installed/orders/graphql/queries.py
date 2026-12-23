@@ -62,7 +62,7 @@ def _scoped_orders_qs(info: strawberry.Info):
     return qs.filter(customer=customer)
 
 
-def _resolve_cart(info: strawberry.Info, id=None):
+def _resolve_cart(info: strawberry.Info, id=None):  # noqa: PLR0911 — one return per source
     """Permission-checked cart lookup shared by the `cart` and `cartTotals`
     resolvers. Module-level on purpose: strawberry invokes root Query
     resolvers with ``self`` = the schema's root_value (None here), so a
@@ -89,6 +89,18 @@ def _resolve_cart(info: strawberry.Info, id=None):
         if not may_access_cart(info, cart):
             raise PermissionDenied('Not allowed to read this cart')
         return cart
+
+    # A headless shop names its anonymous cart with X-Cart-Token; a shopper signed in
+    # with a customer token has their own cart (R12).
+    from plugins.installed.orders import cart_tokens
+
+    token_cart_id = cart_tokens.header_cart_id(request)
+    if token_cart_id:
+        cart = qs.filter(id=token_cart_id, customer__isnull=True).first()
+        if cart is not None:
+            return cart
+    if getattr(request, '_morpheus_customer_token', False):
+        return qs.filter(customer=request.user).first()
 
     if request is not None and getattr(request, 'session', None) is not None:
         cart_id = request.session.get('cart_id')
@@ -124,6 +136,16 @@ class OrdersQueryExtension:
         order_by = order_by if order_by in _ORDER_SORTS else '-placed_at'
         qs = _scoped_orders_qs(info).order_by(order_by)
         return list(qs[:first])
+
+    @strawberry.field(
+        description="The signed-in shopper's own orders, newest first (none when nobody is)"
+    )
+    def my_orders(self, info: strawberry.Info, first: int = 20) -> list[OrderType]:
+        customer = current_customer(info)
+        if customer is None:
+            return []
+        qs = Order.objects.select_related(*_ORDER_RELATED).prefetch_related(*_ORDER_PREFETCH)
+        return list(qs.filter(customer=customer).order_by('-placed_at')[: max(1, min(first, 100))])
 
     @strawberry.field(description='Get a cart by its ID or by the current session')
     def cart(
