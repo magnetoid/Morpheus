@@ -234,6 +234,19 @@ morpheus check
 The `bin/morpheus` script wraps `manage.py morpheus`, so either form
 works. Inside CI just call `python manage.py morpheus check`.
 
+## REST API (`/v1/`) and its OpenAPI document
+
+`/v1/products/` and `/v1/categories/` are public; `/v1/orders/` needs a signed-in
+person or a `core.APIKey` holding `read:orders` (`Authorization: Bearer <key>`).
+`/api/schema/` serves the OpenAPI 3 document drf-spectacular builds from the
+viewsets (YAML; JSON with `Accept: application/json`), so a client generator reads
+the same thing CI checks (`scripts/check_api_stability.py`, surface `rest`).
+
+A list answers `?page=` and `?page_size=` (at most 100) with `{count, next,
+previous, results}`, or `?cursor=` (empty for the first page) with `{next,
+previous, results}`: follow `next` as it is. Carts, checkout and accounts are
+GraphQL only ([HEADLESS.md](HEADLESS.md)).
+
 ## ACP HTTP surface (Agentic Commerce Protocol)
 
 The `agentic_checkout` plugin exposes the **Agentic Commerce Protocol**

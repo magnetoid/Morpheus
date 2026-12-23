@@ -43,7 +43,7 @@ MORPHEUS_THEMES_DIR = BASE_DIR / 'themes' / 'library'
 MORPHEUS_ACTIVE_THEME = config('MORPHEUS_ACTIVE_THEME', default='dot_books')
 
 # Display version next to the logo in the admin sidebar.
-MORPHEUS_VERSION = config('MORPHEUS_VERSION', default='v0.234.1')
+MORPHEUS_VERSION = config('MORPHEUS_VERSION', default='v0.235.0')
 
 # The release stage shown beside the version (the dashboard, the README badge, the
 # GitHub Release title) while Morpheus is not finalized; '' once it is. The version
@@ -283,6 +283,7 @@ DJANGO_APPS = [
 
 THIRD_PARTY_APPS = [
     'rest_framework',
+    'drf_spectacular',
     'rest_framework.authtoken',
     'corsheaders',
     'django_filters',
@@ -729,8 +730,11 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
     ],
-    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    # ?page= as before, or ?cursor= (api/pagination.py); ?page_size= up to 100.
+    'DEFAULT_PAGINATION_CLASS': 'api.pagination.MorpheusPagination',
     'PAGE_SIZE': 24,
+    # The OpenAPI document at /api/schema/ is built from the viewsets (v0.235.0).
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     'DEFAULT_THROTTLE_CLASSES': [
         'rest_framework.throttling.AnonRateThrottle',
         'rest_framework.throttling.UserRateThrottle',
@@ -740,6 +744,19 @@ REST_FRAMEWORK = {
         'user': config('DRF_THROTTLE_USER', default='1000/hour'),
     },
     'EXCEPTION_HANDLER': 'api.exception_handler.morpheus_exception_handler',
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'Morpheus REST API',
+    'DESCRIPTION': (
+        'The store catalogue and orders over REST (/v1/). The full API, carts and '
+        'checkout included, is GraphQL at /graphql/ (docs/HEADLESS.md).'
+    ),
+    'VERSION': MORPHEUS_VERSION,
+    'SERVE_INCLUDE_SCHEMA': False,
+    'SERVE_PERMISSIONS': ['rest_framework.permissions.AllowAny'],
+    'SERVE_AUTHENTICATION': [],
+    'COMPONENT_SPLIT_REQUEST': True,
 }
 
 # ── CORS ───────────────────────────────────────────────────────────────────────

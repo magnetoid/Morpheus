@@ -86,7 +86,8 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
 class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
     """Public storefront: anyone can list/read active categories."""
 
-    queryset = Category.objects.filter(is_active=True).select_related('parent')
+    queryset = Category.objects.filter(is_active=True).select_related('parent').order_by('name')
+    cursor_ordering = 'name'
     serializer_class = CategorySerializer
     permission_classes = [permissions.AllowAny]
     filter_backends = [filters.SearchFilter]
@@ -115,10 +116,15 @@ class OrderViewSet(viewsets.ReadOnlyModelViewSet):
 
     serializer_class = OrderSerializer
     permission_classes = [ReadsOrders]
+    cursor_ordering = '-placed_at'
 
     def get_queryset(self) -> Any:
         request = self.request
-        qs = Order.objects.select_related('customer', 'channel').prefetch_related('items')
+        qs = (
+            Order.objects.select_related('customer', 'channel')
+            .prefetch_related('items')
+            .order_by('-placed_at')
+        )
 
         api_key = getattr(request, '_morpheus_api_key', None)
         if api_key is not None:

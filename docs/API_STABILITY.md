@@ -12,6 +12,7 @@ This document is the stability commitment we make for surfaces that integrators 
 | **GraphQL `Query.product*`, `Query.products`, `Query.category*`, `Query.collection*`** | **STABLE** | Catalog read surface that the storefront depends on. |
 | **GraphQL `Mutation.completeOrder`, `addToCart`, `updateCartItem`, `removeCartItem`** | **STABLE** | Checkout state machine. The state names + transitions are frozen. |
 | **`/graphql/` and `/graphql/agent/`** | **STABLE** | Endpoint URL + auth header + content-type. |
+| **REST `/v1/products/`, `/v1/categories/`, `/v1/orders/`** | **STABLE**, gated in CI (since v0.235.0) | Paths, query parameters and answer fields, as `/api/schema/` describes them. `scripts/check_api_stability.py` fails on one that goes, and on a new required parameter. |
 | **`/healthz`, `/readyz`** | **STABLE** | For load balancers and uptime monitors. |
 | **MCP server at `/mcp/v1/`** | **STABLE** | JSON-RPC 2.0 shape, bearer auth, tool/resource registry. Tool *names* are stable; tool descriptions can be edited. |
 | **Janus for external agents: MCP `janus.ask` / `janus.reply`, GraphQL `askJanus` / `janusTurn`, scope `janus.chat`** | **STABLE** (since v0.96.0) | Names, arguments and the answer fields (`turn`, `conversation`, `status`, `reply`, `error`, `toolCalls`) are frozen; new statuses or fields may be added. Limits (wait time, rate, concurrency) may change. See [`MCP_SERVER.md`](MCP_SERVER.md#external-agents-talk-to-janus-janusask-askjanus). |

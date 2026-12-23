@@ -3,6 +3,7 @@ Morpheus CMS — API URLs (versioned).
 """
 
 from django.urls import include, path
+from drf_spectacular.views import SpectacularAPIView
 from rest_framework.routers import DefaultRouter
 
 from api import views
@@ -30,6 +31,8 @@ urlpatterns = [
     path('graphql/', graphql_view(), name='graphql'),
     path('graphql/agent/', graphql_view(agent_only=True), name='graphql_agent'),
     path('v1/', include(router.urls)),
+    # The REST API's OpenAPI document (YAML; JSON with Accept: application/json).
+    path('api/schema/', SpectacularAPIView.as_view(), name='openapi_schema'),
     # Long-running LLM completions — polling pattern. The POST returns
     # a task_id immediately; the LLM call runs on a Celery worker so
     # the gunicorn pool isn't held. (docs/plans/concurrency-roadmap.md)

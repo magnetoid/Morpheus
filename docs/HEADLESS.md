@@ -8,6 +8,7 @@ Yes, you can. The bundled `dot_books` theme is optional. Everything in it is rep
 
 - **GraphQL endpoint**: `https://your.shop/graphql/` (with an API token that must be present: `/graphql/agent/`)
 - **REST endpoints**: `/v1/products/`, `/v1/categories/`, `/v1/orders/`, and `/healthz` and `/readyz` for monitors
+- **The REST schema**: `/api/schema/` is the OpenAPI 3 document of `/v1/` (YAML; JSON with `Accept: application/json`). A list pages by `?page=` and `?page_size=` (at most 100), or by `?cursor=`: send it empty for the first page, then follow `next`; a cursor page has no `count`.
 - **The schema** for your type generator: `manage.py dump_graphql_schema > schema.graphql` (production refuses introspection on `/graphql/`)
 - **MCP endpoint** for AI clients: `/mcp/v1/`
 - **Agent-readable surface**: `/llms.txt`, `/llms-full.txt`, `/md/products/<slug>`

@@ -1,5 +1,7 @@
 django>=6.1.4
 djangorestframework>=3.18.1
+# OpenAPI schema of the REST API at /api/schema/ (v0.235.0)
+drf-spectacular>=0.30.0
 strawberry-graphql>=0.345.3
 strawberry-graphql-django>=0.97.0
 openai>=3.66.0
