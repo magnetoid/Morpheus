@@ -14,6 +14,8 @@ own copy, or one written from the books on the shelf.
 
 from __future__ import annotations
 
+import re
+
 from django.shortcuts import redirect, render
 from django.utils.text import slugify
 
@@ -165,7 +167,9 @@ def _render(request, label, value, products, *, term=None, index_url=None):
     )
 
 
-def _slug_facet(request, field, slug, label, *, taxonomy=None, order_by='-product__is_featured'):
+def _slug_facet(
+    request, field, slug, label, *, taxonomy=None, order_by='-product__is_featured', sort_key=None
+):
     """Landing page for a free-text book field matched by slugify(value).
 
     Matched among books in print only: a value carried only by withdrawn books
@@ -185,6 +189,8 @@ def _slug_facet(request, field, slug, label, *, taxonomy=None, order_by='-produc
         .select_related('product')
         .order_by(order_by, '-product__created_at')
     )
+    if sort_key:
+        books = sorted(books, key=sort_key)
     term = None
     if taxonomy:
         from plugins.installed.book_product.models import BookTaxonomyTerm  # noqa: PLC0415
@@ -226,11 +232,25 @@ def imprint_detail(request, slug):
     return _slug_facet(request, 'imprint', slug, 'Imprint', taxonomy='imprint')
 
 
+_FIRST_NUMBER = re.compile(r'\d+(?:\.\d+)?')
+
+
+def series_order(book):
+    """Reading order: the first number in the position ("10", "Book 10", "2.5").
+
+    The position is text, and sorted as text "10" came before "2". A book with
+    no number in its position comes after the numbered ones, in name order.
+    """
+    position = (book.series_position or '').strip()
+    found = _FIRST_NUMBER.search(position)
+    if found:
+        return (0, float(found.group()), position.lower())
+    return (1, 0.0, position.lower() or '\uffff')
+
+
 def series_detail(request, slug):
     # Series reads best in reading order.
-    return _slug_facet(
-        request, 'series', slug, 'Series', taxonomy='series', order_by='series_position'
-    )
+    return _slug_facet(request, 'series', slug, 'Series', taxonomy='series', sort_key=series_order)
 
 
 def format_detail(request, value):

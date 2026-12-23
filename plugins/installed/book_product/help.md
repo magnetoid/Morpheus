@@ -9,6 +9,7 @@ This app turns a product into a book: author, series, format, page count, langua
 ## Common tasks
 
 - Fill in a book's details from the product page's Book details card, and drop its cover there, the front alone or the whole wrap: a PDF, PNG or JPG of up to 50 MB.
+- Separate co-authors with "and", "&" or ";", never a comma: the book shows on each one's page. Series pages follow each book's position number.
 - Open the [Book taxonomies](page:book-taxonomies) page to manage every genre, topic, author, publisher, series and imprint, and to write or regenerate their introductions, one at a time or in bulk.
 - Say where a book may be sold, since public domain differs from country to country: on the Book details card choose Everywhere, Only in or Everywhere except and list the countries (EU stands for its members), or press Suggest once the year it was first published and the author's death year are in. An author's death year can go on their author page instead, and the product list's Sold in column applies the suggestion to many books at once.
 - Switch on [Social cards for books](field:book_product.social_cards) so a shared book page shows the cover, title, author and the start of the description. Their look is in [Books settings](settings:book_product).

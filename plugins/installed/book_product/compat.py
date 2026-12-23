@@ -12,7 +12,36 @@ can be dropped. All helpers are fail-soft (return empty on any error).
 
 from __future__ import annotations
 
+import re
+
 from django.utils.text import slugify
+
+# Several people in one author field: "A and B", "A & B", "A; B". A comma is part
+# of a name ("Dickens, Charles", "John W. Campbell, Jr."), so it never splits.
+_PEOPLE_SEPARATOR = re.compile(r'\s*;\s*|\s+&\s+|\s+and\s+', re.IGNORECASE)
+
+
+def author_names(value: str) -> list[str]:
+    """The people an author field names, in the order it names them."""
+    return [n.strip() for n in _PEOPLE_SEPARATOR.split(value or '') if n.strip()]
+
+
+def _names(field: str, value: str) -> list[str]:
+    return author_names(value) if field == 'author' else [value]
+
+
+def _listed(field: str, values: set[str]) -> list[str]:
+    """What a list of `field` values shows: each person once for authors."""
+    seen: dict[str, str] = {}
+    for value in sorted(values):
+        for name in _names(field, value):
+            seen.setdefault(name.casefold(), name)
+    return sorted(seen.values(), key=str.lower)
+
+
+def _names_match(field: str, stored: str, wanted: str) -> bool:
+    stored = (stored or '').strip().casefold()
+    return stored == wanted or any(n.casefold() == wanted for n in _names(field, stored))
 
 
 def _product_ct():
@@ -24,7 +53,14 @@ def _product_ct():
 
 
 def distinct_values(field: str) -> list[str]:
-    """Distinct non-empty values of a book `field` — model ∪ legacy metafields."""
+    """Distinct non-empty values of a book `field` — model ∪ legacy metafields.
+
+    For authors, each person a field names is one value.
+    """
+    return _listed(field, _stored_values(field))
+
+
+def _stored_values(field: str) -> set[str]:
     values: set[str] = set()
     try:
         from plugins.installed.book_product.models import BookProduct  # noqa: PLC0415
@@ -50,10 +86,15 @@ def distinct_values(field: str) -> list[str]:
         )
     except Exception:  # noqa: BLE001
         pass
-    return sorted(values, key=str.lower)
+    return values
 
 
 def distinct_active_values(field: str) -> list[str]:
+    """`distinct_values` among books in print (each author person once)."""
+    return _listed(field, _stored_active_values(field))
+
+
+def _stored_active_values(field: str) -> set[str]:
     """Distinct values of a book `field` that at least one ACTIVE product carries.
 
     What a landing page can actually show. `distinct_values` counts every
@@ -91,31 +132,40 @@ def distinct_active_values(field: str) -> list[str]:
         )
     except Exception:  # noqa: BLE001
         pass
-    return sorted(values, key=str.lower)
+    return values
 
 
 def product_ids_for(field: str, value: str) -> list[str]:
-    """Product ids whose book `field` == `value` (case-insensitive) — model ∪ metafields."""
+    """Product ids whose book `field` == `value` (case-insensitive) — model ∪ metafields.
+
+    An author matches a book whose field names that person among others, as
+    well as the whole field ("Mark Twain" finds "Mark Twain and Charles Dudley
+    Warner", and so does that whole string).
+    """
     ids: set[str] = set()
+    wanted = (value or '').strip().casefold()
     try:
         from plugins.installed.book_product.models import BookProduct  # noqa: PLC0415
 
         ids.update(
             str(pid)
-            for pid in BookProduct.objects.filter(**{f'{field}__iexact': value}).values_list(
-                'product_id', flat=True
-            )
+            for pid, stored in BookProduct.objects.filter(
+                **{f'{field}__icontains' if field == 'author' else f'{field}__iexact': value}
+            ).values_list('product_id', field)
+            if _names_match(field, stored, wanted)
         )
     except Exception:  # noqa: BLE001
         pass
     try:
         from plugins.installed.metafields.models import Metafield  # noqa: PLC0415
 
+        lookup = 'value__icontains' if field == 'author' else 'value__iexact'
         ids.update(
             str(oid)
-            for oid in Metafield.objects.filter(
-                content_type=_product_ct(), namespace='book', key=field, value__iexact=value
-            ).values_list('object_id', flat=True)
+            for oid, stored in Metafield.objects.filter(
+                content_type=_product_ct(), namespace='book', key=field, **{lookup: value}
+            ).values_list('object_id', 'value')
+            if _names_match(field, stored, wanted)
         )
     except Exception:  # noqa: BLE001
         pass
@@ -268,6 +318,11 @@ def set_book_attrs(product, raw: dict) -> None:
 def resolve_slug(field: str, slug: str) -> str | None:
     """Reverse a slug back to the stored value for `field` (e.g. /author/<slug>/)."""
     for value in distinct_values(field):
+        if slugify(value) == slug:
+            return value
+    # A page named after a whole field of several people (linked before the
+    # names were split) still answers with their books.
+    for value in sorted(_stored_values(field)):
         if slugify(value) == slug:
             return value
     return None
