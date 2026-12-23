@@ -49,6 +49,12 @@ class SharedScriptTests(SimpleTestCase):
         for name, path in TEMPLATES.items():
             self.assertRegex(_source(path), r'(LindaChat|chat\(\))\.decorate\(', name)
 
+    def test_the_answer_copy_leaves_out_the_code_blocks_copy_buttons(self):
+        js = _source(CHAT_JS)
+        self.assertIn('function answerText(', js)
+        self.assertIn('copyButton(function () { return answerText(bodyEl); })', js)
+        self.assertNotIn('return bodyEl.innerText', js)
+
     def test_a_failed_reply_offers_to_send_the_same_message_again(self):
         self.assertIn('Try again', _source(CHAT_JS))
         for name, path in TEMPLATES.items():
@@ -111,6 +117,15 @@ class MarkdownTests(SimpleTestCase):
         self.assertIn('<code>code</code>', html)
         self.assertIn('<ul><li>one</li><li>two</li></ul>', html)
         self.assertIn('<ol><li>first</li><li>second</li></ol>', html)
+
+    def test_text_cannot_forge_a_held_block(self):
+        # The renderer marks code blocks and tables with NUL characters; text that
+        # carries its own must not pull one of them into a link's address.
+        html = self.render(
+            '```\n" onclick="alert(1)//\n```\n\n[x](https://example.com/\u00000\u0000)'
+        )
+        self.assertNotIn('onclick="', html.split('</pre>', 1)[-1])
+        self.assertNotIn('\u0000', html)
 
     def test_only_safe_links(self):
         html = self.render('[ok](/dashboard/) [bad](javascript:alert(1))')

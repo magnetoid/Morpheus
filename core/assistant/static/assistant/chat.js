@@ -61,7 +61,9 @@
       held.push(html);
       return '\n\n\u0000' + (held.length - 1) + '\u0000\n\n';
     }
-    var out = escapeHtml(src).replace(/&quot;/g, '"');
+    // NUL marks the blocks held aside below; text that carried its own could
+    // pull one of them into a link's address. No answer needs the character.
+    var out = escapeHtml(String(src).replace(/\u0000/g, '')).replace(/&quot;/g, '"');
     // Code blocks first, kept aside so nothing below reads them as a table or a list.
     out = out.replace(/```[^\n]*\n?([\s\S]*?)```/g, function (_, body) {
       return hold('<pre><code>' + body.replace(/\n$/, '') + '</code></pre>');
@@ -224,6 +226,16 @@
     return btn;
   }
 
+  /* The answer as the reader sees it, without the code blocks' own Copy buttons
+     (innerText leaves out what is not displayed, so they are hidden while it reads). */
+  function answerText(bodyEl) {
+    var controls = bodyEl.querySelectorAll('.lc-copy');
+    controls.forEach(function (b) { b.style.display = 'none'; });
+    var text = bodyEl.innerText.trim();
+    controls.forEach(function (b) { b.style.display = ''; });
+    return text;
+  }
+
   /* A Copy button under an answer, and one on each code block in it. Safe to
      call again: an answer re-rendered by the typewriter gets its buttons back. */
   function decorate(msgEl, bodyEl) {
@@ -231,7 +243,7 @@
     if (!msgEl.querySelector(':scope > .lc-actions')) {
       var actions = document.createElement('div');
       actions.className = 'lc-actions';
-      actions.appendChild(copyButton(function () { return bodyEl.innerText.trim(); }));
+      actions.appendChild(copyButton(function () { return answerText(bodyEl); }));
       msgEl.appendChild(actions);
     }
     bodyEl.querySelectorAll('pre').forEach(function (pre) {
