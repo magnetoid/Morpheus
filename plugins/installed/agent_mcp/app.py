@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 
 from morpheus.app import Plugin
-from plugins.contributions import DashboardPage
+from plugins.contributions import DashboardPage, SettingsPanel
 
 logger = logging.getLogger('morpheus.agent_mcp')
 
@@ -109,6 +109,56 @@ class AgentMcpPlugin(Plugin):
                 priority=85,
             ),
         ]
+
+    # The public storefront MCP (R14) reads these per call; a switch flipped on the
+    # dashboard reaches every worker within this window.
+    config_fresh_s = 10
+
+    def get_config_schema(self) -> dict:
+        # Who may call without a token, and how often, is the merchant's to decide.
+        return {
+            'type': 'object',
+            'x-agent-writable': False,
+            'properties': {
+                'public_storefront_mcp': {
+                    'type': 'boolean',
+                    'default': False,
+                    'title': 'Let AI shopping agents use the shop without a token',
+                    'description': (
+                        'On: an agent can search the products the shop sells and read one '
+                        '(/mcp/storefront/v1/), and fill a cart (/mcp/cart/v1/), without an '
+                        'API token. It sees what a shopper sees: no drafts, stock counts or '
+                        'sales. Checkout and every other tool still need a token.'
+                    ),
+                },
+                'public_mcp_calls_per_minute': {
+                    'type': 'integer',
+                    'default': 30,
+                    'minimum': 1,
+                    'maximum': 600,
+                    'title': 'Calls a minute per address',
+                    'description': 'For an agent the shop cannot verify, counted by its address.',
+                },
+                'verified_agent_calls_per_minute': {
+                    'type': 'integer',
+                    'default': 300,
+                    'minimum': 1,
+                    'maximum': 3000,
+                    'title': 'Calls a minute per verified agent',
+                    'description': (
+                        'For an agent that proves who it is (a Cloudflare-verified bot or a '
+                        'Web Bot Auth signature), counted by its name.'
+                    ),
+                },
+            },
+        }
+
+    def contribute_settings_panel(self):
+        return SettingsPanel(
+            label='AI shopping agents',
+            schema=self.get_config_schema(),
+            category='channels',
+        )
 
     def contribute_dashboard_pages(self) -> list:
         return [

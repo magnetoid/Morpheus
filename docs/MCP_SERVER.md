@@ -13,11 +13,13 @@ token issued from the dashboard.
 # MCP cluster (JSON-RPC 2.0 per /mcp/v1/ legacy + per-audience servers)
 POST /mcp/v1/                    Legacy curated reads. initialize/tools/list are
 #                                open; tools/call requires a Bearer token.
-POST /mcp/storefront/v1/         Public catalog reads
+POST /mcp/storefront/v1/         Catalog reads: shop.search_products / shop.get_product
+#                                (the shopper's view) + the merchant's reads for tokens
 POST /mcp/cart/v1/               Storefront reads + cart.create/add_item/get
 POST /mcp/checkout/v1/           + checkout.get_session/set_buyer (quote)
 #   ^ cart/checkout tools need agentic_checkout enabled; tools/call needs a
-#     Bearer token. Completion stays on the /acp/ REST money path.
+#     Bearer token, except the public set below. Completion stays on the
+#     /acp/ REST money path.
 POST /mcp/admin/v1/              Linda's full catalog — writes too (Bearer auth
 #                                required at the transport). requires_approval
 #                                writes need the token's approved_tools grant —
@@ -75,6 +77,23 @@ curl -sX POST https://your-morpheus/mcp/storefront/v1/ \
        "_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28",
                 "io.modelcontextprotocol/clientCapabilities":{}}}}'
 ```
+
+## Without a token: AI shopping agents (v0.236.0)
+
+While the store switches on **Settings → Sales channels → AI shopping agents**
+(`agent_mcp`'s `public_storefront_mcp`, off by default), an anonymous caller may run:
+
+- on `/mcp/storefront/v1/`: `shop.search_products` (`query`, `category`, `limit` ≤ 20)
+  and `shop.get_product` (`slug`);
+- on `/mcp/cart/v1/`: those two plus `cart.create`, `cart.add_item`, `cart.get`.
+
+`shop.*` read only what the shop sells (`Product.objects.shoppable()`): name, link,
+summary, the price a shopper pays (none when sold by quote), availability, category
+and picture. No drafts, SKUs, vendors, stock counts or sales. An anonymous
+`tools/list` shows exactly that set; everything else, and the checkout server, still
+needs a token. Calls are counted per address (`public_mcp_calls_per_minute`, 30), or
+per name for a verified agent (`verified_agent_calls_per_minute`, 300). Anonymous
+`shop.*` reads leave no audit row; cart calls do.
 
 ## Authentication
 

@@ -77,10 +77,79 @@ _PUBLIC_TOOL_NAMES = {
 
 
 def _public_tools() -> list:
-    """The tools an API token may see and call here: never one in NOT_FOR_TOKENS."""
+    """The tools an API token may see and call here: never one in NOT_FOR_TOKENS.
+
+    An anonymous caller is shown only what it may run (``_anonymous_names``).
+    """
     from core.assistant.gates import NOT_FOR_TOKENS
 
-    return [t for t in _cluster_tools() if t.name not in NOT_FOR_TOKENS]
+    tools = [t for t in _cluster_tools() if t.name not in NOT_FOR_TOKENS]
+    anonymous = _anonymous_names()
+    return [t for t in tools if t.name in anonymous] if anonymous else tools
+
+
+#: Calls a minute an anonymous caller may make (R14), unless the store sets another.
+PUBLIC_CALLS_PER_MINUTE = 30
+VERIFIED_AGENT_CALLS_PER_MINUTE = 300
+
+
+def _setting(key: str, default):
+    try:
+        from plugins.registry import app_registry
+
+        return app_registry.get('agent_mcp').get_config_value(key, default)
+    except Exception:  # noqa: BLE001 — a missing app or row means the default
+        return default
+
+
+def _anonymous_names() -> set[str]:
+    """What an anonymous caller may run on this server: the storefront or cart
+    server's public set, while the store switches `public_storefront_mcp` on."""
+    if not getattr(_request_state, 'anonymous', False):
+        return set()
+    from plugins.installed.agent_mcp.servers import active_cluster
+
+    names = set((active_cluster() or {}).get('public') or ())
+    return names if names and _setting('public_storefront_mcp', False) is True else set()
+
+
+def _stash_rate_identity(request, authed: bool, token: str) -> None:
+    """Who this request's calls are counted as: the token, or for an anonymous
+    caller its address or verified agent (with the store's limit for it)."""
+    _request_state.anonymous = not authed and not token
+    if _request_state.anonymous:
+        _stash_anonymous_limit(request)
+    elif token:
+        _request_state.rl_client = f'tok:{hashlib.sha256(token.encode()).hexdigest()[:16]}'
+    else:
+        _ip = request.META.get('HTTP_CF_CONNECTING_IP') or request.META.get('REMOTE_ADDR', 'anon')
+        _request_state.rl_client = f'ip:{_ip}'
+
+
+def _stash_anonymous_limit(request) -> None:
+    """Who an anonymous caller is counted as, and how many calls a minute it gets."""
+    client, limit_key = _public_bucket(request)
+    default = (
+        VERIFIED_AGENT_CALLS_PER_MINUTE
+        if limit_key == 'verified_agent_calls_per_minute'
+        else PUBLIC_CALLS_PER_MINUTE
+    )
+    _request_state.rl_client = client
+    _request_state.rate_limit = int(_setting(limit_key, default) or default)
+
+
+def _public_bucket(request) -> tuple[str, str]:
+    """(who an anonymous caller is counted as, the setting holding its limit).
+
+    A verified agent (Cloudflare or a Web Bot Auth signature, middleware.py) is
+    counted by its name, whatever address it calls from; anyone else by address.
+    """
+    agent = getattr(request, 'trusted_agent', None)
+    if agent is not None and getattr(agent, 'name', ''):
+        return f'agent:{agent.name}', 'verified_agent_calls_per_minute'
+    from core.ratelimit import client_ip_address
+
+    return f'ip:{client_ip_address(request) or "unknown"}', 'public_mcp_calls_per_minute'
 
 
 def _cluster_tools() -> list:
@@ -322,7 +391,7 @@ def _enforce_rate_limit(tool_name: str) -> None:
         _audit_denied(tool_name, f'rate_limited (>{limit}/min)')
         raise _RpcError(
             _E_RATE,
-            f'rate limited: this token may execute {limit} tool calls/minute; retry shortly',
+            f'rate limited: {limit} tool calls a minute for this caller; retry shortly',
         )
 
 
@@ -415,11 +484,13 @@ def _call_for_turn(tool, name: str, args: dict, turn) -> dict:
     return call_tool(tool, name, args, turn, audit_call=_audit_call, audit_denied=_audit_denied)
 
 
-def _handle_tools_call(params: dict, authed: bool) -> dict:
-    if not authed:
-        raise _RpcError(_E_AUTH, 'authentication required for tools/call')
+def _handle_tools_call(params: dict, authed: bool) -> dict:  # noqa: PLR0912, PLR0915 — one gate after another
     name = (params or {}).get('name', '')
     args = (params or {}).get('arguments', {}) or {}
+    # Anonymous: only the server's public set, while the store allows it (R14).
+    public = not authed and name in _anonymous_names()
+    if not authed and not public:
+        raise _RpcError(_E_AUTH, 'authentication required for tools/call')
     if not name:
         raise _RpcError(_E_PARAMS, 'missing `name`')
 
@@ -465,7 +536,7 @@ def _handle_tools_call(params: dict, authed: bool) -> dict:
 
     granted = _active_token_scopes()
     required = list(getattr(tool, 'scopes', None) or [])
-    if not has_any(granted, required):
+    if not public and not has_any(granted, required):
         raise _RpcError(
             _E_AUTH,
             f'token missing scope: needs one of {required}',
@@ -534,7 +605,10 @@ def _handle_tools_call(params: dict, authed: bool) -> dict:
             raise _RpcError(_E_TOOL_FAIL, f'{type(e).__name__}: {e}') from e
     # Every executed MCP tool call lands in the core audit trail — the AI
     # write surface is no longer invisible (enterprise Phase 1).
-    _audit_call(name, args, output=output, t0=_t0)
+    if not (public and name.startswith('shop.')):
+        # An anonymous read of what the shop shows anyone leaves no row; a
+        # bot's search traffic would otherwise fill the audit trail.
+        _audit_call(name, args, output=output, t0=_t0)
 
     # MCP tools/call returns content blocks; we wrap the structured
     # output as a single JSON text block so MCP clients can consume it
@@ -750,11 +824,7 @@ def rpc_endpoint(request: HttpRequest) -> HttpResponse:  # noqa: PLR0915 — one
     _request_state.rate_limit = getattr(request, '_morph_token_rate_limit', None)
     _request_state.request_id = getattr(request, 'request_id', '') or ''
     _stash_linda_turn(request)
-    if _tok:
-        _request_state.rl_client = f'tok:{hashlib.sha256(_tok.encode()).hexdigest()[:16]}'
-    else:
-        _ip = request.META.get('HTTP_CF_CONNECTING_IP') or request.META.get('REMOTE_ADDR', 'anon')
-        _request_state.rl_client = f'ip:{_ip}'
+    _stash_rate_identity(request, authed, _tok)
     try:
         if modern.is_modern(request, body):
             return _serve_modern(request, body, authed)
@@ -789,6 +859,7 @@ def rpc_endpoint(request: HttpRequest) -> HttpResponse:  # noqa: PLR0915 — one
         _request_state.rl_client = ''
         _request_state.request_id = ''
         _request_state.linda_turn = None
+        _request_state.anonymous = False
 
 
 def _serve_modern(request: HttpRequest, body: Any, authed: bool) -> HttpResponse:

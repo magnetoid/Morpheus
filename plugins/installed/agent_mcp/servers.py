@@ -10,11 +10,12 @@ that mirror Shopify's shape:
   /mcp/admin/v1/        — Linda's admin tool catalog
 
 Auth contract: `initialize` and `tools/list` are anonymously reachable on
-every cluster (so a client can discover the surface), but EXECUTING any tool
-(`tools/call`) requires a valid Bearer token — the dispatcher rejects an
-unauthenticated `tools/call` (see ``_handle_tools_call`` in views.py). The
-cluster wrappers set ``require_auth=False`` only to allow that anonymous
-discovery, NOT to allow anonymous execution.
+every cluster (so a client can discover the surface), but EXECUTING a tool
+(`tools/call`) requires a valid Bearer token — except, while the store switches
+on `public_storefront_mcp`, the cluster's `public` set on the storefront and
+cart servers, run at a per-address or per-verified-agent rate (see
+``_handle_tools_call`` in views.py). An anonymous `tools/list` then shows only
+that set.
 
 Each view sets a thread-local "active cluster" before delegating to
 the existing ``rpc_endpoint`` dispatcher, then unsets it. The
@@ -32,6 +33,8 @@ from django.views.decorators.http import require_http_methods
 
 # Per-server tool whitelists. Add a tool to a server here to expose it.
 STOREFRONT_TOOLS = {
+    'shop.search_products',
+    'shop.get_product',
     'products.search',
     'products.get',
     'cms.pages',
@@ -46,6 +49,12 @@ STOREFRONT_TOOLS = {
 # the charge stays on the /acp/ REST endpoint behind payments_enabled.
 CART_TOOLS = STOREFRONT_TOOLS | {'cart.create', 'cart.add_item', 'cart.get'}
 CHECKOUT_TOOLS = CART_TOOLS | {'checkout.get_session', 'checkout.set_buyer'}
+
+# What an anonymous caller may run, only while the store switches on
+# `public_storefront_mcp` (R14): the shopper's reads, and on the cart server the
+# cart tools too. Checkout (a buyer's email and address) stays behind a token.
+PUBLIC_STOREFRONT_TOOLS = {'shop.search_products', 'shop.get_product'}
+PUBLIC_CART_TOOLS = PUBLIC_STOREFRONT_TOOLS | {'cart.create', 'cart.add_item', 'cart.get'}
 
 # Admin: no whitelist → all tools (Linda's full catalog).
 ADMIN_NAMES: set[str] | None = None
@@ -68,8 +77,8 @@ ADMIN_REGISTRY_TOOLS = {
 _state = threading.local()
 
 
-def _set_cluster(label: str, names: set[str] | None) -> None:
-    _state.cluster = {'label': label, 'names': names}
+def _set_cluster(label: str, names: set[str] | None, public: set[str] | None = None) -> None:
+    _state.cluster = {'label': label, 'names': names, 'public': public or set()}
 
 
 def _clear_cluster() -> None:
@@ -84,7 +93,9 @@ def active_cluster() -> dict | None:
     return getattr(_state, 'cluster', None)
 
 
-def _make_endpoint(names: set[str] | None, label: str, require_auth: bool):
+def _make_endpoint(
+    names: set[str] | None, label: str, require_auth: bool, public: set[str] | None = None
+):
     """Build a Django view that runs the standard MCP dispatcher with a
     cluster-scoped tool whitelist."""
     from plugins.installed.agent_mcp import views as base_views
@@ -92,7 +103,7 @@ def _make_endpoint(names: set[str] | None, label: str, require_auth: bool):
     @csrf_exempt
     @require_http_methods(['POST'])
     def view(request: HttpRequest) -> HttpResponse:
-        _set_cluster(label, names)
+        _set_cluster(label, names, public)
         try:
             if require_auth and not base_views._is_authed(request):
                 return JsonResponse(
@@ -112,7 +123,7 @@ def _make_endpoint(names: set[str] | None, label: str, require_auth: bool):
     return view
 
 
-storefront_endpoint = _make_endpoint(STOREFRONT_TOOLS, 'storefront', False)
-cart_endpoint = _make_endpoint(CART_TOOLS, 'cart', False)
+storefront_endpoint = _make_endpoint(STOREFRONT_TOOLS, 'storefront', False, PUBLIC_STOREFRONT_TOOLS)
+cart_endpoint = _make_endpoint(CART_TOOLS, 'cart', False, PUBLIC_CART_TOOLS)
 checkout_endpoint = _make_endpoint(CHECKOUT_TOOLS, 'checkout', False)
 admin_endpoint = _make_endpoint(ADMIN_NAMES, 'admin', True)
