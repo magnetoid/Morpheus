@@ -15,6 +15,14 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.235.0 — 2026-12-23
+
+**The REST API describes itself, and its lists page by cursor**
+
+- /api/schema/ serves the OpenAPI 3 document of /v1/ (products, categories, orders), built from the viewsets by drf-spectacular, so a client generator reads what the code does.
+- A REST list takes ?page_size= (at most 100), and ?cursor= walks it without counting the table; ?page= answers as before.
+- CI's API stability check now also holds the REST paths, parameters and fields: one that goes, or a new required parameter, fails the build.
+
 ## v0.234.1 — 2026-12-23
 
 **Bookstore: series in reading order, shared books on every author's page**

@@ -33,6 +33,9 @@ release with ``--save``.
      schema with its type (v0.219.0). A changed type is a removal, and so is a
      new argument or input field that existing calls must now send.
      ``manage.py dump_graphql_schema`` prints the schema itself.
+  7. ``rest``: every REST method and path, its query parameters and the fields
+     of every schema it answers with (v0.235.0), read from the OpenAPI document
+     served at ``/api/schema/``. A new required parameter is a removal.
 
 Usage:
     python scripts/check_api_stability.py                  # diff against baseline
@@ -74,7 +77,14 @@ SDK_MODULES = [
 ]
 
 #: The surfaces beyond module symbols, each a function returning sorted names.
-EXTRA_SURFACES = ('events', 'agent_tools', 'contribution_fields', 'app_manifest', 'graphql')
+EXTRA_SURFACES = (
+    'events',
+    'agent_tools',
+    'contribution_fields',
+    'app_manifest',
+    'graphql',
+    'rest',
+)
 
 DEFAULT_BASELINE = Path(__file__).resolve().parent.parent / 'docs' / 'sdk-baseline.json'
 
@@ -192,6 +202,32 @@ def _graphql() -> list[str]:
     return graphql_surface(build_schema()._schema)
 
 
+def rest_surface(schema: dict) -> list[str]:
+    """One line per method and path, query parameter and answer field."""
+    out: list[str] = []
+    for path, methods in (schema.get('paths') or {}).items():
+        for method, operation in methods.items():
+            if not isinstance(operation, dict):
+                continue
+            where = f'{method.upper()} {path}'
+            out.append(where)
+            for param in operation.get('parameters') or []:
+                if param.get('in') == 'query':
+                    need = ' REQUIRED' if param.get('required') else ''
+                    out.append(f'{where} ?{param["name"]}{need}')
+    for name, spec in ((schema.get('components') or {}).get('schemas') or {}).items():
+        for field, field_spec in (spec.get('properties') or {}).items():
+            kind = field_spec.get('type') or field_spec.get('$ref', '').rsplit('/', 1)[-1]
+            out.append(f'{name}.{field}: {kind or "object"}')
+    return sorted(out)
+
+
+def _rest() -> list[str]:
+    from drf_spectacular.generators import SchemaGenerator
+
+    return rest_surface(SchemaGenerator().get_schema(request=None, public=True))
+
+
 def _newly_required(line: str, base: set[str]) -> bool:
     """A required argument or input field added to something clients already use."""
     if not line.endswith(' REQUIRED'):
@@ -210,6 +246,7 @@ def snapshot() -> dict[str, list[str]]:
     current['contribution_fields'] = _contribution_fields()
     current['app_manifest'] = _app_manifest()
     current['graphql'] = _graphql()
+    current['rest'] = _rest()
     return current
 
 
@@ -225,6 +262,9 @@ def compare(
         for sym in sorted(base - curr):
             removals.append(f'{surface}: {sym}')
         for sym in sorted(curr - base):
+            if surface == 'rest' and sym.endswith(' REQUIRED') and sym.split(' ?', 1)[0] in base:
+                removals.append(f'{surface}: {sym} (old calls do not send it)')
+                continue
             if surface == 'graphql' and _newly_required(sym, base):
                 removals.append(f'{surface}: {sym} (old calls do not send it)')
                 continue
