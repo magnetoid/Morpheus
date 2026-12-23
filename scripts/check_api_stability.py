@@ -217,9 +217,20 @@ def rest_surface(schema: dict) -> list[str]:
                     out.append(f'{where} ?{param["name"]}{need}')
     for name, spec in ((schema.get('components') or {}).get('schemas') or {}).items():
         for field, field_spec in (spec.get('properties') or {}).items():
-            kind = field_spec.get('type') or field_spec.get('$ref', '').rsplit('/', 1)[-1]
-            out.append(f'{name}.{field}: {kind or "object"}')
+            out.append(f'{name}.{field}: {_rest_type(field_spec)}')
     return sorted(out)
+
+
+def _rest_type(spec: dict) -> str:
+    """A field's type as a client reads it: a reference by name, a list with what it holds."""
+    if '$ref' in spec:
+        return spec['$ref'].rsplit('/', 1)[-1]
+    if spec.get('type') == 'array':
+        return f'array[{_rest_type(spec.get("items") or {})}]'
+    one_of = spec.get('allOf') or spec.get('oneOf') or spec.get('anyOf')
+    if one_of:
+        return ' | '.join(_rest_type(part) for part in one_of)
+    return spec.get('type') or 'object'
 
 
 def _rest() -> list[str]:

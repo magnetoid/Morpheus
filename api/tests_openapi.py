@@ -9,6 +9,7 @@ GraphQL catalogue's `productsConnection`.
 
 from __future__ import annotations
 
+import json
 from decimal import Decimal
 from io import StringIO
 
@@ -84,6 +85,22 @@ class CursorPagingTests(TestCase):
             url = body['next']
         self.assertEqual(seen, [f'item-{i:02d}' for i in range(7)])
 
+    def test_a_cursor_walks_by_price_both_ways(self):
+        for i, product in enumerate(Product.objects.order_by('slug')):
+            product.price = Money(Decimal(10 + i), 'EUR')
+            product.save()
+        for ordering, expected in (
+            ('price', [f'item-{i:02d}' for i in range(7)]),
+            ('-price', [f'item-{i:02d}' for i in reversed(range(7))]),
+        ):
+            seen, url = [], f'/v1/products/?cursor=&page_size=2&ordering={ordering}'
+            while url:
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200, url)
+                seen += [r['slug'] for r in response.json()['results']]
+                url = response.json()['next']
+            self.assertEqual(seen, expected, ordering)
+
     def test_an_unreadable_cursor_is_refused(self):
         self.assertEqual(self.client.get('/v1/products/?cursor=abc').status_code, 404)
 
@@ -121,6 +138,20 @@ class StabilityGateTests(TestCase):
     def test_a_query_parameter_old_calls_do_not_send_is_a_removal(self):
         removals, _ = self._compare(self._schema(), self._schema(param_required=True))
         self.assertTrue(any('?q REQUIRED' in r for r in removals), removals)
+
+    def test_what_a_list_holds_is_part_of_the_surface(self):
+        before = self._schema()
+        before['components']['schemas']['Page'] = {
+            'properties': {
+                'results': {'type': 'array', 'items': {'$ref': '#/components/schemas/Thing'}}
+            }
+        }
+        after = json.loads(json.dumps(before))
+        after['components']['schemas']['Page']['properties']['results']['items'] = {
+            '$ref': '#/components/schemas/Other'
+        }
+        removals, _ = self._compare(before, after)
+        self.assertIn('rest: Page.results: array[Thing]', removals)
 
     def test_the_live_surface_lists_the_endpoints(self):
         from scripts import check_api_stability as gate

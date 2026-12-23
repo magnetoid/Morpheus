@@ -25,6 +25,15 @@ class _Cursor(CursorPagination):
         self.page_size = page_size
         self.ordering = ordering
 
+    def _get_position_from_instance(self, instance, ordering):
+        # A price is a djmoney Money, whose text is "€11.00"; the next page's
+        # `price__gt` needs the plain amount.
+        position = super()._get_position_from_instance(instance, ordering)
+        field = ordering[0].lstrip('-')
+        value = instance.get(field) if isinstance(instance, dict) else getattr(instance, field)
+        amount = getattr(value, 'amount', None)
+        return str(amount) if amount is not None else position
+
     def decode_cursor(self, request):
         if not request.query_params.get(self.cursor_query_param):
             return None  # `?cursor=` with nothing in it asks for the first page
