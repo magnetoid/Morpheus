@@ -88,9 +88,15 @@ class GraphQLCacheMiddleware:
         # is resolved; the Authorization-header check also skips bearer-token
         # agents whatever their user resolution. Anonymous storefront traffic
         # (the hot path this cache exists for) still gets the 5-min cache.
+        # A headless shopper's X-Customer-Token / X-Cart-Token is read by the view,
+        # after this middleware, so the header itself decides here: a customer may
+        # have their own prices (b2b price lists), and a cart is theirs alone.
         user = getattr(request, 'user', None)
-        if (user is not None and getattr(user, 'is_authenticated', False)) or request.headers.get(
-            'Authorization'
+        if (
+            (user is not None and getattr(user, 'is_authenticated', False))
+            or request.headers.get('Authorization')
+            or request.META.get('HTTP_X_CUSTOMER_TOKEN')
+            or request.META.get('HTTP_X_CART_TOKEN')
         ):
             return self.get_response(request)
 

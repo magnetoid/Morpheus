@@ -6,7 +6,8 @@ same request again with the same key, and for a day gets the stored answer back
 
 - Only ``/graphql/`` mutations and ``/v1/`` writes that carry the header. A read
   is always run: its answer belongs to whoever may read it now.
-- A key belongs to the caller: a valid API token or the session, hashed. A caller
+- A key belongs to the caller: a valid API token, a shopper's customer or cart
+  token, or the session, hashed. A caller
   with neither cannot be told from the next one, so nothing is kept for them (an
   answer may hold someone's order).
 - The caller's access is checked again before an answer is given back, because a
@@ -59,6 +60,30 @@ def _bearer_standing(token: str) -> str | None:
     return f'mcp:{sorted(token_scopes(find_entry_for_token(token), "graphql"))}'
 
 
+_NO_TOKEN = object()
+
+
+def _shopper(request):
+    """A headless shopper's token names them before any guest cookie does (the view
+    reads it after this middleware, and acts for the token, not the cookie).
+
+    (caller, standing); None for a token that names nobody; _NO_TOKEN when none is sent.
+    """
+    if request.META.get('HTTP_X_CUSTOMER_TOKEN'):
+        from core.auth import customer_tokens
+
+        customer = customer_tokens.user_for(request.META['HTTP_X_CUSTOMER_TOKEN'])
+        if customer is None:
+            return None
+        return f'customer\n{customer.pk}'.encode(), f'user:{customer.pk}:False:False'
+    if request.META.get('HTTP_X_CART_TOKEN'):
+        from plugins.installed.orders import cart_tokens
+
+        cart_id = cart_tokens.header_cart_id(request)
+        return None if cart_id is None else (f'cart\n{cart_id}'.encode(), 'guest')
+    return _NO_TOKEN
+
+
 def _caller(request) -> tuple[bytes, str] | None:
     """(who is asking, what they may do now), or None when nobody can tell."""
     header = request.headers.get('Authorization') or ''
@@ -69,6 +94,9 @@ def _caller(request) -> tuple[bytes, str] | None:
             return None
         standing = _bearer_standing(token)
         return None if standing is None else (f'bearer\n{token}'.encode(), standing)
+    shopper = _shopper(request)
+    if shopper is not _NO_TOKEN:
+        return shopper
     session = getattr(getattr(request, 'session', None), 'session_key', None)
     if not session:
         return None
