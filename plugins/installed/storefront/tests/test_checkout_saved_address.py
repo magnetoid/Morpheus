@@ -76,6 +76,20 @@ class SaveInfoTests(_SignedIn):
         self._order(save_info='1')
         self.assertEqual(Address.objects.filter(customer=self.user).count(), 1)
 
+    def test_a_billing_address_at_the_same_place_does_not_stand_in(self):
+        Address.objects.create(
+            customer=self.user, address_type='billing', first_name='Ana', last_name='Kovač',
+            address_line1='1 Main Street', city='Belgrade', state='', postal_code='11000',
+            country='RS',
+        )  # fmt: skip
+        self._order(save_info='1')
+        self.assertEqual(
+            sorted(
+                Address.objects.filter(customer=self.user).values_list('address_type', flat=True)
+            ),
+            ['billing', 'shipping'],
+        )
+
     def test_an_unticked_box_keeps_nothing(self):
         self._order()
         self.assertFalse(Address.objects.exists())

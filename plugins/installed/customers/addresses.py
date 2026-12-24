@@ -54,8 +54,11 @@ def remember(customer, data: dict) -> Address | None:
     values = clean({**data, 'address_type': 'shipping'})
     if problems(values):
         return None
+    # Among shipping addresses only: a billing address at the same place must not
+    # stop this one being kept, since the checkout fills its form from shipping ones.
     same = Address.objects.filter(
         customer=customer,
+        address_type='shipping',
         address_line1__iexact=values['address_line1'],
         postal_code__iexact=values['postal_code'],
         country=values['country'],
