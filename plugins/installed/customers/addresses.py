@@ -45,3 +45,25 @@ def save(customer, data: dict, address: Address | None = None) -> Address:
         setattr(address, key, value)
     address.save()
     return address
+
+
+def remember(customer, data: dict) -> Address | None:
+    """Keep the address a shopper just ordered to (checkout's "Save this info for
+    next time"). The same street, postcode and country is kept once; a shopper's
+    first address becomes their default. None when a required field is missing."""
+    values = clean({**data, 'address_type': 'shipping'})
+    if problems(values):
+        return None
+    # Among shipping addresses only: a billing address at the same place must not
+    # stop this one being kept, since the checkout fills its form from shipping ones.
+    same = Address.objects.filter(
+        customer=customer,
+        address_type='shipping',
+        address_line1__iexact=values['address_line1'],
+        postal_code__iexact=values['postal_code'],
+        country=values['country'],
+    ).first()
+    if same is not None:
+        return same
+    values['is_default'] = not Address.objects.filter(customer=customer).exists()
+    return Address.objects.create(customer=customer, **values)

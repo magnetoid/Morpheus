@@ -285,6 +285,7 @@ the "Context" column is the most useful variable a block can rely on.
 | `pdp_below_long_description` | Product detail | Below the long description | `product` |
 | `cart_summary_extra` | Cart (`/cart/`) | In the order-summary panel, above the checkout button | `cart` |
 | `checkout_extra` | Checkout | In the checkout column | checkout context |
+| `checkout_summary_extra` | Quick checkout | In the order summary, above the totals | `cart`, `totals` (the gift cards app's code box) |
 | `order_receipt_extra` | Order confirmation | Below the receipt | `order` |
 | `account_nav` | Account pages | In the account sidebar nav | `user` |
 | `account_summary_extra` | Account home | In the account summary panel | account context |

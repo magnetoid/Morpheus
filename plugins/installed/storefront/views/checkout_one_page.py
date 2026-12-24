@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import logging
 
+from django.db import transaction
 from django.shortcuts import redirect, render
 
 from api.client import internal_graphql
@@ -138,6 +139,7 @@ def checkout_one_page(request):
 
     order_no = payload.get('orderNumber') or ''
     record_waiver(order_no)  # no-op when order_no is empty
+    _remember_address(request, addr)
     client_secret = payload.get('paymentClientSecret') or ''
     redirect_url = payload.get('paymentRedirectUrl') or ''
     request.session['checkout_order_number'] = order_no
@@ -281,6 +283,21 @@ def _submit_order(
         or {}
     )
     return data.get('completeOrder') or {}
+
+
+def _remember_address(request, addr: dict) -> None:
+    """ "Save this info for next time": a signed-in shopper's ticked box keeps the
+    address they ordered to. Never costs the order."""
+    user = getattr(request, 'user', None)
+    if not (request.POST.get('save_info') and getattr(user, 'is_authenticated', False)):
+        return
+    try:
+        from plugins.installed.customers import addresses  # noqa: PLC0415
+
+        with transaction.atomic():
+            addresses.remember(user, addr)
+    except Exception:  # noqa: BLE001
+        logger.warning('checkout: could not keep the address', exc_info=True)
 
 
 def _redirect_to_confirmation(order_no: str):

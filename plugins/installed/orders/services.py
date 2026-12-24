@@ -14,6 +14,7 @@ import logging
 from decimal import Decimal
 from types import SimpleNamespace
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from djmoney.money import Money
 
@@ -1020,8 +1021,20 @@ def merge_session_cart_on_login(request, user) -> None:
     token_cart_id = cart_tokens.header_cart_id(request)
     if token_cart_id:
         session_cart = Cart.objects.filter(id=token_cart_id, customer=None).first()
+    session = getattr(request, 'session', None)
+    reads = callable(getattr(session, 'get', None))
+    if session_cart is None and reads:
+        # The cart the session names. Django gives the session a new key at sign-in
+        # (before this runs), so the key the cart was made under no longer matches;
+        # the session's own data survives the change.
+        named = str(session.get('cart_id') or '')
+        if named:
+            try:
+                session_cart = Cart.objects.filter(id=named, customer=None).first()
+            except (ValueError, ValidationError):
+                session_cart = None
     if session_cart is None:
-        session_key = getattr(getattr(request, 'session', None), 'session_key', '') or ''
+        session_key = getattr(session, 'session_key', '') or ''
         if not session_key:
             return
         session_cart = Cart.objects.filter(session_key=session_key, customer=None).first()
@@ -1042,6 +1055,9 @@ def merge_session_cart_on_login(request, user) -> None:
         return
 
     merge_carts(source_cart=session_cart, target_cart=customer_cart)
+    if reads and session.get('cart_id'):
+        # The pages read the cart the session names: the guest cart is gone now.
+        session['cart_id'] = str(customer_cart.pk)
 
 
 def settle_free_order(order: Order) -> None:

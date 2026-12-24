@@ -1215,6 +1215,17 @@ ACP orders call `create_from_cart` directly and skip both. Guarded by `core/test
 `themes/test_checkout_fields.py`, `newsletter/tests/test_checkout_opt_in.py` and
 `payments/tests/test_express_form_only.py`.
 
+**Convention — the cart and the checkout a shopper reaches are the ones that are tested (v0.238.3).**
+Every theme's cart links to `/checkout/quick/`, so what a shopper needs is on that page: an app adds a row to
+its order summary through the `checkout_summary_extra` slot (gift_cards: the code box; it lived only in the
+three-step template, so no shopper could use a card). The summary reads `item.product.name` and `totals.*`
+(`themes/test_checkout_summary.py`, every theme: the travel copies asked for fields the cart never had and
+showed blank names and a blank total). A guest's cart is found at sign-in by the session's `cart_id`, never by
+the session key: Django changes the key before `user_logged_in`, and the cart stayed a guest's, shown but not
+orderable. "Save this info for next time" keeps the address through `customers.addresses.remember`. Guarded by
+`orders/tests/test_cart_follows_sign_in.py`, `storefront/tests/test_checkout_saved_address.py` and
+`gift_cards/tests/test_quick_checkout_box.py`.
+
 **Convention — a product sold by quote has no price anywhere (v0.228.0).** The quote_requests app
 answers `PRODUCT_SOLD_BY_QUOTE` (a product marked on its editor's card, or every product but services
 with `sell_by_quote = all`; price never decides it, since a variable product stores 0) and

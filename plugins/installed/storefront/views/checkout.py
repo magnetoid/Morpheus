@@ -147,7 +147,7 @@ def _checkout_base_context(request):
         try:
             addr = (
                 user.addresses.filter(address_type__in=('shipping', 'both'))
-                .order_by('-is_default', '-updated_at', '-created_at')
+                .order_by('-is_default', '-created_at')
                 .first()
             )
             if addr is not None:
@@ -398,18 +398,24 @@ def checkout_apply_gift_card(request):
         return redirect('/checkout/')
     code = (request.POST.get('code') or '').strip().upper()
     cart_id = request.session.get('cart_id') or ''
+    back = (request.META.get('HTTP_REFERER', '/checkout/') or '/checkout/').split('?')[0]
     if cart_id and code:
         mutation = """
         mutation Apply($input: ApplyGiftCardInput!) {
           applyGiftCard(input: $input) { errors { code message } }
         }
         """
-        internal_graphql(
-            mutation,
-            variables={'input': {'cartId': cart_id, 'code': code}},
-            request=request,
+        data = (
+            internal_graphql(
+                mutation,
+                variables={'input': {'cartId': cart_id, 'code': code}},
+                request=request,
+            )
+            or {}
         )
-    back = request.META.get('HTTP_REFERER', '/checkout/') or '/checkout/'
+        if (data.get('applyGiftCard') or {}).get('errors'):
+            # The page says so beside the box (the themes render no messages).
+            return redirect(f'{back}?gift_card=invalid')
     return redirect(back)
 
 

@@ -5427,3 +5427,25 @@ msgstr "Odgovor trgovine %(store)s"
 
 msgid "Price on request"
 msgstr "Cijena na upit"
+
+msgid "There is nothing to pay: your order goes straight through."
+msgstr "Nema se što platiti: narudžba ide odmah dalje."
+
+msgid "applied"
+msgstr "primijenjen"
+
+msgid "Promo code"
+msgstr "Promo kod"
+
+msgid "That code isn't valid or has expired."
+msgstr "Taj kod nije valjan ili je istekao."
+
+msgid "Discount"
+msgstr "Popust"
+
+msgid "That gift card code isn't valid, or the card has nothing left on it."
+msgstr "Kod poklon kartice nije valjan ili na kartici više nema sredstava."
+
+#, python-format
+msgid "Balance %(balance)s %(currency)s, taken off the total."
+msgstr "Stanje %(balance)s %(currency)s, oduzima se od ukupnog iznosa."
