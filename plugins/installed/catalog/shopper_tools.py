@@ -129,7 +129,10 @@ def shop_search_products_tool(
         order = ['-search_rank', *order]
     if category:
         found = Category.objects.filter(slug=category, is_active=True).first()
-        qs = qs.filter(in_categories([found])) if found else qs.none()
+        # A subquery, not a join: a cross-listed product would come back once per
+        # matching category and take more than one place in the limit.
+        in_tree = _shoppable().filter(in_categories([found])).values('pk') if found else None
+        qs = qs.filter(pk__in=in_tree) if found else qs.none()
     limit = max(1, min(int(limit or 10), MAX_RESULTS))
     products = list(qs.order_by(*order)[:limit])
     return ToolResult(output={'products': [_card(p) for p in products]})

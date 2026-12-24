@@ -59,10 +59,26 @@ def fold(text: str) -> str:
 
 
 def _parts(product) -> dict[str, list[str]]:
+    """Everything is read from the primary: a refresh runs inside the save that
+    wrote these rows, and a replica would not have them yet."""
+    from django.db import DEFAULT_DB_ALIAS as DB  # noqa: PLC0415
+
     from core.hooks import MorpheusEvents, hook_registry  # noqa: PLC0415
     from core.text import plain_text  # noqa: PLC0415
+    from plugins.installed.catalog.models import Category, ProductVariant  # noqa: PLC0415
 
-    variants = list(product.variants.values_list('sku', 'name'))
+    variants = list(
+        ProductVariant.objects.using(DB).filter(product_id=product.pk).values_list('sku', 'name')
+    )
+    tags = list(product.tags.get_queryset().using(DB).values_list('name', flat=True))
+    category = (
+        Category.objects.using(DB)
+        .filter(pk=product.category_id)
+        .values_list('name', flat=True)
+        .first()
+        if product.category_id
+        else ''
+    )
     extra = hook_registry.filter(MorpheusEvents.PRODUCT_SEARCH_TEXT, [], product=product)
     return {
         'A': [product.name, product.sku, *(sku for sku, _n in variants)],
@@ -72,8 +88,8 @@ def _parts(product) -> dict[str, list[str]]:
         ],
         'C': [
             plain_text(product.description or '')[:_DESCRIPTION_CHARS],
-            *product.tags.names(),
-            product.category.name if product.category_id else '',
+            *tags,
+            category or '',
             *(name for _s, name in variants),
         ],
     }
@@ -86,10 +102,15 @@ def _joined(texts: Iterable) -> str:
 def refresh(product) -> None:
     """Rewrite one product's search words. Never raises: a failure is logged and
     rolled back to its own savepoint, so the caller's save stands."""
+    from django.db import DEFAULT_DB_ALIAS  # noqa: PLC0415
+
     from plugins.installed.catalog.models import Product  # noqa: PLC0415
 
     try:
         with transaction.atomic():
+            product = Product.objects.using(DEFAULT_DB_ALIAS).filter(pk=product.pk).first()
+            if product is None:
+                return
             parts = {weight: _joined(texts) for weight, texts in _parts(product).items()}
             values = {'search_text': ' '.join(t for t in parts.values() if t)}
             if connection.vendor == 'postgresql':

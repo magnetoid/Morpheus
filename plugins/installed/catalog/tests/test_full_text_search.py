@@ -141,6 +141,46 @@ class OtherDoorsTests(TestCase):
         out = shop_search_products_tool.invoke({'query': 'cokolada'}).output
         self.assertEqual([p['slug'] for p in out['products']], ['cokolada'])
 
+    def test_the_shop_tool_lists_a_cross_listed_product_once(self):
+        from plugins.installed.catalog.shopper_tools import shop_search_products_tool
+
+        food = Category.objects.create(name='Food', slug='food')
+        sweets = Category.objects.create(name='Sweets', slug='sweets', parent=food)
+        nuts = Category.objects.create(name='Nuts', slug='nuts', parent=food)
+        product = Product.objects.get(slug='cokolada')
+        product.category = food
+        product.save()
+        product.additional_categories.add(sweets, nuts)
+        out = shop_search_products_tool.invoke({'query': 'cokolada', 'category': 'food'}).output
+        self.assertEqual([p['slug'] for p in out['products']], ['cokolada'])
+
+
+class _ReplicaReadsRouter:
+    """Sends every read to a replica that lags: here, one that does not exist."""
+
+    def db_for_read(self, model, **hints):
+        return 'replica'
+
+    def db_for_write(self, model, **hints):
+        return 'default'
+
+
+class PrimaryReadsTests(TestCase):
+    def test_the_words_are_read_from_the_primary(self):
+        from django.test import override_settings
+
+        from plugins.installed.catalog.models import ProductVariant
+        from plugins.installed.catalog.search.fulltext import refresh
+
+        product = _product('desk-lamp', 'Desk Lamp')
+        ProductVariant.objects.create(product=product, name='Brass', sku='BRASS-9')
+        Product.objects.filter(pk=product.pk).update(search_text='')
+        with override_settings(DATABASE_ROUTERS=[f'{__name__}._ReplicaReadsRouter']):
+            refresh(product)
+        text = Product.objects.get(pk=product.pk).search_text
+        self.assertIn('brass-9', text)
+        self.assertIn('brass', text)
+
 
 @unittest.skipUnless(_ON_POSTGRES, 'the search vector and its index exist on Postgres only')
 class PostgresVectorTests(TestCase):

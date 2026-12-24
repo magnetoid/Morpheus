@@ -14,9 +14,12 @@ from django.db.models.signals import post_save
 def on_product_search_text(value, product=None, **kwargs):
     if product is None:
         return value
+    from django.db import DEFAULT_DB_ALIAS  # noqa: PLC0415
+
     from plugins.installed.book_product.models import BookProduct  # noqa: PLC0415
 
-    book = BookProduct.objects.filter(product_id=product.pk).first()
+    # The primary: this runs inside the save that wrote the book.
+    book = BookProduct.objects.using(DEFAULT_DB_ALIAS).filter(product_id=product.pk).first()
     if book is None:
         return value
     people = [c.get('name', '') for c in book.contributors or [] if isinstance(c, dict)]
