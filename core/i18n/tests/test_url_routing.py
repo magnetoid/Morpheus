@@ -66,3 +66,33 @@ class RequestStackSmokeTests(TestCase):
         self.assertEqual(resp.status_code, 302)
         # Switching to a non-core language points at the /fr/-prefixed path.
         self.assertTrue(resp['Location'].startswith('/fr'))
+
+    def test_the_switcher_leaves_a_prefixed_page(self):
+        # It used to answer with the page the visitor was already on.
+        for page, expected in (
+            ('/fr/', '/'),
+            ('/fr/cart/', '/cart/'),
+            ('/fr/cart/?a=1', '/cart/?a=1'),
+        ):
+            resp = self.c.post('/i18n/setlang/', {'language': 'en', 'next': page})
+            self.assertEqual(resp['Location'], expected)
+
+    def test_the_switcher_reads_the_referring_page_when_next_is_missing(self):
+        resp = self.c.post(
+            '/i18n/setlang/', {'language': 'en'}, headers={'referer': 'http://testserver/fr/cart/'}
+        )
+        self.assertEqual(resp['Location'], 'http://testserver/cart/')
+
+    def test_the_switcher_never_leaves_the_store(self):
+        for page in ('https://evil.example/fr/', '//evil.example/fr/', 'http://[bad'):
+            resp = self.c.post('/i18n/setlang/', {'language': 'en', 'next': page})
+            self.assertEqual(resp['Location'], '/')
+
+    def test_a_page_missing_from_the_chosen_language_names_another(self):
+        form = {'next': '/cart/', 'next_languages': 'en', 'next_otherwise': '/products/'}
+        resp = self.c.post('/i18n/setlang/', {**form, 'language': 'fr'})
+        self.assertEqual(resp['Location'], '/fr/products/')
+        resp = self.c.post('/i18n/setlang/', {**form, 'language': 'en'})
+        self.assertEqual(resp['Location'], '/cart/')
+        away = {**form, 'next_otherwise': 'https://evil.example/', 'language': 'fr'}
+        self.assertEqual(self.c.post('/i18n/setlang/', away)['Location'], '/fr/')

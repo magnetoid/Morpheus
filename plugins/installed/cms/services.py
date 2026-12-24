@@ -287,6 +287,14 @@ def get_journal_page(slug: str):
     return _shown(page) if page is not None else None
 
 
+def journal_languages(page) -> set[str]:
+    """The languages a journal post can be read in: the ones whose journal lists it."""
+    from core.i18n import services as i18n
+
+    # None: a post built from sections, which no translation covers.
+    return i18n.content_languages(page) or {i18n.source_language(page)}
+
+
 def get_journal_entry(slug: str) -> dict | None:
     """Single published journal entry by slug, or None."""
     page = get_journal_page(slug)
