@@ -21,6 +21,7 @@ from typing import Any
 
 from django.contrib import messages as flash
 from django.core import signing
+from django.core.exceptions import ValidationError
 from django.http import HttpRequest, HttpResponseRedirect
 from django.urls import reverse
 from django.views.decorators.http import require_GET
@@ -182,12 +183,27 @@ def get_cart_tool(*, id: str, meta: dict | None = None) -> ToolResult:  # noqa: 
 
 
 def _visitor_cart(request: HttpRequest):
+    """The cart this browser already has: the one its session names (as the cart
+    page and checkout read it), else a signed-in shopper's own."""
     from plugins.installed.orders.models import Cart  # noqa: PLC0415
 
-    user = request.user
-    if user.is_authenticated:
-        return Cart.objects.filter(customer=user).first()
-    return Cart.objects.filter(session_key=request.session.session_key, customer=None).first()
+    cart_id = request.session.get('cart_id')
+    if cart_id:
+        try:
+            found = Cart.objects.filter(id=cart_id).first()
+        except (ValueError, ValidationError):
+            found = None
+        if found is not None and (
+            found.customer_id is None or found.customer_id == request.user.pk
+        ):
+            return found
+    if request.user.is_authenticated:
+        return Cart.objects.filter(customer=request.user).first()
+    return None
+
+
+def _currencies(cart) -> set[str]:
+    return set(cart.items.values_list('unit_price_currency', flat=True))
 
 
 @require_GET
@@ -196,7 +212,7 @@ def continue_cart(request: HttpRequest, token: str):
     from django.db import transaction  # noqa: PLC0415
 
     from plugins.installed.orders.models import Cart  # noqa: PLC0415
-    from plugins.installed.orders.services import merge_carts  # noqa: PLC0415
+    from plugins.installed.orders.services import merge_carts, reprice_for_customer  # noqa: PLC0415
 
     to_cart = HttpResponseRedirect(reverse('storefront:cart'))
     try:
@@ -216,16 +232,34 @@ def continue_cart(request: HttpRequest, token: str):
         if cart is None:
             flash.info(request, 'That cart link has been used already, or it has expired.')
             return to_cart
+        mine = _visitor_cart(request)
+        if mine is not None and mine.pk != cart.pk:
+            theirs, incoming = _currencies(mine), _currencies(cart)
+            if theirs and incoming and theirs != incoming:
+                # A cart holds one currency (CartService.add_item); the link stays
+                # good, so the shopper can empty their cart and open it again.
+                flash.error(
+                    request,
+                    'Your cart is priced in another currency, so these products were not '
+                    'added. Empty your cart and open the link again.',
+                )
+                return to_cart
+        if request.user.is_authenticated:
+            # The agent's lines hold the public price; a signed-in shopper pays theirs.
+            reprice_for_customer(cart, request.user)
         meta = {k: v for k, v in (cart.metadata or {}).items() if not k.startswith('acp_')}
         cart.metadata = {**meta, 'handed_over_from': meta.get('source', 'agent')}
-        mine = _visitor_cart(request)
         if mine is not None:
             cart.save(update_fields=['metadata', 'updated_at'])
-            merge_carts(source_cart=cart, target_cart=mine)
+            kept = merge_carts(source_cart=cart, target_cart=mine)
         elif request.user.is_authenticated:
             cart.customer = request.user
             cart.save(update_fields=['metadata', 'customer', 'updated_at'])
+            kept = cart
         else:
             cart.session_key = request.session.session_key
             cart.save(update_fields=['metadata', 'session_key', 'updated_at'])
+            kept = cart
+    # The cart page and checkout find a browser's cart by this key.
+    request.session['cart_id'] = str(kept.pk)
     return to_cart

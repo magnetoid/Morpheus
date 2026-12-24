@@ -155,6 +155,63 @@ class UcpCartTests(TestCase):
         names = sorted(i.product.slug for i in Cart.objects.get(customer=user).items.all())
         self.assertEqual(names, ['lamp', 'mug'])
 
+    def test_the_cart_page_finds_the_handed_over_cart(self):
+        made = self._create(('LAMP-1', 1))
+        shopper = Client()
+        shopper.get(self._path(made['continue_url']))
+        self.assertEqual(shopper.session['cart_id'], made['id'])
+
+    def test_lines_join_the_cart_this_browser_already_has(self):
+        mug = Product.objects.create(
+            name='Mug',
+            slug='mug',
+            sku='MUG-1',
+            price=Money(Decimal('5.00'), 'EUR'),
+            status='active',
+        )
+        shopper = Client()
+        own = Cart.objects.create(session_key='browser')
+        CartItem.objects.create(cart=own, product=mug, quantity=1, unit_price=mug.price)
+        session = shopper.session
+        session['cart_id'] = str(own.pk)
+        session.save()
+        made = self._create(('LAMP-1', 1))
+        shopper.get(self._path(made['continue_url']))
+        self.assertEqual(shopper.session['cart_id'], str(own.pk))
+        self.assertEqual(sorted(i.product.slug for i in own.items.all()), ['lamp', 'mug'])
+
+    def test_a_cart_in_another_currency_is_refused_and_the_link_stays_good(self):
+        mug = Product.objects.create(
+            name='Mug',
+            slug='mug',
+            sku='MUG-1',
+            price=Money(Decimal('5.00'), 'USD'),
+            status='active',
+        )
+        shopper = Client()
+        own = Cart.objects.create(session_key='browser')
+        CartItem.objects.create(cart=own, product=mug, quantity=1, unit_price=mug.price)
+        session = shopper.session
+        session['cart_id'] = str(own.pk)
+        session.save()
+        made = self._create(('LAMP-1', 1))
+        shopper.get(self._path(made['continue_url']))
+        self.assertEqual([i.product.slug for i in own.items.all()], ['mug'])
+        still = self._call('get_cart', {'meta': META, 'id': made['id']})
+        self.assertEqual(still['ucp']['status'], 'success')
+
+    def test_a_signed_in_shopper_gets_their_own_prices(self):
+        from unittest import mock
+
+        user = Customer.objects.create_user(email='b2@example.com', username='b2', password='x')
+        made = self._create(('LAMP-1', 1))
+        shopper = Client()
+        shopper.force_login(user)
+        with mock.patch('plugins.installed.orders.services.reprice_for_customer') as reprice:
+            shopper.get(self._path(made['continue_url']))
+        reprice.assert_called_once()
+        self.assertEqual(reprice.call_args.args[1], user)
+
     def test_a_forged_link_changes_nothing(self):
         r = Client().get('/acp/continue/not-a-token/')
         self.assertEqual(r.status_code, 302)

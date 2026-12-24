@@ -54,8 +54,9 @@ CART_TOOLS = STOREFRONT_TOOLS | {'cart.create', 'cart.add_item', 'cart.get'} | U
 CHECKOUT_TOOLS = CART_TOOLS | {'checkout.get_session', 'checkout.set_buyer'}
 
 # What an anonymous caller may run, only while the store switches on
-# `public_storefront_mcp` (R14): the shopper's reads, and on the cart server the
-# cart tools too. Checkout (a buyer's email and address) stays behind a token.
+# `public_storefront_mcp` (R14): the shopper's reads, and on the cart and checkout
+# servers the cart tools too. The checkout tools (a buyer's email and address)
+# stay behind a token.
 PUBLIC_STOREFRONT_TOOLS = {'shop.search_products', 'shop.get_product'}
 PUBLIC_CART_TOOLS = (
     PUBLIC_STOREFRONT_TOOLS | {'cart.create', 'cart.add_item', 'cart.get'} | UCP_CART_TOOLS
@@ -130,5 +131,7 @@ def _make_endpoint(
 
 storefront_endpoint = _make_endpoint(STOREFRONT_TOOLS, 'storefront', False, PUBLIC_STOREFRONT_TOOLS)
 cart_endpoint = _make_endpoint(CART_TOOLS, 'cart', False, PUBLIC_CART_TOOLS)
-checkout_endpoint = _make_endpoint(CHECKOUT_TOOLS, 'checkout', False)
+# The UCP profile names this server when checkout is on, so it opens the same
+# cart tools to anonymous callers; the checkout tools keep their token.
+checkout_endpoint = _make_endpoint(CHECKOUT_TOOLS, 'checkout', False, PUBLIC_CART_TOOLS)
 admin_endpoint = _make_endpoint(ADMIN_NAMES, 'admin', True)
