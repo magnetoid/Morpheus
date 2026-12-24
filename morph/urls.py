@@ -18,6 +18,7 @@ from django.urls import include, path, re_path
 from django.views.generic import RedirectView
 
 from core.auth.views import bot_checked
+from core.i18n.views import set_language
 
 
 def _healthz(_request):
@@ -83,8 +84,8 @@ urlpatterns = [
         r'^accounts/(?P<rest>.*)$',
         RedirectView.as_view(url='/auth/%(rest)s', permanent=True, query_string=True),
     ),
-    # set_language view (the storefront language switcher POSTs here). Unprefixed.
-    path('i18n/', include('django.conf.urls.i18n')),
+    # The storefront language switcher POSTs here. Unprefixed.
+    path('i18n/setlang/', set_language, name='set_language'),
     # Chrome surfaces (dashboard/, api/, payments/, …) — never language-prefixed.
     path('', include('plugins.chrome_urls')),
 ]

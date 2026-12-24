@@ -15,6 +15,13 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.238.2 — 2026-12-24
+
+**A journal article opens only in its own language**
+
+- On a store with two languages, a journal article now opens only under the languages it is written in or translated into. A Serbian article's old English address moves to its /sr/ address for good, and an English article under /sr/ goes to its English address until it is translated. The AMP pages do the same.
+- The language switcher works from every page: on a page of the second language, choosing the default one used to reload the same page. On an article that the other language does not have, it opens that language's journal.
+
 ## v0.238.1 — 2026-12-24
 
 **Shop search lists exact matches first**

@@ -4,7 +4,7 @@
 {% get_current_language as CUR_LANG %}
 <form action="{% url 'set_language' %}" method="post" class="morph-lang-switcher" style="display:inline-flex;align-items:center;gap:.4rem">
   {% csrf_token %}
-  <input name="next" type="hidden" value="{{ request.path }}">
+  <input name="next" type="hidden" value="{{ language_switch_path|default:request.path }}">
   <label for="morph-lang-select" style="font-size:.8rem;opacity:.7">{% translate "Language" %}</label>
   <select name="language" id="morph-lang-select"
           aria-label="{% translate 'Language' %}" style="padding:.2rem .4rem;border-radius:6px">

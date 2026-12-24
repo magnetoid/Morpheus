@@ -10,6 +10,7 @@ posts written in the page's language or translated into it.
 from __future__ import annotations
 
 import datetime
+import re
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -62,13 +63,77 @@ class JournalLanguageTests(TestCase):
         self.assertEqual(content_languages(self.serbian), {'sr'})
         self.assertEqual(content_languages(self.english), {'en'})
 
+    def _get(self, path):
+        cache.clear()
+        return Client().get(path)
+
+    def _translate_the_english_post(self):
+        for field, text in (('title', 'Kotor vodič'), ('body', '<p>Tekst.</p>')):
+            set_translation(self.english, field, 'sr', text)
+
     def test_the_serbian_post_names_its_serbian_address(self):
-        cache.clear()
-        head = Client().get('/journal/vodic-za-kotor/').content.decode().split('</head>', 1)[0]
+        response = self._get('/sr/journal/vodic-za-kotor/')
+        self.assertEqual(response.status_code, 200)
+        head = response.content.decode().split('</head>', 1)[0]
         self.assertIn('rel="canonical" href="http://testserver/sr/journal/vodic-za-kotor/"', head)
-        cache.clear()
-        head = Client().get('/sr/journal/vodic-za-kotor/').content.decode().split('</head>', 1)[0]
-        self.assertIn('rel="canonical" href="http://testserver/sr/journal/vodic-za-kotor/"', head)
+
+    def test_the_serbian_post_moves_from_the_english_address_for_good(self):
+        response = self._get('/journal/vodic-za-kotor/?utm_source=mail')
+        self.assertRedirects(
+            response,
+            '/sr/journal/vodic-za-kotor/?utm_source=mail',
+            status_code=301,
+            fetch_redirect_response=False,
+        )
+
+    def test_an_english_post_is_not_served_as_serbian(self):
+        # Not for good: the post joins /sr/ once somebody translates it.
+        response = self._get('/sr/journal/kotor-guide/')
+        self.assertRedirects(
+            response, '/journal/kotor-guide/', status_code=302, fetch_redirect_response=False
+        )
+        self.assertEqual(self._get('/journal/kotor-guide/').status_code, 200)
+
+    def test_a_translated_post_answers_in_both_languages(self):
+        self._translate_the_english_post()
+        self.assertEqual(self._get('/journal/kotor-guide/').status_code, 200)
+        serbian = self._get('/sr/journal/kotor-guide/')
+        self.assertEqual(serbian.status_code, 200)
+        self.assertIn('Kotor vodič', serbian.content.decode())
+
+    def test_a_one_language_store_serves_every_post_where_it_is(self):
+        with self.settings(LANGUAGES=[('en', 'English')]):
+            self.assertEqual(self._get('/journal/vodic-za-kotor/').status_code, 200)
+
+    def test_the_amp_page_follows_the_post(self):
+        self.assertRedirects(
+            self._get('/journal/vodic-za-kotor/amp/'),
+            '/sr/journal/vodic-za-kotor/amp/',
+            status_code=301,
+            fetch_redirect_response=False,
+        )
+        serbian = self._get('/sr/journal/vodic-za-kotor/amp/').content.decode()
+        self.assertIn('href="http://testserver/sr/journal/vodic-za-kotor/"', serbian)
+
+    def _switch_target(self, path, language):
+        """Where the page's own language switcher takes a visitor."""
+        page = self._get(path).content.decode()
+        targets = set(re.findall(r'name="next"[^>]*value="([^"]*)"', page))
+        targets |= set(re.findall(r'<input name="next" type="hidden" value="([^"]*)"', page))
+        self.assertEqual(len(targets), 1, targets)
+        response = Client().post('/i18n/setlang/', {'next': targets.pop(), 'language': language})
+        return response.headers['Location']
+
+    def test_the_switcher_opens_the_other_journal_when_the_post_is_not_in_it(self):
+        # Sent to the same post, the visitor would be sent straight back.
+        self.assertEqual(self._switch_target('/journal/kotor-guide/', 'sr'), '/sr/journal/')
+        self.assertEqual(self._switch_target('/sr/journal/vodic-za-kotor/', 'en'), '/journal/')
+
+    def test_the_switcher_keeps_a_translated_post(self):
+        self._translate_the_english_post()
+        self.assertEqual(
+            self._switch_target('/journal/kotor-guide/', 'sr'), '/sr/journal/kotor-guide/'
+        )
 
     def test_the_index_pages(self):
         cache.clear()
