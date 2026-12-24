@@ -35,37 +35,10 @@ def _clamp_first(first: int) -> int:
 
 
 def _apply_fts(qs, term: str):
-    """Postgres full-text search with relevance, LIKE fallback elsewhere."""
-    from django.db import connection
+    """The catalog's full-text search (catalog.search.fulltext), best match first."""
+    from plugins.installed.catalog.search.fulltext import search  # noqa: PLC0415
 
-    if connection.vendor == 'postgresql':
-        try:
-            from django.contrib.postgres.search import (
-                SearchQuery,
-                SearchRank,
-                SearchVector,
-            )
-
-            vector = (
-                SearchVector('name', weight='A')
-                + SearchVector('short_description', weight='B')
-                + SearchVector('description', weight='C')
-            )
-            search_q = SearchQuery(term, search_type='websearch')
-            return (
-                qs.annotate(_rank=SearchRank(vector, search_q))
-                .filter(Q(_rank__gt=0) | Q(sku__iexact=term))
-                .order_by('-_rank', '-created_at')
-                .distinct()
-            )
-        except Exception:  # noqa: BLE001, S110
-            pass
-    return qs.filter(
-        Q(name__icontains=term)
-        | Q(short_description__icontains=term)
-        | Q(tags__name__icontains=term)
-        | Q(sku__iexact=term)
-    ).distinct()
+    return search(qs, term).order_by('-search_rank', '-created_at')
 
 
 def _scope_to_channel(qs, info):

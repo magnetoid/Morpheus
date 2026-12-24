@@ -15,6 +15,14 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.238.0 — 2026-12-24
+
+**Shop search finds every product by its words, accents and all**
+
+- The shop's search now matches every word typed against each product's name, SKU, descriptions, tags, category and variants, and a book's author, publisher and series. It ignores capitals and accents, so "cokolada" finds Čokolada. The best match comes first unless the shopper picks another sort (a new "Best match").
+- Fixed: with the AI assistant app off, the search page did not look at product names at all; results were sorted newest first whatever matched best; and a search that found nothing showed featured products.
+- GraphQL search and the AI shopping agents' search use the same rule. On Postgres the words are a stored, indexed search vector; they are written for every product after this deploy, and nightly.
+
 ## v0.237.1 — 2026-12-24
 
 **Janus updated to its newest version**

@@ -117,19 +117,24 @@ def _shoppable():
 def shop_search_products_tool(
     *, query: str = '', category: str = '', limit: int = 10
 ) -> ToolResult:
-    from django.db.models import Q  # noqa: PLC0415
-
     from plugins.installed.catalog.category_tree import in_categories  # noqa: PLC0415
     from plugins.installed.catalog.models import Category  # noqa: PLC0415
+    from plugins.installed.catalog.search.fulltext import search  # noqa: PLC0415
 
     qs = _shoppable()
-    for word in (query or '').split()[:8]:
-        qs = qs.filter(Q(name__icontains=word) | Q(short_description__icontains=word))
+    order = ['-is_featured', 'name']
+    if (query or '').strip():
+        # The shop's own search (accents folded, every word), best match first.
+        qs = search(qs, query)
+        order = ['-search_rank', *order]
     if category:
         found = Category.objects.filter(slug=category, is_active=True).first()
-        qs = qs.filter(in_categories([found])).distinct() if found else qs.none()
+        # A subquery, not a join: a cross-listed product would come back once per
+        # matching category and take more than one place in the limit.
+        in_tree = _shoppable().filter(in_categories([found])).values('pk') if found else None
+        qs = qs.filter(pk__in=in_tree) if found else qs.none()
     limit = max(1, min(int(limit or 10), MAX_RESULTS))
-    products = list(qs.order_by('-is_featured', 'name')[:limit])
+    products = list(qs.order_by(*order)[:limit])
     return ToolResult(output={'products': [_card(p) for p in products]})
 
 

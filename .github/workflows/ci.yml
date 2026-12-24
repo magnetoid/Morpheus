@@ -143,7 +143,7 @@ jobs:
         # only Postgres refused (a table with foreign-key checks pending).
         env:
           DATABASE_URL: "postgres://postgres:postgres@localhost:5432/morph_ci?sslmode=disable"
-        run: python manage.py test plugins.installed.orders.tests.test_checkout plugins.installed.dynamics.tests.test_dynamic_products core.tests.test_migration_ops core.tests.test_removed_apps --noinput
+        run: python manage.py test plugins.installed.orders.tests.test_checkout plugins.installed.dynamics.tests.test_dynamic_products core.tests.test_migration_ops core.tests.test_removed_apps plugins.installed.catalog.tests.test_full_text_search --noinput
 
   test:
     runs-on: ubuntu-latest

@@ -772,6 +772,11 @@ class MorpheusEvents:
     #   (ai_assistant) returns ranked product pks; empty/absent → storefront
     #   falls through to its SKU/metafield backstop.
     SEARCH_RANKED_IDS = 'storefront.search_ranked_ids'  # filter
+    # PRODUCT_SEARCH_TEXT — filter, value=list[str]. More words a product is found
+    #   by (weight B, beside its short description), from the app that owns them:
+    #   the book app adds author, contributors, publisher and series. kwargs:
+    #   product=Product. catalog.search.fulltext stores them on every refresh (R16).
+    PRODUCT_SEARCH_TEXT = 'catalog.product_search_text'  # filter
     # SIMILAR_PRODUCTS — filter, value=list[Product]. 'You might also like'
     #   candidates for the PDP. kwargs: product=Product, limit=int.
     #   Subscriber (ai_assistant) returns content-similar products; absent →

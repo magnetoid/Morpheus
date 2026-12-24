@@ -50,6 +50,31 @@ def _values(params, key) -> list[str]:
     return [v for chunk in params.getlist(key) for v in str(chunk).split(',') if v]
 
 
+def _ordered(qs, params, extra: list):
+    """(``qs`` in the chosen order, the sort's key, the sorts a shop offers)."""
+    sort_map = dict(_SORTS)
+    for key, _label, order in extra:
+        sort_map[key] = tuple(order)
+    # A searched list (catalog.search.fulltext annotates the rank) is best match first
+    # unless the shopper picks another order.
+    searched = 'search_rank' in qs.query.annotations
+    if searched:
+        sort_map['relevance'] = ('-search_rank', '-created_at')
+    sort = (params.get('sort') or ('relevance' if searched else DEFAULT_SORT)).strip()
+    if sort not in sort_map:
+        sort = DEFAULT_SORT
+    # The id breaks ties (one price, one name): Postgres may return tied rows in a
+    # different order for each LIMIT/OFFSET, so a next page could repeat or skip some.
+    qs = qs.order_by(*sort_map[sort], 'pk')
+
+    sorts = [('relevance', gettext('Best match'))] if searched else []
+    sorts += [('newest', gettext('Newest')), ('name', gettext('Title A–Z'))]
+    sorts += [(k, label) for k, label, _o in extra if k == 'author']
+    sorts += [('price_asc', gettext('Price ↑')), ('price_desc', gettext('Price ↓'))]
+    sorts += [(k, label) for k, label, _o in extra if k != 'author']
+    return qs, sort, sorts
+
+
 def narrow(qs, params) -> Listing:
     """``qs`` narrowed by ``params`` (a QueryDict) and ordered; see the module's docstring."""
     from plugins.installed.catalog.category_tree import in_categories  # noqa: PLC0415
@@ -108,21 +133,7 @@ def narrow(qs, params) -> Listing:
         found = {'queryset': qs, 'facets': [], 'sorts': [], 'chosen': {}}
     qs = found['queryset']
 
-    sort_map = dict(_SORTS)
-    extra = [s for s in found.get('sorts') or [] if len(s) == 3]
-    for key, _label, order in extra:
-        sort_map[key] = tuple(order)
-    sort = (params.get('sort') or DEFAULT_SORT).strip()
-    if sort not in sort_map:
-        sort = DEFAULT_SORT
-    # The id breaks ties (one price, one name): Postgres may return tied rows in a
-    # different order for each LIMIT/OFFSET, so a next page could repeat or skip some.
-    qs = qs.order_by(*sort_map[sort], 'pk')
-
-    sorts = [('newest', gettext('Newest')), ('name', gettext('Title A–Z'))]
-    sorts += [(k, label) for k, label, _o in extra if k == 'author']
-    sorts += [('price_asc', gettext('Price ↑')), ('price_desc', gettext('Price ↓'))]
-    sorts += [(k, label) for k, label, _o in extra if k != 'author']
+    qs, sort, sorts = _ordered(qs, params, [s for s in found.get('sorts') or [] if len(s) == 3])
 
     return Listing(
         queryset=qs,

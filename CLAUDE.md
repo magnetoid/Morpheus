@@ -343,6 +343,20 @@ the names, its passage quoted in the hit). A record with no page of its own link
 A person's own rows (chats, notifications) filter on the `user` the hook passes, and a log that grows
 without end is searched 90 days back. Guarded by `test_search_everything.py`.
 
+**Convention — a shopper's words find products by one rule (v0.238.0).** `catalog/search/fulltext.py:search(qs, query, also=)`
+serves the shop's `/products/?q=`, GraphQL `products(search:)` / `productsConnection`, and `shop.search_products`: every word
+must start a word of the product's folded text (case, accents, Serbian Cyrillic, `đ` as `dj`), or the SKU is the query, or the
+id is in `also` (ai_assistant's meaning-based ids and book metafields on the shop page; they rank last). It annotates
+`search_rank`, and `narrow` sorts by it ("Best match") unless the shopper picks another order. The words live on the product:
+`search_text` everywhere, and on Postgres a weighted `search_vector` (A name and SKUs, B short description plus
+`PRODUCT_SEARCH_TEXT`, which the book app answers with author, contributors, publisher and series, C description, tags,
+category, variant names) with a GIN index, matched by a prefix `tsquery` (`simple` config). A save that can change them
+rewrites them (`catalog/signals.py`, a variant or book save too), `on_upgrade` and the nightly `catalog.refresh_search_text`
+write them all. Until v0.238.0 the shop page matched names only through ai_assistant's ranker (with it off: book metafields
+and an exact SKU), `narrow` then sorted newest first, and a search with no match showed featured products. Typesense, when
+configured, still decides alone; the quick-search dropdown keeps its own rule (below). Guarded by
+`catalog/tests/test_full_text_search.py` (its Postgres class runs in CI's `migrations` job).
+
 **Convention — a search suggestion is what was typed (v0.131.0).** The storefront's search
 dropdown (`/api/quick-search/`, `storefront/search_suggest.py`) suggests products only when every word
 starts a word of the name, then the product's text (words of 4+ letters, since shorter ones match its
