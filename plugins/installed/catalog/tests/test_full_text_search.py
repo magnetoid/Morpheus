@@ -184,6 +184,16 @@ class PrimaryReadsTests(TestCase):
 
 @unittest.skipUnless(_ON_POSTGRES, 'the search vector and its index exist on Postgres only')
 class PostgresVectorTests(TestCase):
+    def test_ids_another_engine_adds_come_after_every_match(self):
+        match = _product('grimms-fairy-tales', "Grimm's Fairy Tales")
+        # Holds one of the two words many times, so ts_rank alone scores it higher.
+        near = _product('fairy-lore', 'Fairy Fairy Fairy', short_description='fairy ' * 40)
+        found = search(Product.objects.all(), 'grimms fairy', also=[near.pk])
+        ordered = list(found.order_by('-search_rank', '-created_at').values_list('slug', flat=True))
+        self.assertEqual(ordered, ['grimms-fairy-tales', 'fairy-lore'])
+        self.assertEqual(found.get(pk=near.pk).search_rank, 0.0)
+        self.assertGreater(found.get(pk=match.pk).search_rank, 0.0)
+
     def test_the_vector_is_stored_and_indexed(self):
         _product('desk-lamp', 'Desk Lamp')
         self.assertIsNotNone(Product.objects.get(slug='desk-lamp').search_vector)

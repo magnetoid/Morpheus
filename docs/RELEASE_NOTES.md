@@ -15,6 +15,12 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.238.1 — 2026-12-24
+
+**Shop search lists exact matches first**
+
+- A product that the meaning-based search adds (it does not hold every word typed) now always comes after every product that does; on Postgres, a partial word match had let such products outrank the real one ("grimms fairy" listed Grimm's Fairy Tales eighth).
+
 ## v0.238.0 — 2026-12-24
 
 **Shop search finds every product by its words, accents and all**
