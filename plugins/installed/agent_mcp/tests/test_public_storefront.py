@@ -115,11 +115,15 @@ class PublicShopperMcpTests(TestCase):
         names = {t['name'] for t in listed.json()['result']['tools']}
         self.assertEqual(names, {'shop.search_products', 'shop.get_product'})
 
-    def test_the_cart_server_lets_a_shopper_build_a_cart_and_checkout_does_not(self):
+    def test_a_shopper_builds_a_cart_but_checkout_tools_keep_their_token(self):
         _settings(public_storefront_mcp=True)
         session = self._output(self._call('cart.create', url=CART))
         self.assertTrue(session['id'])
-        self.assertEqual(self._call('cart.create', url=CHECKOUT)['error']['code'], _E_AUTH)
+        # The checkout server (which the UCP profile names) opens the cart tools too.
+        self.assertTrue(self._output(self._call('cart.create', url=CHECKOUT))['id'])
+        buyer = {'session_id': session['id'], 'email': 'a@example.com'}
+        refused = self._call('checkout.set_buyer', buyer, url=CHECKOUT)
+        self.assertEqual(refused['error']['code'], _E_AUTH)
         self.assertEqual(self._call('cart.create')['error']['code'], _E_AUTH)  # storefront server
 
     def test_a_shopper_adds_what_it_found_to_a_cart(self):

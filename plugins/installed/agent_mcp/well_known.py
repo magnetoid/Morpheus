@@ -9,8 +9,9 @@ Three endpoints:
                            ``capabilities``, ``payment_handlers``). An agent
                            that reads the spec looks here. It claims only
                            what the store serves: the shopping service over
-                           MCP; the UCP checkout *capability* (REST
-                           create/update/complete) is not implemented and
+                           MCP and its cart capability (create_cart /
+                           get_cart, R15); the UCP checkout *capability*
+                           (create/update/complete) is not implemented and
                            is not advertised.
 
   /.well-known/ucp.json    The pre-spec manifest (v0.30.0): Morpheus's own
@@ -36,7 +37,22 @@ from core.utils.site import store_contact_email, store_name, store_slug
 
 #: The UCP specification version the profile is written against (a date).
 UCP_VERSION = '2026-08-25'
-_UCP_SPEC = f'https://ucp.dev/{UCP_VERSION}/specification/overview/'
+_UCP_BASE = f'https://ucp.dev/{UCP_VERSION}'
+_UCP_SPEC = f'{_UCP_BASE}/specification/overview/'
+
+
+def _capabilities() -> dict:
+    if not _capability_live({'create_cart'}):
+        return {}
+    return {
+        'dev.ucp.shopping.cart': [
+            {
+                'version': UCP_VERSION,
+                'spec': f'{_UCP_BASE}/specification/shopping/cart',
+                'schema': f'{_UCP_BASE}/schemas/shopping/cart.json',
+            }
+        ]
+    }
 
 
 def _shopping_mcp_endpoint(base: str) -> str:
@@ -64,13 +80,16 @@ def ucp_profile(request: HttpRequest) -> JsonResponse:
                             'spec': _UCP_SPEC,
                             'transport': 'mcp',
                             'endpoint': _shopping_mcp_endpoint(base),
+                            'schema': f'{_UCP_BASE}/services/shopping/mcp.openrpc.json',
                         }
                     ]
                 },
-                # Only what is served. The REST checkout capability
-                # (create_checkout / update_checkout / complete_checkout) is
-                # not implemented; claiming it would send agents to a 404.
-                'capabilities': {},
+                # Only what is served: the cart (create_cart / get_cart, whose
+                # continue_url hands the cart to the store's own checkout) while
+                # agentic checkout is on. The checkout capability
+                # (create_checkout / update_checkout / complete_checkout) is not
+                # implemented; claiming it would send agents to a 404.
+                'capabilities': _capabilities(),
                 'payment_handlers': {},
             },
             # The pre-spec manifest and the trusted-agent manifest, for clients

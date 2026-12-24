@@ -85,7 +85,10 @@ While the store switches on **Settings → Sales channels → AI shopping agents
 
 - on `/mcp/storefront/v1/`: `shop.search_products` (`query`, `category`, `limit` ≤ 20)
   and `shop.get_product` (`slug`);
-- on `/mcp/cart/v1/`: those two plus `cart.create`, `cart.add_item`, `cart.get`.
+- on `/mcp/cart/v1/`: those two plus `cart.create`, `cart.add_item`, `cart.get`, and
+  UCP's `create_cart` / `get_cart` (v0.237.0; their answer is also in
+  `structuredContent`, with a `continue_url` that hands the cart to the shopper's
+  browser once — see `docs/AGENT_PROTOCOLS.md`).
 
 `shop.*` read only what the shop sells (`Product.objects.shoppable()`): name, link,
 summary, the price a shopper pays (none when sold by quote), availability, category

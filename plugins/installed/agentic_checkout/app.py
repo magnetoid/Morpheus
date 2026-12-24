@@ -74,8 +74,14 @@ class AgenticCheckoutPlugin(Plugin):
             checkout_get_session_tool,
             checkout_set_buyer_tool,
         )
+        from plugins.installed.agentic_checkout.ucp_cart import (  # noqa: PLC0415
+            create_cart_tool,
+            get_cart_tool,
+        )
 
         return [
+            create_cart_tool,
+            get_cart_tool,
             cart_create_tool,
             cart_add_item_tool,
             cart_get_tool,

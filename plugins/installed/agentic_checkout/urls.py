@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from django.urls import path
 
-from plugins.installed.agentic_checkout import feed, views
+from plugins.installed.agentic_checkout import feed, ucp_cart, views
 
 app_name = 'agentic_checkout'
 
@@ -22,4 +22,5 @@ urlpatterns = [
         name='complete',
     ),
     path('feed.json', feed.product_feed, name='feed'),
+    path('continue/<str:token>/', ucp_cart.continue_cart, name='continue'),
 ]
