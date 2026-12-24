@@ -102,17 +102,32 @@ curl https://your-morpheus/.well-known/ucp
     "services": {
       "dev.ucp.shopping": [
         {"version": "2026-08-25", "spec": "https://ucp.dev/2026-08-25/specification/overview/",
-         "transport": "mcp", "endpoint": "https://your-morpheus/mcp/checkout/v1/"}
+         "transport": "mcp", "endpoint": "https://your-morpheus/mcp/checkout/v1/",
+         "schema": "https://ucp.dev/2026-08-25/services/shopping/mcp.openrpc.json"}
       ]
     },
-    "capabilities": {},
+    "capabilities": {
+      "dev.ucp.shopping.cart": [
+        {"version": "2026-08-25", "spec": "https://ucp.dev/2026-08-25/specification/shopping/cart",
+         "schema": "https://ucp.dev/2026-08-25/schemas/shopping/cart.json"}
+      ]
+    },
     "payment_handlers": {}
   }
 }
 ```
 
 The profile claims only what the store serves: the shopping service over MCP
-(the checkout cluster when `agentic_checkout` is on, else the cart cluster).
+(the checkout cluster when `agentic_checkout` is on, else the cart cluster) and,
+while `agentic_checkout` is on, the **cart** capability (v0.237.0). An agent calls
+`create_cart` with `{"meta": {...}, "cart": {"line_items": [{"item": {"id": "<SKU or
+product_id>"}, "quantity": 1}]}}` and `get_cart` with `{"meta": {...}, "id": "..."}`;
+the answer (also in `structuredContent`) carries `ucp`, `id`, `currency`,
+`line_items`, `totals` in minor units, `messages`, `expires_at` and `continue_url`.
+Sending the person to `continue_url` moves the cart into their own cart at the
+store (a signed-in shopper's lines are kept) and opens the cart page; the link works
+once, and the agent can no longer read the cart. `update_cart` and `cancel_cart`
+are not served: an agent makes a new cart instead.
 The UCP checkout *capability* — `create_checkout` / `update_checkout` /
 `complete_checkout` over REST — is not implemented yet, so it is not listed;
 an agent that needs it falls back to the MCP tools or to ACP (section 4).

@@ -613,12 +613,18 @@ def _handle_tools_call(params: dict, authed: bool) -> dict:  # noqa: PLR0912, PL
     # MCP tools/call returns content blocks; we wrap the structured
     # output as a single JSON text block so MCP clients can consume it
     # uniformly.
-    return {
+    result = {
         'content': [
             {'type': 'text', 'text': json.dumps(output, default=str)},
         ],
         'isError': False,
     }
+    from plugins.installed.agent_mcp.servers import UCP_CART_TOOLS
+
+    if name in UCP_CART_TOOLS and isinstance(output, dict):
+        # UCP's MCP binding reads the cart from structuredContent (R15).
+        result['structuredContent'] = output
+    return result
 
 
 def _handle_resources_list(params: dict, authed: bool) -> dict:

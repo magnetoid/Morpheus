@@ -15,6 +15,14 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.237.0 — 2026-12-24
+
+**AI agents can hand a cart to the shopper**
+
+- The store now answers the Universal Commerce Protocol's cart: an agent makes a cart with create_cart and reads it with get_cart, and /.well-known/ucp says so (dev.ucp.shopping.cart) while agent checkout is on.
+- The cart's link (continue_url) puts its products in the shopper's own cart, next to anything already there, and opens the cart page. It works once, and the agent can no longer read the cart after.
+- Without a token this needs AI shopping agents switched on, as for the shop tools.
+
 ## v0.236.0 — 2026-12-23
 
 **AI shopping agents can read the shop and fill a cart without a token**

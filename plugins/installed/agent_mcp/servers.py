@@ -47,14 +47,19 @@ STOREFRONT_TOOLS = {
 # resolve, so the clusters fall back to storefront-only and the UCP manifest's
 # cart/checkout capability reports false. COMPLETION is intentionally absent —
 # the charge stays on the /acp/ REST endpoint behind payments_enabled.
-CART_TOOLS = STOREFRONT_TOOLS | {'cart.create', 'cart.add_item', 'cart.get'}
+#: UCP's cart capability under the spec's own tool names (R15). Their answers go
+#: out as `structuredContent` too, as the UCP MCP binding asks.
+UCP_CART_TOOLS = {'create_cart', 'get_cart'}
+CART_TOOLS = STOREFRONT_TOOLS | {'cart.create', 'cart.add_item', 'cart.get'} | UCP_CART_TOOLS
 CHECKOUT_TOOLS = CART_TOOLS | {'checkout.get_session', 'checkout.set_buyer'}
 
 # What an anonymous caller may run, only while the store switches on
 # `public_storefront_mcp` (R14): the shopper's reads, and on the cart server the
 # cart tools too. Checkout (a buyer's email and address) stays behind a token.
 PUBLIC_STOREFRONT_TOOLS = {'shop.search_products', 'shop.get_product'}
-PUBLIC_CART_TOOLS = PUBLIC_STOREFRONT_TOOLS | {'cart.create', 'cart.add_item', 'cart.get'}
+PUBLIC_CART_TOOLS = (
+    PUBLIC_STOREFRONT_TOOLS | {'cart.create', 'cart.add_item', 'cart.get'} | UCP_CART_TOOLS
+)
 
 # Admin: no whitelist → all tools (Linda's full catalog).
 ADMIN_NAMES: set[str] | None = None

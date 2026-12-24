@@ -1025,7 +1025,12 @@ price when sold by quote, no SKU, vendor, stock count or sales), and on `/mcp/ca
 (`servers.PUBLIC_*_TOOLS`); an anonymous `tools/list` shows just that set, and checkout keeps its token. Calls are counted
 per address (`core.ratelimit.client_ip_address`, never a header read raw) or per verified agent's name. The merchant's
 `products.search` / `analytics.top_products` stay on the storefront server for tokens. `shop.` is a shopper prefix, so
-Linda is never offered these tools. Guarded by `agent_mcp/tests/test_public_storefront.py`.
+Linda is never offered these tools. Guarded by `agent_mcp/tests/test_public_storefront.py`. UCP's cart (v0.237.0) runs
+there too under the spec's own names, `create_cart` / `get_cart` (`agentic_checkout/ucp_cart.py`, in `NOT_LINDAS` since
+they carry no prefix, answered in `structuredContent` as well): the same `acp_session` cart, and its `continue_url`
+(`/acp/continue/<signed id>/`) merges it into the visitor's own cart once and drops every `acp_*` key, so the agent loses
+it. `/.well-known/ucp` claims `dev.ucp.shopping.cart` only while those tools resolve. Guarded by
+`agentic_checkout/tests/test_ucp_cart.py`.
 
 **Landmine — an external agent's message is stored like the merchant's, so the
 consent kernel would read its "yes" as the merchant's.** Janus answers external agents

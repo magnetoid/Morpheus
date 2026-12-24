@@ -297,6 +297,9 @@ NOT_LINDAS: frozenset[str] = frozenset(
         # Staff roles are account administration, not store work.
         'rbac.grant_role',
         'rbac.revoke_role',
+        # UCP's cart tools (R15) carry the spec's names, with no shopper prefix.
+        'create_cart',
+        'get_cart',
     }
 )
 
