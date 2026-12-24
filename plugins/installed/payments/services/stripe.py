@@ -658,6 +658,7 @@ class PaymentService:
         from django.db import transaction as db_tx  # noqa: PLC0415
 
         from morpheus.core import MorpheusEvents, hook_registry  # noqa: PLC0415
+        from plugins.installed.payments.services import late  # noqa: PLC0415
 
         with db_tx.atomic():
             tx = (
@@ -670,21 +671,12 @@ class PaymentService:
 
             tx.status = PaymentTransaction.Status.SUCCEEDED
             tx.save(update_fields=['status'])
+            # Pays the order, unless it is closed or already paid (late.py).
+            order, problem = late.record_success(tx)
 
-            # Advance both Order columns. Status was previously left at
-            # 'pending' so the dashboard kept showing paid orders as
-            # unpaid; flip to 'confirmed' so the order list, fulfillment
-            # queue, and analytics all see the correct state.
-            # Order.status is a protected FSMField — direct assignment
-            # raises AttributeError — so go through the confirm()
-            # transition, which also logs the ORDER_CONFIRMED event.
-            order = tx.order
-            order.payment_status = 'paid'
-            if order.status == 'pending':
-                order.confirm()
-                order.save(update_fields=['payment_status', 'status'])
-            else:
-                order.save(update_fields=['payment_status'])
+        if problem:
+            late.after_success(order, tx, problem)
+            return
 
         # Saved-card vault: if the shopper opted in at checkout (stored
         # on order.metadata.save_card), attach the card they just used

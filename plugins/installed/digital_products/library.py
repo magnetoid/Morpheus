@@ -90,7 +90,11 @@ def is_delivered(order) -> bool:
         # A card held, not charged (payments' capture_mode), or given back:
         # the download waits for the money, whatever has shipped.
         return False
-    return order.payment_status == 'paid' or order.status in DELIVERED_STATUSES or is_offline(order)
+    return (
+        order.payment_status in ('paid', 'partially_refunded')
+        or order.status in DELIVERED_STATUSES
+        or is_offline(order)
+    )
 
 
 def is_digital(item) -> bool:

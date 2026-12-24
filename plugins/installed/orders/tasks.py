@@ -31,7 +31,7 @@ DEFAULT_EXPIRY_MINUTES = 60
 
 #: An order whose card was charged, or authorized and held until it ships
 #: (payments' capture_mode), is not an abandoned checkout.
-PAID_OR_HELD = ('paid', 'authorized')
+PAID_OR_HELD = ('paid', 'authorized', 'partially_refunded', 'refunded')
 
 
 def _expiry_minutes() -> int:

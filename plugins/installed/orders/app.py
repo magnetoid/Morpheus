@@ -104,6 +104,8 @@ class OrdersPlugin(Plugin):
             events.CUSTOMER_EMAIL_VERIFIED, self.on_customer_email_verified, priority=30
         )
         self.register_hook(events.PAYMENT_FAILED, self.on_payment_failed, priority=30)
+        # After every other subscriber, which may still read 'paid'.
+        self.register_hook(events.PAYMENT_REFUNDED, self.on_payment_refunded_status, priority=95)
         # Editing a placed order's goods (editing.py): its own screen, reached
         # from a panel on the order page.
         from plugins.installed.orders import views_dashboard  # noqa: PLC0415
@@ -508,6 +510,14 @@ class OrdersPlugin(Plugin):
             store_credit.recredit_cancelled_order(order)
         except Exception:  # noqa: BLE001 — never block a cancel
             logger.warning('orders: store credit re-credit on cancel failed', exc_info=True)
+
+    def on_payment_refunded_status(self, order=None, **kwargs):
+        """PAYMENT_REFUNDED: the order's payment status says what went back."""
+        if order is None:
+            return
+        from plugins.installed.orders.refunds import sync_payment_status  # noqa: PLC0415
+
+        sync_payment_status(order)
 
     def on_payment_refunded_store_credit(self, refund=None, order=None, **kwargs):
         if order is None or refund is None:

@@ -147,7 +147,11 @@ class B2bPlugin(Plugin):
         from django.template.loader import render_to_string
         from django.utils import timezone
 
-        open_ = order.payment_status != 'paid' and order.status not in ('cancelled', 'refunded')
+        open_ = order.payment_status not in (
+            'paid',
+            'partially_refunded',
+            'refunded',
+        ) and order.status not in ('cancelled', 'refunded')
         html = render_to_string(
             'b2b/dashboard/order_terms_panel.html',
             {

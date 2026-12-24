@@ -524,6 +524,13 @@ class PaymentsPlugin(Plugin):
                     'title': 'When card payments are charged',
                     'description': 'immediate: at checkout. first_parcel: the card is held at checkout and charged when the first parcel is recorded. all_shipped: charged when the last parcel is recorded. manual: charged when you press Charge on the order (or ask Linda). An order with a download is charged at checkout in both parcel modes, and in manual mode its download waits until you charge it. Cancelling an order gives its hold back. Stripe must send payment_intent.amount_capturable_updated and payment_intent.canceled to the store.',
                 },
+                'paid_after_cancel': {
+                    'type': 'string',
+                    'enum': ['refund', 'keep'],
+                    'default': 'refund',
+                    'title': 'A payment that arrives after its order was cancelled',
+                    'description': 'An unpaid order is cancelled after a while, and a slow card or PayPal approval can still succeed afterwards. refund: the money is paid back at once and the customer gets the refund email. keep: the payment stays and the order timeline tells you, so you decide. The order stays cancelled either way.',
+                },
                 'authorization_days': {
                     'type': 'integer',
                     'minimum': 1,

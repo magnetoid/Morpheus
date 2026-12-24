@@ -10,9 +10,9 @@ It also scores each new order for fraud from 0 to 100, with its reasons, on the 
 
 ## Set it up
 
-Add your Stripe secret key, public key and webhook secret on [Payment gateways](settings:payments); PayPal needs its client ID, secret and webhook ID. The same page switches cash on delivery and its instructions, the staff-only test payment, and the amount above which a first order looks large (500 by default).
+Add your Stripe secret key, public key and webhook secret on [Payment gateways](settings:payments); PayPal needs its client ID, secret and webhook ID. The same page switches cash on delivery and its instructions, the staff-only test payment, and the amount above which a first order looks large.
 
-Cards are charged at checkout, or held and charged with the first parcel, with the last one, or when you press Charge now. A hold older than the days you set (six at most) is charged or given back. Holding needs your Stripe webhook to send "payment_intent.amount_capturable_updated" and "payment_intent.canceled". It can also show signed-in shoppers their saved cards and offer to save a new one.
+Cards are charged at checkout, or held and charged with the first parcel, with the last one, or when you press Charge now. A hold older than the days you set is charged or given back. Holding needs your Stripe webhook to send "payment_intent.amount_capturable_updated" and "payment_intent.canceled". Signed-in shoppers can see their saved cards and save a new one. A payment arriving after its order was cancelled is paid back, or kept if you set that.
 
 ## Common tasks
 
@@ -20,8 +20,8 @@ Cards are charged at checkout, or held and charged with the first parcel, with t
 - Mark a cash-on-delivery or bank-transfer order paid once the money arrives.
 - Charge a held card from the Payment panel on its order.
 - Refund an order from its page.
-- Read an order's fraud score and its reasons.
-- Ask Linda to do any of these.
+- Read an order's fraud score.
+- Ask Linda.
 
 ## Good to know
 

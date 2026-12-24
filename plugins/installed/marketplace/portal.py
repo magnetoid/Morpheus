@@ -118,7 +118,7 @@ def open_orders(vendor):
 
 def payment_state(order) -> str:
     """paid · cod (paid to the courier on delivery, so ship it) · awaiting."""
-    if order.payment_status == 'paid':
+    if order.payment_status in ('paid', 'partially_refunded'):
         return 'paid'
     if order.payment_gateway == 'cod':
         return 'cod'
