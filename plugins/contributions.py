@@ -31,7 +31,7 @@ class StorefrontBlock:
 
       - `home_above_grid`     · `home_below_grid`
       - `pdp_above_price`     · `pdp_below_price`     · `pdp_below_form`
-      - `cart_summary_extra`  · `checkout_extra`
+      - `cart_summary_extra`  · `checkout_extra`      · `checkout_summary_extra`
 
     `priority` is a sort key (lower runs first) — same convention as hooks.
     `context_keys` lists names from the parent template's context that the

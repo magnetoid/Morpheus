@@ -1,0 +1,26 @@
+{% load i18n %}
+{# The gift card row of the quick checkout's order summary (slot checkout_summary_extra). #}
+{% if cart.items %}
+<div style="padding-top:.75rem;">
+  {% if cart.giftCard %}
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:.5rem;">
+    <p class="meta">{% trans "Gift card" %} <strong>{{ cart.giftCard.code }}</strong> {% trans "applied" %}</p>
+    <form method="post" action="/checkout/gift-card/remove/" style="margin:0;">
+      {% csrf_token %}
+      <button type="submit" style="background:none; border:0; padding:0; font-size:.8rem; color:var(--muted, #666); cursor:pointer;">{% trans "Remove" %}</button>
+    </form>
+  </div>
+  <p class="meta" style="margin-top:.25rem;">{% blocktrans with balance=cart.giftCard.balance currency=cart.giftCard.currency %}Balance {{ balance }} {{ currency }}, taken off the total.{% endblocktrans %}</p>
+  {% else %}
+  <form method="post" action="/checkout/gift-card/apply/" style="display:flex; gap:.5rem;">
+    {% csrf_token %}
+    <input type="text" name="code" placeholder="{% trans 'Gift card code' %}" aria-label="{% trans 'Gift card code' %}" autocomplete="off" maxlength="24" required
+           style="flex:1; min-width:0; border:1px solid var(--rule, #ccc); border-radius:4px; padding:.45rem .6rem; font-size:.9rem; background:var(--paper, #fff);">
+    <button type="submit" class="btn btn-ghost" style="white-space:nowrap;">{% trans "Apply" %}</button>
+  </form>
+  {% if request.GET.gift_card == 'invalid' %}
+  <p class="meta" data-gift-card-error style="color:var(--accent-ink, #a00); margin-top:.35rem;">{% trans "That gift card code isn't valid, or the card has nothing left on it." %}</p>
+  {% endif %}
+  {% endif %}
+</div>
+{% endif %}

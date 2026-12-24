@@ -143,12 +143,19 @@
 
         {% checkout_fields %}
 
+        {% if show_withdrawal_waiver %}
+        <label style="display:flex; align-items:flex-start; gap:.6rem; margin-bottom:2rem; padding:.85rem 1rem; border:1px solid var(--rule); border-radius:8px; font-size:.88rem; line-height:1.4;">
+          <input type="checkbox" name="digital_withdrawal_waiver" value="1" required style="margin-top:.2rem;">
+          <span>{{ withdrawal_waiver_text }}</span>
+        </label>
+        {% endif %}
+
         <button type="submit" class="btn btn-primary"
                 style="height: 56px; padding: 0 2.5rem; font-size: 1rem;">
-          {% trans "Continue to payment" %}
+          {% if nothing_to_pay %}{% trans "Place order" %}{% else %}{% trans "Continue to payment" %}{% endif %}
         </button>
         <p class="meta" style="margin-top: 1rem;">
-          {% trans "You'll enter card details on the next step. We don't store cards; Stripe handles encryption + 3-D Secure." %}
+          {% if nothing_to_pay %}{% trans "There is nothing to pay: your order goes straight through." %}{% else %}{% trans "You'll enter card details on the next step. We don't store cards; Stripe handles encryption + 3-D Secure." %}{% endif %}
         </p>
       </form>
     </div>
@@ -160,36 +167,71 @@
       {% for item in cart.items %}
       <div style="display:flex; gap:1rem; padding:.65rem 0; border-bottom:1px solid var(--rule);">
         <div style="flex:1;">
-          <p style="font-family: var(--serif); font-size: .98rem;">{{ item.productName }}</p>
+          <p style="font-family: var(--serif); font-size: .98rem;">{{ item.product.name }}</p>
           <p class="meta">{{ item.quantity }} × {{ item.unitPrice|money }}</p>
         </div>
         <p style="font-family: var(--serif); font-weight: 600;">{{ item.totalPrice|money }}</p>
       </div>
       {% endfor %}
+
+      {# Promo code: the real coupon engine; the rows below are the order's own sums. #}
+      {% if cart.coupon %}
+      <div style="display:flex; justify-content:space-between; align-items:center; padding-top:.75rem;">
+        <p class="meta">{% trans "Code" %} <strong>{{ cart.coupon.code }}</strong> {% trans "applied" %}</p>
+        <form method="post" action="{% url 'storefront:checkout_remove_coupon' %}" style="margin:0;">
+          {% csrf_token %}
+          <button type="submit" style="background:none; border:0; padding:0; font-size:.8rem; color:var(--muted); cursor:pointer;">{% trans "Remove" %}</button>
+        </form>
+      </div>
+      {% else %}
+      <form method="post" action="{% url 'storefront:checkout_apply_coupon' %}"
+            style="display:flex; gap:.5rem; padding-top:.75rem;">
+        {% csrf_token %}
+        <input type="text" name="code" placeholder="{% trans 'Promo code' %}" aria-label="{% trans 'Promo code' %}" autocomplete="off"
+               style="flex:1; min-width:0; border:1px solid var(--rule); border-radius:4px; padding:.45rem .6rem; font-size:.9rem; background:var(--paper);">
+        <button type="submit" class="btn btn-ghost" style="white-space:nowrap;">{% trans "Apply" %}</button>
+      </form>
+      {% if request.GET.coupon == 'invalid' %}
+      <p class="meta" style="color:var(--accent-ink); margin-top:.35rem;">{% trans "That code isn't valid or has expired." %}</p>
+      {% endif %}
+      {% endif %}
+
+      {# What an app adds to the summary (a gift card code box). #}
+      {% storefront_blocks "checkout_summary_extra" %}
+
       <div style="display:flex; justify-content:space-between; padding-top: 1rem;">
         <p>{% trans "Subtotal" %}</p>
         <p>{{ cart.subtotal|money }}</p>
       </div>
-      {% if cart.shipping %}
+      {% if cart.coupon and totals.discount %}
       <div style="display:flex; justify-content:space-between;">
-        <p>{% trans "Shipping" %}</p>
-        <p>{{ cart.shipping|money }}</p>
+        <p>{% trans "Discount" %}</p>
+        <p>−{{ totals.discount|money }}</p>
       </div>
       {% endif %}
-      {% if cart.tax %}
+      {% if totals.shipping %}
+      <div style="display:flex; justify-content:space-between;">
+        <p>{% trans "Shipping" %}</p>
+        <p>{{ totals.shipping|money }}</p>
+      </div>
+      {% endif %}
+      {% if totals.tax %}
       <div style="display:flex; justify-content:space-between;">
         <p>{% trans "Tax" %}</p>
-        <p>{{ cart.tax|money }}</p>
+        <p>{{ totals.tax|money }}</p>
       </div>
       {% endif %}
       <div style="display:flex; justify-content:space-between; padding-top: .75rem; margin-top: .75rem; border-top: 1px solid var(--rule);">
         <p style="font-family: var(--serif); font-size: 1.1rem;">{% trans "Total" %}</p>
-        <p style="font-family: var(--serif); font-size: 1.4rem; font-weight: 600;">{{ cart.total|money }}</p>
+        <p style="font-family: var(--serif); font-size: 1.4rem; font-weight: 600;">{% if totals.total %}{{ totals.total|money }}{% else %}{{ cart.subtotal|money }}{% endif %}</p>
       </div>
     </aside>
 
   </div>
 </section>
+
+{# What apps add below the checkout, as in the three-step flow. #}
+{% storefront_blocks "checkout_extra" %}
 
 <style>
   @media (max-width: 720px) {

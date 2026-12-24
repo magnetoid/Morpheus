@@ -197,6 +197,9 @@
       {% endif %}
       {% endif %}
 
+      {# What an app adds to the summary (a gift card code box). #}
+      {% storefront_blocks "checkout_summary_extra" %}
+
       <div style="display:flex; justify-content:space-between; padding-top: 1rem;">
         <p>Subtotal</p>
         <p>{{ cart.subtotal|money }}</p>

@@ -4,7 +4,7 @@
 # ruff: noqa: PLC0415
 from __future__ import annotations
 
-from morpheus.app import DashboardCard, DashboardPage, Plugin
+from morpheus.app import DashboardCard, DashboardPage, Plugin, StorefrontBlock
 from morpheus.core import events
 
 
@@ -19,6 +19,18 @@ class GiftCardsPlugin(Plugin):
     has_models = True
     # A gift card is sold as a catalog product (the banner's offer reads it).
     requires = ['catalog']
+
+    def contribute_storefront_blocks(self) -> list:
+        # The code box in the quick checkout's order summary: every theme's cart
+        # sends shoppers there, and a theme writes no gift card markup of its own.
+        return [
+            StorefrontBlock(
+                slot='checkout_summary_extra',
+                template='gift_cards/blocks/checkout_box.html',
+                priority=40,
+                context_keys=['cart'],
+            )
+        ]
 
     def ready(self) -> None:
         from plugins.installed.gift_cards.context_processors import gift_card_offer
