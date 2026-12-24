@@ -161,7 +161,13 @@ def search(qs, query: str, *, also: Iterable = ()):
             ' & '.join(f'{w}:*' for w in typed), search_type='raw', config='simple'
         )
         match = Q(search_vector=tsquery)
-        rank = Coalesce(SearchRank(F('search_vector'), tsquery), Value(0.0))
+        # ts_rank scores a row that holds only some of the words too, so a row
+        # another engine added could outrank a real match: only a match is ranked.
+        rank = Case(
+            When(match, then=Value(1.0) + Coalesce(SearchRank(F('search_vector'), tsquery), 0.0)),
+            default=Value(0.0),
+            output_field=FloatField(),
+        )
     else:
         match = Q()
         for word in typed:
