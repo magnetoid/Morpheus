@@ -1215,7 +1215,7 @@ ACP orders call `create_from_cart` directly and skip both. Guarded by `core/test
 `themes/test_checkout_fields.py`, `newsletter/tests/test_checkout_opt_in.py` and
 `payments/tests/test_express_form_only.py`.
 
-**Convention — the cart and the checkout a shopper reaches are the ones that are tested (v0.238.2).**
+**Convention — the cart and the checkout a shopper reaches are the ones that are tested (v0.238.3).**
 Every theme's cart links to `/checkout/quick/`, so what a shopper needs is on that page: an app adds a row to
 its order summary through the `checkout_summary_extra` slot (gift_cards: the code box; it lived only in the
 three-step template, so no shopper could use a card). The summary reads `item.product.name` and `totals.*`

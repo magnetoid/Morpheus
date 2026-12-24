@@ -1,6 +1,6 @@
 """The checkout knows a signed-in shopper's address, and keeps one when asked.
 
-Until v0.238.2 the prefill sorted addresses by a column they do not have, the error was
+Until v0.238.3 the prefill sorted addresses by a column they do not have, the error was
 swallowed, and the form came up empty; "Save this info for next time" was ticked in
 every theme and nothing read it.
 """

@@ -13,7 +13,8 @@ from django.utils.translation import gettext
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 
 from core import bot_check
-from morpheus.app.views import render
+from core.utils.i18n import localized_path
+from morpheus.app.views import redirect, render
 from plugins.installed.storefront.services import store_blurb, store_name
 from plugins.registry import app_registry
 
@@ -193,6 +194,45 @@ def journal_index(request):
     )
 
 
+def _journal_in_own_language(request, page, path: str):
+    """A redirect to the post's own address when it is not in the page's language, or None.
+
+    One slug used to answer under every prefix: `/sr/journal/<english post>/` showed
+    English inside a page that said `lang="sr"`. A post written in another language than
+    the default is never translated back, so it moves for good; an English post may be
+    translated later, so that redirect must not stay in a browser's cache.
+    """
+    from core.i18n import services as i18n
+    from core.utils.i18n import path_in_language
+    from plugins.installed.cms.services import journal_languages
+
+    language = i18n.active_language()
+    if len(i18n.store_languages()) < 2 or language in journal_languages(page):
+        return None
+    own = i18n.source_language(page)
+    if own == language:
+        return None  # nowhere better to send the visitor
+    target = path_in_language(path, own)
+    if query := request.META.get('QUERY_STRING', ''):
+        target = f'{target}?{query}'
+    return redirect(target, permanent=language not in i18n.translatable_into(page))
+
+
+def _journal_switch(page) -> dict | None:
+    """What the language switcher needs on a post that some store language lacks.
+
+    Choosing that language opens its journal: sent to the post, the visitor would be
+    redirected straight back.
+    """
+    from core.i18n import services as i18n
+    from plugins.installed.cms.services import journal_languages
+
+    languages = journal_languages(page)
+    if set(i18n.store_languages()) <= languages:
+        return None
+    return {'languages': ' '.join(sorted(languages)), 'otherwise': '/journal/'}
+
+
 def journal_detail(request, slug):
     from morpheus.app.views import Http404
 
@@ -211,6 +251,8 @@ def journal_detail(request, slug):
         entry = journal_dict(seo_object) if seo_object else None
     if entry is None:
         raise Http404
+    if moved := _journal_in_own_language(request, seo_object, f'/journal/{slug}/'):
+        return moved
     if entry.get('is_html'):
         entry['body'] = mark_wide_images(entry.get('body', ''))
     breadcrumb_items = [
@@ -237,6 +279,7 @@ def journal_detail(request, slug):
             'active_edit_label': 'Edit this journal',
             # storefront/blocks/journal_images.html: wider images, full size on a click.
             'journal_article': True,
+            'language_switch': _journal_switch(seo_object),
         },
     )
 
@@ -319,19 +362,22 @@ def journal_amp(request, slug):
     """
     from morpheus.app.views import Http404  # noqa: PLC0415
 
-    entry = None
+    page = entry = None
     if app_registry.is_active('cms'):
-        from plugins.installed.cms.services import get_journal_entry  # noqa: PLC0415
+        from plugins.installed.cms.services import get_journal_page, journal_dict  # noqa: PLC0415
 
-        entry = get_journal_entry(slug)
+        page = get_journal_page(slug)
+        entry = journal_dict(page) if page else None
     if entry is None:
         raise Http404
+    if moved := _journal_in_own_language(request, page, f'/journal/{slug}/amp/'):
+        return moved
 
     body = entry.get('body', '') or ''
     if '<img' in body:
         entry = {**entry, 'body': _amp_images(body)}
 
-    canonical_url = request.build_absolute_uri(f'/journal/{slug}/')
+    canonical_url = request.build_absolute_uri(localized_path(request, f'/journal/{slug}/'))
     breadcrumb_items = [
         {'name': gettext('Home'), 'url': request.build_absolute_uri('/')},
         {'name': gettext('Journal'), 'url': request.build_absolute_uri('/journal/')},

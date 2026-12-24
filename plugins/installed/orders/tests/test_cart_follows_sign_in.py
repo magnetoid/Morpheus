@@ -2,7 +2,7 @@
 
 Django gives the session a new key at sign-in, so the cart cannot be found by the key
 it was made under: the merge reads the cart the session names (``cart_id``), which
-survives the change. Until v0.238.2 the cart stayed a guest cart under the old key:
+survives the change. Until v0.238.3 the cart stayed a guest cart under the old key:
 the page still showed it, and ordering it answered "Cart not found".
 """
 

@@ -15,7 +15,7 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
-## v0.238.2 — 2026-12-24
+## v0.238.3 — 2026-12-24
 
 **Checkout fixes: the cart at sign-in, gift cards, saved addresses**
 
@@ -23,6 +23,13 @@ surfaced in **Dashboard → Settings → Version & updates**.
 - Gift cards can be used in the checkout every cart links to: the code box is in its order summary, in every theme.
 - A signed-in shopper's saved address fills the checkout form, and "Save this info for next time" now keeps the address.
 - Croatia and Montenegro: the quick checkout's summary shows item names and the total, and has the promo code box.
+
+## v0.238.2 — 2026-12-24
+
+**A journal article opens only in its own language**
+
+- On a store with two languages, a journal article now opens only under the languages it is written in or translated into. A Serbian article's old English address moves to its /sr/ address for good, and an English article under /sr/ goes to its English address until it is translated. The AMP pages do the same.
+- The language switcher works from every page: on a page of the second language, choosing the default one used to reload the same page. On an article that the other language does not have, it opens that language's journal.
 
 ## v0.238.1 — 2026-12-24
 
