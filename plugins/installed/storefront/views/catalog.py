@@ -93,7 +93,7 @@ def product_list(request):
         .prefetch_related('images', 'variants')
     )
 
-    # Search — Postgres full-text on Postgres backends, LIKE fallback elsewhere.
+    # Search: the catalog's full-text search (catalog.search.fulltext), best match first.
     q = (request.GET.get('q') or '').strip()
     if q:
         qs = _apply_search(qs, q)
@@ -375,56 +375,43 @@ def product_list(request):
 
 
 def _apply_search(qs, q: str):
-    """Three-tier retrieval:
+    """The products the shopper's words find, annotated ``search_rank`` (best first).
 
-    1. Typesense (sprint #3) — typo-tolerant + synonym-aware. Active
-       when settings.TYPESENSE['host'] is set; falls through otherwise.
-    2. Hybrid (BM25 + dense embeddings, RRF-fused) — the previous default,
-       still used when Typesense is off or empty.
-    3. SKU exact / metafield substring — backstop.
+    Typesense, when ``settings.TYPESENSE['host']`` is set, decides the matches and
+    their order. Otherwise the catalog's full-text search does
+    (``catalog.search.fulltext``: every word, accents folded), and two more sources
+    add products after its own: the meaning-based ranker ai_assistant answers
+    ``SEARCH_RANKED_IDS`` with, and books whose author, publisher or ISBN metafield
+    holds the query.
     """
-    from django.db.models import Case, IntegerField, Q, When  # noqa: PLC0415
+    from django.db.models import Case, FloatField, Q, Value, When  # noqa: PLC0415
     from morpheus.core import MorpheusEvents, hook_registry  # noqa: PLC0415
     from plugins.installed.catalog.search import (  # noqa: PLC0415
         get_backend as _search_backend,
         search as _catalog_search,
     )
+    from plugins.installed.catalog.search.fulltext import search as _full_text  # noqa: PLC0415
 
     typesense_ids: list = []
     if _search_backend() == 'typesense':
         try:
-            result = _catalog_search(q, per_page=80)
-            typesense_ids = list(result.product_ids)
-        except Exception:  # noqa: BLE001 — fall through to hybrid on any error
+            typesense_ids = list(_catalog_search(q, per_page=80).product_ids)
+        except Exception:  # noqa: BLE001 — fall through to full text on any error
             typesense_ids = []
-
-    metafield_ids = list(_metafield_search_ids(q))
-    # Hybrid ranking is contributed by ai_assistant via SEARCH_RANKED_IDS —
-    # disabled/absent, the filter returns [] and tier 3 takes over.
-    hybrid_ids = (
-        list(hook_registry.filter(MorpheusEvents.SEARCH_RANKED_IDS, [], query=q, limit=80))
-        if not typesense_ids
-        else []
-    )
-
-    # Preserve Typesense ordering first, then hybrid, then metafield matches.
-    union_ids = list(dict.fromkeys(typesense_ids + hybrid_ids + metafield_ids))
-    if not union_ids:
-        return qs.filter(Q(sku__iexact=q))
-
-    filtered = qs.filter(Q(id__in=union_ids) | Q(sku__iexact=q))
-    ranked_ids = typesense_ids or hybrid_ids
-    if not ranked_ids:
-        return filtered.order_by('-created_at')
-
-    rank_cases = [When(pk=pid, then=idx) for idx, pid in enumerate(ranked_ids)]
-    return filtered.annotate(
-        _hybrid_rank=Case(
-            *rank_cases,
-            default=len(ranked_ids) + 1,
-            output_field=IntegerField(),
+    if typesense_ids:
+        last = len(typesense_ids)
+        return qs.filter(Q(id__in=typesense_ids) | Q(sku__iexact=q)).annotate(
+            search_rank=Case(
+                *[When(pk=pid, then=Value(float(last - i))) for i, pid in enumerate(typesense_ids)],
+                default=Value(0.0),
+                output_field=FloatField(),
+            )
         )
-    ).order_by('_hybrid_rank', '-created_at')
+
+    meaning_ids = list(
+        hook_registry.filter(MorpheusEvents.SEARCH_RANKED_IDS, [], query=q, limit=80)
+    )
+    return _full_text(qs, q, also=meaning_ids + list(_metafield_search_ids(q)))
 
 
 def _metafield_search_ids(q: str) -> list:

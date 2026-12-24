@@ -17,6 +17,17 @@ from plugins.installed.catalog.search.tasks import (  # noqa: F401
 )
 
 
+@shared_task(
+    name='catalog.refresh_search_text', ignore_result=True, time_limit=1800, soft_time_limit=1700
+)
+def refresh_search_text() -> int:
+    """Rewrite every product's search words (R16). Nightly, because a tag change or a
+    `QuerySet.update()` skips the save that rewrites them."""
+    from plugins.installed.catalog.search.fulltext import refresh_all  # noqa: PLC0415
+
+    return refresh_all()
+
+
 @shared_task(name='catalog.publish_due', ignore_result=True, time_limit=300, soft_time_limit=240)
 def publish_due() -> int:
     """Publish every draft whose date has come. Each is saved on its own, so the other

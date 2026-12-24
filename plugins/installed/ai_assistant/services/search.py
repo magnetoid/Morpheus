@@ -63,7 +63,7 @@ def _cached_query_embedding(query: str):
     return None
 
 
-def _keyword_fallback(query: str, limit: int) -> list[Product]:
+def _keyword_fallback(query: str, limit: int, *, featured: bool = True) -> list[Product]:
     qs = (
         Product.objects.filter(status='active')
         .filter(
@@ -76,7 +76,7 @@ def _keyword_fallback(query: str, limit: int) -> list[Product]:
         .distinct()
     )
     products = list(qs[:limit])
-    if products:
+    if products or not featured:
         return products
     return list(
         Product.objects.filter(status='active', is_featured=True)
@@ -157,7 +157,9 @@ def hybrid_search(query: str, *, top_k: int = 20) -> list[Product]:
     dense_rank = _dense_rank(query, limit=top_k * 2)
 
     if not bm25_rank and not dense_rank:
-        return _keyword_fallback(query, top_k)
+        # A search is answered with what matches it; featured products are not a
+        # match (the shop showed them for a query that found nothing).
+        return _keyword_fallback(query, top_k, featured=False)
 
     scores: dict = {}
     products: dict = {}

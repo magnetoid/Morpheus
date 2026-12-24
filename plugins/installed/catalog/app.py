@@ -16,7 +16,7 @@ class CatalogPlugin(Plugin):
     # The give-away switch is read by the cart and every card, in every worker.
     config_fresh_s = 10.0
     label = 'Product Catalog'
-    version = '1.0.0'
+    version = '1.1.0'
     description = 'Products, categories, collections, variants, attributes, and reviews.'
     has_models = True
 
@@ -47,7 +47,19 @@ class CatalogPlugin(Plugin):
         self.register_celery_beat(
             'catalog:publish_due', {'task': 'catalog.publish_due', 'schedule': 60}
         )
+        # Search words (R16): nightly, for the changes that skip a save.
+        self.register_celery_beat(
+            'catalog:refresh_search_text',
+            {'task': 'catalog.refresh_search_text', 'schedule': 24 * 60 * 60},
+        )
         from plugins.installed.catalog import signals  # noqa - register signals
+
+    def on_upgrade(self, previous: str) -> None:
+        # 1.1.0 (v0.238.0) added the stored search words: write them for every
+        # product, with the apps that add words (PRODUCT_SEARCH_TEXT) running.
+        from plugins.installed.catalog.search.fulltext import refresh_all  # noqa: PLC0415
+
+        refresh_all()
 
     def on_product_form_cards(self, value, product=None, **kwargs):
         """PRODUCT_FORM_CARDS: "In this bundle", rendered for every product and shown

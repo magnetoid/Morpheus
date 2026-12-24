@@ -15,6 +15,7 @@ Products, Variants, Categories, Collections, Attributes, Reviews
 import uuid
 
 from core.utils.html import sanitize_richtext
+from django.contrib.postgres.search import SearchVectorField
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.utils import timezone
 from django.utils.text import slugify
@@ -266,6 +267,12 @@ class Product(models.Model):
     # A draft with a date goes live at it (tasks.publish_due); save() forgets the
     # date with any other status.
     publish_at = models.DateTimeField(null=True, blank=True)
+
+    # Search (catalog.search.fulltext, R16): the product's words folded (case,
+    # accents, Serbian Cyrillic), and on Postgres a weighted vector over them with
+    # a GIN index (migration 0027). Rewritten by every save that can change them.
+    search_text = models.TextField(blank=True, default='', db_default='', editable=False)
+    search_vector = SearchVectorField(null=True, blank=True, editable=False)
 
     # Pricing
     price = MoneyField(max_digits=14, decimal_places=2, default_currency='USD')

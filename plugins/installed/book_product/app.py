@@ -51,6 +51,13 @@ class BookProductPlugin(Plugin):
         from plugins.installed.book_product.sale_rules import on_product_sale_countries
 
         self.register_hook(events.PRODUCT_SALE_COUNTRIES, on_product_sale_countries, priority=40)
+        # A book is found by its author, publisher and series (search_text.py, R16).
+        from plugins.installed.book_product import search_text
+
+        self.register_hook(
+            events.PRODUCT_SEARCH_TEXT, search_text.on_product_search_text, priority=40
+        )
+        search_text.connect()
         # Genres and authors in the storefront's search dropdown (search_suggestions.py).
         self.register_hook(events.SEARCH_SUGGESTIONS, self.on_search_suggestions, priority=40)
         # A book's genre page as its product page's parent crumb (breadcrumbs.py).
