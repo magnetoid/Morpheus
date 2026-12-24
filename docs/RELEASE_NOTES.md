@@ -15,6 +15,14 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.237.1 — 2026-12-24
+
+**Janus updated to its newest version**
+
+- Linda now runs on Janus dde8c83f (18 newer commits). It passed the store's contract and conformance tests before this release.
+- What changes for her: several security fixes in Janus (redirect checks on fetched pages, approvals for scheduled jobs and other headless runs, OAuth issuer checks) and steadier scheduled jobs.
+- Janus's new curiosity mode and its automatic 'think harder after an error' are off by default and stay off for Linda, so her answers and costs are as before.
+
 ## v0.237.0 — 2026-12-24
 
 **AI agents can hand a cart to the shopper**
