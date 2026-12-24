@@ -218,17 +218,19 @@ def _journal_in_own_language(request, page, path: str):
     return redirect(target, permanent=language not in i18n.translatable_into(page))
 
 
-def _journal_switch_path(request, page) -> str:
-    """Where the language switcher goes from a post: the post, or the journal's front.
+def _journal_switch(page) -> dict | None:
+    """What the language switcher needs on a post that some store language lacks.
 
-    A post missing from the other language would send the visitor straight back.
+    Choosing that language opens its journal: sent to the post, the visitor would be
+    redirected straight back.
     """
     from core.i18n import services as i18n
     from plugins.installed.cms.services import journal_languages
 
-    if set(i18n.store_languages()) <= journal_languages(page):
-        return request.path
-    return localized_path(request, '/journal/')
+    languages = journal_languages(page)
+    if set(i18n.store_languages()) <= languages:
+        return None
+    return {'languages': ' '.join(sorted(languages)), 'otherwise': '/journal/'}
 
 
 def journal_detail(request, slug):
@@ -277,7 +279,7 @@ def journal_detail(request, slug):
             'active_edit_label': 'Edit this journal',
             # storefront/blocks/journal_images.html: wider images, full size on a click.
             'journal_article': True,
-            'language_switch_path': _journal_switch_path(request, seo_object),
+            'language_switch': _journal_switch(seo_object),
         },
     )
 

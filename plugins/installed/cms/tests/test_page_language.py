@@ -118,10 +118,12 @@ class JournalLanguageTests(TestCase):
     def _switch_target(self, path, language):
         """Where the page's own language switcher takes a visitor."""
         page = self._get(path).content.decode()
-        targets = set(re.findall(r'name="next"[^>]*value="([^"]*)"', page))
-        targets |= set(re.findall(r'<input name="next" type="hidden" value="([^"]*)"', page))
-        self.assertEqual(len(targets), 1, targets)
-        response = Client().post('/i18n/setlang/', {'next': targets.pop(), 'language': language})
+        form = page.split('action="/i18n/setlang/"', 1)[1].split('</form>', 1)[0]
+        fields = {}
+        for tag in re.findall(r'<input[^>]*type="hidden"[^>]*>', form):
+            name = re.search(r'name="([^"]*)"', tag).group(1)
+            fields[name] = re.search(r'value="([^"]*)"', tag).group(1)
+        response = Client().post('/i18n/setlang/', {**fields, 'language': language})
         return response.headers['Location']
 
     def test_the_switcher_opens_the_other_journal_when_the_post_is_not_in_it(self):
@@ -134,6 +136,16 @@ class JournalLanguageTests(TestCase):
         self.assertEqual(
             self._switch_target('/journal/kotor-guide/', 'sr'), '/sr/journal/kotor-guide/'
         )
+
+    def test_the_switcher_decides_by_the_language_chosen(self):
+        self._translate_the_english_post()
+        three = [('en', 'English'), ('sr', 'Srpski'), ('fr', 'Français')]
+        with self.settings(LANGUAGES=three):
+            self.assertEqual(
+                self._switch_target('/journal/kotor-guide/', 'sr'), '/sr/journal/kotor-guide/'
+            )
+            self.assertEqual(self._switch_target('/journal/kotor-guide/', 'fr'), '/fr/journal/')
+            self.assertEqual(self._switch_target('/sr/journal/kotor-guide/', 'fr'), '/fr/journal/')
 
     def test_the_index_pages(self):
         cache.clear()

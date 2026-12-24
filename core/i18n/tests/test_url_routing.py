@@ -87,3 +87,12 @@ class RequestStackSmokeTests(TestCase):
         for page in ('https://evil.example/fr/', '//evil.example/fr/', 'http://[bad'):
             resp = self.c.post('/i18n/setlang/', {'language': 'en', 'next': page})
             self.assertEqual(resp['Location'], '/')
+
+    def test_a_page_missing_from_the_chosen_language_names_another(self):
+        form = {'next': '/cart/', 'next_languages': 'en', 'next_otherwise': '/products/'}
+        resp = self.c.post('/i18n/setlang/', {**form, 'language': 'fr'})
+        self.assertEqual(resp['Location'], '/fr/products/')
+        resp = self.c.post('/i18n/setlang/', {**form, 'language': 'en'})
+        self.assertEqual(resp['Location'], '/cart/')
+        away = {**form, 'next_otherwise': 'https://evil.example/', 'language': 'fr'}
+        self.assertEqual(self.c.post('/i18n/setlang/', away)['Location'], '/fr/')
