@@ -71,6 +71,23 @@ class StripePaidAfterCancelTests(_Listening):
         self.assertEqual(order.payment_status, 'refunded')
         self.assertTrue(order.events.filter(event_type='PAYMENT_CHARGED_AFTER_CLOSE').exists())
 
+    def test_a_hold_charged_while_the_order_closed_can_be_paid_back(self):
+        # The card was held, and the order was cancelled while Stripe charged it.
+        order, tx = _order()
+        tx.status = PaymentTransaction.Status.AUTHORIZED
+        tx.save(update_fields=['status'])
+        order.payment_status = 'authorized'
+        order.save(update_fields=['payment_status'])
+        _cancel(order)
+        with (
+            self.captureOnCommitCallbacks(execute=True),
+            mock.patch.object(StripeGateway, 'refund', return_value={'success': True}) as refund,
+        ):
+            PaymentService._mark_transaction_success(tx.provider_transaction_id)
+
+        self.assertEqual(refund.call_count, 1)
+        self.assertEqual(Order.objects.get(pk=order.pk).payment_status, 'refunded')
+
     def test_keep_only_says_so_on_the_timeline(self):
         self.payments.set_config('paid_after_cancel', 'keep')
         order, tx = _order()

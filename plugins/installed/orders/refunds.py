@@ -647,19 +647,20 @@ class ReturnService:
         # returned lines by their share of the subtotal.
         subtotal = Decimal(order.subtotal.amount)
         discount = Decimal(order.discount_total.amount)
-        listed = gross
         if subtotal > 0 and discount > 0:
             gross -= discount * (gross / subtotal)
 
         # Tax added on top of the prices (Order.tax_total; tax inside the prices
         # is not in it) comes back with the goods it was charged on. The order
-        # keeps no tax per line, so the goods' share is their share of
-        # everything taxed, shipping included: where shipping is not taxed this
-        # pays back slightly less tax, never more.
+        # keeps no tax per line, so the goods' share is what was paid for them
+        # over everything taxed, after the discount and with shipping: shipping
+        # is not paid back, so neither is its tax. Where shipping is not taxed,
+        # or part of the discount was a gift card, this pays back slightly less
+        # tax, never more.
         tax = Decimal(order.tax_total.amount)
-        taxed = subtotal + Decimal(order.shipping_total.amount)
-        if tax > 0 and taxed > 0:
-            gross += tax * (listed / taxed)
+        taxed = max(subtotal - discount, Decimal('0')) + Decimal(order.shipping_total.amount)
+        if tax > 0 and taxed > 0 and gross > 0:
+            gross += tax * (gross / taxed)
 
         # Safety ceiling: never exceed what's still refundable on the order
         # (order.total − already-processed refunds), regardless of proration

@@ -1954,8 +1954,8 @@ paid back through `RefundService.process`, or kept for the merchant while paymen
 `keep`; a second payment on a paid order is only noted (`PAYMENT_DUPLICATE`). `orders/refunds.py:sync_payment_status`
 (on `PAYMENT_REFUNDED`, last) writes `partially_refunded` and `refunded`, which nothing wrote before although
 reports, cancelling and the Library read them; so a reader never tests `== 'paid'` alone, it names the statuses
-it means. A return's refund includes the goods' share of `tax_total` (their share of subtotal plus shipping, so
-never more than was charged). An identical processed refund is the same request only within `RETRY_WINDOW`
+it means. A return's refund includes the goods' share of `tax_total` (what was paid for them over everything taxed,
+after the discount and with shipping, so never more than was charged, and shipping keeps its tax). An identical processed refund is the same request only within `RETRY_WINDOW`
 (two minutes; the row comes back with `repeated` set): an older one is another refund, which used to move no
 money. Guarded by `payments/tests/test_paid_after_close.py` and `orders/tests/test_refund_money_adds_up.py`.
 

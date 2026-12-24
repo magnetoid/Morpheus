@@ -21,7 +21,9 @@ from plugins.installed.payments.services.capture import CLOSED_STATUSES, PAID_ST
 logger = logging.getLogger('morpheus.payments.late')
 
 AFTER_CANCEL_CHOICES = ('refund', 'keep')
-_NOT_TAKEN = ('', 'unpaid', 'released')
+#: Before this payment the order showed no money taken; 'authorized' is a hold
+#: that was charged while the order closed.
+_NOT_TAKEN = ('', 'unpaid', 'released', 'authorized')
 
 
 def after_cancel() -> str:

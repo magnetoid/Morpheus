@@ -73,6 +73,15 @@ class ReturnRefundTaxTests(TestCase):
             ReturnService._compute_refund(_return(order, (item, 1))).amount, Decimal('120.00')
         )
 
+    def test_a_discount_does_not_bring_back_the_tax_on_shipping(self):
+        # Goods 100 less 50, shipping 10, 20% on both: tax 10 + 2. All the goods
+        # back is 50 and their 10 of tax; shipping and its 2 stay.
+        order = _order(subtotal='100', discount='50', shipping='10', tax='12', total='72')
+        item = _item(order, '100')
+        self.assertEqual(
+            ReturnService._compute_refund(_return(order, (item, 1))).amount, Decimal('60.00')
+        )
+
     def test_tax_inside_the_prices_changes_nothing(self):
         order = _order(subtotal='100', total='100')
         item = _item(order, '100')
