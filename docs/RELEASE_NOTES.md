@@ -15,6 +15,13 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.240.0 — 2026-12-25
+
+**Journal articles can be linked as translations of each other**
+
+- A page has a new "Translation of" box (and Linda's page tools the same field): name the original article there when each language has an article of its own.
+- On a linked article the language button opens the other article instead of the journal, and both articles name each other for search engines.
+
 ## v0.239.1 — 2026-12-25
 
 **Hyper: a second chamber photo fades in on the home banner**

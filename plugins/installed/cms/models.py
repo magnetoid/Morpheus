@@ -102,6 +102,16 @@ class Page(models.Model):
     # The language the page is written in: '' is the store's default. A journal
     # article written in Serbian lives in the Serbian tree (core.i18n).
     language = models.CharField(max_length=10, blank=True, default='', db_default='')
+    # The page this one is a translation of, when both are pages of their own (an
+    # English article and its Serbian version). Always the original, never another
+    # translation; `services.link_translation` sets it.
+    translation_of = models.ForeignKey(
+        'self',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='translations',
+    )
 
     layout = models.CharField(max_length=20, choices=LAYOUT_CHOICES, default='default')
     state = models.CharField(max_length=12, choices=STATE_CHOICES, default='draft', db_index=True)

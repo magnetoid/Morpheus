@@ -295,6 +295,74 @@ def journal_languages(page) -> set[str]:
     return i18n.content_languages(page) or {i18n.source_language(page)}
 
 
+def link_translation(page, slug: str) -> None:
+    """Say that `page` is a translation of the page at `slug` ('' = of none). Not saved here.
+
+    Raises ValueError with a sentence for the editor. A translation stands for its
+    original, and an original that becomes a translation brings its own along, so
+    every page of a group names the same original.
+    """
+    from django.db.models import Q
+
+    from core.i18n import services as i18n
+    from plugins.installed.cms.models import Page
+
+    slug = (slug or '').strip().strip('/').rsplit('/', 1)[-1]
+    if not slug:
+        page.translation_of = None
+        return
+    target = Page.objects.filter(slug=slug).select_related('translation_of').first()
+    if target is None:
+        raise ValueError(f'Translation of: there is no page with the slug "{slug}".')
+    if target.pk == page.pk:
+        raise ValueError('Translation of: a page cannot be a translation of itself.')
+    original = target.translation_of or target
+    if original.pk == page.pk:
+        return  # the page is the original of that one already
+    own = Page.objects.filter(translation_of_id=page.pk)
+    taken = {i18n.source_language(p) for p in (page, *own)}
+    group = Page.objects.filter(Q(pk=original.pk) | Q(translation_of=original))
+    for other in group.exclude(pk=page.pk):
+        if i18n.source_language(other) in taken:
+            raise ValueError(
+                f'Translation of: "{other.slug}" is written in the same language already.'
+            )
+    own.update(translation_of=original)
+    page.translation_of = original
+
+
+def linked_articles(page) -> dict[str, str]:
+    """Language → address of the live article that says the same there.
+
+    Only languages the post itself cannot be read in.
+    """
+    from django.db.models import Q
+
+    from core.i18n import services as i18n
+    from core.utils.i18n import path_in_language
+    from plugins.installed.cms.models import Page
+
+    languages = set(i18n.store_languages())
+    if len(languages) < 2:
+        return {}
+    original = page.translation_of_id or page.pk
+    group = (
+        Page.objects.filter(Q(pk=original) | Q(translation_of_id=original))
+        .filter(state='published', metadata__category='journal')
+        .exclude(publish_at__gt=timezone.now())
+        .exclude(pk=page.pk)
+        .order_by('created_at')
+        .only('slug', 'language')
+    )
+    wanted = languages - journal_languages(page)
+    out: dict[str, str] = {}
+    for other in group:
+        language = i18n.source_language(other)
+        if language in wanted:
+            out.setdefault(language, path_in_language(f'/journal/{other.slug}/', language))
+    return out
+
+
 def get_journal_entry(slug: str) -> dict | None:
     """Single published journal entry by slug, or None."""
     page = get_journal_page(slug)

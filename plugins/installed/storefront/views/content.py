@@ -218,11 +218,11 @@ def _journal_in_own_language(request, page, path: str):
     return redirect(target, permanent=language not in i18n.translatable_into(page))
 
 
-def _journal_switch(page) -> dict | None:
+def _journal_switch(page, elsewhere: dict[str, str]) -> dict | None:
     """What the language switcher needs on a post that some store language lacks.
 
-    Choosing that language opens its journal: sent to the post, the visitor would be
-    redirected straight back.
+    Choosing that language opens the article linked as its translation (`elsewhere`),
+    else its journal: sent to the post, the visitor would be redirected straight back.
     """
     from core.i18n import services as i18n
     from plugins.installed.cms.services import journal_languages
@@ -230,7 +230,11 @@ def _journal_switch(page) -> dict | None:
     languages = journal_languages(page)
     if set(i18n.store_languages()) <= languages:
         return None
-    return {'languages': ' '.join(sorted(languages)), 'otherwise': '/journal/'}
+    return {
+        'languages': ' '.join(sorted(languages)),
+        'otherwise': '/journal/',
+        'elsewhere': elsewhere,
+    }
 
 
 def journal_detail(request, slug):
@@ -242,7 +246,11 @@ def journal_detail(request, slug):
     # was answered as "not found" and logged as a missing URL, never as the
     # error it was.
     if app_registry.is_active('cms'):
-        from plugins.installed.cms.services import get_journal_page, journal_dict
+        from plugins.installed.cms.services import (
+            get_journal_page,
+            journal_dict,
+            linked_articles,
+        )
 
         # One Page fetch serves both: the model instance is the SEO object
         # (resolve_meta layers the per-page SeoMeta override + visual schema
@@ -253,6 +261,7 @@ def journal_detail(request, slug):
         raise Http404
     if moved := _journal_in_own_language(request, seo_object, f'/journal/{slug}/'):
         return moved
+    elsewhere = linked_articles(seo_object)
     if entry.get('is_html'):
         entry['body'] = mark_wide_images(entry.get('body', ''))
     breadcrumb_items = [
@@ -279,7 +288,8 @@ def journal_detail(request, slug):
             'active_edit_label': 'Edit this journal',
             # storefront/blocks/journal_images.html: wider images, full size on a click.
             'journal_article': True,
-            'language_switch': _journal_switch(seo_object),
+            'language_switch': _journal_switch(seo_object, elsewhere),
+            'seo_language_urls': elsewhere,
         },
     )
 
