@@ -261,7 +261,7 @@ def journal_detail(request, slug):
         raise Http404
     if moved := _journal_in_own_language(request, seo_object, f'/journal/{slug}/'):
         return moved
-    elsewhere = linked_articles(seo_object)
+    elsewhere, alternates = linked_articles(seo_object)
     if entry.get('is_html'):
         entry['body'] = mark_wide_images(entry.get('body', ''))
     breadcrumb_items = [
@@ -289,7 +289,7 @@ def journal_detail(request, slug):
             # storefront/blocks/journal_images.html: wider images, full size on a click.
             'journal_article': True,
             'language_switch': _journal_switch(seo_object, elsewhere),
-            'seo_language_urls': elsewhere,
+            'seo_language_urls': alternates,
         },
     )
 

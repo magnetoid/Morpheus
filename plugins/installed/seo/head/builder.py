@@ -183,11 +183,7 @@ def _apply_content_languages(page: SeoPage, context: dict) -> None:
     page.languages = content_languages(obj)
     if page.languages is None:
         return
-    page.language_urls = {
-        code: url
-        for code, url in (context.get('seo_language_urls') or {}).items()
-        if code not in page.languages
-    }
+    page.language_urls = dict(context.get('seo_language_urls') or {})
     # Not in this language: the page shows the object's own text (an English
     # article on /sr/, a Serbian one in the English tree).
     page.language = (
@@ -620,6 +616,8 @@ def _language_alternates(canonical: str, page: SeoPage | None = None) -> list[tu
             if href not in seen:
                 seen.add(href)
                 out.append((code, href))
+    if elsewhere and canonical not in {href for _code, href in out}:
+        return []  # another page is this language's in the group: nothing names this one
     return out if len(out) > 1 else []
 
 

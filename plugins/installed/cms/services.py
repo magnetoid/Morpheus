@@ -331,10 +331,14 @@ def link_translation(page, slug: str) -> None:
     page.translation_of = original
 
 
-def linked_articles(page) -> dict[str, str]:
-    """Language → address of the live article that says the same there.
+def linked_articles(page) -> tuple[dict[str, str], dict[str, str]]:
+    """The live articles linked with `page` as translations: `(switch, alternates)`.
 
-    Only languages the post itself cannot be read in.
+    `switch`: language → address, for the languages `page` cannot be read in.
+    `alternates`: what hreflang names, the same on every article of the group, `page`'s
+    own languages included. Each language has one address, the original's first. An
+    article whose language another one covers already (the English original has a
+    reviewed Serbian translation) names none, as nothing would name it back.
     """
     from django.db.models import Q
 
@@ -342,25 +346,28 @@ def linked_articles(page) -> dict[str, str]:
     from core.utils.i18n import path_in_language
     from plugins.installed.cms.models import Page
 
-    languages = set(i18n.store_languages())
-    if len(languages) < 2:
-        return {}
+    if len(i18n.store_languages()) < 2:
+        return {}, {}
     original = page.translation_of_id or page.pk
-    group = (
+    group = list(
         Page.objects.filter(Q(pk=original) | Q(translation_of_id=original))
         .filter(state='published', metadata__category='journal')
         .exclude(publish_at__gt=timezone.now())
-        .exclude(pk=page.pk)
         .order_by('created_at')
-        .only('slug', 'language')
     )
-    wanted = languages - journal_languages(page)
-    out: dict[str, str] = {}
-    for other in group:
-        language = i18n.source_language(other)
-        if language in wanted:
-            out.setdefault(language, path_in_language(f'/journal/{other.slug}/', language))
-    return out
+    if not any(article.pk != page.pk for article in group):
+        return {}, {}
+    urls: dict[str, str] = {}
+    named = set()
+    for article in sorted(group, key=lambda a: a.pk != original):
+        if i18n.source_language(article) in urls:
+            continue
+        named.add(article.pk)
+        for language in journal_languages(article):
+            urls.setdefault(language, path_in_language(f'/journal/{article.slug}/', language))
+    own = journal_languages(page)
+    switch = {language: url for language, url in urls.items() if language not in own}
+    return switch, urls if page.pk in named else {}
 
 
 def get_journal_entry(slug: str) -> dict | None:

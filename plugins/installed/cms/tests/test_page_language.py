@@ -263,6 +263,37 @@ class JournalLanguageTests(TestCase):
             self._switch_target('/journal/kotor-guide/', 'sr'), '/sr/journal/kotor-guide/'
         )
 
+    def test_alternates_agree_when_a_linked_language_is_translated_as_well(self):
+        # The English post is readable in Serbian itself: it and the Serbian article
+        # must not both claim to be the Serbian page of the same group.
+        self._link()
+        self._translate_the_english_post()
+        english = {
+            'en': 'http://testserver/journal/kotor-guide/',
+            'sr': 'http://testserver/sr/journal/kotor-guide/',
+            'x-default': 'http://testserver/journal/kotor-guide/',
+        }
+        self.assertEqual(self._alternates('/journal/kotor-guide/'), english)
+        self.assertEqual(self._alternates('/sr/journal/kotor-guide/'), english)
+        self.assertEqual(self._alternates('/sr/journal/vodic-za-kotor/'), {})
+        # The reader still gets from the Serbian article to the English one.
+        self.assertEqual(
+            self._switch_target('/sr/journal/vodic-za-kotor/', 'en'), '/journal/kotor-guide/'
+        )
+
+    def test_every_page_of_a_group_names_the_same_page_per_language(self):
+        french = _post('guide-de-kotor', 'Guide de Kotor', language='fr')
+        with self.settings(**self.THREE):
+            self._link()
+            link_translation(french, 'kotor-guide')
+            french.save()
+            self._translate_the_english_post()
+            english = self._alternates('/journal/kotor-guide/')
+            self.assertEqual(english['sr'], 'http://testserver/sr/journal/kotor-guide/')
+            self.assertEqual(english['fr'], 'http://testserver/fr/journal/guide-de-kotor/')
+            self.assertEqual(self._alternates('/fr/journal/guide-de-kotor/'), english)
+            self.assertEqual(self._alternates('/sr/journal/kotor-guide/'), english)
+
     def test_the_switcher_never_leaves_the_store(self):
         fields = {
             'language': 'sr',

@@ -78,8 +78,8 @@ class SeoPage:
     # The languages a page about one object exists in (`core.i18n.content_languages`):
     # None when no app registered the object, and the page keeps every language.
     languages: set | None = None
-    # Language → path of another page that is this one's translation (two articles, one
-    # per language). A view hands it over as the `seo_language_urls` context key.
+    # Language → path, for a page whose translations are pages of their own (two
+    # articles, one per language): the whole group, this page included. A view hands it over as the `seo_language_urls` context key.
     language_urls: dict = field(default_factory=dict)
     context: dict = field(default_factory=dict)  # the flattened template context
 
