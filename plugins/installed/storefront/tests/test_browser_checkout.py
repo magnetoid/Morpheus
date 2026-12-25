@@ -12,6 +12,7 @@ skip). ``PLAYWRIGHT_CHANNEL=chrome`` drives an installed Chrome instead of Playw
 
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import unittest
@@ -135,6 +136,13 @@ class BrowserCheckoutTests(StaticLiveServerTestCase):
         if cod.count():
             cod.first.check(force=True)
         form.locator('button[type="submit"], input[type="submit"]').last.click()
+        # The page holds the order while a delivery price is still being asked
+        # for, then sends it: wait for that before reading where we are.
+        held = 'form[data-checkout-form][data-sending], form[data-checkout-form][aria-busy]'
+        # A locator wait, not wait_for_function: that one evaluates a string in
+        # the page, which the payment page's own CSP refuses.
+        with contextlib.suppress(Exception):  # the page went on to the next one
+            page.locator(held).first.wait_for(state='detached', timeout=20000)
         page.wait_for_load_state('networkidle')
         error = page.locator('.checkout-error, [role="alert"]')
         if error.count() and error.first.is_visible():

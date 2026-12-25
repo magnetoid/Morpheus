@@ -3,6 +3,8 @@ fragments, and cap how many fields one request may ask for."""
 
 from __future__ import annotations
 
+import time
+
 from django.test import Client, TestCase, override_settings
 from graphql import GraphQLError
 
@@ -33,6 +35,15 @@ class FragmentTests(TestCase):
         query = 'query { ...A } fragment A on Query { products { id } ...A }'
         with self.assertRaises(GraphQLError):
             check({'query': query})
+
+    def test_fragments_that_fan_out_are_refused_quickly(self):
+        # Each fragment spreads the next one twice and the last names one that
+        # does not exist: no field, no depth, and 2**30 visits if followed.
+        chain = ' '.join(f'fragment F{n} on Query {{ ...F{n + 1} ...F{n + 1} }}' for n in range(30))
+        started = time.monotonic()
+        with self.assertRaises(GraphQLError):
+            check({'query': 'query { ...F0 } ' + chain})
+        self.assertLess(time.monotonic() - started, 2)
 
     def test_an_ordinary_fragment_passes(self):
         check({'query': 'query { products { ...P } } fragment P on ProductType { id name }'})
