@@ -153,6 +153,29 @@ buying, never of health.
   .hx-faq__item summary::after { content: '+'; flex: none; font: 400 1.5rem/1 var(--sans); color: var(--accentText); transition: transform var(--motion-med) var(--ease-out); }
   .hx-faq__item[open] summary::after { transform: rotate(45deg); }
   .hx-faq__item p { margin: 0 0 1.25rem; max-width: 46rem; color: var(--ink2); }
+  /* Compare the three lines: a table that scrolls sideways on a phone, its first column kept in view. */
+  .hx-compare { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg); }
+  .hx-compare table { width: 100%; min-width: 44rem; border-collapse: collapse; }
+  .hx-compare th, .hx-compare td { padding: 1rem 1.25rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  .hx-compare tr:last-child th, .hx-compare tr:last-child td { border-bottom: 0; }
+  .hx-compare thead th { font-size: 1.1rem; background: var(--surface); }
+  .hx-compare tbody th { position: sticky; left: 0; background: var(--bg); font-weight: 600; color: var(--ink2); width: 11rem; }
+  .hx-compare__note { margin: 1rem 0 0; color: var(--ink2); font-size: .95rem; }
+  /* Which chamber fits: two questions, then the matching option. Without scripts every option shows. */
+  .hx-fit { display: grid; gap: 1.5rem; grid-template-columns: 1fr; margin: 0 0 2rem; }
+  @media (min-width: 760px) { .hx-fit { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .hx-fit fieldset { margin: 0; padding: 0; border: 0; }
+  .hx-fit legend { padding: 0; margin-bottom: .75rem; font-weight: 650; font-size: 1.1rem; }
+  .hx-fit label { display: flex; align-items: center; gap: .75rem; min-height: 3rem; padding: .6rem 1rem; margin-bottom: .5rem; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); cursor: pointer; }
+  .hx-fit label:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .hx-fit input { width: 1.15rem; height: 1.15rem; accent-color: var(--accent); }
+  .hx-fit__results { display: grid; gap: 1.25rem; grid-template-columns: 1fr; }
+  @media (min-width: 960px) { .hx-fit__results:not([data-chosen]) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .hx-fit__result { padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg); }
+  .hx-fit__result h3 { margin: 0 0 .5rem; font-size: 1.3rem; }
+  .hx-fit__result p { margin: 0 0 1rem; color: var(--ink2); max-width: 44rem; }
+  .hx-fit__result[hidden] { display: none; }
+  .hx-fit__links { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; }
   .hx-ask { background: var(--surface); border-radius: var(--r-lg); padding: clamp(2rem, 5vw, 3.5rem); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.5rem; }
 </style>
 {% endblock %}
@@ -242,6 +265,36 @@ buying, never of health.
         <a href="/contact/" class="btn btn-primary" data-quote-link>{% translate "Request a quote" %}</a>
       </article>
     </div>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="hx-head">
+      <h2 class="display display-m"><span class="hx-kicker">{% translate "Side by side" %}</span>{% translate "Compare the three lines" %}</h2>
+    </div>
+    <div class="hx-compare" role="region" aria-label="{% translate "Comparison of the three chamber lines" %}" tabindex="0" data-reveal>
+      <table>
+        <thead>
+          <tr>
+            <td></td>
+            <th scope="col">{% translate "Soft chambers" %}</th>
+            <th scope="col">{% translate "Hard-shell lie-down" %}</th>
+            <th scope="col">{% translate "Multi-person sitting" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">{% translate "Working pressure" %}</th><td>{% translate "1.3 to 1.5 ATA" %}</td><td>{% translate "Up to 2.0 ATA" %}</td><td>{% translate "2.0 ATA, built to order" %}</td></tr>
+          <tr><th scope="row">{% translate "Position" %}</th><td>{% translate "Lying or seated" %}</td><td>{% translate "Lying" %}</td><td>{% translate "Seated" %}</td></tr>
+          <tr><th scope="row">{% translate "People at once" %}</th><td>{% translate "One or two, by model" %}</td><td>{% translate "One" %}</td><td>{% translate "Several" %}</td></tr>
+          <tr><th scope="row">{% translate "Shell" %}</th><td>{% translate "Five-layer TPU, welded without glue" %}</td><td>{% translate "Aluminium or stainless steel, 18 mm safety glass" %}</td><td>{% translate "A rigid walk-in cabin" %}</td></tr>
+          <tr><th scope="row">{% translate "Controls" %}</th><td>{% translate "Gauges and relief valves inside and outside" %}</td><td>{% translate "A 10-inch screen, controls inside and outside" %}</td><td>{% translate "Its own climate control and screen" %}</td></tr>
+          <tr><th scope="row">{% translate "In your room" %}</th><td>{% translate "Sets up in about ten minutes and folds away" %}</td><td>{% translate "Arrives assembled: check door widths and the floor" %}</td><td>{% translate "Planned around your room" %}</td></tr>
+          <tr><th scope="row">{% translate "Built in" %}</th><td>{% translate "Two to three weeks" %}</td><td>{% translate "25 to 30 working days" %}</td><td>{% translate "Stated in your quote" %}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hx-compare__note">{% translate "Figures as published by the maker. Your quote states them for the model you choose, with delivery added." %}</p>
   </div>
 </section>
 
@@ -381,17 +434,61 @@ buying, never of health.
 </section>
 {% endif %}
 
-<section>
+<section id="fit">
   <div class="wrap">
-    <div class="hx-ask" data-reveal>
-      <div>
-        <h2 class="display display-m">{% translate "Not sure which chamber fits?" %}</h2>
-        <p class="lede" style="margin-top:.75rem">{% translate "Tell us about the space and the use. We reply with options and a quote." %}</p>
-      </div>
-      <a href="/contact/" class="btn btn-signal" data-quote-link>{% translate "Request a quote" %}</a>
+    <div class="hx-head">
+      <h2 class="display display-m"><span class="hx-kicker">{% translate "Two questions" %}</span>{% translate "Not sure which chamber fits?" %}</h2>
     </div>
+    <p class="hx-intro">{% translate "Answer two questions and see the option that suits. Then tell us about the space and we reply with a quote." %}</p>
+    <form class="hx-fit" data-fit>
+      <fieldset>
+        <legend>{% translate "How many people use it at once?" %}</legend>
+        <label><input type="radio" name="people" value="one"> {% translate "One" %}</label>
+        <label><input type="radio" name="people" value="two"> {% translate "Two" %}</label>
+        <label><input type="radio" name="people" value="more"> {% translate "More than two" %}</label>
+      </fieldset>
+      <fieldset>
+        <legend>{% translate "Where does it stand?" %}</legend>
+        <label><input type="radio" name="room" value="move"> {% translate "A shared room: it must fold away or move" %}</label>
+        <label><input type="radio" name="room" value="fixed"> {% translate "A place of its own, with a clear way in" %}</label>
+      </fieldset>
+    </form>
+    <div class="hx-fit__results" data-fit-results aria-live="polite">
+      <article class="hx-fit__result" data-fit-result="soft">
+        <h3>{% translate "A soft chamber" %}</h3>
+        <p>{% translate "1.3 to 1.5 ATA. It sets up in about ten minutes, folds away, and comes lying or seated, for one person or two." %}</p>
+        <div class="hx-fit__links">{% for c in categories %}{% if 'home' in c.slug or 'team' in c.slug %}<a class="btn-link" href="/category/{{ c.slug }}/">{{ c.name }} <span aria-hidden="true">→</span></a>{% endif %}{% endfor %}</div>
+      </article>
+      <article class="hx-fit__result" data-fit-result="hard">
+        <h3>{% translate "A hard-shell chamber" %}</h3>
+        <p>{% translate "Up to 2.0 ATA, with controls inside and outside. It arrives assembled and stays where it stands, so we check door widths and the floor with you first." %}</p>
+        <div class="hx-fit__links">{% for c in categories %}{% if 'studio' in c.slug or 'team' in c.slug %}<a class="btn-link" href="/category/{{ c.slug }}/">{{ c.name }} <span aria-hidden="true">→</span></a>{% endif %}{% endfor %}</div>
+      </article>
+      <article class="hx-fit__result" data-fit-result="multi">
+        <h3>{% translate "A multi-person sitting cabin" %}</h3>
+        <p>{% translate "2.0 ATA and built to order: seats for several people, a breathing mask at each, its own climate control. It is planned around your room." %}</p>
+        <div class="hx-fit__links"><a class="btn-link" href="#lines">{% translate "See the line" %} <span aria-hidden="true">→</span></a></div>
+      </article>
+    </div>
+    <p style="margin-top:2rem"><a href="/contact/" class="btn btn-signal" data-quote-link>{% translate "Request a quote" %}</a></p>
   </div>
 </section>
+<script nonce="{{ csp_nonce }}">
+(function () {
+  var form = document.querySelector('[data-fit]');
+  var box = document.querySelector('[data-fit-results]');
+  if (!form || !box) return;
+  form.addEventListener('change', function () {
+    var people = (form.querySelector('[name="people"]:checked') || {}).value;
+    var room = (form.querySelector('[name="room"]:checked') || {}).value;
+    var pick = people === 'more' ? 'multi' : people && room ? (room === 'move' ? 'soft' : 'hard') : '';
+    if (pick) box.setAttribute('data-chosen', pick); else box.removeAttribute('data-chosen');
+    box.querySelectorAll('[data-fit-result]').forEach(function (card) {
+      card.hidden = Boolean(pick) && card.getAttribute('data-fit-result') !== pick;
+    });
+  });
+})();
+</script>
 
 {% storefront_blocks "home_below_grid" %}
 {% endblock %}

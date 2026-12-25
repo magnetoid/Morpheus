@@ -174,6 +174,26 @@ class HyperPageTests(TestCase):
         self.assertNotIn('hyper/hero-b-2000', html)
         self.assertIn('banner', html)
 
+    def test_the_home_page_compares_the_lines_and_helps_choose(self):
+        html = self.client.get('/').content.decode()
+        self.assertIn('id="compare"', html)
+        self.assertIn('Compare the three lines', html)
+        self.assertEqual(html.count('<th scope="col">'), 3)
+        self.assertIn('Figures as published by the maker', html)
+        # The chooser: two questions, and every option shown until both are answered.
+        self.assertIn('data-fit-results', html)
+        for option in ('soft', 'hard', 'multi'):
+            self.assertIn(f'data-fit-result="{option}"', html)
+        self.assertNotIn(
+            ' hidden',
+            html[
+                html.index('data-fit-results') : html.index(
+                    '</section>', html.index('data-fit-results')
+                )
+            ],
+        )
+        self.assertIn('/category/home-use/', html[html.index('data-fit-result="soft"') :])
+
     def test_the_home_sections_reveal_as_they_scroll_in(self):
         """Each group of cards is marked for the staggered reveal, and a fact's figure
         for the count-up; the banner's words are marked for their entrance."""
