@@ -30,6 +30,7 @@ logger = logging.getLogger('morpheus.notifications_center')
 #: The kinds the store sends today: what staff see on the settings page, and the
 #: level a notification gets when its sender names none.
 KINDS: dict[str, tuple[str, str]] = {
+    'orders.new': ('New orders', 'info'),
     'returns.requested': ('Return requests', 'warning'),
     'inventory.low_stock': ('Low stock', 'warning'),
     'inventory.out_of_stock': ('Out of stock', 'urgent'),

@@ -1,10 +1,10 @@
 ---
-summary: Collects things staff should look at — a return request, low stock, a failed automatic task — in the bell and a list, with repeats stacked.
+summary: Collects things staff should look at — a new order, a return request, low stock — in the bell and a list, with repeats stacked.
 ---
 
 ## What it's for
 
-This app collects events that need a staff member's attention — a return request coming in, a product running low or going out of stock, an automatic task failing, or another app deciding something is worth a look — and puts them in one place: the bell icon at the top of every dashboard page, and the full [Notifications](page:all) list. Every signed-in staff member has their own notifications and their own unread count.
+This app collects events that need a staff member's attention — a new order, a return request coming in, a product running low or going out of stock, an automatic task failing, or another app deciding something is worth a look — and puts them in one place: the bell icon at the top of every dashboard page, and the full [Notifications](page:all) list. Every signed-in staff member has their own notifications and their own unread count.
 
 ## Common tasks
 

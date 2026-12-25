@@ -1959,6 +1959,24 @@ after the discount and with shipping, so never more than was charged, and shippi
 (two minutes; the row comes back with `repeated` set): an older one is another refund, which used to move no
 money. Guarded by `payments/tests/test_paid_after_close.py` and `orders/tests/test_refund_money_adds_up.py`.
 
+**Convention — an email names something the reader can open, and a reminder is sent once per occasion (v0.238.5).**
+A link in an email is followed with a GET by someone who may not be signed in: the review request named
+`reviews:add`, a POST-only address behind sign-in, so `add_review` answers a GET by opening the product's
+reviews. Cart recovery (`cart_abandonment/tasks.py`) sends one reminder a pass, the latest due, and none more
+than `MAX_LATE_MINUTES` late (switching it on mailed three at once to old carts); a cart whose newest line is
+newer than its `abandoned_emitted` stamp is not reminded, and once quiet again the scan starts it over (a
+customer keeps one cart, so it was reminded once ever). A guest's reminder links to
+`/cart-recovery/open/<signed id>/`, which moves that guest cart to the browser following it; a customer's cart
+is never handed to a link. A back-in-stock subscription asked for again waits again, and is marked told only
+once its email was handed over. `orders/alerts.py:announce` fires `ORDER_RECEIVED` once per order when the
+store should act on it (paid, its card held, or placed with a method paid later; never a card order still
+waiting to be paid): notifications_center shows it in the bell (`orders.new`) and orders emails
+`new_order_email` when set. The template editor's tick means "use this text": unticked, the default text is
+sent, and nothing switches an email off. Copy shipped with an app says nothing about books. Guarded by
+`cart_abandonment/tests/test_recovery_again.py`, `inventory/tests/test_back_in_stock_again.py`,
+`reviews/tests/test_review_link.py`, `newsletter/tests/test_winback_copy.py` and
+`orders/tests/test_new_order_alert.py`.
+
 **Landmine — a tender is not a discount: refunds must re-credit it.** Gift cards
 and loyalty points are folded into `Order.discount_total`, and
 `RefundService._compute_refund` nets them back **out** of the cash refund (the

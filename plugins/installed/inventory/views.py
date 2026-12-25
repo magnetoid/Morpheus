@@ -44,18 +44,22 @@ def back_in_stock_subscribe(request: HttpRequest, product_id) -> HttpResponse:
 
     try:
         customer = request.user if request.user.is_authenticated else None
-        BackInStockSubscription.objects.get_or_create(
+        subscription, created = BackInStockSubscription.objects.get_or_create(
             product=product,
             email=email,
             variant=None,
             defaults={'customer': customer},
         )
+        if not created and subscription.notified_at is not None:
+            # Asked again after an email went out: they wait for the next restock.
+            subscription.notified_at = None
+            subscription.save(update_fields=['notified_at'])
     except Exception as e:  # noqa: BLE001
         logger.warning('inventory: back_in_stock_subscribe failed: %s', e)
         messages.error(request, "Sorry — we couldn't save your subscription.")
         return redirect(pdp_url)
 
-    messages.success(request, "We'll email you when this title is back.")
+    messages.success(request, "We'll email you when it is back.")
     return redirect(pdp_url)
 
 

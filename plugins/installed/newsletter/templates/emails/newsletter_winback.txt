@@ -1,17 +1,15 @@
 {% if first_name %}Hi {{ first_name }},{% else %}Hello,{% endif %}
 
-It's been a while since your last visit — the shelves have moved on, and
-there are new arrivals we think you'd genuinely like.
+It's been a while since your last visit, and there is plenty new since then.
 
-Come browse what's new:
+Come and see what's new:
   {{ store_url }}/products/
 {% if coupon_code %}
-As a welcome-back, this code takes a little off your next order:
+As a welcome back, this code takes a little off your next order:
 
   {{ coupon_code }}
 {% endif %}
-Happy reading,
-— The {{ site_name|default:'dot books' }} team
+See you soon.
 
 —
 Unsubscribe: {{ unsubscribe_url }}

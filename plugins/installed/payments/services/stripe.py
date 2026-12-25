@@ -782,6 +782,10 @@ class PaymentService:
                 order.save(update_fields=['payment_status'])
             order.log_event('PAYMENT_AUTHORIZED', message=f'{tx.amount} held on the card')
             capture_if_shipped(order)
+            # A held card is an order to act on: the store hears of it now.
+            from plugins.installed.orders.alerts import announce  # noqa: PLC0415
+
+            announce(order)
 
     @classmethod
     def _mark_transaction_released(cls, intent_id, reason: str = ''):

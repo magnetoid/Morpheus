@@ -36,6 +36,7 @@ class NotificationsCenterPlugin(Plugin):
         try:
             from morpheus.core import events
 
+            self.register_hook(events.ORDER_RECEIVED, self._on_order_received, priority=80)
             self.register_hook(events.PRODUCT_LOW_STOCK, self._on_low_stock, priority=80)
             self.register_hook(events.PRODUCT_OUT_OF_STOCK, self._on_out_of_stock, priority=80)
         except Exception as e:  # noqa: BLE001
@@ -89,6 +90,23 @@ class NotificationsCenterPlugin(Plugin):
         # The bell's styles and script (static/notifications_center/bell.*).
         value.append('notifications_center/_bell_assets.html')
         return value
+
+    @staticmethod
+    def _on_order_received(order=None, **kwargs):
+        if order is None:
+            return
+        try:
+            from plugins.installed.notifications_center.services import notify_all_staff
+
+            notify_all_staff(
+                kind='orders.new',
+                title=f'New order #{order.order_number}',
+                body=f'{order.total} from {order.email}',
+                action_url=f'/dashboard/orders/{order.order_number}/',
+                icon='shopping-bag',
+            )
+        except Exception:  # noqa: BLE001, S110
+            pass
 
     @staticmethod
     def _on_low_stock(stock_level=None, **kwargs):
