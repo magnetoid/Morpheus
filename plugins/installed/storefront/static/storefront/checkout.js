@@ -17,7 +17,12 @@
 
   var PRICED_BY = ['country', 'postal_code', 'state', 'city', 'address_line1'];
   var timer = null;
-  var request = null;
+  /* One quote at a time, and never beside the order itself: each of them saves
+     the shopper's session, and the one that finishes last would overwrite what
+     the other wrote (the order's payment details, if a quote came in last). */
+  var running = false;
+  var again = null;
+  var sendWhenDone = false;
 
   function regions(root) {
     var found = {};
@@ -27,36 +32,71 @@
     return found;
   }
 
-  function refresh() {
-    if (request) request.abort();
+  function swap(html, keepRates) {
+    var fresh = regions(new DOMParser().parseFromString(html, 'text/html'));
+    var here = regions(document);
+    /* A keyboard user is on a control inside a part that is about to be
+       replaced: find the same control again afterwards. */
+    var active = document.activeElement;
+    var focused = active && active.name ? { name: active.name, value: active.value } : null;
+    Object.keys(here).forEach(function (name) {
+      if (!fresh[name] || (keepRates && name === 'rates')) return;
+      var held = focused && here[name].contains(active);
+      here[name].innerHTML = fresh[name].innerHTML;
+      if (!held) return;
+      var same = Array.prototype.filter.call(
+        here[name].querySelectorAll('[name="' + focused.name + '"]'),
+        function (el) {
+          return el.value === focused.value;
+        }
+      )[0];
+      if (same) same.focus();
+    });
+  }
+
+  function finished() {
+    running = false;
+    form.removeAttribute('aria-busy');
+    if (again) {
+      var next = again;
+      again = null;
+      refresh(next.keepRates);
+    } else if (sendWhenDone) {
+      sendWhenDone = false;
+      if (form.requestSubmit) form.requestSubmit();
+      else form.submit();
+    }
+  }
+
+  /* keepRates: the shopper only picked another delivery choice, so the list
+     itself stays as it is and just the totals are replaced. */
+  function refresh(keepRates) {
+    clearTimeout(timer);
+    timer = null;
+    if (running) {
+      again = { keepRates: keepRates === true && (!again || again.keepRates) };
+      return;
+    }
+    running = true;
     var body = new FormData(form);
     body.append('quote', '1');
-    request = new AbortController();
     form.setAttribute('aria-busy', 'true');
     fetch(window.location.pathname, {
       method: 'POST',
       body: body,
       credentials: 'same-origin',
-      signal: request.signal,
       headers: { 'X-Requested-With': 'XMLHttpRequest' },
     })
       .then(function (response) {
         return response.ok ? response.text() : null;
       })
       .then(function (html) {
-        if (!html) return;
-        var fresh = regions(new DOMParser().parseFromString(html, 'text/html'));
-        var here = regions(document);
-        Object.keys(here).forEach(function (name) {
-          if (fresh[name]) here[name].innerHTML = fresh[name].innerHTML;
-        });
+        if (html) swap(html, keepRates === true);
       })
       .catch(function () {
         /* The server prices the order again when it is placed. */
       })
-      .then(function () {
-        form.removeAttribute('aria-busy');
-      });
+      .then(finished);
   }
 
   function soon() {
@@ -67,7 +107,7 @@
   form.addEventListener('change', function (event) {
     var name = event.target && event.target.name;
     if (PRICED_BY.indexOf(name) !== -1) soon();
-    else if (name === 'shipping_rate_id') refresh();
+    else if (name === 'shipping_rate_id') refresh(true);
   });
 
   /* ---- marking fields ---------------------------------------------- */
@@ -115,6 +155,16 @@
     if (wrong.length) {
       event.preventDefault();
       show(wrong);
+      return;
+    }
+    /* A price still being asked for, or about to be: let it land first, then
+       send the order, so the two never run side by side. */
+    if (timer) refresh();
+    if (running) {
+      event.preventDefault();
+      sendWhenDone = true;
+      /* The order is on its way: say so until the page changes. */
+      form.setAttribute('data-sending', 'true');
     }
   });
 

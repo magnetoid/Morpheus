@@ -350,8 +350,14 @@ class MorpheusGraphQLView(GraphQLView):
         alias_count = 0
         field_count = 0
 
+        def count() -> None:
+            nonlocal field_count
+            field_count += 1
+            if field_count > max_fields:
+                raise GraphQLError(f'Query exceeds maximum fields of {max_fields}')
+
         def visit(node: Any, depth: int, inside: tuple[str, ...]) -> None:
-            nonlocal alias_count, field_count
+            nonlocal alias_count
             if depth > max_depth:
                 raise GraphQLError(f'Query exceeds maximum depth of {max_depth}')
             selection_set = getattr(node, 'selection_set', None)
@@ -360,6 +366,9 @@ class MorpheusGraphQLView(GraphQLView):
             for selection in selection_set.selections:
                 if isinstance(selection, FragmentSpreadNode):
                     # A fragment is counted where it is used, as if written there.
+                    # The spread counts too: fragments that only spread other
+                    # fragments would otherwise fan out without ever adding a field.
+                    count()
                     name = selection.name.value
                     if name in inside:
                         raise GraphQLError(f'Fragment {name} uses itself')
@@ -373,9 +382,7 @@ class MorpheusGraphQLView(GraphQLView):
                         raise GraphQLError(
                             'GraphQL introspection is disabled in production.',
                         )
-                    field_count += 1
-                    if field_count > max_fields:
-                        raise GraphQLError(f'Query exceeds maximum fields of {max_fields}')
+                    count()
                     if selection.alias is not None:
                         alias_count += 1
                         if alias_count > max_aliases:
