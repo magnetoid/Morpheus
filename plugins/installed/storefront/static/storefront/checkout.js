@@ -163,6 +163,8 @@
     if (running) {
       event.preventDefault();
       sendWhenDone = true;
+      /* The order is on its way: say so until the page changes. */
+      form.setAttribute('data-sending', 'true');
     }
   });
 
