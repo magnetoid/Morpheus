@@ -15,6 +15,13 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.239.1 — 2026-12-25
+
+**Hyper: a second chamber photo fades in on the home banner**
+
+- The home banner now alternates between the theme's two chamber photos with a slow fade; visitors who ask for less motion see the first photo only.
+- A banner photo chosen in the theme's settings still replaces both.
+
 ## v0.239.0 — 2026-12-25
 
 **Checkout shows delivery and the full total before the button**
