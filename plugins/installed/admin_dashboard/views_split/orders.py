@@ -447,7 +447,14 @@ def order_refund(request: HttpRequest, order_number: str) -> HttpResponse:
             except ValueError as exc:  # over the refundable balance (a race past the form)
                 messages.error(request, str(exc))
             else:
-                messages.success(request, f'Refund of {refund.amount} recorded.')
+                if refund.repeated:
+                    messages.warning(
+                        request,
+                        f'A refund of {refund.amount} was made a moment ago, so this one was '
+                        'not sent again. For a second refund of the same amount, add a note.',
+                    )
+                else:
+                    messages.success(request, f'Refund of {refund.amount} recorded.')
                 return redirect('admin_dashboard:order_detail', order_number=order.order_number)
     else:
         form = RefundForm(order=order)

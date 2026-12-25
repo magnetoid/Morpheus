@@ -18,6 +18,7 @@ from __future__ import annotations
 import logging
 import uuid
 from dataclasses import asdict
+from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -121,6 +122,46 @@ class ReturnRequest(models.Model):
 #: gateway refunds it), 'store_credit' into the customer's store credit,
 #: 'external' already paid back outside the store (cash, a bank transfer).
 SETTLE_CHOICES = ('', 'store_credit', 'external')
+#: A refund identical to one made this recently is the same request arriving
+#: twice (a double click, a retried call), not a second refund.
+RETRY_WINDOW = timedelta(minutes=2)
+#: The payment statuses of an order whose money was taken: the two a refund moves.
+_PAID_BACK_FROM = ('paid', 'partially_refunded')
+
+
+def sync_payment_status(order) -> str:
+    """Set a paid order's ``payment_status`` from the refunds processed on it:
+    ``partially_refunded`` once some of its total went back, ``refunded`` once
+    all of it did. An order nobody paid keeps its status. Called on
+    PAYMENT_REFUNDED; nothing wrote either status before v0.238.4."""
+    from plugins.installed.orders.models import Order  # noqa: PLC0415
+
+    with transaction.atomic():
+        row = (
+            Order.objects.select_for_update()
+            .filter(pk=order.pk)
+            .values_list('payment_status', 'total')
+            .first()
+        )
+        if row is None:
+            return ''
+        stored, total = row[0], Decimal(str(row[1] or 0))
+        if stored not in _PAID_BACK_FROM or total <= 0:
+            return stored
+        back = sum(
+            (Decimal(r.amount.amount) for r in order.refunds.filter(is_processed=True)),
+            Decimal('0'),
+        )
+        if back <= 0:
+            return stored
+        new = 'refunded' if back >= total else 'partially_refunded'
+        if new != stored:
+            # update(), not save(): the caller's copy of the order may be stale.
+            Order.objects.filter(pk=order.pk).update(payment_status=new, updated_at=timezone.now())
+        order.payment_status = new
+        return new
+
+
 OFFLINE_REFUND_DEFAULTS = ('later', 'store_credit', 'external')
 
 
@@ -226,12 +267,20 @@ class RefundService:
         # refunds. A true retry passes identical (order, amount, reason, notes)
         # and still resumes the same row. Callers wanting guaranteed idempotency
         # for equal-value goodwill refunds should pass a distinguishing `notes`.
-        refund = (
-            Refund.objects.select_for_update()
-            .filter(order=order, amount=amount, reason=reason, notes=notes)
-            .first()
+        same = Refund.objects.select_for_update().filter(
+            order=order, amount=amount, reason=reason, notes=notes
         )
+        refund = same.filter(is_processed=False).first()
         if refund is None:
+            # An identical refund made a moment ago is this request again (a
+            # double click). An older one is another refund of the same amount:
+            # it used to be returned as this one, so the second moved no money.
+            recent = same.filter(
+                is_processed=True, processed_at__gte=timezone.now() - RETRY_WINDOW
+            ).first()
+            if recent is not None:
+                recent.repeated = True
+                return recent
             refund = Refund.objects.create(
                 order=order,
                 amount=amount,
@@ -241,8 +290,6 @@ class RefundService:
             order.log_event(
                 'REFUND_CREATED', message=f'{refund.amount} — {refund.get_reason_display()}'
             )
-        elif refund.is_processed:
-            return refund
 
         if settle:
             return cls._settle_without_gateway(refund, order, settle, actor)
@@ -258,6 +305,11 @@ class RefundService:
         # only when money actually moved.
         hook_registry.fire('refund.requested', refund=refund, actor=actor)
         refund.refresh_from_db()
+        # The gateway's handler worked on its own copy of the order.
+        order.payment_status = (
+            Order.objects.filter(pk=order.pk).values_list('payment_status', flat=True).first()
+            or order.payment_status
+        )
         if not refund.is_processed:
             logger.warning(
                 'orders: refund %s recorded but no gateway refund completed '
@@ -597,6 +649,18 @@ class ReturnService:
         discount = Decimal(order.discount_total.amount)
         if subtotal > 0 and discount > 0:
             gross -= discount * (gross / subtotal)
+
+        # Tax added on top of the prices (Order.tax_total; tax inside the prices
+        # is not in it) comes back with the goods it was charged on. The order
+        # keeps no tax per line, so the goods' share is what was paid for them
+        # over everything taxed, after the discount and with shipping: shipping
+        # is not paid back, so neither is its tax. Where shipping is not taxed,
+        # or part of the discount was a gift card, this pays back slightly less
+        # tax, never more.
+        tax = Decimal(order.tax_total.amount)
+        taxed = max(subtotal - discount, Decimal('0')) + Decimal(order.shipping_total.amount)
+        if tax > 0 and taxed > 0 and gross > 0:
+            gross += tax * (gross / taxed)
 
         # Safety ceiling: never exceed what's still refundable on the order
         # (order.total − already-processed refunds), regardless of proration

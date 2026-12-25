@@ -1946,6 +1946,19 @@ which locks the order and reuses an identical pending row — the dashboard form
 created its own row, so a double-click was two gateway refunds. Guarded by
 `orders/tests/test_ship_notifies.py` and `admin_dashboard/tests/test_refund_form.py`.
 
+**Convention — a payment status says what happened to the money, and one writer each moves it (v0.238.4).**
+A gateway's confirmed payment goes through `payments/services/late.py:record_success`, which pays an open,
+unpaid order and nothing else: a closed order is never revived and fires no `ORDER_PAID` (the unpaid-order
+sweep cancels after an hour, and a slow approval used to mark the dead order paid and keep the money). It is
+paid back through `RefundService.process`, or kept for the merchant while payments' `paid_after_cancel` is
+`keep`; a second payment on a paid order is only noted (`PAYMENT_DUPLICATE`). `orders/refunds.py:sync_payment_status`
+(on `PAYMENT_REFUNDED`, last) writes `partially_refunded` and `refunded`, which nothing wrote before although
+reports, cancelling and the Library read them; so a reader never tests `== 'paid'` alone, it names the statuses
+it means. A return's refund includes the goods' share of `tax_total` (what was paid for them over everything taxed,
+after the discount and with shipping, so never more than was charged, and shipping keeps its tax). An identical processed refund is the same request only within `RETRY_WINDOW`
+(two minutes; the row comes back with `repeated` set): an older one is another refund, which used to move no
+money. Guarded by `payments/tests/test_paid_after_close.py` and `orders/tests/test_refund_money_adds_up.py`.
+
 **Landmine — a tender is not a discount: refunds must re-credit it.** Gift cards
 and loyalty points are folded into `Order.discount_total`, and
 `RefundService._compute_refund` nets them back **out** of the cash refund (the

@@ -278,6 +278,7 @@ def mark_order_paid(paypal_order_id: str) -> bool:
 
     from morpheus.core import MorpheusEvents, hook_registry
     from plugins.installed.payments.models import PaymentTransaction
+    from plugins.installed.payments.services import late
 
     with db_tx.atomic():
         tx = (
@@ -291,14 +292,12 @@ def mark_order_paid(paypal_order_id: str) -> bool:
         tx.status = PaymentTransaction.Status.SUCCEEDED
         tx.save(update_fields=['status'])
 
-        # Order.status is a protected FSMField — advance via confirm().
-        order = tx.order
-        order.payment_status = 'paid'
-        if order.status == 'pending':
-            order.confirm()
-            order.save(update_fields=['payment_status', 'status'])
-        else:
-            order.save(update_fields=['payment_status'])
+        # Pays the order, unless it is closed or already paid (late.py).
+        order, problem = late.record_success(tx)
+
+    if problem:
+        late.after_success(order, tx, problem)
+        return False
 
     # Fire AFTER commit so subscribers see the new row state. PAYMENT_CAPTURED
     # had subscribers but no producer until v0.38 (see the Stripe path).

@@ -13,6 +13,8 @@
       {% elif order.status == 'cancelled' or order.status == 'refunded' %}<span class="pill pill-danger">{{ order.get_status_display }}</span>
       {% else %}<span class="pill pill-warn">{{ order.get_status_display }}</span>{% endif %}
       {% if order.payment_status == 'paid' %}<span class="pill pill-success">Paid</span>
+      {% elif order.payment_status == 'partially_refunded' %}<span class="pill pill-neutral">Partly refunded</span>
+      {% elif order.payment_status == 'refunded' %}<span class="pill pill-neutral">Refunded</span>
       {% else %}<span class="pill pill-warn">{{ order.payment_status|default:"unpaid"|title }}</span>{% endif %}
     </div>
 
@@ -58,7 +60,7 @@
           <i data-lucide="more-horizontal" class="h-4 w-4"></i> More
         </button>
         <div class="dropdown-menu" role="menu" hidden>
-          {% if order.payment_status != 'paid' and order.payment_status != 'authorized' %}
+          {% if order.payment_status != 'paid' and order.payment_status != 'authorized' and order.payment_status != 'partially_refunded' and order.payment_status != 'refunded' %}
           <form method="post" action="{% url 'admin_dashboard:order_action' order_number=order.order_number %}">
             {% csrf_token %}<input type="hidden" name="action" value="mark_paid">
             <button class="dropdown-item"><i data-lucide="credit-card" class="h-4 w-4"></i> Mark as paid</button>

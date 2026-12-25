@@ -13,7 +13,9 @@ def _bought(user, product) -> bool:
 
     return (
         OrderItem.objects.filter(
-            order__customer=user, product=product, order__payment_status='paid'
+            order__customer=user,
+            product=product,
+            order__payment_status__in=('paid', 'partially_refunded'),
         )
         .exclude(order__status__in=('cancelled', 'refunded'))
         .exists()

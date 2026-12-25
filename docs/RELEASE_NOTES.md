@@ -15,6 +15,15 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.238.4 — 2026-12-24
+
+**Money that adds up: late payments, refund tax, equal refunds, refunded status**
+
+- A card or PayPal payment that succeeds after its order was cancelled no longer marks the order paid. The order stays cancelled and the money is paid back at once; the new payments setting 'A payment that arrives after its order was cancelled' can keep it for you to decide instead. A second payment for an order already paid is noted on its timeline and no longer counts as a second sale.
+- A return's refund now includes the tax that was added on top of the returned goods.
+- Two refunds of the same amount with no note each move money. Only the same refund sent twice within two minutes is treated as one, and the dashboard says so.
+- A refunded order now shows as Partly refunded or Refunded instead of staying Paid. Downloads, reviews and the vendor portal treat a partly refunded order as paid. Orders refunded before this release keep their old status.
+
 ## v0.238.3 — 2026-12-24
 
 **Checkout fixes: the cart at sign-in, gift cards, saved addresses**

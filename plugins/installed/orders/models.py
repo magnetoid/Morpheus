@@ -505,6 +505,10 @@ class Refund(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     processed_at = models.DateTimeField(null=True, blank=True)
 
+    #: True on the row ``RefundService.process`` hands back for a request it
+    #: had already carried out a moment before (a double click).
+    repeated = False
+
     def __str__(self):
         return f'Refund {self.amount} for Order #{self.order.order_number}'
 

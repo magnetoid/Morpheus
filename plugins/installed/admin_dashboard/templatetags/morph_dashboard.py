@@ -171,7 +171,7 @@ def order_row_actions(context, order):
     actions = [
         {'label': 'View', 'url': detail_url, 'icon': 'eye'},
     ]
-    if getattr(order, 'payment_status', '') != 'paid':
+    if getattr(order, 'payment_status', '') not in ('paid', 'partially_refunded', 'refunded'):
         actions.append(
             {
                 'label': 'Mark paid',
