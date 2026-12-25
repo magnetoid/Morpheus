@@ -99,10 +99,19 @@ def checkout_one_page(request):
     # EU digital-goods withdrawal waiver: a digital cart must carry the ticked
     # acknowledgement before we may supply the content ahead of the 14-day
     # window. Folded into the same error gate; recorded on the order below.
+    missing = _missing_fields(addr, no_shipping=no_shipping)
     error = _validate(addr, no_shipping=no_shipping) or waiver_gate(request)
-    if error:
+    # `quote` is the page's own script asking what this address costs: the same
+    # page again with its delivery choices and totals, no complaint and no order.
+    asking = bool(request.POST.get('quote'))
+    if error or asking:
         return _render_form(
-            request, addr=addr, rate_id=rate_id, error=error, payment_method=payment_method
+            request,
+            addr=addr,
+            rate_id=rate_id,
+            error='' if asking else error,
+            payment_method=payment_method,
+            error_fields=[] if asking else missing,
         )
 
     cart_data = internal_graphql(CART_QUERY, request=request) or {}
@@ -208,20 +217,27 @@ def _choose_rate(request, addr: dict, rate_id: str, *, has_cart: bool) -> tuple[
     )
 
 
+_REQUIRED_TO_SHIP = (
+    ('address_line1', 'street address'),
+    ('city', 'city'),
+    ('country', 'country'),
+)
+
+
+def _missing_fields(addr: dict, *, no_shipping: bool) -> list[str]:
+    """The form's fields an order cannot go without, by name, for the page to mark."""
+    missing = [] if addr.get('email') else ['email']
+    if not no_shipping:
+        missing += [field for field, _label in _REQUIRED_TO_SHIP if not addr.get(field)]
+    return missing
+
+
 def _validate(addr: dict, *, no_shipping: bool) -> str:
     if not addr.get('email'):
         return 'Please enter your email address.'
     if no_shipping:
         return ''
-    missing = [
-        label
-        for field, label in (
-            ('address_line1', 'street address'),
-            ('city', 'city'),
-            ('country', 'country'),
-        )
-        if not addr.get(field)
-    ]
+    missing = [label for field, label in _REQUIRED_TO_SHIP if not addr.get(field)]
     if missing:
         return f'Please fill in: {", ".join(missing)}.'
     return ''
@@ -320,7 +336,15 @@ def _redirect_to_confirmation(order_no: str):
     return redirect(url)
 
 
-def _render_form(request, *, addr: dict | None, rate_id: str, error: str, payment_method: str = ''):
+def _render_form(
+    request,
+    *,
+    addr: dict | None,
+    rate_id: str,
+    error: str,
+    payment_method: str = '',
+    error_fields: list[str] | None = None,
+):
     ctx = _checkout_base_context(request)
     ctx['no_shipping_required'] = not _cart_requires_shipping(request)
     _waiver = _withdrawal_waiver()
@@ -330,8 +354,23 @@ def _render_form(request, *, addr: dict | None, rate_id: str, error: str, paymen
     # address, else the store's country); a re-render shows what was typed.
     if addr is not None:
         ctx['form'] = addr
-    ctx['selected_rate_id'] = rate_id
     ctx['error'] = error
+    ctx['error_fields'] = ' '.join(error_fields or [])
+    # Delivery is priced for the address the form shows, the first time too, so
+    # its cost and the full total stand above the button before it is pressed.
+    shown = ctx['form'] or {}
+    ctx['rates'] = []
+    if not ctx['no_shipping_required'] and shown.get('country'):
+        try:
+            ctx['rates'] = _available_shipping_rates(request, shown) or []
+        except Exception:  # noqa: BLE001
+            ctx['rates'] = []
+    if ctx['rates'] and not any(str(r['id']) == rate_id for r in ctx['rates']):
+        rate_id = str(ctx['rates'][0]['id'])  # no choice, or one that is gone
+    ctx['selected_rate_id'] = rate_id
+    if ctx['rates']:
+        ctx['totals'] = _totals_for(request, ctx['cart'], shown, rate_id) or ctx['totals']
+    request.session['checkout_shown_rates'] = {str(r['id']): rate_price(r) for r in ctx['rates']}
     ctx['nothing_to_pay'] = _nothing_to_pay(request, ctx.get('totals'))
     ctx['payment_methods'] = [] if ctx['nothing_to_pay'] else _payment_methods(request)
     # Keep the shopper's pick across re-renders; default to the gateway the
@@ -342,15 +381,44 @@ def _render_form(request, *, addr: dict | None, rate_id: str, error: str, paymen
             (m['slug'] for m in ctx['payment_methods'] if m.get('is_default')), ''
         )
     ctx['selected_payment_method'] = payment_method
-    if not ctx['no_shipping_required'] and addr:
-        try:
-            ctx['rates'] = _available_shipping_rates(request, addr)
-        except Exception:  # noqa: BLE001
-            ctx['rates'] = []
-    else:
-        ctx['rates'] = []
-    request.session['checkout_shown_rates'] = {str(r['id']): rate_price(r) for r in ctx['rates']}
     return render(request, 'storefront/checkout_one_page.html', ctx)
+
+
+_TOTALS_FOR_ADDRESS = """
+query Totals($cartId: ID!, $address: AddressInput, $rate: String) {
+  cartTotals(cartId: $cartId, address: $address, shippingRateId: $rate) {
+    subtotal { amount currency }
+    discount { amount currency }
+    shipping { amount currency }
+    tax { amount currency }
+    total { amount currency }
+  }
+}
+"""
+
+
+def _totals_for(request, cart: dict, addr: dict, rate_id: str) -> dict:
+    """The summary's rows for this address and delivery choice; {} when they
+    cannot be worked out (the page then keeps the cart's own)."""
+    cart_id = (cart.get('id') or request.session.get('cart_id') or '').strip()
+    if not cart_id:
+        return {}
+    try:
+        data = internal_graphql(
+            _TOTALS_FOR_ADDRESS,
+            variables={'cartId': cart_id, 'address': _shipping_input(addr), 'rate': rate_id},
+            request=request,
+        )
+        totals = dict((data or {}).get('cartTotals') or {})
+    except Exception:  # noqa: BLE001 — the summary must never cost the checkout
+        return {}
+    for key in ('discount', 'shipping', 'tax'):
+        try:
+            if float((totals.get(key) or {}).get('amount') or 0) == 0:
+                totals.pop(key, None)
+        except (TypeError, ValueError):
+            totals.pop(key, None)
+    return totals
 
 
 def _payment_methods(request=None) -> list[dict]:

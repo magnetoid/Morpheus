@@ -1946,6 +1946,20 @@ which locks the order and reuses an identical pending row — the dashboard form
 created its own row, so a double-click was two gateway refunds. Guarded by
 `orders/tests/test_ship_notifies.py` and `admin_dashboard/tests/test_refund_form.py`.
 
+**Convention — the one-page checkout shows what it will charge before the button (v0.239.0).**
+`checkout_one_page._render_form` prices delivery for the address the form shows, on the first view
+too (a saved address, else the store's country), and the summary's rows are `cartTotals` for that
+address and choice. `storefront/static/storefront/checkout.js`, one script for every theme, posts the
+form back with `quote=1` when the address or the choice changes: the view answers with the same
+page, places nothing, and the script swaps the page's `data-checkout-region` parts (`rates`,
+`totals`, `total-line`). The rule that a price is charged only once shown (`checkout_shown_rates`)
+is unchanged, so without the script the page asks again as before. A refused form names its fields
+in `data-error-fields` and the script marks them. A theme's template keeps those attributes and the
+script tag (`themes/test_checkout_delivery_first.py`). A shopper who leaves PayPal goes to the
+order's pay page (`payments/views.py:_way_back`), never to a checkout: placing the order emptied
+the cart. Guarded by `storefront/tests/test_checkout_delivery_first.py` and
+`payments/tests/test_paypal_way_back.py`.
+
 **Convention — a payment status says what happened to the money, and one writer each moves it (v0.238.4).**
 A gateway's confirmed payment goes through `payments/services/late.py:record_success`, which pays an open,
 unpaid order and nothing else: a closed order is never revived and fires no `ORDER_PAID` (the unpaid-order

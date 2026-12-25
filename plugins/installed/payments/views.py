@@ -80,7 +80,7 @@ def paypal_return(request: HttpRequest) -> HttpResponse:
 
     paypal_order_id = (request.GET.get('token') or '').strip()
     if not paypal_order_id:
-        return redirect('/checkout/')
+        return redirect(_way_back(None))
 
     tx = (
         PaymentTransaction.objects.filter(
@@ -91,7 +91,7 @@ def paypal_return(request: HttpRequest) -> HttpResponse:
     )
     if tx is None:
         logger.warning('paypal return: no transaction for %s', paypal_order_id)
-        return redirect('/checkout/')
+        return redirect(_way_back(None))
 
     if tx.status != PaymentTransaction.Status.SUCCEEDED:
         result = paypal.capture_order(paypal_order_id)
@@ -104,7 +104,7 @@ def paypal_return(request: HttpRequest) -> HttpResponse:
             from django.contrib import messages  # noqa: PLC0415
 
             messages.error(request, 'PayPal payment could not be completed. Please try again.')
-            return redirect('/checkout/')
+            return redirect(_way_back(tx.order))
         paypal.mark_order_paid(paypal_order_id)
 
     return _confirmation_redirect(tx.order)
@@ -139,14 +139,29 @@ def apple_pay_domain_association(request: HttpRequest) -> HttpResponse:
     return HttpResponse(content, content_type='text/plain')
 
 
+def _way_back(order) -> str:
+    """Where a shopper who left PayPal without paying goes on: the page that
+    pays the order they placed, else their cart. The checkout itself has
+    nothing to show them, since placing the order emptied the cart."""
+    from plugins.installed.payments import pay_link  # noqa: PLC0415
+
+    if order is not None and pay_link.state(order) == 'payable':
+        return pay_link.pay_path(order)
+    return '/cart/'
+
+
 def paypal_cancel(request: HttpRequest) -> HttpResponse:
-    """The shopper backed out on PayPal — return to checkout, cart intact."""
+    """The shopper backed out on PayPal: back to the order they can still pay."""
     from django.contrib import messages  # noqa: PLC0415
 
     from morpheus.app.views import redirect  # noqa: PLC0415
 
     messages.info(request, 'PayPal payment was cancelled — you have not been charged.')
-    return redirect('/checkout/')
+    from plugins.installed.orders.models import Order  # noqa: PLC0415
+
+    number = request.session.get('checkout_order_number') or ''
+    order = Order.objects.filter(order_number=number).first() if number else None
+    return redirect(_way_back(order))
 
 
 @csrf_exempt
