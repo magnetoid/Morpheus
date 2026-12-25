@@ -103,6 +103,42 @@ class RecoveryAgainTests(TestCase):
         cart.refresh_from_db()
         self.assertEqual(cart.session_key, client.session.session_key)
 
+    def test_an_empty_cart_in_this_browser_makes_way_for_the_recovered_one(self):
+        from plugins.installed.orders.services import CartService
+
+        cart = self._cart(minutes_ago=70, customer=None)
+        Cart.objects.filter(pk=cart.pk).update(session_key='the-first-browser')
+        client = Client()
+        session = client.session
+        session.save()
+        empty = Cart.objects.create(session_key=session.session_key)
+        session['cart_id'] = str(empty.pk)
+        session.save()
+
+        client.get('/' + services.recovery_cart_url(cart).split('://', 1)[-1].split('/', 1)[-1])
+
+        self.assertEqual(client.session['cart_id'], str(cart.pk))
+        self.assertFalse(Cart.objects.filter(pk=empty.pk).exists())
+        found = CartService.get_or_create_cart(session_key=client.session.session_key)
+        self.assertEqual(found.pk, cart.pk)
+
+    def test_a_filled_cart_in_this_browser_is_kept(self):
+        cart = self._cart(minutes_ago=70, customer=None)
+        Cart.objects.filter(pk=cart.pk).update(session_key='the-first-browser')
+        client = Client()
+        session = client.session
+        session.save()
+        mine = Cart.objects.create(session_key=session.session_key)
+        CartItem.objects.create(
+            cart=mine, product=self.other, quantity=1, unit_price=Money(5, 'USD')
+        )
+
+        client.get('/' + services.recovery_cart_url(cart).split('://', 1)[-1].split('/', 1)[-1])
+
+        cart.refresh_from_db()
+        self.assertEqual(cart.session_key, 'the-first-browser')
+        self.assertTrue(Cart.objects.filter(pk=mine.pk).exists())
+
     def test_a_forged_link_opens_nothing(self):
         client = Client()
         response = client.get('/cart-recovery/open/not-a-token/')

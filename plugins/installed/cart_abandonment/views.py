@@ -36,6 +36,7 @@ def open_cart(request, token: str):
     once signed in. A visitor who already has things in their cart keeps it.
     """
     from django.db import transaction
+    from django.db.models import Q
     from django.shortcuts import redirect
 
     from plugins.installed.cart_abandonment.services import cart_id_from_token
@@ -55,10 +56,16 @@ def open_cart(request, token: str):
         )
         if cart is None:
             return to_cart
-        mine = Cart.objects.filter(id=request.session.get('cart_id') or None).first()
-        if mine is not None and mine.pk != cart.pk and mine.items.exists():
+        # This browser's own carts: the one its session names, and any filed under
+        # its session key. A filled one is kept; an empty one makes way, because two
+        # guest carts under one key break the next add to cart.
+        key = request.session.session_key
+        mine = Cart.objects.filter(customer=None).exclude(pk=cart.pk)
+        mine = mine.filter(Q(id=request.session.get('cart_id') or None) | Q(session_key=key))
+        if mine.filter(items__isnull=False).exists():
             return to_cart
-        cart.session_key = request.session.session_key
+        mine.delete()
+        cart.session_key = key
         cart.save(update_fields=['session_key'])
     # The cart page and checkout find a browser's cart by this key.
     request.session['cart_id'] = str(cart.pk)
