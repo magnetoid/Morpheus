@@ -2970,6 +2970,20 @@ every error of one class on any app page was one group and resolving it hid the 
 is stored once however many handlers log it (the middleware and the `django.request` handler both
 did), and the anonymous browser-error endpoint is capped per real address and store-wide.
 
+**Convention — a limit counts the visitor, checks every door, and fails open (v0.238.6).**
+Whatever counts or limits by address asks `core.ratelimit.client_ip`: the API limiter
+(`api/rate_limit.py`) read a forwarded header raw, and allauth's own limits (failed sign-ins,
+sign-ups, resets) counted the proxy, one address for every visitor, until
+`AccountAdapter.get_client_ip`. A Bearer header is not checked by the limiter, so a token is
+counted per token and per address; a counter the cache cannot give (production's cache answers
+None while Redis is down) lets the call through. GraphQL's pre-checks (depth, aliases,
+introspection, `GRAPHQL_MAX_FIELDS`) read every operation a request carries
+(`MorpheusGraphQLView._operations`: JSON, a list, multipart, GET) and count a fragment where it
+is used. A file a non-staff account uploads is stored only once Pillow reads it as the format
+its name says (`booking_marketplace/uploads.py:photo_problem`). Guarded by
+`api/tests_rate_limit.py`, `tests_graphql_limits.py`, `core/tests/test_sign_in_limit_address.py`
+and `booking_marketplace/tests/test_host_uploads.py`.
+
 **Landmine — a payment method offered without its credentials fails at the
 payment step, and absence meant "on".** `payments.is_enabled()` treats a missing
 config row as enabled (`DEFAULT_ENABLED = stripe, manual`) and `default()` preferred
