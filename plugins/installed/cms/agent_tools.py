@@ -28,6 +28,26 @@ def _link(url: str, limit: int) -> str:
     return url
 
 
+_TRANSLATION_OF = {
+    'type': 'string',
+    'description': (
+        'Slug of the page this one is a translation of, when each language has a page '
+        "of its own ('' = none). Set the page's language as well."
+    ),
+}
+
+
+def _link_translation(page, slug: str | None) -> None:
+    from plugins.installed.cms.services import link_translation
+
+    if slug is None:
+        return
+    try:
+        link_translation(page, slug)
+    except ValueError as e:
+        raise ToolError(str(e)) from e
+
+
 def _apply_editorial(page, fields: dict) -> None:
     """The page form's publishing date, cover and journal fields; only those given."""
     from plugins.installed.cms.dashboard import _parse_publish_at
@@ -77,6 +97,7 @@ def _apply_editorial(page, fields: dict) -> None:
                 'type': 'string',
                 'description': "The store language the page is written in ('' = the default).",
             },
+            'translation_of': _TRANSLATION_OF,
             'layout': {'type': 'string', 'enum': ['default', 'long_form', 'landing']},
             'publish_at': {
                 'type': 'string',
@@ -100,6 +121,7 @@ def create_page_tool(
     state: str = 'draft',
     excerpt: str = '',
     language: str = '',
+    translation_of: str | None = None,
     layout: str = 'default',
     **editorial,
 ) -> ToolResult:
@@ -120,6 +142,7 @@ def create_page_tool(
         layout=layout if layout in dict(Page.LAYOUT_CHOICES) else 'default',
     )
     _apply_editorial(page, editorial)
+    _link_translation(page, translation_of)
     page.save()
     return ToolResult(
         output={'id': str(page.id), 'slug': page.slug, 'state': page.state},
@@ -268,6 +291,7 @@ def get_page_tool(*, slug: str) -> ToolResult:
             'layout': page.layout,
             'excerpt': page.excerpt,
             'language': page.language or '',
+            'translation_of': page.translation_of.slug if page.translation_of else '',
             'body': page.body,
             'updated_at': page.updated_at.isoformat(),
         }
@@ -291,6 +315,7 @@ def get_page_tool(*, slug: str) -> ToolResult:
                 'type': 'string',
                 'description': "The store language the page is written in ('' = the default).",
             },
+            'translation_of': _TRANSLATION_OF,
             'new_slug': {'type': 'string', 'description': "Change the page's address."},
             'publish_at': {
                 'type': 'string',
@@ -315,6 +340,7 @@ def update_page_tool(
     state: str | None = None,
     layout: str | None = None,
     language: str | None = None,
+    translation_of: str | None = None,
     new_slug: str = '',
     **editorial,
 ) -> ToolResult:
@@ -341,6 +367,7 @@ def update_page_tool(
             raise ToolError(f'The slug "{new_slug}" cannot be used, or another page has it.')
         page.slug = wanted
     _apply_editorial(page, editorial)
+    _link_translation(page, translation_of)
     page.save()
     return ToolResult(
         output={'slug': page.slug, 'state': page.state}, display=f'Updated page /p/{page.slug}/'

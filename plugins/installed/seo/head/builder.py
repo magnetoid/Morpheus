@@ -32,7 +32,7 @@ from __future__ import annotations
 
 import logging
 from contextlib import suppress
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
 from plugins.installed.seo.head.canonical import canonical_for, paginated_links
 from plugins.installed.seo.pages import resolve_page
@@ -183,6 +183,7 @@ def _apply_content_languages(page: SeoPage, context: dict) -> None:
     page.languages = content_languages(obj)
     if page.languages is None:
         return
+    page.language_urls = dict(context.get('seo_language_urls') or {})
     # Not in this language: the page shows the object's own text (an English
     # article on /sr/, a Serbian one in the English tree).
     page.language = (
@@ -589,15 +590,17 @@ def _language_alternates(canonical: str, page: SeoPage | None = None) -> list[tu
     `LANGUAGES` is derived from `MORPHEUS_LANGUAGES`, so a single-language shop
     emits nothing and keeps a clean head. A page about one object names only the
     languages the object has a reviewed translation in (`page.languages`), so an
-    object nobody translated declares no alternates at all.
+    object nobody translated declares no alternates at all — unless another page is
+    its translation (`page.language_urls`), which is then named at its own address.
     """
     from django.conf import settings
     from django.urls import translate_url
 
     languages = [code for code, _ in (getattr(settings, 'LANGUAGES', None) or [])]
     available = getattr(page, 'languages', None)
+    elsewhere = getattr(page, 'language_urls', None) or {}
     if available is not None:
-        languages = [code for code in languages if code.lower() in available]
+        languages = [c for c in languages if c.lower() in available or c.lower() in elsewhere]
     if not canonical or len(languages) < 2:
         return []
     out: list[tuple[str, str]] = []
@@ -608,10 +611,13 @@ def _language_alternates(canonical: str, page: SeoPage | None = None) -> list[tu
         # back its input when it cannot translate, so an href already claimed
         # by another language is that failure, not a second alternate.
         with suppress(Exception):
-            href = translate_url(canonical, code)
+            other = elsewhere.get(code.lower())
+            href = urljoin(canonical, other) if other else translate_url(canonical, code)
             if href not in seen:
                 seen.add(href)
                 out.append((code, href))
+    if elsewhere and canonical not in {href for _code, href in out}:
+        return []  # another page is this language's in the group: nothing names this one
     return out if len(out) > 1 else []
 
 

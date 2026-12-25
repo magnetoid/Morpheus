@@ -2375,6 +2375,9 @@ Since v0.191.0 a spec may also say:
 - `language_field`: the column naming the language the object is written in. cms's `Page.language`
   (blank = default) puts a Serbian article in `/sr/journal/` and the sitemaps under `/sr/`, and keeps
   it out of the English journal. It is never offered for translation (`translatable_into`).
+  Two articles that say the same in two languages are linked by `Page.translation_of` (always the
+  original; set only through `cms.services.link_translation`). `linked_articles(page)` is what the
+  language switcher (`next_in_<code>`) and hreflang (`seo_language_urls`) read; live articles only.
 - `with`: the other objects its page shows. An experience page is the listing's "Experience details"
   plus its Product's text, so it exists in a language only when both are translated. The detail view
   names the listing as `seo_content_object`, because its `seo_object` is the Product.
