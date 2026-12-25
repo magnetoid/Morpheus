@@ -15,6 +15,15 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.239.0 — 2026-12-25
+
+**Checkout shows delivery and the full total before the button**
+
+- The one-page checkout prices delivery for the address it starts from and again whenever the address or the delivery choice changes, so the total above the button is the one charged and the first press places the order.
+- The total now also stands right above the button, which on a phone used to come before the summary.
+- A form sent with something missing marks the fields and puts the cursor in the first one.
+- A shopper who cancels or fails a PayPal payment lands on the page that pays the order they placed, not in the old three-step checkout with an empty cart.
+
 ## v0.238.6 — 2026-12-25
 
 **Hardening: limits count the visitor, GraphQL checks every door, host photos are checked**
