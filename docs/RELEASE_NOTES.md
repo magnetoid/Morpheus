@@ -20,6 +20,7 @@ surfaced in **Dashboard → Settings → Version & updates**.
 **Hyper: compare the three lines and find the one that fits; store tokens can write pages**
 
 - Hyper's home page has a side-by-side comparison of the three chamber lines and a two-question guide that shows the option that suits, with links to it and to the quote form.
+- Each Hyper chamber page ends with a note on the accessories sold on their own and a link to them.
 - A store token with the content permissions can now create, read and change pages and journal articles over MCP; before, it could only list and publish them.
 
 ## v0.239.1 — 2026-12-25
