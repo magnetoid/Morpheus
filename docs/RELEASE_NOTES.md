@@ -15,6 +15,14 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.239.3 — 2026-12-25
+
+**Hyper: a third banner photo and a footer menu you can edit; store tokens manage menus**
+
+- Hyper's home banner rotates three chamber photos in a 24-second round.
+- A menu with the key footer shows in Hyper's footer as a column of links under the menu's name, edited under Content → Menus like the header menu.
+- A store token with the content permissions can read and change menus over MCP.
+
 ## v0.239.2 — 2026-12-25
 
 **Hyper: compare the three lines and find the one that fits; store tokens can write pages**

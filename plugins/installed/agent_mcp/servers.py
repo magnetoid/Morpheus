@@ -81,6 +81,10 @@ ADMIN_REGISTRY_TOOLS = {
     'cms.get_page',
     'cms.create_page',
     'cms.update_page',
+    'cms.menus',
+    'cms.save_menu',
+    'cms.save_menu_item',
+    'cms.remove_menu_item',
 }
 
 

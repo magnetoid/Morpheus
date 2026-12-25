@@ -162,6 +162,25 @@ class HyperPageTests(TestCase):
             'data-goes-with', self.client.get('/products/oxy-chamber/').content.decode()
         )
 
+    def test_the_footer_shows_the_stores_footer_menu(self):
+        from django.core.cache import cache
+
+        from plugins.installed.cms.models import Menu, MenuItem
+        from plugins.installed.cms.services import forget_menus
+
+        self.addCleanup(cache.clear)
+        forget_menus()
+        self.assertNotIn('data-footer-menu', self.client.get('/').content.decode())
+        menu = Menu.objects.create(key='footer', label='Guides')
+        MenuItem.objects.create(
+            menu=menu, label='Planning the room', url='/p/before-it-arrives/', order=1
+        )
+        forget_menus()
+        html = self.client.get('/').content.decode()
+        column = html[html.index('data-footer-menu') :][:600]
+        self.assertIn('Guides', column)
+        self.assertIn('href="/p/before-it-arrives/"', column)
+
     def test_the_other_pages(self):
         for path in ('/products/', '/about/', '/contact/', '/category/home-use/', '/journal/'):
             with self.subTest(path=path):
@@ -182,11 +201,13 @@ class HyperPageTests(TestCase):
         self.assertIn('data-hero-photo', html)
         self.assertIn('hyper/hero-2000', html)  # the theme's own photo until one is chosen
         self.assertIn('hyper/hero-b-2000', html)  # and its second, which fades in over it
-        self.assertIn('hx-swap', html)
+        self.assertIn('hyper/hero-c-2000', html)  # and a third
+        self.assertIn('hx-swap-last', html)
         self.set_config(hero_image_url='/media/banner.jpg')
         html = self.client.get('/').content.decode()
         self.assertNotIn('hyper/hero-2000', html)
         self.assertNotIn('hyper/hero-b-2000', html)
+        self.assertNotIn('hyper/hero-c-2000', html)
         self.assertIn('banner', html)
 
     def test_the_home_page_compares_the_lines_and_helps_choose(self):
