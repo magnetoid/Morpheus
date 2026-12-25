@@ -471,6 +471,8 @@ def forget_menus() -> None:
     try:
         from django.core.cache import cache
 
-        cache.delete_many(['storefront:nav_menu:header:v1', 'storefront:nav_menu:mobile:v1'])
+        cache.delete_many(
+            [f'storefront:nav_menu:{key}:v1' for key in ('header', 'mobile', 'footer')]
+        )
     except Exception:  # noqa: BLE001, S110 — best effort
         pass

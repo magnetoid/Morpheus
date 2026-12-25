@@ -87,3 +87,19 @@ class PagesOverMcpTests(TestCase):
         cache.clear()
         self._call('cms.create_page', {'title': 'No scope', 'body': '<p>x</p>'})
         self.assertFalse(Page.objects.filter(slug='no-scope').exists())
+
+    def test_a_token_is_offered_the_menu_tools(self):
+        self._token(approved=['cms.save_menu', 'cms.save_menu_item'])
+        listed = {t['name'] for t in self._rpc('tools/list')['result']['tools']}
+        for name in ('cms.menus', 'cms.save_menu', 'cms.save_menu_item', 'cms.remove_menu_item'):
+            self.assertIn(name, listed)
+        made = self._call('cms.save_menu', {'key': 'footer', 'label': 'Guides'})
+        self.assertFalse(made.get('isError'), made)
+        added = self._call(
+            'cms.save_menu_item',
+            {'menu': 'footer', 'label': 'Buying questions', 'url': '/p/buying-questions/'},
+        )
+        self.assertFalse(added.get('isError'), added)
+        from plugins.installed.cms.services import get_menu
+
+        self.assertEqual([i['url'] for i in get_menu('footer')['items']], ['/p/buying-questions/'])

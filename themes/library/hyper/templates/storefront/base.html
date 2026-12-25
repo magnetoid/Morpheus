@@ -853,6 +853,13 @@ the theme's own defaults.
       <a href="/journal/">{% translate "Journal" %}</a>
       {% if theme_config.whatsapp_number %}<a data-whatsapp href="https://wa.me/{{ theme_config.whatsapp_number|cut:' '|cut:'+'|cut:'-'|cut:'('|cut:')' }}" target="_blank" rel="noopener">WhatsApp {{ theme_config.whatsapp_number }}</a>{% endif %}
     </div>
+    {% if footer_menu and footer_menu.items %}
+    <div class="col" data-footer-menu>
+      <h2>{{ footer_menu.label }}</h2>
+      {% for item in footer_menu.items %}<a href="{{ item.url }}"{% if item.target == '_blank' %} target="_blank" rel="noopener"{% endif %}>{{ item.label }}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
     <div class="col">
       <h2>{% translate "Help" %}</h2>
       <a href="/p/faq/">{% translate "FAQ" %}</a>
