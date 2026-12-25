@@ -15,6 +15,15 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.238.6 — 2026-12-25
+
+**Hardening: limits count the visitor, GraphQL checks every door, host photos are checked**
+
+- The API limiter and the sign-in limits now count each visitor by their own address; a few failed sign-ins no longer block password sign-in for everyone.
+- The API limiter lets calls through when its counter store is down, where every API call used to fail, and a made-up token no longer gets an allowance of its own.
+- GraphQL's depth, alias and introspection checks apply to every way a query arrives and follow fragments; a request may ask for at most GRAPHQL_MAX_FIELDS fields (2,500).
+- Travel stores: a host's cover and gallery uploads are stored only when they are JPG, PNG, WebP or GIF photos up to 10 MB.
+
 ## v0.238.5 — 2026-12-25
 
 **Emails that work, and an alert for new orders**

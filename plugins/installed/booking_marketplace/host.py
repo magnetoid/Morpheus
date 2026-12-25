@@ -31,6 +31,7 @@ from plugins.installed.booking_marketplace.models import (
 )
 from plugins.installed.booking_marketplace.products import save_listing
 from plugins.installed.booking_marketplace.services import set_booking_status
+from plugins.installed.booking_marketplace.uploads import photo_problem
 
 _ACTIONS = {'confirm': 'confirmed', 'cancel': 'cancelled', 'complete': 'completed'}
 
@@ -146,7 +147,11 @@ def host_service_form(request, slug=None):  # noqa: PLR0912, PLR0915 — one bra
             svc.is_active = request.POST.get('is_active') == 'on'
             img = request.FILES.get('image')
             if img:
-                svc.image = img
+                problem = photo_problem(img)
+                if problem:
+                    messages.error(request, problem)
+                else:
+                    svc.image = img
             kind = (request.POST.get('listing_kind') or 'experience').strip()
             svc.listing_kind = kind if kind in dict(BookableService.LISTING_KINDS) else 'experience'
             svc.meeting_point = (request.POST.get('meeting_point') or '').strip()
@@ -226,7 +231,11 @@ def host_service_form(request, slug=None):  # noqa: PLR0912, PLR0915 — one bra
                 )
 
             for f in request.FILES.getlist('gallery'):
-                ServiceImage.objects.create(service=svc, image=f)
+                problem = photo_problem(f)
+                if problem:
+                    messages.error(request, problem)
+                else:
+                    ServiceImage.objects.create(service=svc, image=f)
 
             messages.success(request, f'Saved “{svc.name}”.')
             # Staff came from the listing page's Edit link; a host from their list.

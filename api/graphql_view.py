@@ -15,7 +15,7 @@ from django.conf import settings
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from graphql import GraphQLError
-from graphql.language.ast import FieldNode
+from graphql.language.ast import FieldNode, FragmentDefinitionNode, FragmentSpreadNode
 from strawberry.django.views import GraphQLView
 
 logger = logging.getLogger('morpheus.api.graphql')
@@ -87,23 +87,40 @@ class MorpheusGraphQLView(GraphQLView):
                 status=401,
             )
 
-        # Pre-validate body before strawberry parses/executes the query.
-        # Also pull the operation type so we can set cache headers below.
+        # Pre-validate before strawberry parses/executes the query, whichever way
+        # it arrived. Also pull the operation type so we can set cache headers below.
         body_dict: dict[str, Any] | None = None
-        if request.method == 'POST' and request.content_type == 'application/json':
+        for candidate in self._operations(request):
+            if request.method == 'POST' and body_dict is None:
+                body_dict = candidate
             try:
-                body_dict = json.loads(request.body or b'{}')
-            except json.JSONDecodeError:
-                body_dict = None
-            if isinstance(body_dict, dict):
-                try:
-                    self._validate_complexity(body_dict, allow_introspection=self.agent_only)
-                except GraphQLError as e:
-                    return JsonResponse({'errors': [{'message': str(e)}]}, status=400)
+                self._validate_complexity(candidate, allow_introspection=self.agent_only)
+            except GraphQLError as e:
+                return JsonResponse({'errors': [{'message': str(e)}]}, status=400)
 
         response = super().dispatch(request, *args, **kwargs)
         self._attach_cache_headers(request, response, body_dict)
         return response
+
+    @staticmethod
+    def _operations(request: HttpRequest) -> list[dict[str, Any]]:
+        """Every operation the request carries: a JSON body (one or a list), a
+        multipart form's ``operations`` field, or a GET's ``query``."""
+        raw: Any = None
+        if request.method == 'GET':
+            query = request.GET.get('query')
+            raw = {'query': query} if query else None
+        elif request.method == 'POST':
+            content_type = request.content_type or ''
+            try:
+                if content_type == 'application/json':
+                    raw = json.loads(request.body or b'{}')
+                elif content_type.startswith('multipart/form-data'):
+                    raw = json.loads(request.POST.get('operations') or '{}')
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                raw = None
+        found = raw if isinstance(raw, list) else [raw]
+        return [one for one in found if isinstance(one, dict)]
 
     def _attach_cache_headers(
         self,
@@ -326,32 +343,52 @@ class MorpheusGraphQLView(GraphQLView):
             logger.debug('Query parse failed in pre-validation: %s', e)
             return
 
+        max_fields = getattr(settings, 'GRAPHQL_MAX_FIELDS', 2500)
+        fragments = {
+            d.name.value: d for d in document.definitions if isinstance(d, FragmentDefinitionNode)
+        }
         alias_count = 0
+        field_count = 0
 
-        def visit(node: Any, depth: int) -> None:
-            nonlocal alias_count
+        def visit(node: Any, depth: int, inside: tuple[str, ...]) -> None:
+            nonlocal alias_count, field_count
             if depth > max_depth:
                 raise GraphQLError(f'Query exceeds maximum depth of {max_depth}')
             selection_set = getattr(node, 'selection_set', None)
             if not selection_set:
                 return
             for selection in selection_set.selections:
+                if isinstance(selection, FragmentSpreadNode):
+                    # A fragment is counted where it is used, as if written there.
+                    name = selection.name.value
+                    if name in inside:
+                        raise GraphQLError(f'Fragment {name} uses itself')
+                    fragment = fragments.get(name)
+                    if fragment is not None:
+                        visit(fragment, depth, (*inside, name))
+                    continue
                 if isinstance(selection, FieldNode):
                     name = selection.name.value
                     if block_introspection and name in ('__schema', '__type'):
                         raise GraphQLError(
                             'GraphQL introspection is disabled in production.',
                         )
+                    field_count += 1
+                    if field_count > max_fields:
+                        raise GraphQLError(f'Query exceeds maximum fields of {max_fields}')
                     if selection.alias is not None:
                         alias_count += 1
                         if alias_count > max_aliases:
                             raise GraphQLError(
                                 f'Query exceeds maximum aliases of {max_aliases}',
                             )
-                visit(selection, depth + 1)
+                    visit(selection, depth + 1, inside)
+                else:  # an inline fragment adds no level of its own
+                    visit(selection, depth, inside)
 
         for definition in document.definitions:
-            visit(definition, 0)
+            if not isinstance(definition, FragmentDefinitionNode):
+                visit(definition, 0, ())
 
 
 def morpheus_graphql_view(agent_only: bool = False):
