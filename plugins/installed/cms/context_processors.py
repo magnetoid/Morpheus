@@ -1,6 +1,6 @@
 """Storefront context processors for the cms plugin.
 
-Exposes the merchant-editable ``header`` and ``mobile`` navigation menus
+Exposes the merchant-editable ``header``, ``mobile`` and ``footer`` menus
 (``cms.Menu``) so the active theme renders its nav + hamburger drawer from the
 database instead of hardcoded markup. Cached briefly and fail-soft: a DB hiccup
 or a disabled cms plugin yields ``None``, and the theme falls back to its
@@ -10,7 +10,7 @@ built-in default nav.
 from __future__ import annotations
 
 _CACHE_TTL = 300
-_KEYS = ('header', 'mobile')
+_KEYS = ('header', 'mobile', 'footer')
 
 
 def nav_menus(request):
