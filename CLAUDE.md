@@ -2388,7 +2388,8 @@ shows them as lists that keep each entry's other keys (an itinerary step's time)
 their loops. A visitor-facing date is `core.i18n.dates.format_day` or booking's `|booking_day`,
 never `|date`. An outside translator (an API token on `/mcp/admin/v1/`, v0.192.0) works through
 `i18n.translation_status` → `i18n.source_text` → `i18n.set_translations`. A token there sees Linda's
-built-in list plus `agent_mcp/servers.py:ADMIN_REGISTRY_TOOLS`, never the whole registry. A
+built-in list plus `agent_mcp/servers.py:ADMIN_REGISTRY_TOOLS`, never the whole registry. Since v0.239.2 that
+list also holds `cms.get_page` / `cms.create_page` / `cms.update_page`, so a content system writes pages (`cms/tests/test_pages_over_mcp.py`). A
 registered object refuses a field or language its page would never show
 (`services.translation_problem`), over MCP and GraphQL alike. Guarded by
 `core/i18n/tests/test_translator_tools.py`, `core/i18n/tests/test_list_fields.py`,

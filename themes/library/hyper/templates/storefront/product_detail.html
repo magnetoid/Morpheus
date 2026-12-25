@@ -483,6 +483,16 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
     </section>
     {% endif %}
 
+    {% if 'chamber' in product.category.slug %}
+    {# The maker names no chamber its accessories fit, so this names none either. #}
+    <section class="wrap-narrow" data-goes-with style="margin-top: 2.5rem;">
+      <p class="eyebrow" style="margin-bottom: 0.75rem;">{% translate "Goes with this chamber" %}</p>
+      <hr class="rule" style="margin-bottom: 1.5rem;">
+      <p style="max-width: 44rem; color: var(--ink2);">{% translate "An oxygen concentrator and an air cooler and dryer are sold on their own. Tell us which chamber you are looking at and we confirm what fits before you order." %}</p>
+      <p style="margin-top: 1rem;"><a class="btn-link" href="/category/accessories/">{% translate "See the accessories" %} <span aria-hidden="true">→</span></a></p>
+    </section>
+    {% endif %}
+
     {# Story (web-story player) renders here — below the long description. #}
     {% storefront_blocks "pdp_below_long_description" %}
   </div>

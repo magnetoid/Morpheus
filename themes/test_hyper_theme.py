@@ -147,6 +147,21 @@ class HyperPageTests(TestCase):
         self.assertNotIn('7,777', html)
         self.assertNotIn(f'/cart/add/{self.chamber.pk}/', html)
 
+    def test_a_chamber_page_points_at_the_accessories(self):
+        Category.objects.create(name='Accessories', slug='accessories')
+        Product.objects.create(
+            name='Studio chamber', slug='studio-chamber', sku='STU', status='active',
+            price=Money(1, 'EUR'),
+            category=Category.objects.create(name='Studio Chambers', slug='studio-chambers'),
+        )  # fmt: skip
+        html = self.client.get('/products/studio-chamber/').content.decode()
+        self.assertIn('data-goes-with', html)
+        self.assertIn('href="/category/accessories/"', html[html.index('data-goes-with') :])
+        # Not on a product that is no chamber.
+        self.assertNotIn(
+            'data-goes-with', self.client.get('/products/oxy-chamber/').content.decode()
+        )
+
     def test_the_other_pages(self):
         for path in ('/products/', '/about/', '/contact/', '/category/home-use/', '/journal/'):
             with self.subTest(path=path):
@@ -173,6 +188,38 @@ class HyperPageTests(TestCase):
         self.assertNotIn('hyper/hero-2000', html)
         self.assertNotIn('hyper/hero-b-2000', html)
         self.assertIn('banner', html)
+
+    def test_the_home_page_compares_the_lines_and_helps_choose(self):
+        html = self.client.get('/').content.decode()
+        self.assertIn('id="compare"', html)
+        self.assertIn('Compare the three lines', html)
+        self.assertEqual(html.count('<th scope="col">'), 3)
+        self.assertIn('Figures as published by the maker', html)
+        # The chooser: two questions, and every option shown until both are answered.
+        self.assertIn('data-fit-results', html)
+        # Each option names the answers it suits; the hard-shell line is for one person,
+        # so two people are never sent to it.
+        suits = dict(re.findall(r'data-fit-result="(\w+)" data-fit-when="([^"]+)"', html))
+        self.assertEqual(set(suits), {'soft', 'hard', 'multi'})
+        self.assertEqual(suits['hard'].split(), ['one:fixed'])
+        self.assertIn('two:fixed', suits['multi'].split())
+        self.assertIn('two:move', suits['soft'].split())
+        answers = [f'{p}:{r}' for p in ('one', 'two') for r in ('move', 'fixed')] + [
+            'more:',
+            'more:move',
+            'more:fixed',
+        ]
+        for answer in answers:
+            self.assertEqual(sum(answer in when.split() for when in suits.values()), 1, answer)
+        self.assertNotIn(
+            ' hidden',
+            html[
+                html.index('data-fit-results') : html.index(
+                    '</section>', html.index('data-fit-results')
+                )
+            ],
+        )
+        self.assertIn('/category/home-use/', html[html.index('data-fit-result="soft"') :])
 
     def test_the_home_sections_reveal_as_they_scroll_in(self):
         """Each group of cards is marked for the staggered reveal, and a fact's figure
