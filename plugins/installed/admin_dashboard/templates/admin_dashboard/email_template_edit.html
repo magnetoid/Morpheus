@@ -40,8 +40,8 @@
     <textarea class="input w-full" name="body_html" rows="10" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">{{ body_html }}</textarea>
   </div>
   <div>
-    <label><input type="checkbox" name="is_active" {% if is_active %}checked{% endif %}> Send this template</label>
-    <p class="text-xs text-[color:var(--text-muted)] mt-1">Uncheck to suppress this transactional email entirely.</p>
+    <label><input type="checkbox" name="is_active" {% if is_active %}checked{% endif %}> Use this text</label>
+    <p class="text-xs text-[color:var(--text-muted)] mt-1">While unticked, the email is still sent, with its default text.</p>
   </div>
   <div class="flex items-center justify-between pt-2 border-t border-[color:var(--border)]">
     <button type="submit" class="btn btn-primary">Save</button>

@@ -24,7 +24,6 @@ except ImportError:  # notifications_center not installed
 def notify_back_in_stock(product_id: str) -> int:
     """Email all open BackInStockSubscription rows for this product."""
     from django.conf import settings as dj_settings
-    from django.core.mail import send_mail
 
     from plugins.installed.catalog.models import Product
     from plugins.installed.inventory.models import BackInStockSubscription
@@ -43,23 +42,29 @@ def notify_back_in_stock(product_id: str) -> int:
     if not open_subs:
         return 0
 
+    from django.core import mail
+
+    from core.utils.site import site_base_url
+
     sent = 0
     subject = f'{product.name} is back in stock'
-    host = dj_settings.ALLOWED_HOSTS[0] if dj_settings.ALLOWED_HOSTS else 'example.com'
     body = (
-        f'Good news — {product.name} is available again on the shelf.\n\n'
-        f'Browse: https://{host}/products/{product.slug}/\n'
+        f'Good news: {product.name} is available again.\n\n'
+        f'{site_base_url().rstrip("/")}/products/{product.slug}/\n'
     )
     from_email = getattr(dj_settings, 'DEFAULT_FROM_EMAIL', 'noreply@example.com')
     now = timezone.now()
     for sub in open_subs:
         try:
-            send_mail(subject, body, from_email, [sub.email], fail_silently=True)
-            sub.notified_at = now
-            sub.save(update_fields=['notified_at'])
-            sent += 1
+            # Marked only once the email was handed over: a failed send waits
+            # for the next restock.
+            mail.send_mail(subject, body, from_email, [sub.email], fail_silently=False)
         except Exception as e:  # noqa: BLE001
             logger.warning('inventory: notify_back_in_stock email failed: %s', e)
+            continue
+        sub.notified_at = now
+        sub.save(update_fields=['notified_at'])
+        sent += 1
     return sent
 
 

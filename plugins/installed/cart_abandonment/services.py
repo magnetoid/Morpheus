@@ -69,3 +69,31 @@ def suppress_from_token(token: str) -> str | None:
 
     RecoverySuppression.objects.get_or_create(email=email)
     return email
+
+
+# ── The email's link back to the cart ────────────────────────────────────────
+
+_CART_SALT = 'cart-recovery-open'
+#: A reminder's link opens its cart for this long.
+CART_LINK_DAYS = 30
+
+
+def recovery_cart_url(cart) -> str:
+    """The absolute link a reminder carries: it opens ``cart`` in whatever
+    browser follows it (``views.open_cart``), since a plain ``/cart/`` is empty
+    on another device."""
+    from morpheus.core import site_base_url
+
+    token = signing.TimestampSigner(salt=_CART_SALT).sign(str(cart.pk))
+    return f'{site_base_url().rstrip("/")}/cart-recovery/open/{token}/'
+
+
+def cart_id_from_token(token: str) -> str | None:
+    from datetime import timedelta
+
+    try:
+        return signing.TimestampSigner(salt=_CART_SALT).unsign(
+            token, max_age=timedelta(days=CART_LINK_DAYS)
+        )
+    except signing.BadSignature:
+        return None

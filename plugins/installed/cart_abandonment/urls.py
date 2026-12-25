@@ -14,4 +14,5 @@ urlpatterns = [
         views.unsubscribe_view,
         name='unsubscribe',
     ),
+    path('cart-recovery/open/<str:token>/', views.open_cart, name='open_cart'),
 ]

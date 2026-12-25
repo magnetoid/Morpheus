@@ -92,7 +92,13 @@ def scan_abandoned_carts(self) -> dict:
         scanned += 1
         meta = dict(getattr(cart, 'metadata', {}) or {})
         if meta.get('abandoned_emitted'):
-            continue
+            # Something was added after the last time it was left: once that
+            # has gone quiet too, it is left again, with its reminders unsent.
+            # A customer keeps one cart, so without this it was reminded once.
+            added = _last_added(cart)
+            if added is None or added <= _drip_anchor(cart, None) or added >= cutoff:
+                continue
+            meta.pop('recovery_drip_sent', None)
         email = _cart_email(cart)
         if cfg['require_email'] and not email:
             continue
@@ -146,6 +152,18 @@ def _has_marketing_consent(cart) -> bool:
         logger.warning('cart_abandonment: consent lookup failed: %s', e)
         return False
     return bool(latest and latest.marketing)
+
+
+#: A reminder this late is not sent: switching recovery on, or a worker that was
+#: down, must not mail carts left long ago.
+MAX_LATE_MINUTES = 3 * 24 * 60
+
+
+def _last_added(cart):
+    """When the newest line was put in the cart, or None for an empty one."""
+    from django.db.models import Max
+
+    return cart.items.aggregate(latest=Max('added_at'))['latest']
 
 
 def _drip_anchor(cart, now):
@@ -236,7 +254,10 @@ def _drip_cart(cart, now, cfg, send_templated_email) -> int:
     from plugins.installed.orders.models import Cart
 
     email = _cart_email(cart)
-    if not email:
+    added = _last_added(cart)
+    # Something added after the cart was left: the shopper came back, so no
+    # reminder about the old visit. The scan starts it over once it is left again.
+    if not email or (added is not None and added > _drip_anchor(cart, now)):
         return 0
 
     # Honour a one-click unsubscribe: this is consent-gated marketing, so a
@@ -246,7 +267,8 @@ def _drip_cart(cart, now, cfg, send_templated_email) -> int:
     unsubscribe_url = recovery_unsubscribe_url(email)
     headers = unsubscribe_headers(email)
 
-    age_minutes = (now - _drip_anchor(cart, now)).total_seconds() / 60
+    anchor = _drip_anchor(cart, now)
+    age_minutes = (now - anchor).total_seconds() / 60
 
     # Never iterate past the steps that actually have a template — a delay
     # with no matching cart_recovery_N template would send nothing yet still
@@ -254,10 +276,14 @@ def _drip_cart(cart, now, cfg, send_templated_email) -> int:
     max_steps = min(len(cfg['step_delays_minutes']), len(_RECOVERY_SUBJECTS))
 
     from morpheus.core import site_base_url
+    from plugins.installed.cart_abandonment.services import recovery_cart_url
 
-    cart_url = f'{site_base_url().rstrip("/")}/cart/'
+    cart_url = (
+        recovery_cart_url(cart)
+        if cart.customer_id is None
+        else (f'{site_base_url().rstrip("/")}/cart/')
+    )
 
-    consent_ok = None  # lazily resolved once per cart
     sent_now = 0
     with transaction.atomic():
         # Re-load under a row lock and re-read the sent-list inside it, so a
@@ -269,31 +295,29 @@ def _drip_cart(cart, now, cfg, send_templated_email) -> int:
         meta = dict(getattr(locked, 'metadata', {}) or {})
         already = list(meta.get('recovery_drip_sent', []))
 
-        for i in range(max_steps):
-            delay = cfg['step_delays_minutes'][i]
-            if i in already:
-                continue
-            if age_minutes < delay:
-                continue
-            if cfg['require_marketing_consent']:
-                if consent_ok is None:
-                    consent_ok = _has_marketing_consent(locked)
-                if not consent_ok:
-                    continue
-            subject = _RECOVERY_SUBJECTS[i]
+        delays = cfg['step_delays_minutes']
+        due = [i for i in range(max_steps) if i not in already and age_minutes >= delays[i]]
+        if not due:
+            return 0
+        # One email a pass, the latest that is due: a cart three delays old got
+        # all three at once. The steps it overtook are not sent later either.
+        step = due[-1]
+        if age_minutes - delays[step] > MAX_LATE_MINUTES:
+            step = None
+        elif cfg['require_marketing_consent'] and not _has_marketing_consent(locked):
+            # Not marked: consent given later still gets this reminder.
+            return 0
+        if step is not None:
             send_templated_email(
-                key=f'cart_recovery_{i + 1}',
+                key=f'cart_recovery_{step + 1}',
                 to=email,
-                subject=subject,
+                subject=_RECOVERY_SUBJECTS[step],
                 ctx={'cart': locked, 'cart_url': cart_url, 'unsubscribe_url': unsubscribe_url},
                 headers=headers,
             )
-            already.append(i)
-            sent_now += 1
-
-        if sent_now:
-            meta['recovery_drip_sent'] = already
-            locked.metadata = meta
-            locked.save(update_fields=['metadata'])
+            sent_now = 1
+        meta['recovery_drip_sent'] = sorted({*already, *due})
+        locked.metadata = meta
+        locked.save(update_fields=['metadata'])
 
     return sent_now

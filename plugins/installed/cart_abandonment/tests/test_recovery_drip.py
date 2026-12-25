@@ -50,6 +50,8 @@ class CartRecoveryDripTests(TestCase):
             # cart reads as abandoned.
             old = timezone.now() - timedelta(minutes=age_minutes)
             Cart.objects.filter(pk=cart.pk).update(updated_at=old)
+            # The line was in the cart before it was left.
+            CartItem.objects.filter(cart=cart).update(added_at=old)
             cart.refresh_from_db()
         return cart
 
@@ -94,18 +96,15 @@ class CartRecoveryDripTests(TestCase):
 
     def test_step2_only_after_delay2(self):
         self._consent(marketing=True)
-        # Age past step 2 (1440) but not step 3 (4320): both step 1 and 2 due.
+        # Age past step 2 (1440) but not step 3 (4320): steps 1 and 2 are due,
+        # and one email goes out, the later one. Step 1 is not sent afterwards.
         cart = self._cart(age_minutes=1500)
         self._run()
-        subjects = sorted(m.subject for m in mail.outbox)
-        self.assertEqual(
-            subjects,
-            ['You left items in your cart', 'Your cart is still waiting'],
-        )
-        # Both steps recorded exactly once — a re-send of step 1 would show up
-        # here as a duplicated index.
+        self.assertEqual([m.subject for m in mail.outbox], ['Your cart is still waiting'])
         cart.refresh_from_db()
         self.assertEqual(cart.metadata.get('recovery_drip_sent'), [0, 1])
+        self._run()
+        self.assertEqual(len(mail.outbox), 1)
 
     # ── (c) idempotency ───────────────────────────────────────────────────────
 
@@ -162,18 +161,20 @@ class CartRecoveryDripTests(TestCase):
         """
         from unittest import mock
 
-        # Old enough that ALL four configured delays have elapsed.
-        cart = self._cart(age_minutes=99999)
+        # All four configured delays have elapsed, the third only just.
+        cart = self._cart(age_minutes=5000)
         cfg = {
             'recovery_enabled': True,
-            'step_delays_minutes': [60, 1440, 4320, 9999],
+            'step_delays_minutes': [60, 1440, 4320, 4500],
             'require_marketing_consent': False,
         }
         with mock.patch('plugins.installed.cart_abandonment.tasks._config', return_value=cfg):
             self._run()
 
-        # Exactly the 3 templated steps shipped — not the phantom 4th.
-        self.assertEqual(len(mail.outbox), 3)
+        # The last templated step shipped, not the phantom 4th.
+        self.assertEqual(
+            [m.subject for m in mail.outbox], ["Last chance — your cart's about to expire"]
+        )
         cart.refresh_from_db()
         sent = cart.metadata.get('recovery_drip_sent')
         self.assertEqual(sent, [0, 1, 2])

@@ -468,6 +468,13 @@ class MorpheusEvents:
     ORDER_CANCELLED = 'order.cancelled'
     ORDER_FULFILLED = 'order.fulfilled'
     ORDER_DELIVERED = 'order.delivered'
+    # ORDER_RECEIVED    — kwargs: order=Order. An order the store should now
+    #                      act on: paid, its card held, or placed with an
+    #                      offline method. Fired once per order by
+    #                      orders/alerts.py:announce. Subscribers: the staff
+    #                      bell (notifications_center), the store's new-order
+    #                      email (orders).
+    ORDER_RECEIVED = 'order.received'
     FULFILLMENT_CREATED = 'fulfillment.created'
     FULFILLMENT_TRACKING_ADDED = 'fulfillment.tracking_added'
     ORDER_WITHDRAWAL_REQUESTED = 'order.withdrawal_requested'

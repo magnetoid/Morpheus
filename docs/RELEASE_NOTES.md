@@ -15,6 +15,17 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.238.5 — 2026-12-25
+
+**Emails that work, and an alert for new orders**
+
+- The review-request email's link now opens the product's reviews. It used to lead to an error page.
+- Cart recovery sends one reminder at a time and none for carts left long ago, so switching it on no longer mails old carts three emails at once. A cart that is filled again later is reminded again. A guest's reminder links to their own cart, so it opens on another device.
+- Back in stock: someone who asks again after an email is told again at the next restock, and an email that could not be sent is tried again instead of being marked sent.
+- The win-back email no longer talks about books on stores that sell something else.
+- Staff now see each new order in the bell. A new orders setting, 'Email new orders to', also emails an address you name. Card orders are announced once paid or held, cash-on-delivery and bank-transfer orders when placed.
+- The email template editor's tick now reads 'Use this text': while unticked the email is still sent with its default text, as it always was.
+
 ## v0.238.4 — 2026-12-24
 
 **Money that adds up: late payments, refund tax, equal refunds, refunded status**

@@ -40,6 +40,8 @@ class GuestRecoveryTests(TestCase):
         )
         old = timezone.now() - timedelta(minutes=age_minutes)
         Cart.objects.filter(pk=cart.pk).update(updated_at=old)
+        # The line was in the cart before it was left.
+        CartItem.objects.filter(cart=cart).update(added_at=old)
         cart.refresh_from_db()
         return cart
 

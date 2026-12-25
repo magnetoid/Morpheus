@@ -319,7 +319,7 @@ def send_winback(customer) -> bool:
     send_templated_email(
         'newsletter_winback',
         to=email,
-        subject='We saved some books for you',
+        subject='It has been a while',
         ctx={
             'customer': customer,
             'first_name': (getattr(customer, 'first_name', '') or '').strip(),

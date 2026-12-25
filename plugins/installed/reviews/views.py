@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods
 
 
 def _bought(user, product) -> bool:
@@ -22,9 +22,20 @@ def _bought(user, product) -> bool:
     )
 
 
-@login_required
-@require_POST
+@require_http_methods(['GET', 'POST'])
 def add_review(request, product_id):
+    """A GET (the review-request email's link) opens the product's reviews,
+    where the form is; a POST goes to ``_submit_review``."""
+    if request.method == 'GET':
+        from plugins.installed.catalog.models import Product
+
+        slug = Product.objects.filter(id=product_id).values_list('slug', flat=True).first()
+        return redirect(f'/products/{slug}/#reviews' if slug else '/products/')
+    return _submit_review(request, product_id)
+
+
+@login_required
+def _submit_review(request, product_id):
     """Submit a review for a product. Redirects back to the PDP.
 
     Approved reviews feed the product's rating in structured data, a public

@@ -19,4 +19,4 @@ The reminder sequence is on by default. Open [Cart recovery](settings:cart_aband
 
 ## Good to know
 
-A shopper needs a reachable email address to be sent a reminder — by default, carts with none are skipped. Every reminder carries a one-click unsubscribe link; a shopper who uses it never gets another cart-recovery email. The store checks for newly abandoned carts every 30 minutes and checks whether a reminder is due every 15 minutes.
+A shopper needs a reachable email address to be sent a reminder — by default, carts with none are skipped. Every reminder carries a one-click unsubscribe link; a shopper who uses it never gets another cart-recovery email. A cart gets one reminder at a time, and none for a cart left more than three days past a reminder's time, so switching this on does not mail old carts. A cart filled again later is reminded again. A guest's reminder links to their cart, so it opens on another device for 30 days. The store checks for newly abandoned carts every 30 minutes and checks whether a reminder is due every 15 minutes.

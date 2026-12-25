@@ -104,6 +104,10 @@ class OrdersPlugin(Plugin):
             events.CUSTOMER_EMAIL_VERIFIED, self.on_customer_email_verified, priority=30
         )
         self.register_hook(events.PAYMENT_FAILED, self.on_payment_failed, priority=30)
+        # The store hears of an order once it should act on it (alerts.py).
+        self.register_hook(events.ORDER_PAID, self.on_order_to_announce, priority=85)
+        self.register_hook(events.ORDER_PLACED, self.on_order_placed_announce, priority=85)
+        self.register_hook(events.ORDER_RECEIVED, self.on_order_received_email, priority=50)
         # After every other subscriber, which may still read 'paid'.
         self.register_hook(events.PAYMENT_REFUNDED, self.on_payment_refunded_status, priority=95)
         # Editing a placed order's goods (editing.py): its own screen, reached
@@ -365,6 +369,17 @@ class OrdersPlugin(Plugin):
                         'streaming begins.'
                     ),
                 },
+                'new_order_email': {
+                    'type': 'string',
+                    'format': 'email',
+                    'default': '',
+                    'title': 'Email new orders to',
+                    'description': (
+                        'An address that gets an email for each order once it is paid, '
+                        'its card is held, or it is placed with cash on delivery or bank '
+                        'transfer. Blank sends none. Staff also see new orders in the bell.'
+                    ),
+                },
                 'allow_guest_checkout': {
                     'type': 'boolean',
                     'default': True,
@@ -510,6 +525,42 @@ class OrdersPlugin(Plugin):
             store_credit.recredit_cancelled_order(order)
         except Exception:  # noqa: BLE001 — never block a cancel
             logger.warning('orders: store credit re-credit on cancel failed', exc_info=True)
+
+    def on_order_to_announce(self, order=None, **kwargs):
+        if order is not None:
+            from plugins.installed.orders.alerts import announce  # noqa: PLC0415
+
+            announce(order)
+
+    def on_order_placed_announce(self, order=None, **kwargs):
+        """ORDER_PLACED: only an order paid later is announced now; a card
+        order waits for its payment."""
+        if order is None:
+            return
+        from plugins.installed.orders.alerts import announce  # noqa: PLC0415
+        from plugins.installed.orders.offline import is_offline  # noqa: PLC0415
+
+        if is_offline(order):
+            announce(order)
+
+    def on_order_received_email(self, order=None, **kwargs):
+        if order is not None:
+            from plugins.installed.orders.alerts import send_email  # noqa: PLC0415
+
+            send_email(order)
+
+    def contribute_email_templates(self) -> list:
+        from morpheus.app import EmailTemplateDef  # noqa: PLC0415
+
+        return [
+            EmailTemplateDef(
+                key='order_received_staff',
+                label='New order (to the store)',
+                default_subject='New order #{{ order.order_number }}',
+                group='Orders',
+                description='Sent to the address under "Email new orders to" when an order arrives.',
+            )
+        ]
 
     def on_payment_refunded_status(self, order=None, **kwargs):
         """PAYMENT_REFUNDED: the order's payment status says what went back."""
