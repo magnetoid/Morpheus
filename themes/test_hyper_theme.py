@@ -166,9 +166,12 @@ class HyperPageTests(TestCase):
         html = self.client.get('/').content.decode()
         self.assertIn('data-hero-photo', html)
         self.assertIn('hyper/hero-2000', html)  # the theme's own photo until one is chosen
+        self.assertIn('hyper/hero-b-2000', html)  # and its second, which fades in over it
+        self.assertIn('hx-swap', html)
         self.set_config(hero_image_url='/media/banner.jpg')
         html = self.client.get('/').content.decode()
         self.assertNotIn('hyper/hero-2000', html)
+        self.assertNotIn('hyper/hero-b-2000', html)
         self.assertIn('banner', html)
 
     def test_the_home_sections_reveal_as_they_scroll_in(self):

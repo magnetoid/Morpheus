@@ -19,6 +19,8 @@ buying, never of health.
      darkened on the side the words sit so they stay readable. */
   .hx-hero { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; min-height: clamp(30rem, 72vh, 46rem); padding: clamp(3rem, 7vw, 5rem) 0; background: var(--navy); color: #fff; }
   .hx-hero__photo, .hx-hero__photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+  /* The theme's second photo: it fades in over the first and out again. Without motion it stays hidden. */
+  .hx-hero__photo .hx-hero__next { opacity: 0; }
   .hx-hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(11, 27, 51, .82) 0%, rgba(11, 27, 51, .55) 45%, rgba(11, 27, 51, .05) 85%); }
   @media (max-width: 759px) { .hx-hero::after { background: linear-gradient(180deg, rgba(11, 27, 51, .35) 0%, rgba(11, 27, 51, .85) 70%); } .hx-hero { align-items: flex-end; } }
   .hx-hero .wrap { width: 100%; }
@@ -70,6 +72,7 @@ buying, never of health.
      settles from a slight zoom; cards answer the pointer. All of it is CSS, so it runs
      without scripts, and none of it for a visitor who asks for less motion. */
   @keyframes hx-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes hx-swap { 0%, 42% { opacity: 0; } 50%, 92% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes hx-settle { from { transform: scale(1.06); } to { transform: none; } }
   @keyframes hx-dot { 0% { transform: scale(0); } 70% { transform: scale(1.35); } 100% { transform: scale(1); } }
   @media (prefers-reduced-motion: no-preference) {
@@ -78,6 +81,7 @@ buying, never of health.
     .hx-hero__in > :nth-child(3) { animation-delay: 160ms; }
     .hx-hero__in > :nth-child(4) { animation-delay: 240ms; }
     .hx-hero__photo img { animation: hx-settle 1600ms var(--ease-out) both; }
+    .hx-hero__photo .hx-hero__next { animation: hx-swap 16s ease-in-out infinite; }
     .hx-for li, .hx-step, .hx-tech__item { transition: transform var(--motion-med) var(--ease-out), border-color var(--motion-med) var(--ease-out), background var(--motion-med) var(--ease-out); }
     .hx-for li:hover, .hx-step:hover { transform: translateY(-3px); }
     .hx-for li:hover { border-color: var(--accent); }
@@ -155,7 +159,7 @@ buying, never of health.
 
 {% block content %}
 {% load static %}<section class="hx-hero">
-  <div class="hx-hero__photo" data-hero-photo>{% if theme_config.hero_image_url %}{% seo_responsive_image theme_config.hero_image_url alt="" widths="960,1400,2000" sizes="100vw" priority=True %}{% else %}<img src="{% static 'hyper/hero-2000.jpg' %}" srcset="{% static 'hyper/hero-1200.jpg' %} 1200w, {% static 'hyper/hero-2000.jpg' %} 2000w" sizes="100vw" width="2000" height="1125" alt="" fetchpriority="high" decoding="async">{% endif %}</div>
+  <div class="hx-hero__photo" data-hero-photo>{% if theme_config.hero_image_url %}{% seo_responsive_image theme_config.hero_image_url alt="" widths="960,1400,2000" sizes="100vw" priority=True %}{% else %}<img src="{% static 'hyper/hero-2000.jpg' %}" srcset="{% static 'hyper/hero-1200.jpg' %} 1200w, {% static 'hyper/hero-2000.jpg' %} 2000w" sizes="100vw" width="2000" height="1125" alt="" fetchpriority="high" decoding="async"><img class="hx-hero__next" src="{% static 'hyper/hero-b-2000.jpg' %}" srcset="{% static 'hyper/hero-b-1200.jpg' %} 1200w, {% static 'hyper/hero-b-2000.jpg' %} 2000w" sizes="100vw" width="2000" height="1125" alt="" loading="lazy" decoding="async">{% endif %}</div>
   <div class="wrap hx-hero__in">
     <p class="eyebrow">{% translate "Hyperbaric chambers" %}</p>
     <h1 class="display display-l" style="margin-top:.75rem">{% if theme_config.hero_headline %}{{ theme_config.hero_headline }}{% else %}{% translate "Hyperbaric chambers, chosen with you." %}{% endif %}</h1>
