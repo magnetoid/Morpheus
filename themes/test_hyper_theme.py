@@ -332,6 +332,15 @@ class HyperRangeTests(TestCase):
                 )  # fmt: skip
         self.html = self.client.get('/').content.decode()
 
+    def test_a_line_past_the_first_eight_categories_still_gets_its_card(self):
+        from django.core.cache import cache
+
+        for n in range(9):
+            Category.objects.create(name=f'Aa empty {n}', slug=f'aa-empty-{n}')
+        cache.clear()
+        html = self.client.get('/').content.decode()
+        self.assertIn('data-line="pemf"', html)
+
     def test_the_headline_names_more_than_chambers(self):
         self.assertIn('recovery equipment', self.html[: self.html.index('</h1>')].split('<h1')[1])
 

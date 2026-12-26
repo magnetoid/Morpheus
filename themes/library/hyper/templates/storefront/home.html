@@ -272,7 +272,7 @@ buying, never of health.
 {% endblock %}
 
 {% block content %}
-{% load static %}{% load catalog_lines %}{% category_cards categories as lines %}<section class="hx-hero" data-hero data-slide="1">
+{% load static %}{% load catalog_lines %}{% category_cards catalog_nav_categories as lines %}<section class="hx-hero" data-hero data-slide="1">
   <div class="hx-hero__photo" data-hero-photo>{% if theme_config.hero_image_url %}{% seo_responsive_image theme_config.hero_image_url alt="" widths="960,1400,2000" sizes="100vw" priority=True %}{% else %}<img class="hx-photo hx-photo--a is-on" data-hero-image src="{% static 'hyper/hero-2000.jpg' %}" srcset="{% static 'hyper/hero-1200.jpg' %} 1200w, {% static 'hyper/hero-2000.jpg' %} 2000w" sizes="100vw" width="2000" height="1125" alt="" fetchpriority="high" decoding="async"><img class="hx-photo hx-photo--b" data-hero-image src="{% static 'hyper/hero-b-2000.jpg' %}" srcset="{% static 'hyper/hero-b-1200.jpg' %} 1200w, {% static 'hyper/hero-b-2000.jpg' %} 2000w" sizes="100vw" width="2000" height="1125" alt="" loading="lazy" decoding="async"><img class="hx-photo hx-photo--c" data-hero-image src="{% static 'hyper/hero-c-2000.jpg' %}" srcset="{% static 'hyper/hero-c-1200.jpg' %} 1200w, {% static 'hyper/hero-c-2000.jpg' %} 2000w" sizes="100vw" width="2000" height="1125" alt="" loading="lazy" decoding="async">{% endif %}</div>
   <div class="wrap hx-hero__in">
     <div class="hx-hero__panel is-on" data-hero-panel>
