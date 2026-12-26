@@ -22,6 +22,15 @@ logger = logging.getLogger(__name__)
 
 
 class AccountAdapter(DefaultAccountAdapter):
+    def get_client_ip(self, request):
+        """The address allauth's own limits count (failed sign-ins, sign-ups,
+        password resets). Its default is the peer, which behind the proxies is
+        one address for every visitor, so a few failed sign-ins locked everyone
+        out of password sign-in."""
+        from core.ratelimit import client_ip_address
+
+        return client_ip_address(request) or super().get_client_ip(request)
+
     def pre_login(self, request, user, **kwargs):
         response = super().pre_login(request, user, **kwargs)
         if response:

@@ -418,6 +418,13 @@ or step, the lines below it the answer or detail). A field the object's page doe
 language it cannot go into (its own, or the default), is refused rather than stored. Pass
 `machine_translated: true` for machine output; the shop then marks it as AI-written (EU AI Act Art. 50).
 
+**Pages and journal articles** (since v0.239.2) are written the same way: a token on `/mcp/admin/v1/`
+with `cms.read` / `cms.write` is offered `cms.get_page`, `cms.create_page` and `cms.update_page`
+(tick the two writes in the token's approvals). `is_journal: true` files a page in the journal;
+`state: published` puts it live at `/p/<slug>/`. Until then a token could list pages and publish
+them, and never write one. Since v0.239.3 the same token is offered the menu tools (`cms.menus`,
+`cms.save_menu`, `cms.save_menu_item`, `cms.remove_menu_item`).
+
 GraphQL also exposes `enabledLanguages` (the store's languages). The same Bearer token works
 from MCP or GraphQL; the merchant grants `i18n.read`/`i18n.write` when minting the token. A
 translation is shown to shoppers only once every field of the object that has text is translated

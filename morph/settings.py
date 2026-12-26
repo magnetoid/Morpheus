@@ -43,7 +43,7 @@ MORPHEUS_THEMES_DIR = BASE_DIR / 'themes' / 'library'
 MORPHEUS_ACTIVE_THEME = config('MORPHEUS_ACTIVE_THEME', default='dot_books')
 
 # Display version next to the logo in the admin sidebar.
-MORPHEUS_VERSION = config('MORPHEUS_VERSION', default='v0.238.5')
+MORPHEUS_VERSION = config('MORPHEUS_VERSION', default='v0.240.1')
 
 # The release stage shown beside the version (the dashboard, the README badge, the
 # GitHub Release title) while Morpheus is not finalized; '' once it is. The version
@@ -777,6 +777,8 @@ CORS_ALLOW_HEADERS = (*_cors_default_headers, 'x-customer-token', 'x-cart-token'
 # ── GraphQL hardening ─────────────────────────────────────────────────────────
 GRAPHQL_MAX_QUERY_DEPTH = config('GRAPHQL_MAX_QUERY_DEPTH', default=10, cast=int)
 GRAPHQL_MAX_ALIASES = config('GRAPHQL_MAX_ALIASES', default=15, cast=int)
+# Fields one request may ask for, each fragment counted where it is used.
+GRAPHQL_MAX_FIELDS = config('GRAPHQL_MAX_FIELDS', default=2500, cast=int)
 # Block `__schema` / `__type` discovery in prod. Override only if you need
 # to ship a public IDE.
 GRAPHQL_DISABLE_INTROSPECTION_IN_PROD = config(

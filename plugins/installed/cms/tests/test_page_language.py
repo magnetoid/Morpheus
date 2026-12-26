@@ -18,8 +18,9 @@ from django.test import Client, TestCase, override_settings
 from django.utils import timezone, translation
 
 from core.i18n.services import content_languages, set_translation
+from morpheus.core import ToolError
 from plugins.installed.cms.models import Page
-from plugins.installed.cms.services import journal_dict, journal_pages
+from plugins.installed.cms.services import journal_dict, journal_pages, link_translation
 
 BILINGUAL = {'LANGUAGES': [('en', 'English'), ('sr', 'Srpski')], 'LANGUAGE_CODE': 'en'}
 
@@ -147,6 +148,163 @@ class JournalLanguageTests(TestCase):
             self.assertEqual(self._switch_target('/journal/kotor-guide/', 'fr'), '/fr/journal/')
             self.assertEqual(self._switch_target('/sr/journal/kotor-guide/', 'fr'), '/fr/journal/')
 
+    # ── two articles, one the translation of the other (v0.240.0) ──
+
+    THREE = {'LANGUAGES': [*BILINGUAL['LANGUAGES'], ('fr', 'Français')]}
+
+    def _link(self):
+        link_translation(self.serbian, 'kotor-guide')
+        self.serbian.save()
+
+    def _alternates(self, path):
+        head = self._get(path).content.decode().split('</head>', 1)[0]
+        tags = re.findall(r'<link[^>]*hreflang=[^>]*>', head)
+        return {
+            re.search(r'hreflang="([^"]*)"', t).group(1): re.search(r'href="([^"]*)"', t).group(1)
+            for t in tags
+        }
+
+    def test_the_switcher_opens_the_linked_translation(self):
+        self._link()
+        self.assertEqual(
+            self._switch_target('/journal/kotor-guide/', 'sr'), '/sr/journal/vodic-za-kotor/'
+        )
+        self.assertEqual(
+            self._switch_target('/sr/journal/vodic-za-kotor/', 'en'), '/journal/kotor-guide/'
+        )
+
+    def test_a_third_language_still_opens_its_journal(self):
+        self._link()
+        with self.settings(**self.THREE):
+            self.assertEqual(self._switch_target('/journal/kotor-guide/', 'fr'), '/fr/journal/')
+
+    def test_both_articles_name_the_same_alternates(self):
+        self.assertEqual(self._alternates('/journal/kotor-guide/'), {})
+        self._link()
+        both = {
+            'en': 'http://testserver/journal/kotor-guide/',
+            'sr': 'http://testserver/sr/journal/vodic-za-kotor/',
+            'x-default': 'http://testserver/journal/kotor-guide/',
+        }
+        self.assertEqual(self._alternates('/journal/kotor-guide/?utm_source=x'), both)
+        self.assertEqual(self._alternates('/sr/journal/vodic-za-kotor/'), both)
+
+    def test_two_translations_know_each_other(self):
+        french = _post('guide-de-kotor', 'Guide de Kotor', language='fr')
+        with self.settings(**self.THREE):
+            self._link()
+            link_translation(french, 'vodic-za-kotor')  # a translation stands for its original
+            french.save()
+            self.assertEqual(french.translation_of, self.english)
+            self.assertEqual(
+                self._switch_target('/sr/journal/vodic-za-kotor/', 'fr'),
+                '/fr/journal/guide-de-kotor/',
+            )
+
+    def test_an_original_that_becomes_a_translation_brings_its_own_along(self):
+        french = _post('guide-de-kotor', 'Guide de Kotor', language='fr')
+        with self.settings(**self.THREE):
+            link_translation(french, 'vodic-za-kotor')
+            french.save()
+            self._link()
+        french.refresh_from_db()
+        self.assertEqual(french.translation_of, self.english)
+
+    def test_linking_back_changes_nothing(self):
+        self._link()
+        link_translation(self.english, 'vodic-za-kotor')
+        self.english.save()
+        self.english.refresh_from_db()
+        self.assertIsNone(self.english.translation_of)
+
+    def test_an_article_that_is_not_live_is_not_offered(self):
+        self._link()
+        for change in (
+            {'state': 'draft'},
+            {'publish_at': timezone.now() + datetime.timedelta(days=1)},
+            {'metadata': {}},
+        ):
+            before = {k: getattr(self.serbian, k) for k in change}
+            rows = Page.objects.filter(pk=self.serbian.pk)
+            rows.update(**change)
+            with self.subTest(change=change):
+                self.assertEqual(self._alternates('/journal/kotor-guide/'), {})
+                self.assertEqual(self._switch_target('/journal/kotor-guide/', 'sr'), '/sr/journal/')
+            rows.update(**before)
+
+    def test_what_cannot_be_linked_says_why(self):
+        _post('kotor-food', 'Kotor food')
+        for slug, why in (
+            ('nowhere', 'no page'),
+            ('kotor-food', 'same language'),
+            ('kotor-guide', 'itself'),
+        ):
+            with self.subTest(slug=slug), self.assertRaisesRegex(ValueError, why):
+                link_translation(self.english, slug)
+        self._link()
+        second = _post('jos-jedan-vodic', 'Još jedan vodič', language='sr')
+        with self.assertRaisesRegex(ValueError, 'vodic-za-kotor.*same language'):
+            link_translation(second, 'kotor-guide')
+
+    def test_unlinking_and_deleting_leave_the_articles(self):
+        self._link()
+        link_translation(self.serbian, '')
+        self.serbian.save()
+        self.assertEqual(self._alternates('/journal/kotor-guide/'), {})
+        self._link()
+        self.english.delete()
+        self.serbian.refresh_from_db()
+        self.assertIsNone(self.serbian.translation_of)
+
+    def test_a_reviewed_translation_wins_over_a_linked_article(self):
+        self._link()
+        self._translate_the_english_post()
+        self.assertEqual(
+            self._switch_target('/journal/kotor-guide/', 'sr'), '/sr/journal/kotor-guide/'
+        )
+
+    def test_alternates_agree_when_a_linked_language_is_translated_as_well(self):
+        # The English post is readable in Serbian itself: it and the Serbian article
+        # must not both claim to be the Serbian page of the same group.
+        self._link()
+        self._translate_the_english_post()
+        english = {
+            'en': 'http://testserver/journal/kotor-guide/',
+            'sr': 'http://testserver/sr/journal/kotor-guide/',
+            'x-default': 'http://testserver/journal/kotor-guide/',
+        }
+        self.assertEqual(self._alternates('/journal/kotor-guide/'), english)
+        self.assertEqual(self._alternates('/sr/journal/kotor-guide/'), english)
+        self.assertEqual(self._alternates('/sr/journal/vodic-za-kotor/'), {})
+        # The reader still gets from the Serbian article to the English one.
+        self.assertEqual(
+            self._switch_target('/sr/journal/vodic-za-kotor/', 'en'), '/journal/kotor-guide/'
+        )
+
+    def test_every_page_of_a_group_names_the_same_page_per_language(self):
+        french = _post('guide-de-kotor', 'Guide de Kotor', language='fr')
+        with self.settings(**self.THREE):
+            self._link()
+            link_translation(french, 'kotor-guide')
+            french.save()
+            self._translate_the_english_post()
+            english = self._alternates('/journal/kotor-guide/')
+            self.assertEqual(english['sr'], 'http://testserver/sr/journal/kotor-guide/')
+            self.assertEqual(english['fr'], 'http://testserver/fr/journal/guide-de-kotor/')
+            self.assertEqual(self._alternates('/fr/journal/guide-de-kotor/'), english)
+            self.assertEqual(self._alternates('/sr/journal/kotor-guide/'), english)
+
+    def test_the_switcher_never_leaves_the_store(self):
+        fields = {
+            'language': 'sr',
+            'next': '/journal/kotor-guide/',
+            'next_languages': 'en',
+            'next_otherwise': '/journal/',
+            'next_in_sr': 'https://evil.example/',
+        }
+        response = Client().post('/i18n/setlang/', fields)
+        self.assertNotIn('evil', response.headers['Location'])
+
     def test_the_index_pages(self):
         cache.clear()
         english = Client().get('/journal/').content.decode()
@@ -233,3 +391,48 @@ class PageFormLanguageTests(TestCase):
         self.page.refresh_from_db()
         self.assertEqual(self.page.language, 'sr')
         self.assertEqual(get_page_tool.invoke({'slug': 'about-kotor'}).output['language'], 'sr')
+
+    def test_the_editor_links_a_translation(self):
+        self.page = _post('o-kotoru', 'O Kotoru', language='sr')
+        _post('kotor-in-short', 'Kotor in short')
+        url = f'/dashboard/cms/pages/{self.page.id}/edit/'
+        self.assertIn('name="translation_of"', self.client.get(url).content.decode())
+        self._post_form(slug='o-kotoru', language='sr', translation_of='kotor-in-short')
+        self.page.refresh_from_db()
+        self.assertEqual(self.page.translation_of.slug, 'kotor-in-short')
+        self.assertIn('value="kotor-in-short"', self.client.get(url).content.decode())
+        # A form that does not send it keeps the link; an empty one removes it.
+        self._post_form(slug='o-kotoru')
+        self.page.refresh_from_db()
+        self.assertEqual(self.page.translation_of.slug, 'kotor-in-short')
+        self._post_form(slug='o-kotoru', translation_of='')
+        self.page.refresh_from_db()
+        self.assertIsNone(self.page.translation_of)
+
+    def test_a_wrong_link_is_said_and_nothing_is_saved(self):
+        response = self._post_form(title='New title', translation_of='nowhere')
+        self.assertEqual(response.status_code, 200)
+        form = response.content.decode()
+        self.assertIn('value="nowhere"', form)
+        self.assertIn('value="New title"', form)
+        self.assertTrue(any('no page' in str(m) for m in response.context['messages']))
+        self.page.refresh_from_db()
+        self.assertEqual(self.page.title, 'About Kotor')
+
+    def test_the_agent_tools_link_a_translation(self):
+        from plugins.installed.cms import agent_tools as tools
+
+        text = {'title': 'O Kotoru', 'body': '<p>Tekst.</p>', 'language': 'sr', 'confirmed': True}
+        tools.create_page_tool.invoke({**text, 'translation_of': 'about-kotor'})
+
+        def linked():
+            return tools.get_page_tool.invoke({'slug': 'o-kotoru'}).output['translation_of']
+
+        self.assertEqual(linked(), 'about-kotor')
+        change = {'slug': 'o-kotoru', 'confirmed': True}
+        tools.update_page_tool.invoke({**change, 'title': 'O Kotoru ukratko'})
+        self.assertEqual(linked(), 'about-kotor')
+        with self.assertRaises(ToolError):
+            tools.update_page_tool.invoke({**change, 'translation_of': 'nowhere'})
+        tools.update_page_tool.invoke({**change, 'translation_of': ''})
+        self.assertEqual(linked(), '')

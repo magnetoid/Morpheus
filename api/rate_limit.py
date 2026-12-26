@@ -1,65 +1,81 @@
+"""The limiter for /graphql and /api: a fixed one-minute window per caller.
+
+Who a caller is:
+
+* without a token, the visitor's address (``core.ratelimit.client_ip``, the one
+  rule every limiter reads), ``ANON_LIMIT`` a minute;
+* with a Bearer token, that token (``TOKEN_LIMIT`` a minute) and also the
+  address it came from, counted over all its tokens. The header is not checked
+  here, so without the second count every made-up token would be a new
+  allowance.
+
+It fails open: a cache that is down or answers nothing lets the call through,
+because a broken Redis must not take the API down with it.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import logging
 import time
 
 from django.core.cache import cache
 from django.http import JsonResponse
 
+from core.ratelimit import client_ip
+
+logger = logging.getLogger('morpheus.ratelimit')
+
+WINDOW_SECONDS = 60
+
 
 class RateLimitMiddleware:
-    """
-    Enterprise Redis-backed Rate Limiting Middleware.
-    Protects the GraphQL and Agent API endpoints from abuse, bot traffic,
-    and runaway AI agent loops.
-
-    Applies a simple sliding window / token bucket approximation.
-    Agents authenticated via Authorization Header get higher limits than anonymous IPs.
-    """
+    ANON_LIMIT = 100
+    TOKEN_LIMIT = 600
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
-        # We only limit GraphQL and Agent API routes, static assets are skipped
+        # Only GraphQL and the agent API are counted here.
         if not request.path.startswith('/graphql') and not request.path.startswith('/api'):
             return self.get_response(request)
 
-        auth_header = request.headers.get('Authorization')
-        client_ip = self._get_client_ip(request)
-
-        # Identify client and assign limits
-        if auth_header and auth_header.startswith('Bearer '):
-            # Agent / Auth'd User - e.g., 600 requests per minute
-            client_id = f'agent:{auth_header.split(" ")[1][:20]}'
-            limit = 600
+        address = client_ip(request)
+        auth_header = request.headers.get('Authorization') or ''
+        if auth_header.startswith('Bearer '):
+            token = hashlib.sha256(auth_header[7:].strip().encode()).hexdigest()[:32]
+            buckets = [
+                (f'agent:{token}', self.TOKEN_LIMIT),
+                (f'agent-ip:{address}', self.TOKEN_LIMIT),
+            ]
         else:
-            # Anonymous IP - e.g., 100 requests per minute
-            client_id = f'ip:{client_ip}'
-            limit = 100
+            buckets = [(f'ip:{address}', self.ANON_LIMIT)]
 
-        window_size_seconds = 60
-        current_minute = int(time.time() / window_size_seconds)
-        cache_key = f'ratelimit:{client_id}:{current_minute}'
-
-        # Increment atomic counter in Redis
-        try:
-            requests = cache.incr(cache_key)
-        except ValueError:  # Key doesn't exist yet
-            cache.set(cache_key, 1, timeout=window_size_seconds * 2)
-            requests = 1
-
-        if requests > limit:
-            return JsonResponse(
-                {
-                    'error': 'Rate limit exceeded.',
-                    'code': 'RATE_LIMITED',
-                    'retry_after': window_size_seconds,
-                },
-                status=429,
-            )
-
+        window = int(time.time() / WINDOW_SECONDS)
+        for client_id, limit in buckets:
+            if self._count(f'ratelimit:{client_id}:{window}') > limit:
+                return JsonResponse(
+                    {
+                        'error': 'Rate limit exceeded.',
+                        'code': 'RATE_LIMITED',
+                        'retry_after': WINDOW_SECONDS,
+                    },
+                    status=429,
+                    headers={'Retry-After': str(WINDOW_SECONDS)},
+                )
         return self.get_response(request)
 
-    def _get_client_ip(self, request):
-        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
-        if x_forwarded_for:
-            return x_forwarded_for.split(',')[0].strip()
-        return request.META.get('REMOTE_ADDR')
+    @staticmethod
+    def _count(key: str) -> int:
+        """This call's number in the window; 0 when the cache cannot say."""
+        try:
+            try:
+                count = cache.incr(key)
+            except ValueError:  # no counter yet
+                cache.set(key, 1, timeout=WINDOW_SECONDS * 2)
+                count = 1
+            return int(count or 0)
+        except Exception as e:  # noqa: BLE001 — fail open on a cache outage
+            logger.debug('api ratelimit fail-open: %s', e)
+            return 0

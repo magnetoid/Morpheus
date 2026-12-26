@@ -15,6 +15,62 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.240.1 — 2026-12-26
+
+**Hyper's banner tells a story with each photo**
+
+- On hyper.aispona.com the third banner photo is centred with the whole chamber in view, at every screen size; before, a wide screen cut off its base. Its headline sits above the chamber and its buttons below.
+- Each of the three photos now has its own headline, text and button. When the photo changes, the new headline comes into focus word by word and the photo settles from a slight zoom.
+- Marks under the banner show how long each photo stays, switch between them, and can pause it. On a phone a sideways swipe does the same. A visitor who asks for less motion gets a still banner that changes only when they choose.
+
+## v0.240.0 — 2026-12-25
+
+**Journal articles can be linked as translations of each other**
+
+- A page has a new "Translation of" box (and Linda's page tools the same field): name the original article there when each language has an article of its own.
+- On a linked article the language button opens the other article instead of the journal, and both articles name each other for search engines.
+
+## v0.239.3 — 2026-12-25
+
+**Hyper: a third banner photo and a footer menu you can edit; store tokens manage menus**
+
+- Hyper's home banner rotates three chamber photos in a 24-second round.
+- A menu with the key footer shows in Hyper's footer as a column of links under the menu's name, edited under Content → Menus like the header menu.
+- A store token with the content permissions can read and change menus over MCP.
+
+## v0.239.2 — 2026-12-25
+
+**Hyper: compare the three lines and find the one that fits; store tokens can write pages**
+
+- Hyper's home page has a side-by-side comparison of the three chamber lines and a two-question guide that shows the option that suits, with links to it and to the quote form.
+- Each Hyper chamber page ends with a note on the accessories sold on their own and a link to them.
+- A store token with the content permissions can now create, read and change pages and journal articles over MCP; before, it could only list and publish them.
+
+## v0.239.1 — 2026-12-25
+
+**Hyper: a second chamber photo fades in on the home banner**
+
+- The home banner now alternates between the theme's two chamber photos with a slow fade; visitors who ask for less motion see the first photo only.
+- A banner photo chosen in the theme's settings still replaces both.
+
+## v0.239.0 — 2026-12-25
+
+**Checkout shows delivery and the full total before the button**
+
+- The one-page checkout prices delivery for the address it starts from and again whenever the address or the delivery choice changes, so the total above the button is the one charged and the first press places the order.
+- The total now also stands right above the button, which on a phone used to come before the summary.
+- A form sent with something missing marks the fields and puts the cursor in the first one.
+- A shopper who cancels or fails a PayPal payment lands on the page that pays the order they placed, not in the old three-step checkout with an empty cart.
+
+## v0.238.6 — 2026-12-25
+
+**Hardening: limits count the visitor, GraphQL checks every door, host photos are checked**
+
+- The API limiter and the sign-in limits now count each visitor by their own address; a few failed sign-ins no longer block password sign-in for everyone.
+- The API limiter lets calls through when its counter store is down, where every API call used to fail, and a made-up token no longer gets an allowance of its own.
+- GraphQL's depth, alias and introspection checks apply to every way a query arrives and follow fragments; a request may ask for at most GRAPHQL_MAX_FIELDS fields (2,500).
+- Travel stores: a host's cover and gallery uploads are stored only when they are JPG, PNG, WebP or GIF photos up to 10 MB.
+
 ## v0.238.5 — 2026-12-25
 
 **Emails that work, and an alert for new orders**

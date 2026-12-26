@@ -147,6 +147,40 @@ class HyperPageTests(TestCase):
         self.assertNotIn('7,777', html)
         self.assertNotIn(f'/cart/add/{self.chamber.pk}/', html)
 
+    def test_a_chamber_page_points_at_the_accessories(self):
+        Category.objects.create(name='Accessories', slug='accessories')
+        Product.objects.create(
+            name='Studio chamber', slug='studio-chamber', sku='STU', status='active',
+            price=Money(1, 'EUR'),
+            category=Category.objects.create(name='Studio Chambers', slug='studio-chambers'),
+        )  # fmt: skip
+        html = self.client.get('/products/studio-chamber/').content.decode()
+        self.assertIn('data-goes-with', html)
+        self.assertIn('href="/category/accessories/"', html[html.index('data-goes-with') :])
+        # Not on a product that is no chamber.
+        self.assertNotIn(
+            'data-goes-with', self.client.get('/products/oxy-chamber/').content.decode()
+        )
+
+    def test_the_footer_shows_the_stores_footer_menu(self):
+        from django.core.cache import cache
+
+        from plugins.installed.cms.models import Menu, MenuItem
+        from plugins.installed.cms.services import forget_menus
+
+        self.addCleanup(cache.clear)
+        forget_menus()
+        self.assertNotIn('data-footer-menu', self.client.get('/').content.decode())
+        menu = Menu.objects.create(key='footer', label='Guides')
+        MenuItem.objects.create(
+            menu=menu, label='Planning the room', url='/p/before-it-arrives/', order=1
+        )
+        forget_menus()
+        html = self.client.get('/').content.decode()
+        column = html[html.index('data-footer-menu') :][:600]
+        self.assertIn('Guides', column)
+        self.assertIn('href="/p/before-it-arrives/"', column)
+
     def test_the_other_pages(self):
         for path in ('/products/', '/about/', '/contact/', '/category/home-use/', '/journal/'):
             with self.subTest(path=path):
@@ -162,14 +196,75 @@ class HyperPageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('Ours', response.content.decode())
 
+    @staticmethod
+    def banner(html):
+        """The banner's own markup: the page's script names the same markers."""
+        start = html.index('data-hero data-slide')
+        return html[start : html.index('</section>', start)]
+
     def test_the_banner_photo_sits_behind_the_words(self):
         html = self.client.get('/').content.decode()
         self.assertIn('data-hero-photo', html)
         self.assertIn('hyper/hero-2000', html)  # the theme's own photo until one is chosen
+        self.assertIn('hyper/hero-b-2000', html)  # and its second, which fades in over it
+        self.assertIn('hyper/hero-c-2000', html)  # and a third
+        self.assertEqual(self.banner(html).count('data-hero-image'), 3)
         self.set_config(hero_image_url='/media/banner.jpg')
         html = self.client.get('/').content.decode()
         self.assertNotIn('hyper/hero-2000', html)
+        self.assertNotIn('hyper/hero-b-2000', html)
+        self.assertNotIn('hyper/hero-c-2000', html)
         self.assertIn('banner', html)
+        # One photo keeps one text, and nothing to switch between.
+        self.assertEqual(self.banner(html).count('data-hero-panel'), 1)
+        self.assertNotIn('data-hero-controls', self.banner(html))
+
+    def test_each_banner_photo_has_its_own_words(self):
+        html = self.client.get('/').content.decode()
+        banner = self.banner(html)
+        self.assertEqual(banner.count('data-hero-panel'), 3)
+        self.assertEqual(banner.count('<h1'), 1)  # the other two are not page titles
+        titles = re.findall(r'data-hero-title>([^<]+)<', banner)
+        self.assertEqual(len(set(titles)), 3)
+        # Every button that points into this page finds its section.
+        for target in re.findall(r'href="#([\w-]+)"', banner):
+            self.assertIn(f'id="{target}"', html)
+        # Without scripts the first text stands alone; the controls appear only with them.
+        self.assertEqual(banner.count('hx-hero__panel is-on'), 1)
+        self.assertRegex(banner, r'data-hero-controls[^>]* hidden')
+        self.assertIn('data-hero-pause', banner)  # moving text can be stopped
+
+    def test_the_home_page_compares_the_lines_and_helps_choose(self):
+        html = self.client.get('/').content.decode()
+        self.assertIn('id="compare"', html)
+        self.assertIn('Compare the three lines', html)
+        self.assertEqual(html.count('<th scope="col">'), 3)
+        self.assertIn('Figures as published by the maker', html)
+        # The chooser: two questions, and every option shown until both are answered.
+        self.assertIn('data-fit-results', html)
+        # Each option names the answers it suits; the hard-shell line is for one person,
+        # so two people are never sent to it.
+        suits = dict(re.findall(r'data-fit-result="(\w+)" data-fit-when="([^"]+)"', html))
+        self.assertEqual(set(suits), {'soft', 'hard', 'multi'})
+        self.assertEqual(suits['hard'].split(), ['one:fixed'])
+        self.assertIn('two:fixed', suits['multi'].split())
+        self.assertIn('two:move', suits['soft'].split())
+        answers = [f'{p}:{r}' for p in ('one', 'two') for r in ('move', 'fixed')] + [
+            'more:',
+            'more:move',
+            'more:fixed',
+        ]
+        for answer in answers:
+            self.assertEqual(sum(answer in when.split() for when in suits.values()), 1, answer)
+        self.assertNotIn(
+            ' hidden',
+            html[
+                html.index('data-fit-results') : html.index(
+                    '</section>', html.index('data-fit-results')
+                )
+            ],
+        )
+        self.assertIn('/category/home-use/', html[html.index('data-fit-result="soft"') :])
 
     def test_the_home_sections_reveal_as_they_scroll_in(self):
         """Each group of cards is marked for the staggered reveal, and a fact's figure

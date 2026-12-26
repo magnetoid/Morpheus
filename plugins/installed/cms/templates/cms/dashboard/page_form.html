@@ -45,6 +45,11 @@
         </select>
         <p class="text-xs mt-1" style="color: var(--text-muted);">The page is listed and indexed in this language. Translate it into the others under Settings → Translations.</p>
       </div>
+      <div class="md:col-span-4">
+        <label class="block text-xs font-medium mb-1" for="page-translation-of">Translation of</label>
+        <input type="text" id="page-translation-of" name="translation_of" class="input font-mono" value="{{ translation_of }}" placeholder="slug of the original">
+        <p class="text-xs mt-1" style="color: var(--text-muted);">For an article that has a page of its own in each language. The language button then opens the other one.</p>
+      </div>
       {% endif %}
 
       <div class="md:col-span-4">

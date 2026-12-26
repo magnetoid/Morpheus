@@ -177,7 +177,7 @@ class PayPalReturnFlowTests(TestCase):
             Order.objects.values_list('payment_status', flat=True).get(pk=self.order.pk), 'paid'
         )
 
-    def test_return_capture_failure_bounces_to_checkout(self):
+    def test_return_capture_failure_leads_back_to_the_order(self):
         with (
             mock.patch.object(
                 paypal, 'capture_order', return_value={'success': False, 'error': 'DECLINED'}
@@ -186,14 +186,14 @@ class PayPalReturnFlowTests(TestCase):
         ):
             resp = self._return()
         self.assertEqual(resp.status_code, 302)
-        self.assertIn('/checkout/', resp['Location'])
+        self.assertIn(resp['Location'], ('/cart/', f'/pay/{self.tx.order.public_token}/'))
         self.tx.refresh_from_db()
         self.assertEqual(self.tx.status, PaymentTransaction.Status.PENDING)
 
     def test_return_with_unknown_token_bounces(self):
         resp = self._return('NOPE')
         self.assertEqual(resp.status_code, 302)
-        self.assertIn('/checkout/', resp['Location'])
+        self.assertEqual(resp['Location'], '/cart/')
 
 
 class PayPalRefundTests(TestCase):

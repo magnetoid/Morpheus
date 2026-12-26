@@ -52,7 +52,8 @@ def _item(menu, item_id: str):
     name='cms.menus',
     description=(
         "The storefront's navigation menus and their items, with the ids the other menu tools "
-        'take. The shop shows the menus with the keys header and mobile.'
+        'take. The shop shows the menus with the keys header and mobile; the Hyper theme also '
+        "shows footer, as a column of links under the menu's label."
     ),
     scopes=['cms.read'],
     schema={'type': 'object', 'properties': {}},
@@ -71,7 +72,10 @@ def menus_tool() -> ToolResult:
     schema={
         'type': 'object',
         'properties': {
-            'key': {'type': 'string', 'description': 'The shop shows header and mobile.'},
+            'key': {
+                'type': 'string',
+                'description': 'The shop shows header and mobile (Hyper: footer too).',
+            },
             'new_key': {'type': 'string'},
             'label': {'type': 'string'},
             'is_active': {'type': 'boolean'},

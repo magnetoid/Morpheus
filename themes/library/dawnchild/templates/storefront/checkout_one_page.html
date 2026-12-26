@@ -1,6 +1,6 @@
 {% extends "storefront/base.html" %}
 {% block body_class %}reading{% endblock %}
-{% load morph %}{% load seo %}
+{% load morph %}{% load static %}{% load seo %}
 
 {% block content %}
 <section style="padding: 3rem 0 5rem;">
@@ -16,7 +16,7 @@
       <p role="alert" style="color: var(--accent); margin-bottom: 1rem;">{{ error }}</p>
       {% endif %}
 
-      <form method="post" novalidate>
+      <form method="post" novalidate data-checkout-form data-error-fields="{{ error_fields }}">
         {% csrf_token %}
 
         {# ── Contact ─────────────────────────────────────────────── #}
@@ -95,6 +95,7 @@
         </fieldset>
 
         {# ── Shipping method ────────────────────────────────────── #}
+        <div data-checkout-region="rates">
         {% if rates %}
         <fieldset style="border: 0; padding: 0; margin: 0 0 2rem;">
           <legend style="font-family: var(--serif); font-size: 1.3rem; margin-bottom: 1rem;">Shipping method</legend>
@@ -109,6 +110,7 @@
           {% storefront_blocks "checkout_rates_extra" %}
         </fieldset>
         {% endif %}
+        </div>
         {% endif %} {# no_shipping_required #}
 
         {% if payment_methods %}
@@ -151,6 +153,7 @@
         </label>
         {% endif %}
 
+        <p data-checkout-region="total-line" style="display:flex; justify-content:space-between; font-weight:600; margin:0 0 1rem;"><span>Total</span><span>{% if totals.total %}{{ totals.total|money }}{% else %}{{ cart.subtotal|money }}{% endif %}</span></p>
         <button type="submit" class="btn btn-primary"
                 style="height: 56px; padding: 0 2.5rem; font-size: 1rem;">
           {% if nothing_to_pay %}Place order{% else %}Continue to payment{% endif %}
@@ -201,6 +204,7 @@
       {# What an app adds to the summary (a gift card code box). #}
       {% storefront_blocks "checkout_summary_extra" %}
 
+      <div data-checkout-region="totals">
       <div style="display:flex; justify-content:space-between; padding-top: 1rem;">
         <p>Subtotal</p>
         <p>{{ cart.subtotal|money }}</p>
@@ -227,6 +231,7 @@
         <p style="font-family: var(--serif); font-size: 1.1rem;">Total</p>
         <p style="font-family: var(--serif); font-size: 1.4rem; font-weight: 600;">{% if totals.total %}{{ totals.total|money }}{% else %}{{ cart.subtotal|money }}{% endif %}</p>
       </div>
+      </div>
     </aside>
 
   </div>
@@ -245,4 +250,5 @@ renders in whichever flow the merchant has active.
     section aside { position: static !important; }
   }
 </style>
+<script nonce="{{ csp_nonce }}" src="{% static 'storefront/checkout.js' %}" defer></script>
 {% endblock %}

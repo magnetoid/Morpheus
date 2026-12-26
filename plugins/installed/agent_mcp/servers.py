@@ -77,6 +77,14 @@ ADMIN_REGISTRY_TOOLS = {
     'i18n.set_translation',
     'i18n.set_translations',
     'i18n.approve_translation',
+    # A store's pages and journal, written from outside (a content system, an agency).
+    'cms.get_page',
+    'cms.create_page',
+    'cms.update_page',
+    'cms.menus',
+    'cms.save_menu',
+    'cms.save_menu_item',
+    'cms.remove_menu_item',
 }
 
 

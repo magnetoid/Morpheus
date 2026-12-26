@@ -1946,6 +1946,20 @@ which locks the order and reuses an identical pending row — the dashboard form
 created its own row, so a double-click was two gateway refunds. Guarded by
 `orders/tests/test_ship_notifies.py` and `admin_dashboard/tests/test_refund_form.py`.
 
+**Convention — the one-page checkout shows what it will charge before the button (v0.239.0).**
+`checkout_one_page._render_form` prices delivery for the address the form shows, on the first view
+too (a saved address, else the store's country), and the summary's rows are `cartTotals` for that
+address and choice. `storefront/static/storefront/checkout.js`, one script for every theme, posts the
+form back with `quote=1` when the address or the choice changes: the view answers with the same
+page, places nothing, and the script swaps the page's `data-checkout-region` parts (`rates`,
+`totals`, `total-line`). The rule that a price is charged only once shown (`checkout_shown_rates`)
+is unchanged, so without the script the page asks again as before. A refused form names its fields
+in `data-error-fields` and the script marks them. A theme's template keeps those attributes and the
+script tag (`themes/test_checkout_delivery_first.py`). A shopper who leaves PayPal goes to the
+order's pay page (`payments/views.py:_way_back`), never to a checkout: placing the order emptied
+the cart. Guarded by `storefront/tests/test_checkout_delivery_first.py` and
+`payments/tests/test_paypal_way_back.py`.
+
 **Convention — a payment status says what happened to the money, and one writer each moves it (v0.238.4).**
 A gateway's confirmed payment goes through `payments/services/late.py:record_success`, which pays an open,
 unpaid order and nothing else: a closed order is never revived and fires no `ORDER_PAID` (the unpaid-order
@@ -2361,6 +2375,9 @@ Since v0.191.0 a spec may also say:
 - `language_field`: the column naming the language the object is written in. cms's `Page.language`
   (blank = default) puts a Serbian article in `/sr/journal/` and the sitemaps under `/sr/`, and keeps
   it out of the English journal. It is never offered for translation (`translatable_into`).
+  Two articles that say the same in two languages are linked by `Page.translation_of` (always the
+  original; set only through `cms.services.link_translation`). `linked_articles(page)` is what the
+  language switcher (`next_in_<code>`) and hreflang (`seo_language_urls`) read; live articles only.
 - `with`: the other objects its page shows. An experience page is the listing's "Experience details"
   plus its Product's text, so it exists in a language only when both are translated. The detail view
   names the listing as `seo_content_object`, because its `seo_object` is the Product.
@@ -2371,7 +2388,8 @@ shows them as lists that keep each entry's other keys (an itinerary step's time)
 their loops. A visitor-facing date is `core.i18n.dates.format_day` or booking's `|booking_day`,
 never `|date`. An outside translator (an API token on `/mcp/admin/v1/`, v0.192.0) works through
 `i18n.translation_status` → `i18n.source_text` → `i18n.set_translations`. A token there sees Linda's
-built-in list plus `agent_mcp/servers.py:ADMIN_REGISTRY_TOOLS`, never the whole registry. A
+built-in list plus `agent_mcp/servers.py:ADMIN_REGISTRY_TOOLS`, never the whole registry. Since v0.239.2 that
+list also holds `cms.get_page` / `cms.create_page` / `cms.update_page`, so a content system writes pages, and since v0.239.3 the menu tools; cms hands templates a `footer` menu beside `header` and `mobile`, which Hyper's footer shows (`cms/tests/test_pages_over_mcp.py`). A
 registered object refuses a field or language its page would never show
 (`services.translation_problem`), over MCP and GraphQL alike. Guarded by
 `core/i18n/tests/test_translator_tools.py`, `core/i18n/tests/test_list_fields.py`,
@@ -2969,6 +2987,20 @@ without line numbers. It was the three outermost, which are Django's handler and
 every error of one class on any app page was one group and resolving it hid the rest. An exception
 is stored once however many handlers log it (the middleware and the `django.request` handler both
 did), and the anonymous browser-error endpoint is capped per real address and store-wide.
+
+**Convention — a limit counts the visitor, checks every door, and fails open (v0.238.6).**
+Whatever counts or limits by address asks `core.ratelimit.client_ip`: the API limiter
+(`api/rate_limit.py`) read a forwarded header raw, and allauth's own limits (failed sign-ins,
+sign-ups, resets) counted the proxy, one address for every visitor, until
+`AccountAdapter.get_client_ip`. A Bearer header is not checked by the limiter, so a token is
+counted per token and per address; a counter the cache cannot give (production's cache answers
+None while Redis is down) lets the call through. GraphQL's pre-checks (depth, aliases,
+introspection, `GRAPHQL_MAX_FIELDS`) read every operation a request carries
+(`MorpheusGraphQLView._operations`: JSON, a list, multipart, GET) and count a fragment where it
+is used. A file a non-staff account uploads is stored only once Pillow reads it as the format
+its name says (`booking_marketplace/uploads.py:photo_problem`). Guarded by
+`api/tests_rate_limit.py`, `tests_graphql_limits.py`, `core/tests/test_sign_in_limit_address.py`
+and `booking_marketplace/tests/test_host_uploads.py`.
 
 **Landmine — a payment method offered without its credentials fails at the
 payment step, and absence meant "on".** `payments.is_enabled()` treats a missing

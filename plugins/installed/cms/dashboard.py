@@ -176,6 +176,14 @@ def _posted_language(post, page) -> str:
     return value if value in {code for code, _name in _language_choices()} else ''
 
 
+def _translation_of_text(request, page) -> str:
+    """What the form's "Translation of" shows: what was typed, else the linked page's slug."""
+    if 'translation_of' in request.POST:
+        return request.POST['translation_of']
+    original = getattr(page, 'translation_of', None)
+    return original.slug if original else ''
+
+
 def _page_form_context(request, page, *, creating):
     from plugins.installed.cms.models import Page
 
@@ -186,6 +194,7 @@ def _page_form_context(request, page, *, creating):
         'state_choices': Page.STATE_CHOICES,
         'layout_choices': Page.LAYOUT_CHOICES,
         'language_choices': _language_choices(),
+        'translation_of': _translation_of_text(request, page),
         'form_action': request.path,
         'active_nav': 'cms',
         'cover_image': meta.get('cover', ''),
@@ -231,6 +240,7 @@ def _page_form_cards(request, page) -> list[str]:
 def page_edit(request, page_id=None):  # noqa: PLR0912, PLR0915 — flat validate→save view
     """Create (page_id is None) or edit a CMS Page."""
     from plugins.installed.cms.models import Page
+    from plugins.installed.cms.services import link_translation
 
     page = get_object_or_404(Page, pk=page_id) if page_id else None
     creating = page is None
@@ -261,12 +271,18 @@ def page_edit(request, page_id=None):  # noqa: PLR0912, PLR0915 — flat validat
             if clash.exists():
                 errors.append(f'The slug “{slug}” is already used by another page.')
 
+        draft = page or Page()
+        draft.language = _posted_language(request.POST, page)
+        if not errors and 'translation_of' in request.POST:
+            try:
+                link_translation(draft, request.POST['translation_of'])
+            except ValueError as e:
+                errors.append(str(e))
+
         if errors:
             for err in errors:
                 messages.error(request, err)
-            draft = page or Page()
             draft.title, draft.slug, draft.excerpt = title, slug, excerpt
-            draft.language = _posted_language(request.POST, page)
             draft.body, draft.state, draft.layout, draft.publish_at = (
                 body,
                 state,
@@ -282,11 +298,9 @@ def page_edit(request, page_id=None):  # noqa: PLR0912, PLR0915 — flat validat
             ctx = _page_form_context(request, draft, creating=creating)
             return render(request, 'cms/dashboard/page_form.html', ctx)
 
-        if page is None:
-            page = Page()
-            if request.user.is_authenticated:
-                page.author = request.user
-        page.language = _posted_language(request.POST, page)
+        page = draft
+        if creating and request.user.is_authenticated:
+            page.author = request.user
         page.title, page.slug, page.excerpt = title, slug, excerpt
         page.body, page.state, page.layout, page.publish_at = body, state, layout, publish_at
         # Cover image (journal OG/cover) + editorial fields live in metadata.
