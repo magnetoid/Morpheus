@@ -107,6 +107,12 @@ class AgentCorePlugin(Plugin):
     requires = ['catalog', 'orders']
 
     def ready(self) -> None:
+        # GDPR: this app's part of a data export and an erasure.
+        from plugins.installed.agent_core import gdpr  # noqa: PLC0415
+
+        self.register_hook(events.CUSTOMER_DATA_EXPORT, gdpr.on_customer_export, priority=70)
+        self.register_hook(events.CUSTOMER_ANONYMISE, gdpr.on_customer_anonymise, priority=50)
+
         self.register_graphql_extension('plugins.installed.agent_core.graphql.queries')
         self.register_graphql_extension('plugins.installed.agent_core.graphql.mutations')
         self.register_urls(

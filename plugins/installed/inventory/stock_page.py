@@ -143,5 +143,6 @@ def _save(request):
 
 
 @staff_member_required
+@require_capability('inventory.read')
 def stock_view(request):
     return (_save if request.method == 'POST' else _show)(request)

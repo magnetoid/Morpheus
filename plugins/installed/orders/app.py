@@ -87,6 +87,7 @@ class OrdersPlugin(Plugin):
 
         self.register_hook(events.CUSTOMER_DATA_EXPORT, gdpr.on_customer_export, priority=10)
         self.register_hook(events.CUSTOMER_ANONYMISE, gdpr.on_customer_anonymise, priority=10)
+        self.register_hook(events.CUSTOMER_ERASURE_BLOCKERS, gdpr.on_erasure_blockers, priority=10)
         self.register_hook(events.CUSTOMER_LOGIN, self.on_customer_login, priority=30)
         self.register_hook(events.HEALTH_CHECKS, self.on_health_checks, priority=30)
         self.register_hook(events.RESTORE_LOSSES, self.on_restore_losses, priority=10)
@@ -655,6 +656,7 @@ class OrdersPlugin(Plugin):
             value.append(
                 {
                     'kind': 'order',
+                    'capability': 'orders.read',
                     'icon': 'shopping-bag',
                     'label': f'Order #{ev.order.order_number} — {verb}',
                     'hint': ev.message or '',
@@ -666,6 +668,7 @@ class OrdersPlugin(Plugin):
             value.append(
                 {
                     'kind': 'return',
+                    'capability': 'orders.read',
                     'icon': 'undo-2',
                     'label': f'RMA {rr.rma_number} — {rr.get_state_display()}',
                     'hint': f'Order #{rr.order.order_number}',

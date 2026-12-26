@@ -13,8 +13,16 @@ Fill in [](field:gdpr.data_controller_name) and [](field:gdpr.data_controller_em
 ## Common tasks
 
 - Edit the wording of a seeded legal page like your Privacy Policy from [Pages](page:cms/pages), the same way you'd edit any other page.
-- Check the Accessibility Statement against your store before you rely on it. The European Accessibility Act asks an online store to describe its service, how it works and how it meets the accessibility requirements, and to say how to reach it; the seeded page has a section for each, with your store's name, contact email and support phone from the general store settings at the time it was written. Fill in what you check and what is still hard to use, and update its date when you review it. A very small business (fewer than 10 people and at most €2 million a year) is exempt for its services, but the page still helps your shoppers.
+- Check the Accessibility Statement before you rely on it. The European Accessibility Act asks an online store for one. The seeded page holds your store's name, email and phone as they were when it was written. Fill in what is still hard to use, and update its date when you review it.
 
 ## Good to know
 
-This whole area can be switched off from the general store settings, in which case it answers "not found" everywhere a shopper would reach it. A deletion request scrubs the shopper's name, email and addresses and signs them out; it cannot be undone. Every export and deletion request is recorded, but no dashboard screen shows that record; ask Linda for it. An Accessibility page that still holds the older seeded text is replaced with the new statement once; a page you changed is never touched.
+This whole area can be switched off from the general store settings; its pages then answer "not found".
+
+A download holds what every switched-on app keeps about the shopper: orders, bookings, quotes, chats, emails in your CRM, notes about them, newsletter and stock alerts. A deletion removes or empties the same, cancels their subscriptions at once, and keeps orders, bookings and credit as accounts without the person. It cannot be undone. An app you switched off keeps its data, so switch it on before a deletion that must cover it.
+
+What is filed only under an email address counts once the shopper has confirmed it, so nobody can take or delete another person's data by registering with their address.
+
+While an order is still to be sent or a booking is still to come, the shopper is told so and nothing is deleted yet; [a setting](field:gdpr.deletion_waits) changes that. Staff accounts are not deleted from the shop.
+
+If one app cannot finish, nothing is deleted, the shopper is told, and the request stays pending: check the error log. No dashboard screen lists the requests; ask Linda.

@@ -15,6 +15,16 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.241.0 — 2026-12-26
+
+**Roles can be switched on, and a data export or deletion covers every app**
+
+- Roles: every dashboard screen now names the permission it takes (about 60 asked for none), and the home page, the menu and the search show each person what their role opens. Before, every built-in role but admin was refused the home page once roles were enforced.
+- Privacy: a data download and an account deletion now cover 20 more apps (newsletter, CRM, bookings, quotes, draft orders, stock alerts, chats and more). A deletion is all or nothing, cancels subscriptions, and waits while an order is still to be sent or a booking is still to come (GDPR settings: Deletion waits for open orders and bookings).
+- Privacy: data filed only under an email address counts once the shopper has confirmed the address, so registering with someone else's address gives no access to it.
+- Error reports sent to Sentry no longer carry the visitor's address or the page's query string.
+- Fixes: two dashboard cards opened a page their viewer could not open; deleting a live shopping event needed only read permission.
+
 ## v0.240.2 — 2026-12-26
 
 **42 library updates**

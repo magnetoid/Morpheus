@@ -263,6 +263,7 @@ class CatalogPlugin(Plugin):
         value.append(
             {
                 'label': 'Active products',
+                'capability': 'catalog.read',
                 'value': f'{Product.objects.filter(status="active").count():,}',
                 'delta': '',
                 'trend': 'flat',

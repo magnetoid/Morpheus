@@ -47,7 +47,7 @@ def edit_event(request: HttpRequest, event_id=None) -> HttpResponse:
 
 @require_POST
 @staff_member_required
-@require_capability('cms.read')
+@require_capability('cms.write')
 def delete_event(request: HttpRequest, event_id) -> HttpResponse:
     get_object_or_404(LiveEvent, pk=event_id).delete()
     messages.success(request, 'Live event deleted.')

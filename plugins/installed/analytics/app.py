@@ -102,6 +102,12 @@ class AnalyticsPlugin(Plugin):
     requires = ['catalog', 'orders']
 
     def ready(self):
+        # GDPR: this app's part of a data export and an erasure.
+        from plugins.installed.analytics import gdpr  # noqa: PLC0415
+
+        self.register_hook(events.CUSTOMER_DATA_EXPORT, gdpr.on_customer_export, priority=70)
+        self.register_hook(events.CUSTOMER_ANONYMISE, gdpr.on_customer_anonymise, priority=50)
+
         self.register_graphql_extension('plugins.installed.analytics.graphql.queries')
         self.register_celery_tasks('plugins.installed.analytics.tasks')
         self.register_urls(

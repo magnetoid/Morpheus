@@ -41,6 +41,7 @@ def _breadcrumb(tail: str) -> list[dict]:
 
 
 @staff_member_required
+@require_capability('catalog.read')
 def collections_list(request: HttpRequest) -> HttpResponse:
     from django.db.models import Count
 

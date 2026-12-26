@@ -92,6 +92,16 @@ def gather_customer_data(customer) -> dict:
     except Exception:  # noqa: BLE001
         logger.debug('gdpr export: addresses unavailable', exc_info=True)
 
+    # sign_ins.json — when and from where they signed in (kept 90 days)
+    from core.audit.models import AuditEvent  # noqa: PLC0415
+    from core.auth.sign_ins import SIGN_IN_EVENT  # noqa: PLC0415
+
+    out['sign_ins.json'] = list(
+        AuditEvent.objects.filter(actor=customer, event_type=SIGN_IN_EVENT).values(
+            'created_at', 'ip_address', 'metadata'
+        )
+    )
+
     # Every other category is contributed by its owning plugin through the
     # CUSTOMER_DATA_EXPORT filter (orders.json, reviews.json, consent.json,
     # wishlist.json, loyalty.json, affiliate.json, …). A disabled plugin's
@@ -101,6 +111,26 @@ def gather_customer_data(customer) -> dict:
     out = hook_registry.filter(MorpheusEvents.CUSTOMER_DATA_EXPORT, out, customer=customer)
 
     return out
+
+
+def _forget_identity(customer, sentinel_email: str) -> None:
+    """Core's own rows about the account: how it signs in and when it did."""
+    from allauth.account.models import EmailAddress  # noqa: PLC0415
+    from allauth.socialaccount.models import SocialAccount  # noqa: PLC0415
+    from rest_framework.authtoken.models import Token  # noqa: PLC0415
+
+    from core.audit.models import AuditEvent  # noqa: PLC0415
+    from core.auth.models import EmailOTP  # noqa: PLC0415
+    from core.auth.sign_ins import SIGN_IN_EVENT  # noqa: PLC0415
+
+    EmailOTP.objects.filter(email__iexact=customer.email).delete()
+    EmailAddress.objects.filter(user=customer).delete()
+    SocialAccount.objects.filter(user=customer).delete()
+    Token.objects.filter(user=customer).delete()
+    events = AuditEvent.objects.filter(actor=customer)
+    events.filter(event_type=SIGN_IN_EVENT).delete()
+    # The rest of the log keeps what happened, not who by name.
+    events.update(actor_label=sentinel_email, ip_address=None)
 
 
 def anonymise_customer(customer) -> None:
@@ -118,8 +148,11 @@ def anonymise_customer(customer) -> None:
     - Wishlist: deleted (no fiscal hold).
     - Addresses: deleted.
     - PaymentMethod metadata: deleted (Stripe holds the actual card).
+    - What proves who they are: the confirmed address, linked sign-ins, codes,
+      API tokens and the sign-in log go.
 
-    Wrap the caller in ``transaction.atomic()``.
+    Wrap the caller in ``transaction.atomic()``. Any app that cannot finish raises, so
+    the caller rolls back: half an erasure must never be reported as one.
     """
     if customer is None or not customer.pk:
         return
@@ -130,27 +163,20 @@ def anonymise_customer(customer) -> None:
 
     # Each owning plugin scrubs/deletes its own rows (orders keep totals for
     # fiscal hold but lose PII; wishlist and stored payment methods delete;
-    # review titles anonymise) via the CUSTOMER_ANONYMISE event. The bus
-    # isolates a broken handler and skips disabled owners.
+    # review titles anonymise) via the CUSTOMER_ANONYMISE event. The bus skips
+    # disabled owners.
     from morpheus.core import MorpheusEvents, hook_registry  # noqa: PLC0415
 
     hook_registry.fire(
-        MorpheusEvents.CUSTOMER_ANONYMISE, customer=customer, sentinel_email=sentinel_email
+        MorpheusEvents.CUSTOMER_ANONYMISE,
+        raise_errors=True,
+        customer=customer,
+        sentinel_email=sentinel_email,
     )
 
-    # Saved addresses
-    try:
-        customer.addresses.all().delete()
-    except Exception:  # noqa: BLE001
-        logger.exception('gdpr: deleting Addresses failed for customer %s', customer.pk)
-
-    # Payment-method metadata (Stripe holds the card)
-    try:
-        from plugins.installed.payments.models import PaymentMethod  # noqa: PLC0415
-
-        PaymentMethod.objects.filter(customer=customer).delete()
-    except Exception:  # noqa: BLE001
-        logger.exception('gdpr: deleting PaymentMethods failed for customer %s', customer.pk)
+    customer.addresses.all().delete()
+    # Last of all that reads it: the confirmed address is what says which rows are theirs.
+    _forget_identity(customer, sentinel_email)
 
     # Finally, anonymise the Customer row itself.
     customer.email = sentinel_email
@@ -164,6 +190,7 @@ def anonymise_customer(customer) -> None:
     customer.accepts_marketing = False
     customer.date_of_birth = None
     customer.is_active = False
+    customer.set_unusable_password()
     customer.save(
         update_fields=[
             'email',
@@ -177,5 +204,6 @@ def anonymise_customer(customer) -> None:
             'accepts_marketing',
             'date_of_birth',
             'is_active',
+            'password',
         ]
     )

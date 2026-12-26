@@ -9,11 +9,14 @@ NOT required, since apply runs through class-allowlisted data rails, not code.
 from __future__ import annotations
 
 import logging
+from itertools import islice
 
 from django.contrib import messages
 from django.contrib.auth.decorators import user_passes_test
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
+
+from core import authz
 
 logger = logging.getLogger('morpheus.assistant')
 
@@ -24,6 +27,7 @@ _staff_required = user_passes_test(lambda u: u.is_active and u.is_staff)
 def proposals_page(request):
     from core.assistant.models import OpsProposal
 
+    can = authz.viewer(request.user)
     ops_status = (request.GET.get('ops_status') or 'proposed').strip().lower()
     if ops_status not in ('proposed', 'all'):
         ops_status = 'proposed'
@@ -35,7 +39,10 @@ def proposals_page(request):
         request,
         'assistant/proposals.html',
         {
-            'ops_proposals': ops_qs[:50],  # Meta.ordering: newest first
+            # Newest first; while roles are enforced, those this person could approve.
+            'ops_proposals': list(
+                islice((p for p in ops_qs.iterator() if all(map(can, p.capabilities_needed()))), 50)
+            ),
             'ops_status': ops_status,
             'active_nav': 'assistant',
         },
@@ -95,6 +102,10 @@ def ops_proposal_action(request, proposal_id):
             messages.error(request, summary)
 
     elif action == 'reject':
+        # Turning a change down takes what making it does.
+        if not all(authz.check(request.user, c) for c in proposal.capabilities_needed()):
+            messages.error(request, 'Your role does not allow this change.')
+            return redirect('assistant:proposals')
         if proposal.reject():
             _audit_ops(request, 'rejected', proposal)
             messages.info(request, f'Rejected "{proposal.title}".')

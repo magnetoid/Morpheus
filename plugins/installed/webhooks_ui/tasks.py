@@ -39,6 +39,7 @@ def _mark_refused(d, error) -> None:
 def deliver_webhook(delivery_id: str) -> None:
     """Single delivery attempt. A failure sets when `send_due_retries` sends it again;
     moves to status='dlq' after the last wait of `retry_minutes`."""
+    from core.hooks import MorpheusEvents
     from core.tasks import webhook_signature_headers
     from plugins.installed.webhooks_ui.models import WebhookDelivery
     from plugins.installed.webhooks_ui.services import build_signed_request_body
@@ -104,8 +105,12 @@ def deliver_webhook(delivery_id: str) -> None:
         d.status = 'delivered'
         d.delivered_at = timezone.now()
         d.next_retry_at = None
+        if d.event_name == MorpheusEvents.CUSTOMER_ANONYMISE:
+            # The receiver needed the address to erase its own copy; the log does not.
+            d.payload = {'customer': {'id': (d.payload.get('customer') or {}).get('id')}}
         d.save(
             update_fields=[
+                'payload',
                 'status',
                 'response_status',
                 'response_body',

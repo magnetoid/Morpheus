@@ -27,6 +27,7 @@ class AffiliatesPlugin(Plugin):
         from plugins.installed.affiliates import gdpr  # noqa: PLC0415
 
         self.register_hook(events.CUSTOMER_DATA_EXPORT, gdpr.on_customer_export, priority=60)
+        self.register_hook(events.CUSTOMER_ANONYMISE, gdpr.on_customer_anonymise, priority=50)
         self.register_graphql_extension('plugins.installed.affiliates.graphql.queries')
         self.register_urls('plugins.installed.affiliates.urls', prefix='', namespace='affiliates')
         self.register_urls(

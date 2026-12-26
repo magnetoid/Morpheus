@@ -134,6 +134,7 @@ def _origin_allowed(origin: str) -> bool:
 
 
 @staff_member_required
+@require_capability('system.read')
 def errors_list(request: HttpRequest) -> HttpResponse:
     """Grouped list of recent errors — one row per fingerprint."""
     from datetime import timedelta
@@ -241,6 +242,7 @@ def errors_list(request: HttpRequest) -> HttpResponse:
 
 
 @staff_member_required
+@require_capability('system.read')
 def errors_detail(request: HttpRequest, fingerprint: str) -> HttpResponse:
     """Drill-in: all occurrences of one fingerprint."""
     qs = ErrorEvent.objects.filter(fingerprint=fingerprint).order_by('-created_at')[:50]
@@ -267,6 +269,7 @@ def errors_detail(request: HttpRequest, fingerprint: str) -> HttpResponse:
 
 
 @staff_member_required
+@require_capability('system.read')
 def errors_report(request: HttpRequest) -> HttpResponse:
     """The report for Claude Code: Markdown by default, JSON with ?format=json."""
     from django.utils import timezone

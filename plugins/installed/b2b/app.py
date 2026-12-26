@@ -20,6 +20,12 @@ class B2bPlugin(Plugin):
     config_fresh_s = 10
 
     def ready(self) -> None:
+        # GDPR: this app's part of a data export and an erasure.
+        from plugins.installed.b2b import gdpr  # noqa: PLC0415
+
+        self.register_hook(events.CUSTOMER_DATA_EXPORT, gdpr.on_customer_export, priority=70)
+        self.register_hook(events.CUSTOMER_ANONYMISE, gdpr.on_customer_anonymise, priority=50)
+
         self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
         # After the merchant's own price rules (50): what was agreed is the last word.
         self.register_hook(events.PRODUCT_CALCULATE_PRICE, self.on_calculate_price, priority=90)

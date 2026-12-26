@@ -32,7 +32,7 @@
       <button type="submit" class="btn btn-primary whitespace-nowrap" style="align-self: flex-end;">Ask</button>
     </div>
     <div class="flex flex-wrap gap-2 mt-3 ml-11">
-      {% plugin_enabled "store_bootstrap" as bootstrap_enabled %}{% if bootstrap_enabled %}
+      {% plugin_enabled "store_bootstrap" as bootstrap_enabled %}{% if bootstrap_enabled and can.manage %}
       <a href="/dashboard/apps/store_bootstrap/start/" class="pill pill-info pill-xs" style="font-weight:600;">Bootstrap a store</a>
       {% endif %}
       <a href="/dashboard/assistant/?ask=Give%20me%20a%20snapshot%20of%20the%20catalog" class="pill pill-neutral pill-xs">Catalog status</a>
@@ -91,6 +91,7 @@
   </div>
   {% endif %}
 
+  {% if metrics or can.system or can.orders %}
   {# Tremor-style KPI tiles — uppercase label, large tabular-nums value, delta with arrow. #}
   <div class="reveal-stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
     {% for m in metrics %}
@@ -133,7 +134,9 @@
     </div>
     {% endfor %}
   </div>
+  {% endif %}
 
+  {% if can.system %}
   {% if ai_summary and not ai_summary.has_keys %}
   <div class="callout callout-warn">
     <i data-lucide="key" class="h-4 w-4 callout__icon" aria-hidden="true"></i>
@@ -181,6 +184,8 @@
       {% endif %}
     </div>
   </div>
+
+  {% endif %}
 
   {% if low_stock %}
   <div class="card overflow-hidden">
@@ -322,6 +327,7 @@
   </div>
   {% endif %}
 
+  {% if can.orders %}
   <div class="card overflow-hidden">
     <div class="card-padded flex items-center justify-between">
       <div>
@@ -360,6 +366,7 @@
     <div class="card-padded text-center text-sm text-[color:var(--text-muted)]">No orders yet — once a customer checks out, you'll see it here.</div>
     {% endif %}
   </div>
+  {% endif %}
 
   {% if top_products %}
   <div class="card card-padded">

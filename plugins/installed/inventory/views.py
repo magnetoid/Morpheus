@@ -13,6 +13,8 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect
 from django.views.decorators.http import require_POST
 
+from core.authz import require_capability
+
 logger = logging.getLogger('morpheus.inventory')
 
 
@@ -63,6 +65,7 @@ def back_in_stock_subscribe(request: HttpRequest, product_id) -> HttpResponse:
     return redirect(pdp_url)
 
 
+@require_capability('inventory.read')
 def stockout_forecast_view(request: HttpRequest) -> HttpResponse:
     """Dashboard page: open predictive stockout alerts, worst cover first."""
     from morpheus.app.views import render, staff_member_required  # noqa: PLC0415

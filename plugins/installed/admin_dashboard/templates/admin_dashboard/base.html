@@ -104,14 +104,17 @@
       {% endif %}
     </div>
     {% endfor %}
+    {% if dashboard_nav.settings %}
     <a href="{% url 'admin_dashboard:settings' %}" id="settings-link" data-section="settings" class="nav-link" style="margin-top: .5rem;">
       <i data-lucide="settings" class="h-4 w-4"></i> <span>Settings</span>
     </a>
+    {% endif %}
   </nav>
 
   {% comment %}Settings mode: the categories. An app's own settings page is a
   tool card on its category page, never a link here.{% endcomment %}
   <nav id="nav-settings" class="sidebar-nav flex-1 overflow-y-auto px-1.5 py-2" aria-label="Settings"{% if dashboard_nav.mode != 'settings' %} style="display:none;"{% endif %}>
+    {% if dashboard_nav.settings %}
     <a href="{% url 'admin_dashboard:settings' %}" data-category="" class="nav-link{% if dashboard_nav.mode == 'settings' and not dashboard_nav.category %} active{% endif %}">
       <i data-lucide="settings" class="h-4 w-4"></i> <span>Settings overview</span>
     </a>
@@ -123,6 +126,7 @@
     <a href="{% url 'admin_dashboard:apps' %}" data-category="apps-catalogue" class="nav-link{% if dashboard_nav.category == 'apps-catalogue' %} active{% endif %}" style="margin-top: .5rem;">
       <i data-lucide="grid-3x3" class="h-4 w-4"></i> <span>Apps</span>
     </a>
+    {% endif %}
   </nav>
 
   {# Bottom-pinned 'go back' button — visible only in settings mode. #}
@@ -207,7 +211,9 @@
           Signed in as<br><strong style="color:var(--text);">{{ request.user.get_full_name|default:request.user.email|default:"Staff" }}</strong>{% if request.user.get_full_name and request.user.email %}<br><span style="font-size:.7rem;">{{ request.user.email }}</span>{% endif %}
         </p>
         <a href="{% url 'admin_dashboard:my_account' %}" class="nav-link" style="font-size:.85rem;"><i data-lucide="user" class="h-4 w-4"></i> Your account</a>
+        {% if dashboard_nav.settings %}
         <a href="{% url 'admin_dashboard:settings' %}" class="nav-link" style="font-size:.85rem;"><i data-lucide="settings" class="h-4 w-4"></i> Store settings</a>
+        {% endif %}
         {% comment %}Contributed entries (DASHBOARD_USER_MENU). An app appends its
         own item rather than the shell hardcoding a link to it; the hook bus drops
         handlers whose plugin is inactive, so these vanish on disable.{% endcomment %}

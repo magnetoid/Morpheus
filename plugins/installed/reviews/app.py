@@ -70,6 +70,7 @@ class ReviewsPlugin(Plugin):
             value.append(
                 {
                     'kind': 'review',
+                    'capability': 'cms.read',
                     'icon': 'star',
                     'label': f'New review on {r.product.name} ({r.rating}/5)',
                     'hint': f'by {who}',

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+COVERS = {'Review'}
+
 
 def on_customer_export(value, customer=None, **kwargs):
     """reviews.json — catalog.Review rows the customer wrote."""

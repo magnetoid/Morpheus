@@ -65,6 +65,7 @@ PRODUCT_STATUS_CHOICES = (
 
 
 @staff_member_required
+@require_capability('catalog.read')
 def products_list(request: HttpRequest) -> HttpResponse:
     status = request.GET.get('status', '')
     search = request.GET.get('q', '').strip()[:80]
@@ -993,6 +994,7 @@ def image_edit(request: HttpRequest, product_id: str, image_id: str) -> HttpResp
 
 
 @staff_member_required
+@require_capability('catalog.write')
 def video_edit(request: HttpRequest, product_id: str, video_id: str) -> HttpResponse:
     """Inline metadata edit for a ProductVideo — title + poster_url.
 
@@ -1018,6 +1020,7 @@ def video_edit(request: HttpRequest, product_id: str, video_id: str) -> HttpResp
 
 
 @staff_member_required
+@require_capability('catalog.write')
 def image_set_primary(request: HttpRequest, product_id: str, image_id: str) -> HttpResponse:
     from plugins.installed.catalog.models import ProductImage
 
@@ -1213,6 +1216,7 @@ def content_audit_card(request) -> dict:
 
 
 @staff_member_required
+@require_capability('catalog.read')
 def content_audit(request: HttpRequest) -> HttpResponse:
     """List every product missing copy or categorization."""
     from plugins.installed.catalog.models import Category, Product
@@ -1254,6 +1258,7 @@ def content_audit(request: HttpRequest) -> HttpResponse:
 
 
 @staff_member_required
+@require_capability('catalog.write')
 def content_fill_one(request: HttpRequest, product_id: str) -> HttpResponse:
     """Generate missing short + long descriptions for ONE product via the LLM.
 

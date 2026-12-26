@@ -150,10 +150,6 @@
       "target": "orders"
     },
     {
-      "importer": "customers",
-      "target": "payments"
-    },
-    {
       "importer": "demo_data",
       "target": "affiliates"
     },
