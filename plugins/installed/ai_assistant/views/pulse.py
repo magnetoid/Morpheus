@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 
+from core.authz import require_capability
 from morpheus.app.views import (
     HttpRequest,
     HttpResponse,
@@ -22,6 +23,7 @@ logger = logging.getLogger('morpheus.ai_assistant.pulse')
 
 
 @staff_member_required
+@require_capability('system.write')
 def pulse_refresh(request: HttpRequest) -> HttpResponse:
     """Force a Pulse regeneration on demand. Sync — small enough to not need a task."""
     if request.method != 'POST':
@@ -40,6 +42,7 @@ def pulse_refresh(request: HttpRequest) -> HttpResponse:
 
 
 @staff_member_required
+@require_capability('system.write')
 def pulse_dismiss(request: HttpRequest, insight_id: str) -> HttpResponse:
     """Mark a Pulse card read so it falls off the panel."""
     if request.method != 'POST':

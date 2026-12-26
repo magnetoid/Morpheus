@@ -56,6 +56,7 @@ def _manager_or(capability: str):
             opened = view if can_manage(request.user) else guarded
             return opened(request, *args, **kwargs)
 
+        wrapped.required_capability = f'team.manage|{capability}'  # what the menu asks
         return wrapped
 
     return decorator

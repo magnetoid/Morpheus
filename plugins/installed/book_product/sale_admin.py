@@ -108,6 +108,7 @@ def apply_suggestions(products, *, today: date | None = None) -> dict:
 
 
 @staff_member_required
+@require_capability('catalog.read')
 @require_GET
 def suggestion_json(request: HttpRequest, product_id) -> JsonResponse:
     """The suggestion for the card's unsaved years (``first``, ``death``, ``died_<i>``)."""

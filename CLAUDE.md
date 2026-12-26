@@ -226,6 +226,28 @@ capabilities to the stored built-in roles; until then an existing store's admin 
 would-be denial is noted once a day per person and capability; a real one always. Guarded by
 `rbac/tests/`.
 
+**Convention — a dashboard screen names what it takes, and the shell shows only that (v0.241.0).** Every
+view under `/dashboard/` carries `@require_capability`, or a reason in `OPEN`
+(`admin_dashboard/tests/test_role_gates.py`, which walks the live routes and every `DashboardPage`). The
+menu, Cmd+K and the home page ask `core.authz.viewer(user)` (hides only under `enforce`, notes nothing):
+a menu entry takes its view's own `required_capability` (`navigation.url_capability`), a KPI or
+activity item names its `capability`, and one that names none is for `system.read`. Until then every
+built-in role but admin was refused the home page while orders, contacts and CMS pages asked for nothing.
+
+**Convention — an export and an erasure are whole, and a row filed under an address is theirs only once
+the address is confirmed (v0.241.0).** An app that keeps something about a person has a `gdpr.py`:
+`COVERS` names its models, `on_customer_export` and `on_customer_anonymise` do them, and rows are matched
+with `core.privacy.theirs` (the account link, or a confirmed address on a row linked to nobody). A new
+model with a customer link, an email, a phone or an IP fails `gdpr/tests/test_whole_person.py` until it is
+covered or its reason is in `EXEMPT`. The erasure fires with `raise_errors=True`: one app that cannot
+finish (a billing provider that refuses the cancellation) rolls everything back, and the request stays
+`pending`; whatever cannot be rolled back runs last (subscriptions, priority 1000). A link the store made by
+looking an address up (a lead, a synced email, a quote) proves no more than the address:
+`theirs(…, link_proves=False)`. `CUSTOMER_ERASURE_BLOCKERS` names what the store still owes that needs the
+person's details (an unsent order, a booking to come; gdpr's `deletion_waits`). A failed export part is only
+logged, so its column names need a test with a row. Opt-out lists are kept: deleting the row is what would let
+the store write again.
+
 **Convention — one word for the merchant ("app"), one shape in the tree.**
 The merchant-facing vocabulary is **Apps**, everywhere: nav, page titles,
 settings category, empty states. The code matches it at every seam a plugin

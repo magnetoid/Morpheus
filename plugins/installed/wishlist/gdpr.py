@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+COVERS = {'Wishlist', 'WishlistItem'}
+
 
 def on_customer_export(value, customer=None, **kwargs):
     from plugins.installed.wishlist.models import WishlistItem  # noqa: PLC0415

@@ -7,6 +7,7 @@ import logging
 
 from django.shortcuts import redirect, render
 
+from core.authz import require_capability
 from plugins.installed.eco_impact import footprint, services
 
 logger = logging.getLogger('morpheus.eco_impact')
@@ -56,6 +57,7 @@ def save_the_planet(request):
     )
 
 
+@require_capability('marketing.read')
 def dashboard(request):
     """GET /dashboard/eco-impact/ — merchant summary of the tree fund."""
     from plugins.installed.eco_impact.models import TreePledge

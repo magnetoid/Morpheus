@@ -24,6 +24,7 @@ from morpheus.app.views import (
 
 
 @staff_member_required
+@require_capability('system.read')
 def updates_page(request: HttpRequest) -> HttpResponse:
     # Unified surface: when the release_notes app is on, "Version & updates" is
     # ONE page (changelog + this updater) that it owns. Redirect there so every
@@ -72,6 +73,7 @@ def updates_page(request: HttpRequest) -> HttpResponse:
 
 
 @staff_member_required
+@require_capability('system.write')
 def updates_check(request: HttpRequest) -> HttpResponse:
     """Fetch remote refs / the release source, recompute the status, and cache
     it — so the page (and the activity feed) reflect the check without waiting

@@ -21,6 +21,12 @@
       Get a copy of everything we have on file for you — account profile, orders, reviews, addresses, consent decisions, and anything else tied to your customer record. GDPR Article 15. CCPA's "right to know". Every right-to-access law any of us know about.
     </p>
 
+    {% if not email_confirmed %}
+    <p style="padding: .9rem 1.1rem; border-radius: 6px; border: 1px solid var(--rule); margin-bottom: 1.5rem;">
+      You have not confirmed <strong>{{ request.user.email }}</strong> yet, so this covers only what is linked to your account. A newsletter sign-up or a message sent without signing in is kept under the address alone. To include those, <a href="/auth/otp/?next=/account/privacy/" style="text-decoration: underline;">confirm the address with an emailed code</a> first.
+    </p>
+    {% endif %}
+
     <div style="padding: 2rem; border: 1px solid var(--rule); border-radius: 8px; margin: 2rem 0;">
       <h2 class="display display-m" style="margin: 0 0 1rem;">What you'll get</h2>
       <ul style="color: var(--ink-2); margin: 0 0 1.5rem; padding-left: 1.25rem;">

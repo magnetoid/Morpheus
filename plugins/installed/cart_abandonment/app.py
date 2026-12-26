@@ -28,6 +28,7 @@ Configuration (set per-plugin in the dashboard or DB):
 from __future__ import annotations
 
 from morpheus.app import Plugin, SettingsPanel
+from morpheus.core import events
 
 
 class CartAbandonmentPlugin(Plugin):
@@ -42,6 +43,11 @@ class CartAbandonmentPlugin(Plugin):
     requires = ['orders', 'consent']
 
     def ready(self) -> None:
+        # GDPR: this app's part of a data export.
+        from plugins.installed.cart_abandonment import gdpr  # noqa: PLC0415
+
+        self.register_hook(events.CUSTOMER_DATA_EXPORT, gdpr.on_customer_export, priority=70)
+
         self.register_celery_tasks('plugins.installed.cart_abandonment.tasks')
         # One-click unsubscribe endpoint for the recovery drip (RFC 8058). Owned
         # by this plugin so the route vanishes when cart-recovery is disabled.

@@ -5,12 +5,13 @@ from __future__ import annotations
 from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import render
 
-from core.authz import require_capability
+from core.authz import enforce, require_capability
 from plugins import dashboard_search as ds
 from plugins.installed.booking_marketplace.models import BookableService, Booking
 
 
 @staff_member_required
+@require_capability('orders.read')
 def bookings_list(request):
     bookings = ds.only(
         request,
@@ -91,6 +92,7 @@ def _stay_enquiry_row(e) -> dict:
 
 
 @staff_member_required
+@require_capability('orders.read')
 def enquiries_list(request):
     from django.contrib import messages
     from django.shortcuts import redirect
@@ -98,6 +100,8 @@ def enquiries_list(request):
     from plugins.installed.booking_marketplace.models import Enquiry, StayEnquiry
 
     if request.method == 'POST':
+        if (denied := enforce(request, 'orders.write')) is not None:
+            return denied
         model = StayEnquiry if request.POST.get('kind') == 'stay' else Enquiry
         new_status = request.POST.get('status', '')
         if new_status in ENQUIRY_STATUSES and model.objects.filter(
@@ -145,6 +149,7 @@ def enquiries_list(request):
 
 
 @staff_member_required
+@require_capability('orders.read')
 def stays_list(request):
     """Hotel and apartment bookings — which had no screen anywhere."""
     from django.utils import timezone

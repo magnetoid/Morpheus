@@ -16,6 +16,8 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import render
 from django.views.decorators.http import require_http_methods
 
+from core.authz import require_capability
+
 logger = logging.getLogger('morpheus.store_bootstrap')
 
 
@@ -28,6 +30,7 @@ _SAMPLE_PROMPTS = [
 
 
 @staff_member_required
+@require_capability('system.write')
 @require_http_methods(['GET', 'POST'])
 def bootstrap_view(request):
     ctx_base = {

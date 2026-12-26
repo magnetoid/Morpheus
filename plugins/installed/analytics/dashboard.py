@@ -82,6 +82,7 @@ def on_dashboard_kpis(value, date_range=None, **kwargs):
     value.append(
         {
             'label': 'Visits',
+            'capability': 'analytics.read',
             'value': f'{visits:,}',
             'delta': delta,
             'trend': trend,
@@ -99,6 +100,7 @@ def on_dashboard_kpis(value, date_range=None, **kwargs):
     value.append(
         {
             'label': 'Conversion rate',
+            'capability': 'analytics.read',
             'value': f'{conv:.2f}%',
             'delta': f'{conv - conv_prior:+.2f}pp' if conv_prior else '',
             'trend': 'up' if conv >= conv_prior else 'down',
@@ -112,6 +114,7 @@ def on_dashboard_kpis(value, date_range=None, **kwargs):
     value.append(
         {
             'label': 'AI referrals',
+            'capability': 'analytics.read',
             'value': f'{ai_visits:,}',
             'delta': '',
             'trend': 'flat',
@@ -138,6 +141,7 @@ def on_activity_feed(value, limit=20, **kwargs):
         value.append(
             {
                 'kind': 'anomaly',
+                'capability': 'analytics.read',
                 'icon': 'alert-triangle',
                 'label': f'{metric} anomaly — {direction}',
                 'hint': p.get('summary', ''),

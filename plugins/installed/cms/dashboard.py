@@ -2,6 +2,7 @@
 
 # ruff: noqa: PLC0415, I001, S110 — lazy model imports + fail-soft seo lookups, matching siblings.
 from __future__ import annotations
+from core.authz import require_capability
 
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
@@ -72,6 +73,7 @@ def _hardcoded_pages() -> list:
 
 
 @staff_member_required
+@require_capability('cms.read')
 def pages_list(request):
     rows = _safe_list('cms.Page')
     return render(
@@ -82,18 +84,21 @@ def pages_list(request):
 
 
 @staff_member_required
+@require_capability('cms.read')
 def blocks_list(request):
     rows = _safe_list('cms.Block', order_by='key', request=request)
     return render(request, 'cms/dashboard/blocks.html', {'rows': rows, 'active_nav': 'cms'})
 
 
 @staff_member_required
+@require_capability('cms.read')
 def menus_list(request):
     rows = _safe_list('cms.Menu', order_by='key')
     return render(request, 'cms/dashboard/menus.html', {'rows': rows, 'active_nav': 'cms'})
 
 
 @staff_member_required
+@require_capability('cms.read')
 def forms_list(request):
     rows = _safe_list('cms.Form', order_by='key', request=request)
     return render(request, 'cms/dashboard/forms.html', {'rows': rows, 'active_nav': 'cms'})
@@ -236,6 +241,7 @@ def _page_form_cards(request, page) -> list[str]:
 
 
 @staff_member_required
+@require_capability('cms.write')
 @require_http_methods(['GET', 'POST'])
 def page_edit(request, page_id=None):  # noqa: PLR0912, PLR0915 — flat validate→save view
     """Create (page_id is None) or edit a CMS Page."""
@@ -329,6 +335,7 @@ def page_edit(request, page_id=None):  # noqa: PLR0912, PLR0915 — flat validat
 
 
 @staff_member_required
+@require_capability('cms.write')
 @require_http_methods(['POST'])
 def page_duplicate(request, page_id):
     from plugins.installed.cms.models import Page
@@ -342,6 +349,7 @@ def page_duplicate(request, page_id):
 
 
 @staff_member_required
+@require_capability('cms.write')
 @require_http_methods(['POST'])
 def page_delete(request, page_id):
     from plugins.installed.cms.models import Page
@@ -422,6 +430,7 @@ def _menu_item_action(request, menu, action):
 
 
 @staff_member_required
+@require_capability('cms.write')
 def menu_edit(request, menu_id=None):
     """Create (menu_id None) or edit a Menu + its items. POST dispatches on an
     ``action`` field so the whole editor lives behind one route."""
@@ -472,6 +481,7 @@ def menu_edit(request, menu_id=None):
 
 
 @staff_member_required
+@require_capability('cms.write')
 @require_http_methods(['POST'])
 def menu_delete(request, menu_id):
     from plugins.installed.cms.models import Menu
