@@ -196,13 +196,19 @@ class HyperPageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('Ours', response.content.decode())
 
+    @staticmethod
+    def banner(html):
+        """The banner's own markup: the page's script names the same markers."""
+        start = html.index('data-hero data-slide')
+        return html[start : html.index('</section>', start)]
+
     def test_the_banner_photo_sits_behind_the_words(self):
         html = self.client.get('/').content.decode()
         self.assertIn('data-hero-photo', html)
         self.assertIn('hyper/hero-2000', html)  # the theme's own photo until one is chosen
         self.assertIn('hyper/hero-b-2000', html)  # and its second, which fades in over it
         self.assertIn('hyper/hero-c-2000', html)  # and a third
-        self.assertEqual(html.count('data-hero-image'), 3)
+        self.assertEqual(self.banner(html).count('data-hero-image'), 3)
         self.set_config(hero_image_url='/media/banner.jpg')
         html = self.client.get('/').content.decode()
         self.assertNotIn('hyper/hero-2000', html)
@@ -210,13 +216,12 @@ class HyperPageTests(TestCase):
         self.assertNotIn('hyper/hero-c-2000', html)
         self.assertIn('banner', html)
         # One photo keeps one text, and nothing to switch between.
-        self.assertEqual(html.count('data-hero-panel'), 1)
-        self.assertNotIn('data-hero-controls', html)
+        self.assertEqual(self.banner(html).count('data-hero-panel'), 1)
+        self.assertNotIn('data-hero-controls', self.banner(html))
 
     def test_each_banner_photo_has_its_own_words(self):
         html = self.client.get('/').content.decode()
-        banner = html[html.index('data-hero data-slide') :]
-        banner = banner[: banner.index('</section>')]
+        banner = self.banner(html)
         self.assertEqual(banner.count('data-hero-panel'), 3)
         self.assertEqual(banner.count('<h1'), 1)  # the other two are not page titles
         titles = re.findall(r'data-hero-title>([^<]+)<', banner)
