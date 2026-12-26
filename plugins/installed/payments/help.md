@@ -4,7 +4,7 @@ summary: Takes payment by Stripe, PayPal or cash on delivery, refunds through th
 
 ## What it's for
 
-This app takes payment by Stripe, PayPal or cash on delivery and refunds through whichever took it. A method appears at checkout once switched on and set up. With Stripe, the cart also shows Apple Pay, Google Pay and Link.
+This app takes payment by Stripe, PayPal or cash on delivery and refunds through whichever took it. A method appears at checkout once set up. With Stripe, the cart also shows Apple Pay, Google Pay and Link.
 
 It also scores each new order for fraud, 0 to 100, on the order's page.
 
