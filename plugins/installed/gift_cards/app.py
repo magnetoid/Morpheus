@@ -33,6 +33,12 @@ class GiftCardsPlugin(Plugin):
         ]
 
     def ready(self) -> None:
+        # GDPR: this app's part of a data export and an erasure.
+        from plugins.installed.gift_cards import gdpr  # noqa: PLC0415
+
+        self.register_hook(events.CUSTOMER_DATA_EXPORT, gdpr.on_customer_export, priority=70)
+        self.register_hook(events.CUSTOMER_ANONYMISE, gdpr.on_customer_anonymise, priority=50)
+
         from plugins.installed.gift_cards.context_processors import gift_card_offer
 
         self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)

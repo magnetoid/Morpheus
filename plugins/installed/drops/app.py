@@ -11,6 +11,7 @@ Drops are *built* from anticipation; the *waiting* is the product.
 from __future__ import annotations
 
 from morpheus.app import Plugin, StorefrontBlock
+from morpheus.core import events
 
 
 class DropsPlugin(Plugin):
@@ -23,6 +24,13 @@ class DropsPlugin(Plugin):
     )
     has_models = True
     requires = ['catalog', 'inventory', 'pwa', 'consent']
+
+    def ready(self) -> None:
+        # GDPR: this app's part of a data export and an erasure.
+        from plugins.installed.drops import gdpr  # noqa: PLC0415
+
+        self.register_hook(events.CUSTOMER_DATA_EXPORT, gdpr.on_customer_export, priority=70)
+        self.register_hook(events.CUSTOMER_ANONYMISE, gdpr.on_customer_anonymise, priority=50)
 
     def contribute_storefront_blocks(self) -> list:
         return [

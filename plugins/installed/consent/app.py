@@ -44,6 +44,7 @@ class ConsentPlugin(Plugin):
         from plugins.installed.consent import gdpr  # noqa: PLC0415
 
         self.register_hook(events.CUSTOMER_DATA_EXPORT, gdpr.on_customer_export, priority=30)
+        self.register_hook(events.CUSTOMER_ANONYMISE, gdpr.on_customer_anonymise, priority=50)
         # Server-side sends (core/consent.py) ask the same decision the templates read.
         from plugins.installed.consent import services  # noqa: PLC0415
 

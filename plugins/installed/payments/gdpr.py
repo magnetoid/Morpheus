@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+COVERS = {'PaymentMethod'}
+
 
 def on_customer_anonymise(customer=None, **kwargs):
     """Delete PaymentMethod metadata (the gateway holds the actual card)."""

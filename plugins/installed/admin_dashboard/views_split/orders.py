@@ -65,6 +65,7 @@ def _awaiting_payment_q():
 
 
 @staff_member_required
+@require_capability('orders.read')
 def orders_list(request: HttpRequest) -> HttpResponse:
     status_filter = request.GET.get('status', '')
     awaiting_payment = request.GET.get('awaiting_payment') == '1'
@@ -162,6 +163,7 @@ def _delivered_without_parcel(item) -> bool:
 
 
 @staff_member_required
+@require_capability('orders.read')
 def order_detail(request: HttpRequest, order_number: str) -> HttpResponse:
     order = None
     try:

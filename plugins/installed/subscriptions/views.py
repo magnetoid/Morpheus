@@ -12,6 +12,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import redirect, render
 from django.utils.text import slugify
 
+from core.authz import enforce, require_capability
 from plugins import dashboard_search as ds
 
 
@@ -56,6 +57,7 @@ def _handle_plan_post(request) -> None:
 
 
 @staff_member_required
+@require_capability('orders.read')
 def subscriptions_dashboard(request):
     from plugins.installed.subscriptions.models import (
         Plan,
@@ -64,6 +66,9 @@ def subscriptions_dashboard(request):
     )
 
     if request.method == 'POST':
+        # What a plan costs is a payment setting, not customer care.
+        if (denied := enforce(request, 'payments.write')) is not None:
+            return denied
         _handle_plan_post(request)
         return redirect('/dashboard/subscriptions/')
 

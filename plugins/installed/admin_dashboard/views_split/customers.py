@@ -92,6 +92,7 @@ def _tab_count(value: str, account_counts: dict[str, int], lead_count: int | Non
 
 
 @staff_member_required
+@require_capability('crm.read')
 def customers_list(request: HttpRequest) -> HttpResponse:
     """Unified Contacts list — customers, leads, signups in one table.
 

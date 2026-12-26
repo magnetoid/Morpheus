@@ -19,6 +19,7 @@ audit is automatic.
 from __future__ import annotations
 
 from morpheus.app import Plugin, SettingsPanel
+from morpheus.core import events
 
 
 class AiStylistPlugin(Plugin):
@@ -32,6 +33,13 @@ class AiStylistPlugin(Plugin):
     )
     has_models = True
     requires = ['ai_assistant', 'core.audit', 'consent']
+
+    def ready(self) -> None:
+        # GDPR: this app's part of a data export and an erasure.
+        from plugins.installed.ai_stylist import gdpr  # noqa: PLC0415
+
+        self.register_hook(events.CUSTOMER_DATA_EXPORT, gdpr.on_customer_export, priority=70)
+        self.register_hook(events.CUSTOMER_ANONYMISE, gdpr.on_customer_anonymise, priority=50)
 
     def contribute_storefront_blocks(self) -> list:
         # Widget withheld: the template ships no CSS/JS and there is no

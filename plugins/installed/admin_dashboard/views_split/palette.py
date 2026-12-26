@@ -19,7 +19,7 @@ from __future__ import annotations
 import logging
 from urllib.parse import quote
 
-from core.authz import MODE_ENFORCE, enforcement_mode, has_capability, require_capability
+from core.authz import viewer
 from morpheus.app.views import (
     HttpRequest,
     HttpResponse,
@@ -294,11 +294,12 @@ def _record_hits(query: str, words: list[str], user) -> list[dict]:
     ]
 
 
-def _allowed(user, h: dict, enforcing: bool) -> bool:
-    """A hit the person may open. Pages deny only while roles are enforced (rbac's
-    ``enforcement_mode``), so the search hides only then."""
-    cap = h.get('capability') or ''
-    return not (enforcing and cap) or has_capability(user, cap)
+def _allowed(h: dict, can) -> bool:
+    """A hit the person may open: what it names, else what its page takes. Pages deny
+    only while roles are enforced, and so does ``can`` (``core.authz.viewer``)."""
+    from plugins.installed.admin_dashboard.navigation import url_capability  # noqa: PLC0415
+
+    return can(h.get('capability') or url_capability(h['url']))
 
 
 def _grouped(hits: list[dict]) -> dict[str, list[dict]]:
@@ -347,7 +348,6 @@ def _rank(hits: list[dict]) -> list[dict]:
 
 
 @staff_member_required
-@require_capability('system.read')
 def palette_search(request: HttpRequest) -> HttpResponse:
     """JSON endpoint backing the Cmd+K palette. See module docstring."""
     from django.http import JsonResponse  # noqa: PLC0415
@@ -356,12 +356,13 @@ def palette_search(request: HttpRequest) -> HttpResponse:
     user = getattr(request, 'user', None)
     words = ds.words(q)
     labels = _app_labels()
+    can = viewer(user)
 
     if not words:  # the menu's first places, in its own order
         seen: set[str] = set()
         start = []
         for h in _nav_hits([], user, labels):
-            if h['url'] not in seen:
+            if h['url'] not in seen and _allowed(h, can):
                 seen.add(h['url'])
                 start.append({k: v for k, v in h.items() if k != 'score'})
         return JsonResponse({'hits': start[:_EMPTY_QUERY]})
@@ -376,8 +377,7 @@ def palette_search(request: HttpRequest) -> HttpResponse:
         )
         if len(q) >= _MIN_RECORD_QUERY:
             hits += _record_hits(q, words, user)
-    enforcing = enforcement_mode() == MODE_ENFORCE
-    hits = [h for h in hits if _allowed(user, h, enforcing)]
+    hits = [h for h in hits if _allowed(h, can)]
     if section:
         return JsonResponse({'hits': [_shown(h) for h in _grouped(hits).get(section, [])]})
     hits = _rank(hits)

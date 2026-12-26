@@ -120,6 +120,28 @@ def check(user, capability: str, *, channel=None, target: str = '') -> bool:
     return mode != MODE_ENFORCE
 
 
+def viewer(user):
+    """``can(capability)`` for a page that shows a person only what they may open.
+
+    Only ``enforce`` hides, like ``require_capability`` only then denies, and nothing is
+    noted: leaving a tile out is no attempt. The mode is read once and each capability
+    once, so a menu of a hundred entries costs a handful of queries.
+    """
+    if enforcement_mode() != MODE_ENFORCE:
+        return lambda capability: True
+    known: dict[str, bool] = {}
+
+    def can(capability: str) -> bool:
+        if not capability:
+            return True
+        if capability not in known:
+            # 'a|b' is a view that opens for either.
+            known[capability] = any(has_capability(user, c) for c in capability.split('|'))
+        return known[capability]
+
+    return can
+
+
 def _recorded_today(user, capability: str) -> bool:
     """Whether "log only" already noted this person and capability today.
 
@@ -228,6 +250,7 @@ def enforce(request, capability: str):
 
 def _forbidden(request, capability: str):
     from django.http import HttpResponseForbidden, JsonResponse
+    from django.template.loader import render_to_string
 
     wants_json = request.headers.get(
         'x-requested-with'
@@ -237,6 +260,4 @@ def _forbidden(request, capability: str):
             {'ok': False, 'error': f'You do not have permission to do this ({capability}).'},
             status=403,
         )
-    return HttpResponseForbidden(
-        f'You do not have permission to do this. Missing capability: {capability}'
-    )
+    return HttpResponseForbidden(render_to_string('403_role.html', {'capability': capability}))

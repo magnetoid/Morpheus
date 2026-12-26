@@ -78,7 +78,7 @@ class LiveCommercePlugin(Plugin):
                 cta='Open shows',
                 icon='radio',
                 order=60,
-                capability='marketing.read',
+                capability='cms.read',
             )
         ]
 

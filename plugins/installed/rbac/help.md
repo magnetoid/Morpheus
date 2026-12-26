@@ -6,7 +6,7 @@ summary: Gives staff their roles, shows what each role can do, and controls whet
 This defines who can do what in the dashboard. Six ready-made roles cover common jobs — admin, marketing manager, inventory manager, support agent, analyst and content editor — each with its own set of permissions, and you can write roles of your own.
 
 ## Set it up
-Give each staff member a role in [](page:roles). Then decide how strictly roles are enforced with [the enforcement setting](field:rbac.enforcement_mode): "Log only" (the default) blocks nothing and notes what would have been blocked; "Enforce" refuses anyone without the right role; "Off" skips the check. As the owner you always pass, so you cannot lock yourself out.
+Give each staff member a role in [](page:roles). Then decide how strictly roles are enforced with [the enforcement setting](field:rbac.enforcement_mode): "Log only" (the default) blocks nothing and notes what would have been blocked; "Enforce" refuses anyone without the right role; "Off" skips the check. While roles are enforced, the menu, the search and the home page show each person what their role opens. As the owner you always pass, so you cannot lock yourself out.
 
 ## Common tasks
 - Give someone a role, or take one away, in [](page:roles). With several channels, a role can apply to one of them.

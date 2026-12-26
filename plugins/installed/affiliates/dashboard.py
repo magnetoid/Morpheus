@@ -14,7 +14,7 @@ from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.utils.text import slugify
 
-from core.authz import require_capability
+from core.authz import enforce, require_capability
 from morpheus.app import dashboard_trail
 from plugins import dashboard_search as ds
 
@@ -123,12 +123,14 @@ def _affiliates_handle_post(request):
 
 
 @staff_member_required
-@require_capability('affiliates.write')
+@require_capability('affiliates.read')
 def affiliates_list(request):
     """List of affiliates ordered by lifetime payout, with bulk + per-row actions."""
     from plugins.installed.affiliates.models import Affiliate  # noqa: PLC0415
 
     if request.method == 'POST':
+        if (denied := enforce(request, 'affiliates.write')) is not None:
+            return denied
         _affiliates_handle_post(request)
         return HttpResponseRedirect(request.get_full_path())
 

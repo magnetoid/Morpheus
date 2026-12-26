@@ -14,8 +14,13 @@ self-service surface + the ``DataRequest`` audit row.
 
 from __future__ import annotations
 
+import logging
+
+from core.auth.verified import is_verified
 from morpheus.app.views import render
 from plugins.installed.gdpr.services import gdpr_required
+
+logger = logging.getLogger('morpheus.gdpr')
 
 
 def _login_required(request, target):
@@ -76,7 +81,50 @@ def account_data_export(request):
         fname = f'my-data-{request.user.pk}-{date.today().isoformat()}.zip'
         resp['Content-Disposition'] = f'attachment; filename="{fname}"'
         return resp
-    return render(request, 'gdpr/account_data_export.html', {'user': request.user})
+    return render(
+        request,
+        'gdpr/account_data_export.html',
+        {'user': request.user, 'email_confirmed': is_verified(request.user)},
+    )
+
+
+def _still_open(customer) -> list[str]:
+    """What the store owes them that needs their details, unless it is set not to wait."""
+    from morpheus.core import MorpheusEvents, hook_registry  # noqa: PLC0415
+    from plugins.registry import app_registry  # noqa: PLC0415
+
+    app = app_registry.get('gdpr')
+    if app is not None and not app.get_config_value('deletion_waits', True):
+        return []
+    return hook_registry.filter(MorpheusEvents.CUSTOMER_ERASURE_BLOCKERS, [], customer=customer)
+
+
+def _erase(customer) -> bool:
+    """Erase the whole of it, or none of it and say so.
+
+    An app that cannot finish raises, everything is rolled back, and the request stays
+    in the record as pending: Art. 12(3) gives the store a month to finish it.
+    """
+    from django.db import transaction  # noqa: PLC0415
+    from django.utils import timezone  # noqa: PLC0415
+
+    from plugins.installed.customers.models import Customer  # noqa: PLC0415
+    from plugins.installed.customers.services import anonymise_customer  # noqa: PLC0415
+    from plugins.installed.gdpr.models import DataRequest  # noqa: PLC0415
+
+    asked = DataRequest.objects.create(
+        kind='erasure', customer=customer, email=(customer.email or '').lower()
+    )
+    try:
+        with transaction.atomic():
+            # A copy: a rollback leaves the instance in memory already renamed.
+            anonymise_customer(Customer.objects.get(pk=customer.pk))
+            asked.status, asked.completed_at = 'completed', timezone.now()
+            asked.save(update_fields=['status', 'completed_at'])
+    except Exception:  # noqa: BLE001 — whatever stopped it, the person must hear of it
+        logger.exception('gdpr: an erasure failed and was rolled back (request %s)', asked.pk)
+        return False
+    return True
 
 
 def account_delete(request):
@@ -94,28 +142,28 @@ def account_delete(request):
     if request.method == 'POST':
         from django.contrib import messages  # noqa: PLC0415
         from django.contrib.auth import logout  # noqa: PLC0415
-        from django.db import transaction  # noqa: PLC0415
         from django.shortcuts import redirect as _redirect  # noqa: PLC0415
-        from django.utils import timezone  # noqa: PLC0415
-
-        from plugins.installed.customers.services import anonymise_customer  # noqa: PLC0415
-        from plugins.installed.gdpr.models import DataRequest  # noqa: PLC0415
 
         typed = (request.POST.get('confirm_email') or '').strip().lower()
         if typed != (request.user.email or '').lower():
             error = "That email doesn't match the one on your account."
+        elif request.user.is_staff or request.user.is_superuser:
+            error = (
+                'This account works in the store, so it cannot be deleted here. Ask the '
+                "store's owner to close it."
+            )
+        elif waiting := _still_open(request.user):
+            error = (
+                f'We still need your details: {", and ".join(waiting)}. Nothing was deleted. '
+                'Try again afterwards, or contact us to cancel first.'
+            )
+        elif not _erase(request.user):
+            error = (
+                'Something stopped us from deleting everything, so nothing was deleted. '
+                'We have your request and will finish it. Please contact us if you do '
+                'not hear from us.'
+            )
         else:
-            customer = request.user
-            email = (customer.email or '').lower()
-            with transaction.atomic():
-                DataRequest.objects.create(
-                    kind='erasure',
-                    status='completed',
-                    customer=customer,
-                    email=email,
-                    completed_at=timezone.now(),
-                )
-                anonymise_customer(customer)
             logout(request)
             messages.success(
                 request,
@@ -123,4 +171,8 @@ def account_delete(request):
                 "anonymised. We're sorry to see you go.",
             )
             return _redirect('/')
-    return render(request, 'gdpr/account_delete.html', {'user': request.user, 'error': error})
+    return render(
+        request,
+        'gdpr/account_delete.html',
+        {'user': request.user, 'error': error, 'email_confirmed': is_verified(request.user)},
+    )

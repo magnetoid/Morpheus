@@ -1,0 +1,29 @@
+<!doctype html>
+{% comment %}What a staff member sees when their role does not allow a page (core/authz.py).
+On its own, with no base: it must render whatever page or theme refused.{% endcomment %}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Not part of your role</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center;
+           font: 16px/1.55 system-ui, sans-serif;
+           background: light-dark(#fafafa, #111); color: light-dark(#18181b, #f4f4f5); }
+    main { max-width: 26rem; padding: 2rem; }
+    h1 { font-size: 1.35rem; margin: 0 0 .5rem; }
+    p { margin: 0 0 1.25rem; color: light-dark(#52525b, #a1a1aa); }
+    a { color: inherit; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>This is not part of your role</h1>
+    <p>You do not have permission to do this. Ask the store owner to add
+      <code>{{ capability }}</code> to your role if you need it.</p>
+    <a href="/dashboard/">Back to the dashboard</a>
+  </main>
+</body>
+</html>

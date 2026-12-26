@@ -44,6 +44,12 @@ class AIAssistantPlugin(Plugin):
     requires = ['catalog', 'orders', 'customers']
 
     def ready(self):
+        # GDPR: this app's part of a data export and an erasure.
+        from plugins.installed.ai_assistant import gdpr  # noqa: PLC0415
+
+        self.register_hook(events.CUSTOMER_DATA_EXPORT, gdpr.on_customer_export, priority=70)
+        self.register_hook(events.CUSTOMER_ANONYMISE, gdpr.on_customer_anonymise, priority=50)
+
         # Enrich the kernel's provider-config registry with dashboard-saved
         # settings. Core (core/agents/llm.py, core/assistant/janus_engine.py)
         # resolves providers through this registry and falls back to an

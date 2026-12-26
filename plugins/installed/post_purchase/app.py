@@ -21,6 +21,12 @@ class PostPurchasePlugin(Plugin):
     config_fresh_s = 30.0
 
     def ready(self) -> None:
+        # GDPR: this app's part of a data export and an erasure.
+        from plugins.installed.post_purchase import gdpr  # noqa: PLC0415
+
+        self.register_hook(events.CUSTOMER_DATA_EXPORT, gdpr.on_customer_export, priority=70)
+        self.register_hook(events.CUSTOMER_ANONYMISE, gdpr.on_customer_anonymise, priority=50)
+
         from plugins.installed.post_purchase.handlers import (  # noqa: PLC0415
             on_order_delivered,
             on_order_fulfilled,

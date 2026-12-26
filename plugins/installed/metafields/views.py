@@ -23,6 +23,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods
 
+from core.authz import enforce, require_capability
 from morpheus.app.views import staff_member_required
 from plugins.installed.metafields.models import Metafield
 
@@ -30,6 +31,7 @@ logger = logging.getLogger('morpheus.metafields.views')
 
 
 @staff_member_required
+@require_capability('system.read')
 def index(request: HttpRequest) -> HttpResponse:
     qs = Metafield.objects.select_related('content_type').all()
 
@@ -82,6 +84,7 @@ def index(request: HttpRequest) -> HttpResponse:
 
 
 @staff_member_required
+@require_capability('system.write')
 def create_form(request: HttpRequest) -> HttpResponse:
     if request.method == 'POST':
         return _save_from_form(request, metafield=None)
@@ -98,6 +101,7 @@ def create_form(request: HttpRequest) -> HttpResponse:
 
 
 @staff_member_required
+@require_capability('system.write')
 def edit_form(request: HttpRequest, metafield_id) -> HttpResponse:
     m = get_object_or_404(Metafield, pk=metafield_id)
     if request.method == 'POST':
@@ -115,6 +119,7 @@ def edit_form(request: HttpRequest, metafield_id) -> HttpResponse:
 
 
 @staff_member_required
+@require_capability('system.write')
 def delete(request: HttpRequest, metafield_id) -> HttpResponse:
     m = get_object_or_404(Metafield, pk=metafield_id)
     if request.method == 'POST':
@@ -160,6 +165,16 @@ def _save_from_form(request: HttpRequest, *, metafield) -> HttpResponse:
     return redirect('metafields:index')
 
 
+# What the record's own app takes; a field on anything else is the system's.
+_AREA = {'catalog': 'catalog', 'orders': 'orders', 'customers': 'crm', 'cms': 'cms'}
+
+
+def _denied(request: HttpRequest, ct: ContentType, verb: str):
+    """A custom field is part of its record: whoever may read or change the record
+    may read or change the field, and nobody else."""
+    return enforce(request, f'{_AREA.get(ct.app_label, "system")}.{verb}')
+
+
 # ── JSON API used by the inline editor partial ──────────────────────────
 
 
@@ -195,6 +210,8 @@ def api_list(request: HttpRequest) -> JsonResponse:
         instance, ct = _resolve_target(request)
     except ValueError as e:
         return JsonResponse({'error': str(e)}, status=400)
+    if (denied := _denied(request, ct, 'read')) is not None:
+        return denied
     rows = list(Metafield.objects.filter(content_type=ct, object_id=str(instance.pk)))
     return JsonResponse(
         {
@@ -222,6 +239,8 @@ def api_set(request: HttpRequest) -> JsonResponse:
         instance, ct = _resolve_target(request)
     except ValueError as e:
         return JsonResponse({'error': str(e)}, status=400)
+    if (denied := _denied(request, ct, 'write')) is not None:
+        return denied
     namespace = (request.POST.get('namespace') or '').strip()[:80]
     key = (request.POST.get('key') or '').strip()[:120]
     value = request.POST.get('value', '').strip()
@@ -259,7 +278,12 @@ def api_delete(request: HttpRequest) -> JsonResponse:
     metafield_id = (request.POST.get('id') or '').strip()
     if not metafield_id:
         return JsonResponse({'error': 'id required'}, status=400)
-    deleted, _ = Metafield.objects.filter(pk=metafield_id).delete()
+    row = Metafield.objects.filter(pk=metafield_id).select_related('content_type').first()
+    if row is None:
+        return JsonResponse({'deleted': 0})
+    if (denied := _denied(request, row.content_type, 'write')) is not None:
+        return denied
+    deleted, _ = row.delete()
     return JsonResponse({'deleted': deleted})
 
 
@@ -318,6 +342,9 @@ def panel_save(request: HttpRequest) -> HttpResponse:
     except (ContentType.DoesNotExist, ValueError, TypeError):
         messages.error(request, f'Unknown content type {ct_id}.')
         return redirect(request.META.get('HTTP_REFERER', '/dashboard/'))
+
+    if (denied := _denied(request, ct, 'write')) is not None:
+        return denied
 
     # Each known field name → (namespace, key). Resolve the row, normalise
     # the value by value_type, update.

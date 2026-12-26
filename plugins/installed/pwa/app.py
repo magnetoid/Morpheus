@@ -21,6 +21,7 @@ from __future__ import annotations
 import logging
 
 from morpheus.app import Plugin, SettingsPanel, StorefrontBlock
+from morpheus.core import events
 
 logger = logging.getLogger('morpheus.pwa')
 
@@ -37,6 +38,12 @@ class PwaPlugin(Plugin):
     has_models = False
 
     def ready(self) -> None:
+        # GDPR: this app's part of a data export and an erasure.
+        from plugins.installed.pwa import gdpr  # noqa: PLC0415
+
+        self.register_hook(events.CUSTOMER_DATA_EXPORT, gdpr.on_customer_export, priority=70)
+        self.register_hook(events.CUSTOMER_ANONYMISE, gdpr.on_customer_anonymise, priority=50)
+
         # Root-mounted: the service worker MUST live at /sw.js so its
         # scope covers the whole origin; the manifest + offline page
         # sit at root too.

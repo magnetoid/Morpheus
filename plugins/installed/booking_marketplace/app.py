@@ -32,6 +32,13 @@ class BookingMarketplacePlugin(Plugin):
     enabled_by_default = False
 
     def ready(self) -> None:
+        # GDPR: this app's part of a data export and an erasure.
+        from plugins.installed.booking_marketplace import gdpr  # noqa: PLC0415
+
+        self.register_hook(events.CUSTOMER_DATA_EXPORT, gdpr.on_customer_export, priority=70)
+        self.register_hook(events.CUSTOMER_ANONYMISE, gdpr.on_customer_anonymise, priority=50)
+        self.register_hook(events.CUSTOMER_ERASURE_BLOCKERS, gdpr.on_erasure_blockers, priority=50)
+
         self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
         # "Edit this listing" in the shop's staff bar.
         self.register_hook(events.STOREFRONT_STAFF_BAR, _on_staff_bar, priority=20)

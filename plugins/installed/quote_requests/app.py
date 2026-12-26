@@ -20,6 +20,12 @@ class QuoteRequestsPlugin(Plugin):
     config_fresh_s = 10
 
     def ready(self) -> None:
+        # GDPR: this app's part of a data export and an erasure.
+        from plugins.installed.quote_requests import gdpr  # noqa: PLC0415
+
+        self.register_hook(events.CUSTOMER_DATA_EXPORT, gdpr.on_customer_export, priority=70)
+        self.register_hook(events.CUSTOMER_ANONYMISE, gdpr.on_customer_anonymise, priority=50)
+
         self.register_hook(events.PRODUCT_SOLD_BY_QUOTE, self.on_sold_by_quote)
         self.register_hook(events.PRODUCTS_SOLD_BY_QUOTE, self.on_all_sold_by_quote)
         self.register_urls(

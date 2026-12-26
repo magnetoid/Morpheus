@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+COVERS = {'ConsentLog'}
+
 
 def on_customer_export(value, customer=None, **kwargs):
     from plugins.installed.consent.models import ConsentLog  # noqa: PLC0415
@@ -18,3 +20,12 @@ def on_customer_export(value, customer=None, **kwargs):
         for c in ConsentLog.objects.filter(customer=customer)
     ]
     return value
+
+
+def on_customer_anonymise(customer=None, **kwargs):
+    """The choice stays as the store's proof it asked; the browser behind it goes."""
+    from plugins.installed.consent.models import ConsentLog  # noqa: PLC0415
+
+    ConsentLog.objects.filter(customer=customer).update(
+        user_agent='', ip_hash='', session_key='', customer=None
+    )

@@ -123,6 +123,7 @@ class LoyaltyPointsPlugin(Plugin):
             value.append(
                 {
                     'kind': 'loyalty',
+                    'capability': 'crm.read',
                     'icon': 'award',
                     'label': f'+{tx.points} reader points to {who}',
                     'hint': tx.note or f'Order #{tx.order_number}',

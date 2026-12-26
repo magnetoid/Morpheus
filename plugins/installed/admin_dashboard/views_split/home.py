@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import contextlib
 
-from core.authz import require_capability
+from core.authz import require_capability, viewer
 from morpheus.app.views import (
     HttpRequest,
     HttpResponse,
@@ -21,6 +21,21 @@ from plugins.installed.admin_dashboard.views_split._shared import (
     _resolve_date_range,
     logger,
 )
+
+_SYSTEM = 'system.read'
+
+#: What each home panel takes to read (the shell's template names the panels).
+_PANEL_CAPABILITY = {
+    'recent_orders': 'orders.read',
+    'top_products': 'catalog.read',
+    'low_stock': 'inventory.read',
+    'low_stock_threshold': 'inventory.read',
+    'low_stock_url': 'inventory.read',
+}
+
+
+def _readable(items: list, can) -> list:
+    return [it for it in items if can(it.get('capability') or _SYSTEM)]
 
 
 @contextlib.contextmanager
@@ -36,7 +51,6 @@ def _safe_block(label: str):
 
 
 @staff_member_required
-@require_capability('system.read')
 def dashboard_home(request: HttpRequest) -> HttpResponse:
     """Dashboard home. Every tile's data is contributed by its owning
     plugin through filters (see core/hooks.py + docs/plans/
@@ -46,9 +60,14 @@ def dashboard_home(request: HttpRequest) -> HttpResponse:
     disabled plugin's tile simply never renders and this view imports
     no plugin models. ACTIVITY_FEED feeds the activity column the same
     way.
+
+    Every staff member opens it. While roles are enforced it shows what the
+    person's role reads: each item names its ``capability``, and one that
+    names none is for whoever reads the system.
     """
     from morpheus.core import MorpheusEvents, hook_registry
 
+    can = viewer(request.user)
     date_range = _resolve_date_range(request)
     period = date_range.preset or 'custom'
 
@@ -57,12 +76,14 @@ def dashboard_home(request: HttpRequest) -> HttpResponse:
         metrics = hook_registry.filter(
             MorpheusEvents.DASHBOARD_KPIS, value=metrics, date_range=date_range
         )
+        metrics = _readable(metrics, can)
 
     panels: dict = {}
     with _safe_block('home.panels'):
         panels = hook_registry.filter(
             MorpheusEvents.DASHBOARD_HOME_PANELS, value=panels, date_range=date_range
         )
+    panels = {k: v for k, v in panels.items() if can(_PANEL_CAPABILITY.get(k, _SYSTEM))}
     ai_summary = panels.get('ai_summary') or {
         'agent_count': 0,
         'recent_runs': 0,
@@ -75,25 +96,31 @@ def dashboard_home(request: HttpRequest) -> HttpResponse:
     # core import is the right direction). None when the toggle is off,
     # nothing is generated yet, or the newest briefing is stale.
     briefing = None
-    with _safe_block('home.briefing'):
-        from core.assistant.briefing import latest_briefing
+    if can(_SYSTEM):
+        with _safe_block('home.briefing'):
+            from core.assistant.briefing import latest_briefing
 
-        briefing = latest_briefing()
+            briefing = latest_briefing()
 
-    setup_steps = _compute_setup_steps()
+    setup_steps = _compute_setup_steps() if can('system.write') else []
     setup_done = sum(1 for s in setup_steps if s['done'])
     setup_total = len(setup_steps)
     setup_all_done = setup_total > 0 and setup_done == setup_total
     # Merchant can skip the first-run checklist even before it's complete.
     setup_dismissed = _setup_guide_dismissed()
 
-    activity = _compute_activity_feed(limit=20)
+    activity = _compute_activity_feed(limit=20, can=can)
 
     return render(
         request,
         'admin_dashboard/home.html',
         {
             'metrics': metrics,
+            'can': {
+                'system': can(_SYSTEM),
+                'manage': can('system.write'),
+                'orders': can('orders.read'),
+            },
             'recent_orders': panels.get('recent_orders', []),
             'top_products': panels.get('top_products', []),
             'insights': panels.get('insights', []),
@@ -117,7 +144,7 @@ def dashboard_home(request: HttpRequest) -> HttpResponse:
     )
 
 
-def _compute_activity_feed(limit: int = 20) -> list:
+def _compute_activity_feed(limit: int = 20, can=None) -> list:
     """Recent platform events as a single chronological list.
 
     Assembled through the ``ACTIVITY_FEED`` filter (see core/hooks.py):
@@ -136,6 +163,8 @@ def _compute_activity_feed(limit: int = 20) -> list:
         # contributed item with a missing/None `when` (open plugin contract)
         # must degrade to a hidden tile, never 500 the whole home page.
         items = [it for it in items if it.get('when') is not None]
+        if can is not None:
+            items = _readable(items, can)
         items.sort(key=lambda it: it['when'], reverse=True)
         items = items[:limit]
     return items

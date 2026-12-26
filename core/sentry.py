@@ -21,6 +21,16 @@ _SCRUB_HEADERS = {
     'x-shopify-shop-domain',
     'x-csrftoken',
     'stripe-signature',
+    'x-customer-token',
+    'x-cart-token',
+    # Who was visiting, and from where.
+    'cf-connecting-ip',
+    'cf-ipcountry',
+    'forwarded',
+    'referer',
+    'true-client-ip',
+    'x-forwarded-for',
+    'x-real-ip',
 }
 # Body-key fragments we also want to scrub from breadcrumbs / error contexts.
 _SCRUB_BODY_FRAGMENTS = (
@@ -67,6 +77,13 @@ def _before_send(event: dict, hint: dict) -> dict | None:
     request['headers'] = _scrub_headers(request.get('headers'))
     request['data'] = _scrub_data(request.get('data'))
     request['cookies'] = '[scrubbed]'
+    # What a visitor typed (a search, a link from an email with their address in it).
+    if request.get('query_string'):
+        request['query_string'] = '[scrubbed]'
+    if '?' in str(request.get('url') or ''):
+        request['url'] = str(request['url']).partition('?')[0]
+    env = request.get('env') or {}
+    env.pop('REMOTE_ADDR', None)
     event['request'] = request
     if event.get('extra'):
         event['extra'] = _scrub_data(event['extra'])

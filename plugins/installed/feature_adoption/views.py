@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from django.http import HttpRequest, HttpResponse
 
+from core.authz import require_capability
 
+
+@require_capability('analytics.read')
 def adoption_dashboard(request: HttpRequest) -> HttpResponse:
     """Adoption matrix + install-health, staff-gated."""
     from morpheus.app.views import render, staff_required  # noqa: PLC0415

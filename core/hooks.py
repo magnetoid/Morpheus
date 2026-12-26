@@ -106,13 +106,17 @@ class HookRegistry:
         """Remove a handler from an event."""
         self._handlers[event] = [entry for entry in self._handlers[event] if entry[1] != handler]
 
-    def fire(self, event: str, **kwargs: Any) -> list[Any]:
+    def fire(self, event: str, *, raise_errors: bool = False, **kwargs: Any) -> list[Any]:
         """
         Fire an event. All registered handlers are called in priority order.
         Sync handlers run in-request; async handlers are enqueued to Celery.
         Also dispatches asynchronous HTTP webhooks to Remote Plugins.
         Returns list of non-None return values from SYNC handlers only
         (async handlers return their results to the worker, not the caller).
+
+        A raising handler is logged and skipped, so one app cannot break another.
+        ``raise_errors=True`` is for work that must be whole or not at all (a GDPR
+        erasure): the exception reaches the caller, who rolls everything back.
         """
         results: list[Any] = []
 
@@ -139,6 +143,8 @@ class HookRegistry:
                     e,
                     exc_info=True,
                 )
+                if raise_errors:
+                    raise
                 continue
             if result is not None:
                 results.append(result)
@@ -799,8 +805,15 @@ class MorpheusEvents:
     #   The GDPR Art. 17 erasure: each plugin scrubs/deletes ITS OWN rows for
     #   the customer (orders scrub PII but keep totals for fiscal hold,
     #   wishlist deletes, payments drops stored methods, …). customers then
-    #   anonymises the Customer row itself. Handlers must be idempotent.
+    #   anonymises the Customer row itself. Handlers must be idempotent, and a
+    #   handler that cannot finish raises: the whole erasure is rolled back and
+    #   the person is told, never told it was done. Match rows with
+    #   core.privacy.theirs (an address counts only once it is confirmed).
     CUSTOMER_ANONYMISE = 'customer.anonymise'  # fire
+    # CUSTOMER_ERASURE_BLOCKERS — filter, value=[] of short clauses, kwargs: customer.
+    #   What the store still owes the person that needs their details (a parcel to
+    #   send, a booking to come). Shown to them instead of erasing.
+    CUSTOMER_ERASURE_BLOCKERS = 'customer.erasure_blockers'  # filter
     CART_CALCULATE_TOTAL = 'cart.calculate_total'  # DEPRECATED — use CART_CALCULATE_BREAKDOWN
     ACCOUNT_SUMMARY_FIELDS = 'account.summary_fields'  # filter
     # DIGITAL_DELIVERY_FILE — filter, value=FieldFile|None, kwargs: order_item,
@@ -974,14 +987,16 @@ class MorpheusEvents:
     # ACTIVITY_FEED — filter, value=list[dict], kwargs: limit=int. The
     #   dashboard-home activity feed. Each plugin subscriber appends ITS OWN
     #   recent-event dicts — {'kind': str, 'icon': str, 'label': str,
-    #   'hint': str, 'url': str, 'when': datetime} — and returns the list;
+    #   'hint': str, 'url': str, 'when': datetime, 'capability': str} — and
+    #   returns the list. `capability` is what reading it takes; an entry that
+    #   names none is shown only to whoever holds system.read (KPIs too).
     #   admin_dashboard merges, sorts newest-first, and caps at `limit`.
     #   The modular alternative to home.py importing sibling-plugin models
     #   for its reviews / loyalty / newsletter tiles. Fail-soft: the hook
     #   bus isolates a broken handler so one bad source can't break home.
     ACTIVITY_FEED = 'dashboard.activity_feed'  # filter
     # DASHBOARD_KPIS — filter, value=list[dict] ({label, value, delta,
-    #   trend, icon, series}), kwargs: date_range (duck-typed: .start,
+    #   trend, icon, series, capability}), kwargs: date_range (duck-typed: .start,
     #   .end, .prev_start, .prev_end). The dashboard-home KPI row. Each
     #   plugin appends ITS OWN metric dicts; subscriber priority orders
     #   the tiles. orders (sales/orders/AOV) and catalog (active

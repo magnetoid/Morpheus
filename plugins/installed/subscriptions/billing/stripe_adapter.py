@@ -291,7 +291,7 @@ class StripeSubscriptionAdapter:
                 if at_period_end:
                     stripe.Subscription.modify(provider_id, cancel_at_period_end=True)
                 else:
-                    stripe.Subscription.delete(provider_id)
+                    cls._end_now(provider_id)
             except Exception as exc:  # noqa: BLE001 — never raise; don't mirror on failure
                 logger.warning(
                     'cancel_subscription: Stripe error for subscription %s: %s',
@@ -309,6 +309,17 @@ class StripeSubscriptionAdapter:
             subscription.cancelled_at = timezone.now()
             subscription.save(update_fields=['state', 'cancel_at_period_end', 'cancelled_at'])
         return {'success': True}
+
+    @staticmethod
+    def _end_now(provider_id: str) -> None:
+        """End it at Stripe. One that has already ended there is what was asked for:
+        the store can be behind when a webhook is late or an earlier try was rolled back."""
+        try:
+            stripe.Subscription.delete(provider_id)
+        except Exception:  # noqa: BLE001 — asked again below, and raised unless it ended
+            found = stripe.Subscription.retrieve(provider_id)
+            if getattr(found, 'status', '') != 'canceled':
+                raise
 
     @classmethod
     def pause_subscription(cls, subscription) -> dict:

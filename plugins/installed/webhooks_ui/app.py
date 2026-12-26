@@ -31,7 +31,10 @@ class WebhooksUiPlugin(Plugin):
     config_fresh_s = 60  # the worker follows a changed retry schedule
 
     def ready(self) -> None:
+        from plugins.installed.webhooks_ui import gdpr
+
         self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
+        self.register_hook(events.CUSTOMER_ANONYMISE, gdpr.on_customer_anonymise, priority=50)
         self.register_urls(
             'plugins.installed.webhooks_ui.urls',
             prefix='dashboard/webhooks/',

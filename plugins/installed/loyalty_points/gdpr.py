@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+COVERS = {'PointsTransaction', 'CustomerTier', 'CustomerRFM'}
+
 
 def on_customer_export(value, customer=None, **kwargs):
     from plugins.installed.loyalty_points.models import PointsTransaction  # noqa: PLC0415

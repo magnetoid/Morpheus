@@ -179,7 +179,7 @@ detection on the host form.
       setStatus(row, 'Saving…', '');
       fetch('/dashboard/metafields/api/set/', {
         method: 'POST', credentials: 'same-origin', body: fd,
-        headers: { 'X-CSRFToken': csrf() },
+        headers: { 'X-CSRFToken': csrf(), 'Accept': 'application/json' },
       }).then(r => r.json()).then(function (data) {
         if (data && data.error) {
           setStatus(row, data.error, 'error');
@@ -208,12 +208,18 @@ detection on the host form.
         fd.append('id', id);
         fetch('/dashboard/metafields/api/delete/', {
           method: 'POST', credentials: 'same-origin', body: fd,
-          headers: { 'X-CSRFToken': csrf() },
-        }).then(r => r.json()).then(function () {
+          headers: { 'X-CSRFToken': csrf(), 'Accept': 'application/json' },
+        }).then(r => r.json()).then(function (data) {
+          if (data && data.error) {
+            setStatus(row, data.error, 'error');
+            return;
+          }
           row.remove();
           if (window.Morph && window.Morph.toast) {
             window.Morph.toast('Metafield deleted.', 'info');
           }
+        }).catch(function (err) {
+          setStatus(row, String(err), 'error');
         });
       };
       if (window.Morph && window.Morph.confirm) {
@@ -231,6 +237,7 @@ detection on the host form.
     fetch('/dashboard/metafields/api/list/?model=' + encodeURIComponent(model)
           + '&object_id=' + encodeURIComponent(objectId), {
       credentials: 'same-origin',
+      headers: { 'Accept': 'application/json' },
     }).then(r => r.json()).then(function (data) {
       (data.metafields || []).forEach(function (mf) { renderRow(mf); });
     });

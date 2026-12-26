@@ -152,14 +152,13 @@ class RecordsFromTheAppsTests(TestCase):
             ),
             ds.hit(section='Widgets', kind='widget', label='Blue 2', url='/dashboard/w/2/'),
         )
-        palette = 'plugins.installed.admin_dashboard.views_split.palette'
-        deny = patch(f'{palette}.has_capability', side_effect=lambda u, cap: cap != 'widgets.read')
-        with deny, patch(f'{palette}.enforcement_mode', return_value='enforce'):
+        deny = patch('core.authz.has_capability', side_effect=lambda u, cap: cap != 'widgets.read')
+        with deny, patch('core.authz.enforcement_mode', return_value='enforce'):
             urls = _urls(_hits(self.client, 'blue'))
         self.assertNotIn('/dashboard/w/1/', urls)
         self.assertIn('/dashboard/w/2/', urls)
         # While roles are only logged, the page would open, so the search lists it.
-        with deny, patch(f'{palette}.enforcement_mode', return_value='log'):
+        with deny, patch('core.authz.enforcement_mode', return_value='log'):
             self.assertIn('/dashboard/w/1/', _urls(_hits(self.client, 'blue')))
 
     def test_an_address_outside_the_store_is_left_out(self):

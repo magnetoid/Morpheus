@@ -21,6 +21,12 @@
       You can leave any time. We'll keep what we're legally required to keep (order history for accounting), anonymise what we can, and delete the rest.
     </p>
 
+    {% if not email_confirmed %}
+    <p style="padding: .9rem 1.1rem; border-radius: 6px; border: 1px solid var(--rule); margin-bottom: 1.5rem;">
+      You have not confirmed <strong>{{ request.user.email }}</strong> yet, so this covers only what is linked to your account. A newsletter sign-up, our emails with you or a message sent without signing in is kept under the address alone. To include those, <a href="/auth/otp/?next=/account/privacy/" style="text-decoration: underline;">confirm the address with an emailed code</a> first.
+    </p>
+    {% endif %}
+
     {% if error %}
     <p role="alert" style="padding: .9rem 1.1rem; border-radius: 6px; background: #fdecea; color: #a12a1f; margin-bottom: 1.5rem;">{{ error }}</p>
     {% endif %}
@@ -32,13 +38,15 @@
         <li style="margin-bottom: .35rem;">Saved addresses</li>
         <li style="margin-bottom: .35rem;">Wishlist + saved payment methods</li>
         <li style="margin-bottom: .35rem;">Account preferences + login history</li>
+        <li style="margin-bottom: .35rem;">Newsletter and back-in-stock sign-ups, chats and messages you sent us</li>
+        <li style="margin-bottom: .35rem;">Any subscription, which is cancelled at once and not billed again</li>
       </ul>
 
       <h2 class="display display-m" style="margin: 1.5rem 0 1rem;">What gets anonymised (kept for legal/fiscal)</h2>
       <ul style="color: var(--ink-2); margin: 0 0 1.5rem; padding-left: 1.25rem;">
         <li style="margin-bottom: .35rem;">Order numbers + totals (for accounting; tax law requires we keep these)</li>
         <li style="margin-bottom: .35rem;">Reviews you wrote (visible publicly as "Deleted user" — the content stays for other readers)</li>
-        <li style="margin-bottom: .35rem;">Customer name + ship-to address inside past Orders → "[redacted]"</li>
+        <li style="margin-bottom: .35rem;">Customer name + ship-to address inside past orders, bookings and quotes → "[redacted]"</li>
       </ul>
 
       <form method="post" style="margin-top: 2rem;">

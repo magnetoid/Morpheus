@@ -96,6 +96,17 @@ class GdprPlugin(Plugin):
                     'description': 'Where data-rights enquiries are sent.',
                     'default': '',
                 },
+                'deletion_waits': {
+                    'type': 'boolean',
+                    'title': 'Deletion waits for open orders and bookings',
+                    'description': (
+                        'While an order is still to be sent or a booking is still to come, '
+                        'the shopper is told what is open instead of being deleted, because '
+                        'you need their name and address until then. Off: they are deleted '
+                        'at once, and that order or booking loses its name and address.'
+                    ),
+                    'default': True,
+                },
                 'ai_disclosure_text': {
                     'type': 'string',
                     'title': 'AI assistant disclosure text',

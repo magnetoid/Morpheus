@@ -74,6 +74,7 @@ def on_dashboard_kpis(value, date_range=None, **kwargs):
         [
             {
                 'label': 'Total sales',
+                'capability': 'orders.read',
                 'value': shown(revenue),
                 'delta': _pct_delta(revenue, prev_revenue),
                 'trend': _trend(revenue, prev_revenue),
@@ -83,6 +84,7 @@ def on_dashboard_kpis(value, date_range=None, **kwargs):
             },
             {
                 'label': 'Orders',
+                'capability': 'orders.read',
                 'value': f'{order_count:,}',
                 'delta': _pct_delta(order_count, prev_count),
                 'trend': _trend(order_count, prev_count),
@@ -92,6 +94,7 @@ def on_dashboard_kpis(value, date_range=None, **kwargs):
             },
             {
                 'label': 'Average order',
+                'capability': 'orders.read',
                 'value': shown(avg_order) if order_count else '—',
                 'delta': '',
                 'trend': 'flat',

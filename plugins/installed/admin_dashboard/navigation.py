@@ -282,6 +282,39 @@ def page_url(page) -> str:
     return getattr(page, 'url', '') or f'/dashboard/apps/{page.plugin}/{page.slug}/'
 
 
+def url_capability(url: str) -> str:
+    """What opening ``url`` takes: the capability its view names, or ''.
+
+    Kept on the URL resolver, which every app switch replaces, so an answer never
+    outlives the routes it was read from.
+    """
+    from django.urls import Resolver404, get_resolver  # noqa: PLC0415
+
+    path = url.partition('?')[0].partition('#')[0]
+    resolver = get_resolver()
+    known = resolver.__dict__.setdefault('_morph_url_capabilities', {})
+    if path not in known:
+        try:
+            match = resolver.resolve(path)
+        except Resolver404:
+            return ''
+        view = match.func
+        if getattr(view, '__name__', '') == 'plugin_page_router':
+            view = _page_view(match.kwargs.get('plugin'), match.kwargs.get('slug')) or view
+        known[path] = getattr(view, 'required_capability', '') or ''
+    return known[path]
+
+
+def _page_view(plugin: str, slug: str):
+    from plugins.installed.admin_dashboard.urls import _resolve_view  # noqa: PLC0415
+    from plugins.registry import app_registry  # noqa: PLC0415
+
+    for page in app_registry.dashboard_pages():
+        if page.plugin == plugin and page.slug == slug:
+            return _resolve_view(page.view)
+    return None
+
+
 def _is_superuser(user) -> bool:
     return bool(getattr(user, 'is_superuser', False))
 
@@ -581,6 +614,13 @@ def build(request) -> dict:
     all_tabs = tabs(user)
     all_tools = tools()
     loc = locate(getattr(request, 'path', '') or '', all_tabs, all_tools)
+    # Where a page is does not depend on who asks; what the menu lists does.
+    from core.authz import viewer  # noqa: PLC0415
+
+    can = viewer(user)
+    all_tabs = [t for t in all_tabs if can(url_capability(t.url))]
+    all_tools = [t for t in all_tools if can(url_capability(t.url))]
+    settings_open = can(url_capability('/dashboard/settings/'))
     from plugins.context_processors import _compute_nav_badges  # noqa: PLC0415
 
     badges = _compute_nav_badges(request)
@@ -593,6 +633,8 @@ def build(request) -> dict:
         if not (sec.always or contributed):
             continue
         url = sec.url or (listed[0].url if listed else '')
+        if url and not can(url_capability(url)):
+            url = listed[0].url if listed else ''
         if not url:
             continue
         badge = sum(badges.get(t.badge, 0) for t in listed if t.badge)
@@ -631,7 +673,8 @@ def build(request) -> dict:
         'tab_url': loc.tab.url if loc.mode == 'main' and loc.tab else '',
         'location': loc,
         'badges': badges,
-        'categories': settings_categories_nav(loc, all_tools),
+        'settings': settings_open,
+        'categories': settings_categories_nav(loc, all_tools) if settings_open else [],
         'settings_prefixes': sorted({t.url for t in all_tools}),
     }
     # A request object that refuses attributes just recomputes next time.
