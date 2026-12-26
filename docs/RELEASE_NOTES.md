@@ -15,6 +15,13 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.240.2 — 2026-12-26
+
+**42 library updates**
+
+- Sign-in, payments, GraphQL, error reporting and PDF libraries move to their latest small releases (Dependabot #301). Nothing a merchant or shopper sees changes.
+- django-fsm stays below 4 and anthropic below 2, for the reasons written in requirements.txt.
+
 ## v0.240.1 — 2026-12-26
 
 **Hyper's banner tells a story with each photo**
