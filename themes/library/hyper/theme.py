@@ -1,5 +1,6 @@
 """
-Hyper — a storefront for a shop that sells hyperbaric chambers by quote.
+Hyper — a storefront for a shop that sells hyperbaric chambers and other recovery-room
+equipment (light panels, PEMF, hydrogen water) by quote.
 
 Design notes
 ------------
@@ -65,11 +66,12 @@ class HyperTheme(MorpheusTheme):
         properties = {
             'tagline': _text(
                 'Tagline under the logo in the footer',
-                'Hyperbaric chambers for home, studio and team use, priced on request.',
+                'Hyperbaric chambers, light panels, PEMF and hydrogen water equipment, priced on request.',
             ),
             'whatsapp_number': _text('WhatsApp number in the header and footer (empty hides it)'),
             'hero_headline': _text(
-                'Home banner headline (the first photo)', 'Hyperbaric chambers, chosen with you.'
+                'Home banner headline (the first photo)',
+                'Hyperbaric chambers and recovery equipment, chosen with you.',
             ),
             'hero_subline': _text(
                 'Home banner text (the first photo)',

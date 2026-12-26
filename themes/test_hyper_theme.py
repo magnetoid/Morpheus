@@ -95,7 +95,7 @@ class HyperPageTests(TestCase):
 
     def test_home(self):
         html = self.client.get('/').content.decode()
-        self.assertIn('Hyperbaric chambers, chosen with you.', html)
+        self.assertIn('Hyperbaric chambers and recovery equipment, chosen with you.', html)
         self.assertIn('Featured products', html)
         for section in (
             'Three chamber lines',
@@ -303,6 +303,87 @@ class HyperMotionTests(TestCase):
         self.assertIn('[data-count-up]', self.BASE)
 
 
+class HyperRangeTests(TestCase):
+    """The store sells four kinds of equipment, and the home page and the menu show them
+    all: until v0.242.0 nine of its seventeen products had three numbered tiles between
+    them (owner, 2026-12-26)."""
+
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        self.addCleanup(cache.clear)
+        override = override_settings(MORPHEUS_ACTIVE_THEME='hyper')
+        override.enable()
+        self.addCleanup(override.disable)
+        self.addCleanup(setattr, theme_registry, '_active_name', theme_registry._active_name)
+        theme_registry.set_active('hyper')
+        for name, slug in (
+            ('Accessories', 'accessories'),
+            ('Home Chambers', 'home-chambers'),
+            ('PEMF', 'pemf'),
+            ('Empty line', 'empty-line'),
+        ):
+            category = Category.objects.create(name=name, slug=slug)
+            if slug != 'empty-line':
+                Product.objects.create(
+                    name=f'{name} one', slug=f'{slug}-one', sku=slug, status='active',
+                    price=Money(1, 'EUR'), category=category,
+                )  # fmt: skip
+        self.html = self.client.get('/').content.decode()
+
+    def test_a_line_past_the_first_eight_categories_still_gets_its_card(self):
+        from django.core.cache import cache
+
+        for n in range(9):
+            Category.objects.create(name=f'Aa empty {n}', slug=f'aa-empty-{n}')
+        cache.clear()
+        html = self.client.get('/').content.decode()
+        self.assertIn('data-line="pemf"', html)
+
+    def test_the_headline_names_more_than_chambers(self):
+        self.assertIn('recovery equipment', self.html[: self.html.index('</h1>')].split('<h1')[1])
+
+    def test_every_line_with_a_product_is_a_card_right_under_the_banner(self):
+        lines = re.findall(r'data-line="([\w-]+)"', self.html)
+        # Chambers lead; a category with nothing on sale has no card.
+        self.assertEqual(lines, ['home-chambers', 'accessories', 'pemf'])
+        self.assertLess(self.html.index('data-line='), self.html.index('Who it is for'))
+        card = self.html[self.html.index('data-line="pemf"') :][:900]
+        self.assertIn(
+            'href="/category/pemf/"', self.html[self.html.index('data-line="pemf"') - 200 :][:400]
+        )
+        self.assertIn('PEMF one', card)
+        self.assertIn('1 product', card)
+        self.assertIn('href="#range"', self.html)
+
+    def test_with_no_line_to_show_the_banner_leads_to_the_products(self):
+        from django.core.cache import cache
+
+        Product.objects.all().delete()
+        cache.clear()
+        html = self.client.get('/').content.decode()
+        self.assertNotIn('href="#range"', html)
+        self.assertIn('<a href="/products/" class="btn btn-primary">', html)
+        self.assertNotIn('data-lines-menu><a href="/products/">Products</a><span', html)
+
+    def test_the_home_page_plans_a_room_with_every_line(self):
+        plans = self.html[self.html.index('id="rooms"') :]
+        plans = plans[: plans.index('</section>')]
+        self.assertEqual(plans.count('<article'), 3)
+        for word in ('chamber', 'panel', 'PEMF', 'ydrogen'):
+            self.assertIn(word, plans)
+
+    def test_products_in_the_menu_opens_the_lines(self):
+        menu = self.html[self.html.index('data-lines-menu') :]
+        menu = menu[: menu.index('</div>')]
+        for slug in ('home-chambers', 'accessories', 'pemf'):
+            self.assertIn(f'href="/category/{slug}/"', menu)
+        self.assertNotIn('empty-line', self.html)
+        # The footer and the phone menu list them too.
+        self.assertGreaterEqual(self.html.count('href="/category/pemf/"'), 4)
+
+
 class HyperMenuTests(TestCase):
     """The menu names the catalogue "Products": the store sells accessories beside its
     chambers (owner, 2026-12-20)."""
@@ -311,5 +392,7 @@ class HyperMenuTests(TestCase):
 
     def test_every_link_to_the_catalogue_says_products(self):
         links = re.findall(r'<a href="/products/">\{% translate "([^"]+)" %\}</a>', self.BASE)
-        self.assertEqual(links, ['Products', 'Products', 'All products'])
+        self.assertEqual(links, ['Products', 'All products'])
+        menu = (THEME_DIR / 'templates' / 'storefront' / '_products_menu.html').read_text()
+        self.assertIn('_("Products")', menu)
         self.assertNotIn('"Chambers"', self.BASE)

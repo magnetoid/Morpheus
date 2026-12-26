@@ -15,6 +15,14 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.242.0 — 2026-12-26
+
+**Hyper shows its whole range, not only chambers**
+
+- Hyper theme: the home page opens with a card for every product line (chambers, accessories, light panels, PEMF, hydrogen water), each with a picture, and a new section shows how the lines fit into one room at home, in a studio and at a club.
+- Hyper theme: Products in the menu opens the lines; the phone menu and the footer list them too. A category with nothing on sale is left out.
+- Catalog: a theme can ask for its categories as picture cards (the category's own picture, else one of its products').
+
 ## v0.241.0 — 2026-12-26
 
 **Roles can be switched on, and a data export or deletion covers every app**
