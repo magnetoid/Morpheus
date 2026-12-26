@@ -15,16 +15,65 @@ buying, never of health.
 
 {% block extra_head %}
 <style>
-  /* The banner: a photo behind the words (the theme's own until the merchant picks one),
-     darkened on the side the words sit so they stay readable. */
-  .hx-hero { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; min-height: clamp(30rem, 72vh, 46rem); padding: clamp(3rem, 7vw, 5rem) 0; background: var(--navy); color: #fff; }
+  /* The banner: a photo behind the words, darkened where the words sit so they stay readable.
+     The theme's own banner has three photos, each with its own words (data-slide on the section
+     says which pair shows); a merchant's photo has one. The box is at least 40vw tall because
+     each chamber fills up to 70% of its photo's height: a flatter box cuts one off. */
+  .hx-hero { position: relative; isolation: isolate; overflow: hidden; display: flex; min-height: max(clamp(30rem, 72vh, 46rem), 40vw); padding: 0; background: var(--navy); color: #fff; }
   .hx-hero__photo, .hx-hero__photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
-  /* The theme's second photo: it fades in over the first and out again. Without motion it stays hidden. */
-  .hx-hero__photo .hx-hero__next { opacity: 0; }
-  .hx-hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(11, 27, 51, .82) 0%, rgba(11, 27, 51, .55) 45%, rgba(11, 27, 51, .05) 85%); }
-  @media (max-width: 759px) { .hx-hero::after { background: linear-gradient(180deg, rgba(11, 27, 51, .35) 0%, rgba(11, 27, 51, .85) 70%); } .hx-hero { align-items: flex-end; } }
+  /* Specific enough to win over base.html's fade, which shows every lazy photo once it has loaded. */
+  .hx-hero__photo .hx-photo:not(.is-on) { opacity: 0; }
+  .hx-hero__photo .hx-photo.is-on { opacity: 1; }
+  .hx-photo--a { object-position: 50% 78%; }
+  .hx-photo--b { object-position: 62% 86%; }
+  .hx-photo--c { object-position: 50% 100%; transform-origin: 50% 67%; }
+  .hx-hero::after, .hx-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; }
+  .hx-hero::after { background: linear-gradient(90deg, rgba(11, 27, 51, .82) 0%, rgba(11, 27, 51, .55) 45%, rgba(11, 27, 51, .05) 85%); }
+  /* The third photo has its chamber in the middle, so its words go above it and its buttons below. */
+  .hx-hero::before { opacity: 0; background: linear-gradient(180deg, rgba(11, 27, 51, .88) 0%, rgba(11, 27, 51, .7) 20%, rgba(11, 27, 51, .08) 44%, rgba(11, 27, 51, .08) 74%, rgba(11, 27, 51, .72) 100%); }
+  .hx-hero[data-slide="3"]::before { opacity: 1; }
+  .hx-hero[data-slide="3"]::after { opacity: 0; }
+  .hx-hero__in { display: grid; }
+  .hx-hero__panel { grid-area: 1 / 1; min-width: 0; align-self: center; padding: clamp(3rem, 7vw, 5rem) 0; visibility: hidden; opacity: 0; }
+  .hx-hero__panel.is-on { visibility: visible; opacity: 1; }
+  .hx-hero__title { margin-top: .75rem; max-width: 16ch; text-wrap: balance; color: #fff; }
+  .hx-hero__panel--poster { align-self: stretch; display: flex; flex-direction: column; align-items: center; padding: clamp(1.5rem, 2.6vw, 3rem) 0 1.5rem; text-align: center; }
+  .hx-hero__panel--poster .hx-hero__title { max-width: 24ch; margin-top: .5rem; font-size: clamp(1.9rem, 3.4vw, 3.5rem); }
+  .hx-hero__panel--poster .lede { margin-top: .6rem; }
+  .hx-hero__panel--poster .hx-hero__cta { margin-top: auto; justify-content: center; }
+  .hx-hero__controls { position: absolute; left: max(var(--gutter), calc((100% - var(--max)) / 2 + var(--gutter))); bottom: 1.5rem; display: flex; align-items: center; gap: .25rem; }
+  .hx-hero__controls[hidden] { display: none; }
+  .hx-hero__controls button { display: grid; place-items: center; height: 44px; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; }
+  .hx-hero__dot { width: 44px; }
+  .hx-hero__dot span { position: relative; display: block; width: 36px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .5); overflow: hidden; }
+  .hx-hero__dot span::after { content: ''; position: absolute; inset: 0; background: #fff; transform: scaleX(0); transform-origin: 0 50%; }
+  .hx-hero__dot[aria-current] span::after { transform: none; }
+  .hx-hero__pause { width: 44px; }
+  .hx-hero__pause svg { width: 16px; height: 16px; fill: currentColor; }
+  .hx-hero__pause .is-play, .hx-hero.is-paused .hx-hero__pause .is-pause { display: none; }
+  .hx-hero.is-paused .hx-hero__pause .is-play { display: block; }
+  .hx-word { display: inline-block; }
+  .hx-arrow { display: inline-block; margin-left: .45em; }
+  @media (prefers-reduced-motion: reduce) { .hx-hero__pause { display: none !important; } }
+  @media (max-width: 1023px) {
+    /* The marks get a strip of their own under the third photo, so its buttons never cover them. */
+    .hx-hero::before { background: linear-gradient(180deg, rgba(11, 27, 51, .9) 0%, rgba(11, 27, 51, .72) 30%, rgba(11, 27, 51, .05) 50%, rgba(11, 27, 51, .05) 70%, rgb(11, 27, 51) calc(100% - 5rem)); }
+    .hx-hero__panel--poster { padding: 1.75rem 0 4.75rem; }
+    .hx-hero__panel--poster .hx-hero__cta { flex-wrap: nowrap; gap: .5rem; }
+    .hx-hero__panel--poster .btn { padding-inline: 1rem; white-space: nowrap; }
+    /* The chamber is a third of its photo's width: a photo taller than 150vw would cut its ends. */
+    .hx-hero__photo .hx-photo--c { height: min(100% - 5rem, 150vw); }
+  }
+  @media (max-width: 759px) {
+    .hx-hero { min-height: clamp(34rem, 78vh, 44rem); }
+    .hx-hero::after { background: linear-gradient(180deg, rgba(11, 27, 51, .35) 0%, rgba(11, 27, 51, .85) 70%); }
+    .hx-hero__panel:not(.hx-hero__panel--poster) { align-self: end; padding: 3rem 0 5rem; }
+    .hx-hero__panel--poster .btn { padding-inline: .85rem; font-size: .9rem; }
+  }
+  /* The smallest phones have room for one button there; the quote is one swipe away. */
+  @media (max-width: 399px) { .hx-hero__panel--poster .hx-arrow { display: none; } }
+  @media (max-width: 349px) { .hx-hero__panel--poster .btn-ghost { display: none; } }
   .hx-hero .wrap { width: 100%; }
-  .hx-hero h1 { max-width: 16ch; text-wrap: balance; color: #fff; }
   .hx-hero .eyebrow { color: #A9C8FF; }
   .hx-hero .lede { margin-top: 1.25rem; color: #E3EAF4; max-width: 34rem; }
   .hx-hero__cta { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
@@ -68,23 +117,37 @@ buying, never of health.
   .hx-brand dl { margin: 0; display: grid; gap: 0; }
   .hx-brand dt { padding-top: 1.1rem; border-top: 1px solid var(--line); font-weight: 650; font-size: 1.1rem; }
   .hx-brand dd { margin: .35rem 0 1.1rem; color: var(--ink2); }
-  /* Movement on this page. The banner's words rise in one after another and its photo
-     settles from a slight zoom; cards answer the pointer. All of it is CSS, so it runs
-     without scripts, and none of it for a visitor who asks for less motion. */
+  /* Movement on this page. The banner's first words rise in one after another; when the photo
+     changes, the old words lift away, the new headline sharpens word by word, and the photo
+     settles from a slight zoom. The mark under the banner fills as its turn runs, and its end
+     is what brings the next one (see the script). None of it runs for a visitor who asks for
+     less motion: the marks still switch, at once. */
   @keyframes hx-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-  /* Three photos share one 24-second round: the second shows in its middle third, the third in its last. */
-  @keyframes hx-swap { 0%, 29% { opacity: 0; } 34%, 62% { opacity: 1; } 67%, 100% { opacity: 0; } }
-  @keyframes hx-swap-last { 0%, 62% { opacity: 0; } 67%, 95% { opacity: 1; } 100% { opacity: 0; } }
-  @keyframes hx-settle { from { transform: scale(1.06); } to { transform: none; } }
+  @keyframes hx-word { from { opacity: 0; transform: translateY(.45em); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+  @keyframes hx-fill { from { transform: scaleX(0); } to { transform: none; } }
+  @keyframes hx-settle { from { transform: scale(1.05); } to { transform: none; } }
   @keyframes hx-dot { 0% { transform: scale(0); } 70% { transform: scale(1.35); } 100% { transform: scale(1); } }
   @media (prefers-reduced-motion: no-preference) {
-    .hx-hero__in > * { animation: hx-rise 520ms var(--ease-out) both; }
-    .hx-hero__in > :nth-child(2) { animation-delay: 80ms; }
-    .hx-hero__in > :nth-child(3) { animation-delay: 160ms; }
-    .hx-hero__in > :nth-child(4) { animation-delay: 240ms; }
-    .hx-hero__photo img { animation: hx-settle 1600ms var(--ease-out) both; }
-    .hx-hero__photo .hx-hero__next { animation: hx-swap 24s ease-in-out infinite; }
-    .hx-hero__photo .hx-hero__next--last { animation-name: hx-swap-last; }
+    .hx-hero__panel.is-on > * { animation: hx-rise 620ms var(--ease-out) both; }
+    .hx-hero__panel.is-on > :nth-child(2) { animation-delay: 80ms; }
+    .hx-hero__panel.is-on > :nth-child(3) { animation-delay: 160ms; }
+    .hx-hero__panel.is-on > :nth-child(4) { animation-delay: 240ms; }
+    .hx-hero.is-moving .hx-hero__panel.is-on > * { animation-delay: 380ms; }
+    .hx-hero.is-moving .hx-hero__panel.is-on > .hx-hero__title { animation: none; }
+    .hx-hero.is-moving .hx-hero__panel.is-on > .lede { animation-delay: 720ms; }
+    .hx-hero.is-moving .hx-hero__panel.is-on > .hx-hero__cta { animation-delay: 860ms; }
+    .hx-hero.is-moving .is-on .hx-word { animation: hx-word 640ms var(--ease-out) both; animation-delay: calc(440ms + var(--i) * 65ms); }
+    .hx-hero__panel { transform: translateY(-10px); transition: opacity 260ms ease, transform 260ms ease, visibility 0s 260ms; }
+    .hx-hero__panel.is-on { transform: none; transition: none; }
+    .hx-hero .hx-hero__photo .hx-photo { transition: opacity 1200ms ease-in-out; }
+    .hx-hero::before, .hx-hero::after { transition: opacity 900ms ease-in-out; }
+    .hx-hero__photo > img:only-child { animation: hx-settle 1600ms var(--ease-out) both; }
+    .hx-hero__photo .hx-photo.is-on { animation: hx-settle 9s var(--ease-out) both; }
+    .hx-hero__dot[aria-current] span::after { animation: hx-fill 8s linear both; }
+    .hx-hero.is-paused .hx-hero__dot span::after { animation: none; }
+    .hx-hero.is-held .hx-hero__dot span::after { animation-play-state: paused; }
+    .hx-arrow { transition: transform var(--motion-fast) var(--ease-out); }
+    .btn:hover .hx-arrow, .btn:focus-visible .hx-arrow { transform: translateX(4px); }
     .hx-for li, .hx-step, .hx-tech__item { transition: transform var(--motion-med) var(--ease-out), border-color var(--motion-med) var(--ease-out), background var(--motion-med) var(--ease-out); }
     .hx-for li:hover, .hx-step:hover { transform: translateY(-3px); }
     .hx-for li:hover { border-color: var(--accent); }
@@ -184,17 +247,43 @@ buying, never of health.
 {% endblock %}
 
 {% block content %}
-{% load static %}<section class="hx-hero">
-  <div class="hx-hero__photo" data-hero-photo>{% if theme_config.hero_image_url %}{% seo_responsive_image theme_config.hero_image_url alt="" widths="960,1400,2000" sizes="100vw" priority=True %}{% else %}<img src="{% static 'hyper/hero-2000.jpg' %}" srcset="{% static 'hyper/hero-1200.jpg' %} 1200w, {% static 'hyper/hero-2000.jpg' %} 2000w" sizes="100vw" width="2000" height="1125" alt="" fetchpriority="high" decoding="async"><img class="hx-hero__next" src="{% static 'hyper/hero-b-2000.jpg' %}" srcset="{% static 'hyper/hero-b-1200.jpg' %} 1200w, {% static 'hyper/hero-b-2000.jpg' %} 2000w" sizes="100vw" width="2000" height="1125" alt="" loading="lazy" decoding="async"><img class="hx-hero__next hx-hero__next--last" src="{% static 'hyper/hero-c-2000.jpg' %}" srcset="{% static 'hyper/hero-c-1200.jpg' %} 1200w, {% static 'hyper/hero-c-2000.jpg' %} 2000w" sizes="100vw" width="2000" height="1125" alt="" loading="lazy" decoding="async">{% endif %}</div>
+{% load static %}<section class="hx-hero" data-hero data-slide="1">
+  <div class="hx-hero__photo" data-hero-photo>{% if theme_config.hero_image_url %}{% seo_responsive_image theme_config.hero_image_url alt="" widths="960,1400,2000" sizes="100vw" priority=True %}{% else %}<img class="hx-photo hx-photo--a is-on" data-hero-image src="{% static 'hyper/hero-2000.jpg' %}" srcset="{% static 'hyper/hero-1200.jpg' %} 1200w, {% static 'hyper/hero-2000.jpg' %} 2000w" sizes="100vw" width="2000" height="1125" alt="" fetchpriority="high" decoding="async"><img class="hx-photo hx-photo--b" data-hero-image src="{% static 'hyper/hero-b-2000.jpg' %}" srcset="{% static 'hyper/hero-b-1200.jpg' %} 1200w, {% static 'hyper/hero-b-2000.jpg' %} 2000w" sizes="100vw" width="2000" height="1125" alt="" loading="lazy" decoding="async"><img class="hx-photo hx-photo--c" data-hero-image src="{% static 'hyper/hero-c-2000.jpg' %}" srcset="{% static 'hyper/hero-c-1200.jpg' %} 1200w, {% static 'hyper/hero-c-2000.jpg' %} 2000w" sizes="100vw" width="2000" height="1125" alt="" loading="lazy" decoding="async">{% endif %}</div>
   <div class="wrap hx-hero__in">
-    <p class="eyebrow">{% translate "Hyperbaric chambers" %}</p>
-    <h1 class="display display-l" style="margin-top:.75rem">{% if theme_config.hero_headline %}{{ theme_config.hero_headline }}{% else %}{% translate "Hyperbaric chambers, chosen with you." %}{% endif %}</h1>
-    <p class="lede">{% if theme_config.hero_subline %}{{ theme_config.hero_subline }}{% else %}{% translate "Tell us where the chamber goes and how it will be used. We answer with a quote, delivery and installation." %}{% endif %}</p>
-    <div class="hx-hero__cta">
-      <a href="/products/" class="btn btn-primary">{% translate "Find your chamber" %}</a>
-      <a href="/contact/" class="btn btn-ghost" data-quote-link>{% translate "Request a quote" %}</a>
+    <div class="hx-hero__panel is-on" data-hero-panel>
+      <p class="eyebrow">{% translate "Hyperbaric chambers" %}</p>
+      <h1 class="display display-l hx-hero__title" data-hero-title>{% if theme_config.hero_headline %}{{ theme_config.hero_headline }}{% else %}{% translate "Hyperbaric chambers, chosen with you." %}{% endif %}</h1>
+      <p class="lede">{% if theme_config.hero_subline %}{{ theme_config.hero_subline }}{% else %}{% translate "Tell us where the chamber goes and how it will be used. We answer with a quote, delivery and installation." %}{% endif %}</p>
+      <div class="hx-hero__cta">
+        <a href="/products/" class="btn btn-primary">{% translate "Find your chamber" %}<span class="hx-arrow" aria-hidden="true">→</span></a>
+        <a href="/contact/" class="btn btn-ghost" data-quote-link>{% translate "Request a quote" %}</a>
+      </div>
     </div>
+    {% if not theme_config.hero_image_url %}<div class="hx-hero__panel" data-hero-panel>
+      <p class="eyebrow">{% translate "Clinics, spas and studios" %}</p>
+      <p class="display display-l hx-hero__title" data-hero-title>{% translate "Made for a full day of sessions." %}</p>
+      <p class="lede">{% translate "Hard-shell chambers with staff controls outside and client controls inside, sized to your rooms and your schedule." %}</p>
+      <div class="hx-hero__cta">
+        <a href="#compare" class="btn btn-primary">{% translate "Compare the three lines" %}<span class="hx-arrow" aria-hidden="true">→</span></a>
+        <a href="/contact/" class="btn btn-ghost" data-quote-link>{% translate "Request a quote" %}</a>
+      </div>
+    </div>
+    <div class="hx-hero__panel hx-hero__panel--poster" data-hero-panel>
+      <p class="eyebrow">{% translate "Not sure which one fits?" %}</p>
+      <p class="display hx-hero__title" data-hero-title>{% translate "Two questions, one clear answer." %}</p>
+      <p class="lede">{% translate "How many people, and where it will stand." %}</p>
+      <div class="hx-hero__cta">
+        <a href="#fit" class="btn btn-primary">{% translate "Find my chamber" %}<span class="hx-arrow" aria-hidden="true">→</span></a>
+        <a href="/contact/" class="btn btn-ghost" data-quote-link>{% translate "Request a quote" %}</a>
+      </div>
+    </div>{% endif %}
   </div>
+  {% if not theme_config.hero_image_url %}<div class="hx-hero__controls" data-hero-controls role="group" aria-label="{% translate "Banner" %}" hidden>
+    <button type="button" class="hx-hero__dot" data-hero-dot aria-current="true" aria-label="{% translate "Show banner 1 of 3" %}"><span></span></button>
+    <button type="button" class="hx-hero__dot" data-hero-dot aria-label="{% translate "Show banner 2 of 3" %}"><span></span></button>
+    <button type="button" class="hx-hero__dot" data-hero-dot aria-label="{% translate "Show banner 3 of 3" %}"><span></span></button>
+    <button type="button" class="hx-hero__pause" data-hero-pause aria-pressed="false" aria-label="{% translate "Pause the banner" %}"><svg class="is-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><svg class="is-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg></button>
+  </div>{% endif %}
 </section>
 
 <section>
@@ -477,6 +566,72 @@ buying, never of health.
   </div>
 </section>
 <script nonce="{{ csp_nonce }}">
+// The banner: each photo comes with its own words. The mark that fills under the active one
+// is the clock, so whatever holds the mark (pause, a pointer on the words or the marks, or the
+// keyboard inside the banner) holds the banner too.
+(function () {
+  var hero = document.querySelector('[data-hero]');
+  var controls = hero && hero.querySelector('[data-hero-controls]');
+  if (!controls) return;
+  var panels = hero.querySelectorAll('[data-hero-panel]');
+  var photos = hero.querySelectorAll('[data-hero-image]');
+  var dots = hero.querySelectorAll('[data-hero-dot]');
+  var pause = hero.querySelector('[data-hero-pause]');
+  var now = 0;
+  hero.querySelectorAll('[data-hero-title]').forEach(function (title) {
+    var words = title.textContent.trim().split(/\s+/);
+    title.textContent = '';
+    words.forEach(function (word, i) {
+      var span = document.createElement('span');
+      span.className = 'hx-word';
+      span.style.setProperty('--i', i);
+      span.textContent = word;
+      if (i) title.appendChild(document.createTextNode(' '));
+      title.appendChild(span);
+    });
+  });
+  function show(next) {
+    next = (next + panels.length) % panels.length;
+    if (next === now) return;
+    now = next;
+    hero.classList.add('is-moving');
+    hero.setAttribute('data-slide', now + 1);
+    panels.forEach(function (el, i) { el.classList.toggle('is-on', i === now); });
+    photos.forEach(function (el, i) { el.classList.toggle('is-on', i === now); });
+    dots.forEach(function (el, i) {
+      if (i === now) el.setAttribute('aria-current', 'true'); else el.removeAttribute('aria-current');
+    });
+  }
+  dots.forEach(function (dot, i) {
+    dot.addEventListener('click', function () { show(i); });
+    dot.addEventListener('animationend', function () { if (i === now) show(now + 1); });
+  });
+  pause.addEventListener('click', function () {
+    pause.setAttribute('aria-pressed', String(hero.classList.toggle('is-paused')));
+  });
+  var held = { pointer: false, focus: false };
+  function hold(why, on) {
+    held[why] = on;
+    hero.classList.toggle('is-held', held.pointer || held.focus);
+  }
+  hero.querySelectorAll('[data-hero-panel], [data-hero-controls]').forEach(function (el) {
+    el.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') hold('pointer', true); });
+    el.addEventListener('pointerleave', function () { hold('pointer', false); });
+  });
+  hero.addEventListener('focusin', function (e) { hold('focus', e.target.matches(':focus-visible')); });
+  hero.addEventListener('focusout', function () { hold('focus', false); });
+  // A sideways swipe turns the page on a phone.
+  var from = null;
+  hero.addEventListener('touchstart', function (e) { from = e.touches[0]; }, { passive: true });
+  hero.addEventListener('touchend', function (e) {
+    if (!from) return;
+    var x = e.changedTouches[0].clientX - from.clientX;
+    var y = e.changedTouches[0].clientY - from.clientY;
+    from = null;
+    if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.5) show(now + (x < 0 ? 1 : -1));
+  }, { passive: true });
+  controls.hidden = false;
+})();
 (function () {
   var form = document.querySelector('[data-fit]');
   var box = document.querySelector('[data-fit-results]');

@@ -15,6 +15,14 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.240.1 — 2026-12-26
+
+**Hyper's banner tells a story with each photo**
+
+- On hyper.aispona.com the third banner photo is centred with the whole chamber in view, at every screen size; before, a wide screen cut off its base. Its headline sits above the chamber and its buttons below.
+- Each of the three photos now has its own headline, text and button. When the photo changes, the new headline comes into focus word by word and the photo settles from a slight zoom.
+- Marks under the banner show how long each photo stays, switch between them, and can pause it. On a phone a sideways swipe does the same. A visitor who asks for less motion gets a still banner that changes only when they choose.
+
 ## v0.240.0 — 2026-12-25
 
 **Journal articles can be linked as translations of each other**
