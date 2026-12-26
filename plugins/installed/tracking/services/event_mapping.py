@@ -13,6 +13,8 @@ import logging
 from decimal import Decimal
 from typing import Any
 
+from core.quote_only import price_hidden
+
 logger = logging.getLogger('morpheus.tracking.events')
 
 
@@ -94,9 +96,11 @@ def _product_item(
     item: dict[str, Any] = {
         'item_id': sku or slug,
         'item_name': name,
-        'price': _money_amount(price),
         'quantity': quantity,
     }
+    # Sold by quote with no price on the page: the data layer names none either.
+    if unit_price is not None or (price is not None and not price_hidden(product)):
+        item['price'] = _money_amount(price)
     if cat_name:
         item['item_category'] = cat_name
     if variant is not None:
@@ -120,13 +124,15 @@ def _product_item(
 
 
 def view_item(product) -> tuple[str, dict[str, Any]]:
-    price = _shown_price(product)
-    item = _product_item(product, unit_price=price)
-    return 'view_item', {
-        'currency': _money_currency(price),
-        'value': item['price'],
-        'items': [item],
-    }
+    item = _product_item(product)
+    params: dict[str, Any] = {'items': [item]}
+    if 'price' in item:
+        params = {
+            'currency': _money_currency(_shown_price(product)),
+            'value': item['price'],
+            'items': [item],
+        }
+    return 'view_item', params
 
 
 def view_item_list(
@@ -150,7 +156,7 @@ def add_to_cart(
     line_item = _product_item(product, quantity=quantity, variant=variant, unit_price=price)
     return 'add_to_cart', {
         'currency': _money_currency(price),
-        'value': line_item['price'] * quantity,
+        'value': line_item.get('price', 0) * quantity,
         'items': [line_item],
     }
 
@@ -160,7 +166,7 @@ def remove_from_cart(*, cart, item, product, quantity: int = 1) -> tuple[str, di
     line_item = _product_item(product, quantity=quantity, unit_price=price)
     return 'remove_from_cart', {
         'currency': _money_currency(price),
-        'value': line_item['price'] * quantity,
+        'value': line_item.get('price', 0) * quantity,
         'items': [line_item],
     }
 
@@ -186,7 +192,7 @@ def begin_checkout(cart) -> tuple[str, dict[str, Any]]:
                 unit_price=unit_price,
             )
             items.append(line)
-            total += Decimal(str(line['price'])) * qty
+            total += Decimal(str(line.get('price', 0))) * qty
             currency = _money_currency(unit_price, currency)
     except Exception as exc:  # noqa: BLE001
         logger.debug('begin_checkout shape failed: %s', exc)

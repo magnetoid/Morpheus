@@ -47,11 +47,11 @@ both shapes.
   </a>
   <div class="book__body">
     <div class="book__actions">
-      {% if product.noindex %}
+      {% sold_by_quote product as by_quote %}{% if product.noindex and not by_quote %}
       {# Pre-launch preview (ORM rows carry noindex; GraphQL dicts do not and keep the button). #}
       <p class="meta" style="margin: 0;">{% translate "Coming soon" %}</p>
       {% else %}
-      {% sold_by_quote product as by_quote %}{% if by_quote %}<a class="price-on-request btn btn-ghost btn-sm" href="/products/{{ product.slug }}/#quote-request">{% translate "Price on request" %} <span aria-hidden="true">→</span><span class="sr-only">: {{ product.name }}</span></a>{% else %}<form method="post" action="/cart/add/{{ product.id }}/" class="book__add">
+      {% if by_quote %}<a class="price-on-request btn btn-ghost btn-sm" href="/products/{{ product.slug }}/#quote-request">{% price_on_request product %} <span aria-hidden="true">→</span><span class="sr-only">: {{ product.name }}</span></a>{% else %}<form method="post" action="/cart/add/{{ product.id }}/" class="book__add">
         {% csrf_token %}
         <input type="hidden" name="quantity" value="1">
         <button type="submit" class="btn btn-ghost btn-sm">{% translate "Add to cart" %}<span class="sr-only">: {{ product.name }}</span></button>

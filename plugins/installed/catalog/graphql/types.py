@@ -84,6 +84,7 @@ class AttributeValueType:
 
 
 from core.graphql.types import MoneyType  # noqa: E402 — deliberate late import
+from core.quote_only import by_quote  # noqa: E402 — same late-import block
 from plugins.installed.catalog.shopper_price import (  # noqa: E402 — same late-import block
     shopper_price,
     shown_price,
@@ -97,6 +98,24 @@ def _customer(info):
     if isinstance(context, dict):
         return signed_in(context.get('request'))
     return signed_in(getattr(context, 'request', None))
+
+
+def _price_hidden(product, info) -> bool:
+    """A product sold by quote states no price to a shopper; staff and a token that may
+    read the catalogue still see the one the merchant keeps on it, and so does everyone while
+    the store shows it as a guide. The caller is asked about once per request."""
+    from api.graphql_permissions import get_request, has_scope
+    from core.quote_only import price_hidden
+
+    if not price_hidden(product):
+        return False
+    request = get_request(info)
+    may_read = getattr(request, '_morph_reads_catalog', None)
+    if may_read is None:
+        may_read = has_scope(info, 'catalog.read')
+        if request is not None:
+            request._morph_reads_catalog = may_read
+    return not may_read
 
 
 def _money(price) -> MoneyType:
@@ -140,9 +159,11 @@ class ProductVariantType:
     )
     is_active: bool = strawberry.field(description='Whether this variant is active')
     sort_order: int = strawberry.field(description='Display order (lower = first)')
-    localized_prices: strawberry.scalars.JSON = strawberry.field(
-        description='JSON dict of explicit price overrides per currency'
-    )
+
+    @strawberry.field(description='JSON dict of explicit price overrides per currency')
+    def localized_prices(self, info: strawberry.Info) -> strawberry.scalars.JSON:
+        return {} if _price_hidden(self.product, info) else self.localized_prices or {}
+
     # Shopify-parity fields (commit b74aaf9 + migration 0010).
     variant_type: str = strawberry.field(description='physical | digital | virtual')
     requires_shipping: bool = strawberry.field(
@@ -183,7 +204,10 @@ class ProductVariantType:
         base = self.effective_price
         if base is None or (not base.amount and not self.is_free):
             return None
-        return _money(shown_price(self.product, variant=self, customer=_customer(info)))
+        if _price_hidden(self.product, info):
+            return None
+        price = shopper_price(self.product, variant=self, customer=_customer(info))
+        return _money(price) if price is not None else None
 
     @strawberry.field(
         description="True for a copy given away: a download whose own price is 0, or, where the store gives print away (catalog's give_away_print), a printed copy with no price above 0 of a product priced 0. On any other variant that ships, 0 means it takes the product price."
@@ -200,7 +224,9 @@ class ProductVariantType:
     @strawberry.field(
         description='Compare-at (was-price) for the variant. Falls back to Product.compare_at_price when blank, so the strikethrough renders on per-product sales even if the variant has no override.'
     )
-    def compare_at_price(self) -> MoneyType | None:
+    def compare_at_price(self, info: strawberry.Info) -> MoneyType | None:
+        if _price_hidden(self.product, info):
+            return None
         if self.is_free:
             return None  # the book's was-price is not the free download's
         own = getattr(self, 'compare_at_price', None)
@@ -215,7 +241,9 @@ class ProductVariantType:
     @strawberry.field(
         description="EU Omnibus prior price: this variant's lowest price in the 30 days before its current reduction began. Null when it is not on sale, has no price of its own, or the store's price history does not reach back far enough to prove it."
     )
-    def lowest_prior_price(self) -> MoneyType | None:
+    def lowest_prior_price(self, info: strawberry.Info) -> MoneyType | None:
+        if _price_hidden(self.product, info):
+            return None
         from plugins.installed.catalog.price_history import lowest_prior_price  # noqa: PLC0415
 
         prior = lowest_prior_price(self)
@@ -225,7 +253,7 @@ class ProductVariantType:
         description='True when this specific variant is discounted (compare_at_price > price). Computed per-variant so the picker can badge only the discounted editions.'
     )
     def is_on_sale(self) -> bool:
-        if self.is_free:
+        if self.is_free or by_quote(self.product):
             return False  # free is a price, not a reduction with a was-price
         try:
             from decimal import Decimal
@@ -242,7 +270,7 @@ class ProductVariantType:
 
     @strawberry.field(description='Integer percent off when this variant is on sale, else 0.')
     def discount_percentage(self) -> int:
-        if self.is_free:
+        if self.is_free or by_quote(self.product):
             return 0
         try:
             from decimal import Decimal
@@ -362,9 +390,10 @@ class ProductType:
         return int(value or 0)
 
     # Enterprise Localization
-    localized_prices: strawberry.scalars.JSON = strawberry.field(
-        description='JSON dict of explicit price overrides per currency'
-    )
+    @strawberry.field(description='JSON dict of explicit price overrides per currency')
+    def localized_prices(self, info: strawberry.Info) -> strawberry.scalars.JSON:
+        return {} if _price_hidden(self, info) else self.localized_prices or {}
+
     localized_translations: strawberry.scalars.JSON = strawberry.field(
         description='JSON dict of translated strings (name, description) per locale'
     )
@@ -421,18 +450,16 @@ class ProductType:
         return list(self.reviews.filter(is_approved=True))
 
     @strawberry.field(
-        description="Display price. For Variable products with active variants returns the LOWEST variant.effective_price (so storefronts can render 'From $X' without a per-template min() reduction). For Simple / Digital / Bundle returns the parent price. Always non-null — falls back to Money(0, USD) when there is genuinely no price."
+        description="Display price. For Variable products with active variants returns the LOWEST variant.effective_price (so storefronts can render 'From $X' without a per-template min() reduction). For Simple / Digital / Bundle returns the parent price. Always non-null — falls back to Money(0, USD) when there is genuinely no price, and for a product sold by quote (`soldByQuote`) whose store shows no guide price."
     )
     def price(self, info: strawberry.Info) -> MoneyType:
-        price = shopper_price(self, customer=_customer(info))
+        price = None if _price_hidden(self, info) else shopper_price(self, customer=_customer(info))
         return _money(price) if price is not None else MoneyType(amount='0', currency='USD')
 
     @strawberry.field(
         description='True when the product is sold by quote: it has no price, no cart takes it, and its page asks for a quote instead.'
     )
     def sold_by_quote(self) -> bool:
-        from core.quote_only import by_quote
-
         return by_quote(self)
 
     @strawberry.field(
@@ -479,8 +506,8 @@ class ProductType:
         return has_only_default_variant(self, list(self.variants.all()))
 
     @strawberry.field(description='Compare at price (original price before discount)')
-    def compare_at_price(self) -> MoneyType | None:
-        if not self.compare_at_price:
+    def compare_at_price(self, info: strawberry.Info) -> MoneyType | None:
+        if not self.compare_at_price or _price_hidden(self, info):
             return None
         return MoneyType(
             amount=str(self.compare_at_price.amount), currency=str(self.compare_at_price.currency)
@@ -489,7 +516,9 @@ class ProductType:
     @strawberry.field(
         description="EU Omnibus prior price: the lowest price in the 30 days before the current reduction began. Null when the product is not on sale, is a variable product (ask each variant), or the store's price history does not reach back far enough to prove it."
     )
-    def lowest_prior_price(self) -> MoneyType | None:
+    def lowest_prior_price(self, info: strawberry.Info) -> MoneyType | None:
+        if _price_hidden(self, info):
+            return None
         from plugins.installed.catalog.price_history import lowest_prior_price  # noqa: PLC0415
 
         prior = lowest_prior_price(self)

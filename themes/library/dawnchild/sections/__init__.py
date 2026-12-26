@@ -254,6 +254,7 @@ class StockListSection(Section):
     def _stock(self, category_slug: str) -> list[dict]:
         from core.hooks import MorpheusEvents, hook_registry
         from core.pricing import apply_price_filter
+        from core.quote_only import price_hidden
         from plugins.installed.catalog.models import Product
 
         qs = Product.objects.shoppable()
@@ -284,6 +285,8 @@ class StockListSection(Section):
                     'price': apply_price_filter(product.price, product=product),
                 }
             ]
+            if price_hidden(product):
+                editions = [{**edition, 'price': None} for edition in editions]
             meta = hook_registry.filter(MorpheusEvents.PRODUCT_CARD_META, {}, product=product)
             image = product.primary_image
             stock.append(

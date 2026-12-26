@@ -22,4 +22,4 @@ For products you price per buyer, such as equipment for clinics. A product sold 
 
 ## Good to know
 
-A product sold by quote shows no price anywhere: not on its page, not in a listing, not in what search engines read, and not in any shopping feed. No cart or checkout takes it, so a cart that held it from before cannot check out. A quote's own order still can, because you priced it. Requests are limited to five an hour from one address, and the robot check guards the form when Cloudflare protects it.
+A product sold by quote shows no price anywhere. Switch on [](field:quote_requests.show_prices) and its page and listings say "Guide price" with the price you keep on it. Either way it makes no offer to search engines and stays out of shopping feeds. No cart or checkout takes it, so a cart that held it from before cannot check out. A quote's own order still can, because you priced it. Requests are limited to five an hour from one address, and the robot check guards the form when Cloudflare protects it.

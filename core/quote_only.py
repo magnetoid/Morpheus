@@ -2,6 +2,8 @@
 
 A product sold by quote has no price anywhere: no price on a page or card, no cart button,
 no offer in the structured data, no row in a shopping feed, and no cart or checkout takes it.
+A store may show the price it keeps as a guide (``prices_shown``, v0.243.0): then pages, the API
+and the files for AI tools name it, still with no offer, no feed row and no cart.
 The app that decides (quote_requests) answers PRODUCT_SOLD_BY_QUOTE; the cart, the orders,
 seo, the feeds, GraphQL and the themes ask this module and never that app. No answer means
 sold as usual.
@@ -85,6 +87,21 @@ def by_quote(product) -> bool:
     except Exception:  # noqa: BLE001 — an answering app's failure sells as usual
         logger.exception('sold by quote: could not ask about %s', pk)
         return False
+
+
+def prices_shown() -> bool:
+    """True when the store shows a guide price on products sold by quote. Never raises:
+    no answer, or a failing one, keeps the price off the page."""
+    try:
+        return bool(hook_registry.filter(MorpheusEvents.QUOTE_PRICES_SHOWN, False))
+    except Exception:  # noqa: BLE001
+        logger.exception('sold by quote: could not ask whether prices are shown')
+        return False
+
+
+def price_hidden(product) -> bool:
+    """True when the product is sold by quote and its price is not for shoppers."""
+    return by_quote(product) and not prices_shown()
 
 
 def without_by_quote(queryset):

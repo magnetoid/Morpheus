@@ -21,6 +21,8 @@ from __future__ import annotations
 
 from urllib.parse import quote
 
+from core.quote_only import price_hidden
+
 
 def _safe_href(url: str) -> str:
     """Defense-in-depth at the single public-boundary point: only a root-relative
@@ -167,7 +169,7 @@ def serialize_product(product, ref_code: str, *, base: str = '') -> dict:
     return {
         'name': product.name,
         'slug': product.slug,
-        'price': _price_str(product),
+        'price': '' if price_hidden(product) else _price_str(product),
         'compare_at_price': compare,
         'on_sale': on_sale,
         'image': _safe_href(_image_url(product)),

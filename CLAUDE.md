@@ -1256,7 +1256,10 @@ orderable. "Save this info for next time" keeps the address through `customers.a
 `orders/tests/test_cart_follows_sign_in.py`, `storefront/tests/test_checkout_saved_address.py` and
 `gift_cards/tests/test_quick_checkout_box.py`.
 
-**Convention — a product sold by quote has no price anywhere (v0.228.0).** The quote_requests app
+**Convention — a product sold by quote has no price anywhere (v0.228.0).** (Its stored price is for staff and
+`catalog.read` tokens only, in GraphQL, llms.txt, `/md/products/`, title tokens and GA4 items too, unless the app's
+`show_prices` is on (v0.243.0): then those and every theme name it as a guide, still with no offer, feed row or cart.
+Readers ask `core.quote_only.price_hidden`; a template writes `{% price_on_request product %}`, never the words.) The quote_requests app
 answers `PRODUCT_SOLD_BY_QUOTE` (a product marked on its editor's card, or every product but services
 with `sell_by_quote = all`; price never decides it, since a variable product stores 0) and
 `PRODUCTS_SOLD_BY_QUOTE` for feeds. Everything else asks `core/quote_only.py`: `CartService.add_item`

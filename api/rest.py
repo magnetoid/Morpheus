@@ -41,7 +41,9 @@ class ProductSerializer(serializers.ModelSerializer):
         ]
 
     def get_price(self, obj: Product) -> dict[str, str]:
-        if obj.price:
+        from core.quote_only import price_hidden
+
+        if obj.price and not price_hidden(obj):
             return {'amount': str(obj.price.amount), 'currency': obj.price.currency.code}
         return {'amount': '0.00', 'currency': 'USD'}
 

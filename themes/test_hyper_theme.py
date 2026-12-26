@@ -93,6 +93,34 @@ class HyperPageTests(TestCase):
         for key, value in values.items():
             theme.set_config(key, value)
 
+    def test_a_product_sold_by_quote_is_never_coming_soon(self):
+        Product.objects.filter(pk=self.chamber.pk).update(noindex=True)
+        page = self.client.get('/products/oxy-chamber/').content.decode()
+        self.assertIn('Price on request', page)
+        self.assertIn('Delivery priced in your quote', page)
+        self.assertNotIn('Coming soon', page)
+        self.assertNotIn('Coming soon', self.client.get('/products/').content.decode())
+        mark(self.chamber, False)
+        page = self.client.get('/products/oxy-chamber/').content.decode()
+        self.assertIn('Coming soon', page)
+        self.assertNotIn('data-pdp-cta', page)
+
+    def test_a_guide_price_stands_beside_the_quote_button(self):
+        from plugins.registry import app_registry
+
+        quotes = app_registry.get('quote_requests')
+        self.addCleanup(quotes.invalidate_config_cache)
+        quotes.set_config('show_prices', True)
+        for path in ('/products/oxy-chamber/', '/products/'):
+            page = self.client.get(path).content.decode()
+            self.assertIn('Guide price', page)
+            self.assertIn('7,777', page)
+            self.assertNotIn('Price on request', page)
+        page = self.client.get('/products/oxy-chamber/').content.decode()
+        self.assertIn('data-quote-open', page)
+        self.assertNotIn('data-pdp-cta', page)
+        self.assertNotIn('"offers"', page)
+
     def test_home(self):
         html = self.client.get('/').content.decode()
         self.assertIn('Hyperbaric chambers and recovery equipment, chosen with you.', html)

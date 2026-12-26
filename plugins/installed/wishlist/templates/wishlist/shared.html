@@ -1,5 +1,5 @@
 {% extends "storefront/base.html" %}
-{% load i18n %}
+{% load i18n morph pricing %}
 
 {% block content %}
 <section style="padding: 4rem 0 5rem;">
@@ -21,7 +21,7 @@
         </div>
         <div>
           <p class="title">{{ item.product.name }}</p>
-          <p class="price">{{ item.product.price }}</p>
+          <p class="price">{% sold_by_quote item.product as by_quote %}{% if by_quote %}{% price_on_request item.product %}{% else %}{% storefront_price item.product as shown %}{% if shown %}{{ shown|money }}{% endif %}{% endif %}</p>
         </div>
       </a>
       {% endfor %}

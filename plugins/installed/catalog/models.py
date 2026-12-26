@@ -445,7 +445,12 @@ class Product(models.Model):
         # leak (from `a and b` shortcircuit) crashes resolvers.
         if not self.compare_at_price or not self.price:
             return False
-        return self.compare_at_price > self.price
+        if self.compare_at_price <= self.price:
+            return False
+        # A product sold by quote has no price to reduce (core/quote_only.py).
+        from core.quote_only import by_quote
+
+        return not by_quote(self)
 
     @property
     def discount_percentage(self) -> int:
