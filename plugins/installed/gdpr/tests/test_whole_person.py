@@ -416,6 +416,16 @@ class OrderTrailTests(TestCase):
         self.assertContains(page, 'has not been sent yet')
         self.assertTrue(self.user.is_active)
 
+    def test_a_free_replacement_still_to_be_sent_waits_too(self):
+        from djmoney.money import Money
+
+        type(self.order).objects.filter(pk=self.order.pk).update(
+            source='exchange', total=Money(0, 'USD'), status='confirmed'
+        )
+        page = self._delete()
+        self.assertContains(page, 'has not been sent yet')
+        self.assertTrue(self.user.is_active)
+
     def test_unless_the_store_set_it_not_to_wait(self):
         app = app_registry.get('gdpr')
         with patch.object(app, 'get_config_value', return_value=False):

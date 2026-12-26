@@ -76,8 +76,15 @@ def on_erasure_blockers(value, customer=None, **kwargs):
     from plugins.installed.orders.reports import counted  # noqa: PLC0415
     from plugins.installed.orders.services import line_ships  # noqa: PLC0415
 
-    waiting = counted(Order.objects.filter(customer=customer)).filter(
-        status__in=('pending', 'confirmed', 'processing', 'partially_fulfilled', 'fulfilled')
+    mine = Order.objects.filter(customer=customer)
+    # A free replacement is no sale, so the sales rule leaves it out; it still has to be sent.
+    replacements = mine.filter(source='exchange', total=0).exclude(payment_status='released')
+    waiting = Order.objects.filter(
+        pk__in=[
+            *counted(mine).values_list('pk', flat=True),
+            *replacements.values_list('pk', flat=True),
+        ],
+        status__in=('pending', 'confirmed', 'processing', 'partially_fulfilled', 'fulfilled'),
     )
     for order in waiting.prefetch_related('items__product', 'items__variant'):
         if any(line_ships(item) for item in order.items.all()):
