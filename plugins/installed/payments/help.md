@@ -4,9 +4,9 @@ summary: Takes payment by Stripe, PayPal or cash on delivery, refunds through th
 
 ## What it's for
 
-This app takes payment by Stripe, PayPal or cash on delivery and refunds through whichever one took the money. A method appears at checkout once it is switched on and set up. With Stripe set up, the cart page also shows Apple Pay, Google Pay and Link buttons.
+This app takes payment by Stripe, PayPal or cash on delivery and refunds through whichever took it. A method appears at checkout once switched on and set up. With Stripe, the cart also shows Apple Pay, Google Pay and Link.
 
-It also scores each new order for fraud from 0 to 100, with its reasons, on the order's page.
+It also scores each new order for fraud, 0 to 100, on the order's page.
 
 ## Set it up
 
@@ -17,6 +17,7 @@ Cards are charged at checkout, or held and charged with the first parcel, with t
 ## Common tasks
 
 - Turn the cart's wallet buttons on or off.
+- Show paying in installments beside prices (off by default).
 - Mark a cash-on-delivery or bank-transfer order paid once the money arrives.
 - Charge a held card from the Payment panel on its order.
 - Refund an order from its page.
@@ -27,10 +28,12 @@ Cards are charged at checkout, or held and charged with the first parcel, with t
 
 A wallet order is placed only for the total the wallet showed; a declined one finishes on the payment page. A cart with a download uses the checkout form while the digital-content acknowledgement is on. Apple Pay also needs your domain registered with Stripe.
 
+Stripe writes the installments message and names the lenders switched on in your Stripe account. A product sold by quote shows none.
+
 Cash on delivery is offered only when everything in the cart ships.
 
-Only Stripe and PayPal refunds move money; for other orders the refund form adds the amount to store credit, records it as paid back, or leaves it to settle by hand.
+Only Stripe and PayPal refunds move money; for other orders the refund becomes store credit, is recorded as paid back, or is left to settle.
 
-A held payment cannot be marked paid or refunded until it is charged; cancelling the order gives it back. An order with a download is charged at checkout. A declined card is noted on the order's timeline, and the customer can be emailed a link to try again (off by default).
+A held payment cannot be marked paid or refunded until it is charged; cancelling the order gives it back. An order with a download is charged at checkout. After a declined card the customer can be emailed a link to try again (off by default).
 
-The fraud score only informs you: no order is held or cancelled because of it.
+The fraud score only informs you; it holds no order.

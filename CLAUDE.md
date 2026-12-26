@@ -1220,6 +1220,14 @@ leave it armed. `grep -rn EVENT_NAME | grep -c fire` is the cheap check. The sam
 
 **Convention — a wallet charges what its sheet showed (v0.135.0).** The cart's express buttons (payments' `cart_summary_extra` block, Stripe's Express Checkout Element) never price anything in the browser: the sheet's amount comes from `/payments/express/quote/` for the address the wallet shares, computed by the same `calculate_cart_breakdown` call `create_from_cart` makes (billing = shipping), and `/payments/express/order/` places the order only while the shown amount and delivery choice still hold, then refuses to hand over the client secret if the order's total differs. A refusal names the new amount, which the next tap shows. The order empties the cart, so a declined wallet carries on at `/checkout/payment/` (the session keys the payment step reads). A cart that needs the digital-withdrawal tick goes through the form, since a wallet sheet cannot ask for it. Checkout forms ask for eight fields up front in every theme; a tucked-away field sits in a `<details>` that is open when it holds a value, and the country is a `<select>` of codes from `country_choices()`, because zones and tax regions compare codes. Guarded by `payments/tests/test_express_checkout.py` and `themes/test_checkout_short_form.py`.
 
+**Convention — the shop never writes an installment figure itself (v0.243.0).** With payments' `pay_over_time`
+on (off by default) and Stripe able to charge, the product page and the cart carry Stripe's Payment Method
+Messaging Element (`payments/pay_over_time.py`, `pay-over-time.js`). The page hands it an amount and a currency;
+Stripe writes the figures and the terms, names the lenders switched on in the merchant's account (the ones the
+payment step offers) and shows nothing where none applies. No list of lenders and no monthly price belongs in a
+theme or a setting. A product sold by quote has no price in the page's dict, so it gets no message. Guarded by
+`payments/tests/test_pay_over_time.py`.
+
 **Convention — a checkout asks what the apps declare (v0.168.0).** A question beyond the address is a
 field an app appends to `CHECKOUT_FIELDS` (`core/checkout_fields.py`: key, label, `checkbox` | `text` |
 `textarea`, required, an optional link) for a setting it has switched on: orders asks for a note, a gift

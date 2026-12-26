@@ -15,6 +15,13 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.243.0 — 2026-12-26
+
+**Installments beside the price**
+
+- Payments: a product page and the cart can show Stripe's own message about paying in installments (Klarna, Affirm, Afterpay). Stripe writes the figures and the terms and names the lenders switched on in your Stripe account. Off by default: Settings, Payment gateways.
+- A product sold by quote shows no such message, and choosing a free edition takes it away.
+
 ## v0.242.0 — 2026-12-26
 
 **Hyper shows its whole range, not only chambers**
