@@ -1,0 +1,6 @@
+{% load i18n %}{% comment %}"Products" in the header, with the store's lines under it: chambers first, then
+the rest. It opens on hover and on keyboard focus, and without either it is the plain link.{% endcomment %}<div class="nav__lines" data-lines-menu><a href="{{ url|default:'/products/' }}">{{ label|default:_("Products") }}</a>{% if shop_lines %}<span class="nav__panel">
+  <span class="nav__group"><span class="nav__title">{% translate "Hyperbaric chambers" %}</span>{% for c in shop_lines %}{% if 'chamber' in c.slug %}<a href="{{ c.url }}">{{ c.name }}</a>{% endif %}{% endfor %}</span>
+  <span class="nav__group"><span class="nav__title">{% translate "More equipment" %}</span>{% for c in shop_lines %}{% if 'chamber' not in c.slug %}<a href="{{ c.url }}">{{ c.name }}</a>{% endif %}{% endfor %}</span>
+  <a class="nav__all" href="/products/">{% translate "All products" %}</a>
+</span>{% endif %}</div>

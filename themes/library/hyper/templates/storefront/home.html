@@ -11,7 +11,7 @@ how buying works; questions buyers ask; the journal. Every section hides
 itself when it has nothing to show. The copy speaks of chambers, use and
 buying, never of health.
 {% endcomment %}
-{% block seo %}{% trans "Hyperbaric chambers for home, studio and team use" as home_title %}{% trans "Hyperbaric chambers chosen with you: tell us where the chamber goes and how it will be used, and we answer with a quote, delivery and installation." as home_desc %}{% storefront_head title=home_title description=home_desc %}{% endblock %}
+{% block seo %}{% trans "Hyperbaric chambers and recovery-room equipment" as home_title %}{% trans "Hyperbaric chambers, red light panels, PEMF mats and hydrogen water equipment, chosen with you: tell us about the room and we answer with a quote, delivery and installation." as home_desc %}{% storefront_head title=home_title description=home_desc %}{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -161,6 +161,31 @@ buying, never of health.
     .hx-use__name span, .hx-journal a span:last-child { display: inline-block; transition: transform var(--motion-fast) var(--ease-out); }
     .hx-use:hover .hx-use__name span, .hx-journal a:hover span:last-child { transform: translateX(4px); }
   }
+  #range, #rooms { scroll-margin-top: 4.5rem; }
+  .hx-range__grid { display: grid; gap: 1.25rem; grid-template-columns: 1fr; }
+  @media (min-width: 640px) { .hx-range__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1100px) { .hx-range__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .hx-linecard { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg); overflow: hidden; color: var(--ink); transition: border-color var(--motion-fast) var(--ease), box-shadow var(--motion-fast) var(--ease), transform var(--motion-fast) var(--ease); }
+  .hx-linecard:hover { border-color: var(--accent); box-shadow: 0 18px 40px -24px rgba(11, 27, 51, .45); transform: translateY(-2px); color: var(--ink); }
+  .hx-linecard__img { display: block; aspect-ratio: 4 / 3; background: var(--surface); overflow: hidden; }
+  .hx-linecard__img img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--motion-slow, 600ms) var(--ease-out); }
+  .hx-linecard:hover .hx-linecard__img img { transform: scale(1.04); }
+  .hx-linecard__body { display: flex; flex-direction: column; gap: .5rem; padding: 1.25rem 1.25rem 1.4rem; flex: 1; }
+  .hx-linecard__count { font: 500 .78rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accentText); }
+  .hx-linecard__name { font-size: 1.25rem; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; }
+  .hx-linecard__list { margin: 0; color: var(--ink2); font-size: .92rem; line-height: 1.5; }
+  .hx-linecard__go { margin-top: auto; padding-top: .6rem; font-weight: 600; font-size: .92rem; color: var(--accentText); }
+  .hx-linecard__go span { display: inline-block; transition: transform var(--motion-fast) var(--ease-out); }
+  .hx-linecard:hover .hx-linecard__go span { transform: translateX(4px); }
+  @media (prefers-reduced-motion: reduce) { .hx-linecard, .hx-linecard:hover, .hx-linecard__img img, .hx-linecard:hover .hx-linecard__img img, .hx-linecard__go span { transition: none; transform: none; } }
+  .hx-rooms { display: grid; gap: 1.25rem; grid-template-columns: 1fr; }
+  @media (min-width: 960px) { .hx-rooms { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .hx-room { display: flex; flex-direction: column; padding: 1.75rem; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg); }
+  .hx-room h3 { margin: 1rem 0 0; font-size: 1.3rem; letter-spacing: -.01em; }
+  .hx-room ul { margin: 1.1rem 0 1.25rem; padding: 0; list-style: none; display: grid; gap: .55rem; }
+  .hx-room li { position: relative; padding-left: 1.4rem; }
+  .hx-room li::before { content: ''; position: absolute; left: 0; top: .55em; width: .5rem; height: .5rem; border-radius: 50%; background: var(--accent); }
+  .hx-room__check { margin: auto 0 0; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--ink2); font-size: .92rem; }
   .hx-head { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 2rem; }
   .hx-head .btn-link { white-space: nowrap; }
   .hx-uses { display: grid; gap: 1rem; grid-template-columns: 1fr; }
@@ -247,15 +272,15 @@ buying, never of health.
 {% endblock %}
 
 {% block content %}
-{% load static %}<section class="hx-hero" data-hero data-slide="1">
+{% load static %}{% load catalog_lines %}{% category_cards categories as lines %}<section class="hx-hero" data-hero data-slide="1">
   <div class="hx-hero__photo" data-hero-photo>{% if theme_config.hero_image_url %}{% seo_responsive_image theme_config.hero_image_url alt="" widths="960,1400,2000" sizes="100vw" priority=True %}{% else %}<img class="hx-photo hx-photo--a is-on" data-hero-image src="{% static 'hyper/hero-2000.jpg' %}" srcset="{% static 'hyper/hero-1200.jpg' %} 1200w, {% static 'hyper/hero-2000.jpg' %} 2000w" sizes="100vw" width="2000" height="1125" alt="" fetchpriority="high" decoding="async"><img class="hx-photo hx-photo--b" data-hero-image src="{% static 'hyper/hero-b-2000.jpg' %}" srcset="{% static 'hyper/hero-b-1200.jpg' %} 1200w, {% static 'hyper/hero-b-2000.jpg' %} 2000w" sizes="100vw" width="2000" height="1125" alt="" loading="lazy" decoding="async"><img class="hx-photo hx-photo--c" data-hero-image src="{% static 'hyper/hero-c-2000.jpg' %}" srcset="{% static 'hyper/hero-c-1200.jpg' %} 1200w, {% static 'hyper/hero-c-2000.jpg' %} 2000w" sizes="100vw" width="2000" height="1125" alt="" loading="lazy" decoding="async">{% endif %}</div>
   <div class="wrap hx-hero__in">
     <div class="hx-hero__panel is-on" data-hero-panel>
-      <p class="eyebrow">{% translate "Hyperbaric chambers" %}</p>
-      <h1 class="display display-l hx-hero__title" data-hero-title>{% if theme_config.hero_headline %}{{ theme_config.hero_headline }}{% else %}{% translate "Hyperbaric chambers, chosen with you." %}{% endif %}</h1>
+      <p class="eyebrow">{% translate "Chambers, light panels, PEMF, hydrogen water" %}</p>
+      <h1 class="display display-l hx-hero__title" data-hero-title>{% if theme_config.hero_headline %}{{ theme_config.hero_headline }}{% else %}{% translate "Hyperbaric chambers and recovery equipment, chosen with you." %}{% endif %}</h1>
       <p class="lede">{% if theme_config.hero_subline %}{{ theme_config.hero_subline }}{% else %}{% translate "Tell us where the chamber goes and how it will be used. We answer with a quote, delivery and installation." %}{% endif %}</p>
       <div class="hx-hero__cta">
-        <a href="/products/" class="btn btn-primary">{% translate "Find your chamber" %}<span class="hx-arrow" aria-hidden="true">→</span></a>
+        <a href="{% if lines %}#range{% else %}/products/{% endif %}" class="btn btn-primary">{% translate "See the range" %}<span class="hx-arrow" aria-hidden="true">→</span></a>
         <a href="/contact/" class="btn btn-ghost" data-quote-link>{% translate "Request a quote" %}</a>
       </div>
     </div>
@@ -286,6 +311,22 @@ buying, never of health.
   </div>{% endif %}
 </section>
 
+{% if lines %}
+<section class="hx-range" id="range">
+  <div class="wrap">
+    <div class="hx-head">
+      <h2 class="display display-m"><span class="hx-kicker">{% translate "The range" %}</span>{% translate "Everything for a recovery room" %}</h2>
+      <a href="/products/" class="btn-link">{% translate "All products" %}</a>
+    </div>
+    <p class="hx-intro">{% translate "Chambers are where most buyers start. Light panels, PEMF mats and hydrogen water equipment come from the same desk, on one quote." %}</p>
+    <div class="hx-range__grid" data-reveal-group>
+      {% for c in lines %}{% if 'chamber' in c.slug %}{% include "storefront/_line_card.html" with c=c %}{% endif %}{% endfor %}
+      {% for c in lines %}{% if 'chamber' not in c.slug %}{% include "storefront/_line_card.html" with c=c %}{% endif %}{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
 <section>
   <div class="wrap">
     <div class="hx-head"><h2 class="display display-m"><span class="hx-kicker">{% translate "Who it is for" %}</span>{% translate "Built for the room it goes in" %}</h2></div>
@@ -315,7 +356,7 @@ buying, never of health.
 <section class="hx-band" id="lines">
   <div class="wrap">
     <div class="hx-head">
-      <h2 class="display display-m"><span class="hx-kicker">{% translate "The range" %}</span>{% translate "Three chamber lines" %}</h2>
+      <h2 class="display display-m"><span class="hx-kicker">{% translate "Chambers" %}</span>{% translate "Three chamber lines" %}</h2>
       <a href="/products/" class="btn-link">{% translate "All products" %}</a>
     </div>
     <p class="hx-intro">{% translate "Every line is built to order. Tell us which one fits and we quote it with delivery and installation." %}</p>
@@ -390,24 +431,51 @@ buying, never of health.
   </div>
 </section>
 
-{% if categories %}
-<section>
+
+<section class="hx-band" id="rooms">
   <div class="wrap">
     <div class="hx-head">
-      <h2 class="display display-m"><span class="hx-kicker">{% translate "Shop" %}</span>{% translate "Browse the range" %}</h2>
-      <a href="/products/" class="btn-link">{% translate "All products" %}</a>
+      <h2 class="display display-m"><span class="hx-kicker">{% translate "One room" %}</span>{% translate "How the lines fit together" %}</h2>
+      <a href="/contact/" class="btn-link" data-quote-link>{% translate "Request a quote" %}</a>
     </div>
-    <div class="hx-uses" data-reveal-group>
-      {% for c in categories|slice:":3" %}
-      <a class="hx-use" href="/category/{{ c.slug }}/">
-        {% if c.image.url %}<span class="hx-use__img">{% seo_responsive_image c.image.url alt="" widths="400,800" sizes="(min-width: 720px) 30vw, 90vw" %}</span>{% else %}<span class="hx-use__no">{{ forloop.counter|stringformat:"02d" }}</span>{% endif %}
-        <span class="hx-use__name">{{ c.name }} <span aria-hidden="true">→</span></span>
-      </a>
-      {% endfor %}
+    <p class="hx-intro">{% translate "Plan the room for everything at the start and nothing has to move later. Send a sketch and one quote covers every line." %}</p>
+    <div class="hx-rooms" data-reveal-group>
+      <article class="hx-room">
+        <span class="hx-line__grade">{% translate "At home" %}</span>
+        <h3>{% translate "One room, one person at a time" %}</h3>
+        <ul>
+          <li>{% translate "A soft chamber with its air unit beside it" %}</li>
+          <li>{% translate "A half-body light panel on the back of the door" %}</li>
+          <li>{% translate "A PEMF pad that goes on a chair, then into a cupboard" %}</li>
+          <li>{% translate "A hydrogen water bottle" %}</li>
+        </ul>
+        <p class="hx-room__check">{% translate "Check first: what else runs on the same socket circuit." %}</p>
+      </article>
+      <article class="hx-room">
+        <span class="hx-line__grade">{% translate "In a studio" %}</span>
+        <h3>{% translate "Bays and a timetable" %}</h3>
+        <ul>
+          <li>{% translate "A hard-shell chamber in a room of its own" %}</li>
+          <li>{% translate "A full-body light panel in each bay" %}</li>
+          <li>{% translate "A full-length PEMF mat on a table" %}</li>
+          <li>{% translate "A hydrogen water generator at reception" %}</li>
+        </ul>
+        <p class="hx-room__check">{% translate "Check first: the time to clean each station between clients." %}</p>
+      </article>
+      <article class="hx-room">
+        <span class="hx-line__grade">{% translate "At a club" %}</span>
+        <h3>{% translate "Many people after training" %}</h3>
+        <ul>
+          <li>{% translate "A two-person chamber, or a cabin built to order" %}</li>
+          <li>{% translate "Two or more light panels side by side" %}</li>
+          <li>{% translate "Portable PEMF units that travel with the team" %}</li>
+          <li>{% translate "A hydrogen water generator in the changing room" %}</li>
+        </ul>
+        <p class="hx-room__check">{% translate "Check first: who is trained to run the chamber." %}</p>
+      </article>
     </div>
   </div>
 </section>
-{% endif %}
 
 {% if featured_products %}
 <section>
