@@ -68,15 +68,17 @@ class HyperTheme(MorpheusTheme):
                 'Hyperbaric chambers for home, studio and team use, priced on request.',
             ),
             'whatsapp_number': _text('WhatsApp number in the header and footer (empty hides it)'),
-            'hero_headline': _text('Home banner headline', 'Hyperbaric chambers, chosen with you.'),
+            'hero_headline': _text(
+                'Home banner headline (the first photo)', 'Hyperbaric chambers, chosen with you.'
+            ),
             'hero_subline': _text(
-                'Home banner text',
+                'Home banner text (the first photo)',
                 'Tell us where the chamber goes and how it will be used. We answer with a quote, '
                 'delivery and installation.',
             ),
             'hero_image_url': _text(
                 'Home banner photo behind the words (an address in the media library; '
-                "empty shows the theme's own)"
+                "empty shows the theme's own three, each with its own words)"
             ),
         }
         for n in range(1, 5):
