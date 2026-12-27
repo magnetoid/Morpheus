@@ -130,6 +130,7 @@ def dashboard_home(request: HttpRequest) -> HttpResponse:
         'admin_dashboard/home.html',
         {
             'today': waiting,
+            'today_label': _today_label(),
             'metrics': metrics,
             'can': {
                 'system': can(_SYSTEM),
@@ -153,6 +154,14 @@ def dashboard_home(request: HttpRequest) -> HttpResponse:
             'date_presets': DATE_PRESETS,
         },
     )
+
+
+def _today_label() -> str:
+    """The store's own day under the page title: "Sunday, 27 December"."""
+    from core.i18n.dates import format_day
+    from core.utils.site import store_today
+
+    return format_day(store_today(), 'EEEE, d MMMM')
 
 
 def _compute_activity_feed(limit: int = 20, can=None) -> list:

@@ -1,0 +1,27 @@
+{% comment %}A page's head, the same on every page that uses it: the title, one line
+about the page, ONE main action, and everything else under More (a single other
+action stays a plain button). The view hands over `primary` and `more` as dicts:
+{label, url, icon?, modal? ('1' | 'follow'), badge?}.{% endcomment %}
+<div class="page-head">
+  <div class="min-w-0">
+    <h1 class="text-xl font-semibold tracking-tight">{{ title }}</h1>
+    {% if subtitle %}<p class="page-head__sub">{{ subtitle }}</p>{% endif %}
+  </div>
+  {% if primary or more %}
+  <div class="page-head__actions">
+    {% if more|length == 1 %}
+    {% with a=more.0 %}<a href="{{ a.url }}" class="btn"{% if a.modal %} data-modal{% if a.modal == 'follow' %} data-modal-follow{% endif %}{% endif %}>{% if a.icon %}<i data-lucide="{{ a.icon }}" class="h-4 w-4" aria-hidden="true"></i>{% endif %} {{ a.label }}{% if a.badge %} <span class="pill pill-neutral pill-xs">{{ a.badge }}</span>{% endif %}</a>{% endwith %}
+    {% elif more %}
+    <div class="dropdown" data-dropdown>
+      <button type="button" class="btn" data-dropdown-toggle aria-haspopup="true" aria-expanded="false">More <i data-lucide="chevron-down" class="h-4 w-4" aria-hidden="true"></i></button>
+      <div class="dropdown-menu" hidden>
+        {% for a in more %}
+        <a href="{{ a.url }}" class="dropdown-item"{% if a.modal %} data-modal{% if a.modal == 'follow' %} data-modal-follow{% endif %}{% endif %}>{% if a.icon %}<i data-lucide="{{ a.icon }}" class="h-4 w-4" aria-hidden="true"></i>{% endif %}{{ a.label }}{% if a.badge %}<span class="pill pill-neutral pill-xs" style="margin-left:auto;">{{ a.badge }}</span>{% endif %}</a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+    {% if primary %}<a href="{{ primary.url }}" class="btn btn-primary"{% if primary.modal %} data-modal{% if primary.modal == 'follow' %} data-modal-follow{% endif %}{% endif %}><i data-lucide="{{ primary.icon|default:'plus' }}" class="h-4 w-4" aria-hidden="true"></i> {{ primary.label }}</a>{% endif %}
+  </div>
+  {% endif %}
+</div>

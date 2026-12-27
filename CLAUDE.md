@@ -292,9 +292,50 @@ pages that did not exist for months: nothing tests a hardcoded link. Guarded by
 Each app answers `DASHBOARD_TODAY` with `core.today.item(...)` rows: its own count, and the address of a list
 narrowed to those same records by the same function (`orders/todo.py`, the Orders list's `?todo=` and its
 export). A row with nothing to do is left out, and every row needs a way to clear it: a kept refund is asked
-about for 30 days, a dead webhook for 7, a review until the shop shows or hides it (`Review.moderated_at`). Linda's `store.today` reads the same list. The home page has four
-tiles, each with a `url`; an app's other numbers go on its own pages. Every dashboard range is whole days on
+about for 30 days, a dead webhook for 7, a review until the shop shows or hides it (`Review.moderated_at`). Linda's `store.today` reads the same list. The home page's numbers
+(`DASHBOARD_KPIS`) each carry a `url`; an app's other numbers go on its own pages. Every dashboard range is whole days on
 the store's clock (`_shared._resolve_date_range`), never UTC's. Guarded by `admin_dashboard/tests/test_home_today.py`.
+
+**Convention — the dashboard has one look, and a page has one main action (v0.246.0).** The owner called the
+panel small and grey (2026-12-27) and chose the look from mock-ups, so its parts are decisions, not defaults:
+- Size comes from one line, `html { font-size: 106.25% }` in `shell.css`; everything else is rem. Never size
+  shell text in px, except a field's 16px on a phone (iOS zooms below that).
+- One accent. `--primary` (the main button) and `--brand` (focus, links, the chosen tab, progress) are the same
+  plum; red, amber and green only mean a state. A new token pair goes into `test_look.py`'s `_PAIRS` with the
+  contrast it needs (4.5 for text, 3 for a field's or button's edge), in both modes.
+- A card is its 1px border: in light mode the page and its cards are both white, in dark mode the page sits a
+  step behind.
+- A page's head is `_page_head.html`: title, one line, ONE `btn-primary`, and the view's other actions under
+  More (`head_primary`, `head_more`; one other action stays a plain button). An app's action joins `head_more`
+  only while the app is on.
+- A list's filters, search, Columns and order sit on the list's own card (`.list-bar`, `{% sort_menu %}`); the
+  section's tabs are words on a rule and a page's filters (`.tab-list`) are chips, so the two never look alike.
+  A search field has no button and names itself with `aria-label`.
+- Section tabs that do not fit move into the row's More menu (`Morph.tabs` in `dashboard.js`, a `ResizeObserver`
+  per row, bound as a JS property so a swapped or restored page is fitted again); the page you are on never moves.
+- On a list page other apps' cards are one linked line each (`_cards.html` with `compact=1`), only when the
+  card has a number; the full cards belong to a section's overview.
+- A row shows Edit; what destroys or hides (Archive, Delete) is in the row's menu, still behind `data-confirm`.
+- The products table is `.list-stack`: on a phone a row is the name with price and status beside it.
+- Home: what waits (`core.today.item(action=)` gives the day's main job its button) beside the first
+  `DASHBOARD_KPIS` number, with `sales_days` drawn under it for the window the picker shows
+  (`orders/dashboard.py:_sales_days`: a bar a day up to 31 days, then a week, a month, a year; the bar today falls
+  in is outlined, because it is not over). Until then the bars were always the last 14 days under a figure for
+  another range.
+- Linda's floating button is a round portrait; the room under every page for it is the one rule
+  `body:has(#morph-assistant) #main-content`.
+
+Three traps the review of this release found, each invisible in a screenshot:
+- The shell's one focus ring is a `box-shadow` beside `outline: none`. A new rule that sets `box-shadow` on a
+  focusable thing with equal weight (`.nav-link.active` did) removes its focus ring; give it a
+  `:focus-visible` rule of its own. A ring drawn outside a row that clips (`overflow: hidden`) is drawn `inset`.
+- A shell class and a Tailwind utility on one element tie, and Tailwind loads last: `.dash-page`'s padding lost
+  to `py-4`, and a phone's 16px field text to `text-xs`. Outweigh the utility (`:is(input, select, textarea).input`)
+  or take the utility off the element; a test that greps for the rule's text proves nothing about the page.
+- A bar whose height is a percentage must not be a shrinkable flex item beside a label that cannot shrink: every
+  bar over about 80% came out as tall as the tallest. `.home-bars li` is a grid with a `minmax(0, 1fr)` row.
+
+Guarded by `admin_dashboard/tests/test_look.py` and `orders/tests/test_sales_bars.py`.
 
 **Convention — every app ships its own help, and most of the help is generated (v0.115.0).**
 `/dashboard/help/` (release_notes) shows, per app, the guide in `plugins/installed/<app>/help.md`

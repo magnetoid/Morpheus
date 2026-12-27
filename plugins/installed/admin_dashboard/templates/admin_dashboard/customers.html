@@ -5,44 +5,11 @@
 {% block content %}
 <div class="space-y-4">
 
-  <div class="flex flex-wrap items-end justify-between gap-3">
-    <div>
-      <h1 class="text-xl font-semibold tracking-tight">Customers</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">Customers, leads, signups — one unified table.{% if page_obj %} {{ page_obj.paginator.count }} contact{{ page_obj.paginator.count|pluralize }}.{% endif %}</p>
-    </div>
-    <div class="flex items-center gap-2">
-      {% plugin_enabled "importers" as importers_on %}{% if importers_on %}<a href="/dashboard/apps/importers/csv/" class="btn"><i data-lucide="download" class="h-4 w-4"></i> Export</a>{% endif %}
-      <a href="{% url 'admin_dashboard:customer_new' %}" class="btn btn-primary"><i data-lucide="plus" class="h-4 w-4"></i> Add customer</a>
-    </div>
-  </div>
+  {% include "admin_dashboard/_page_head.html" with title="Customers" subtitle=head_subtitle primary=head_primary more=head_more %}
 
-  {% comment %}Other apps' cards for this section (admin_dashboard/cards.py) — on the unfiltered list only; a search or filter is about the list.{% endcomment %}
-  {% if not request.GET %}{% dashboard_card_list "customers" as hub_cards %}{% include "admin_dashboard/_cards.html" with cards=hub_cards %}{% endif %}
+  {% comment %}Other apps' numbers for this section (admin_dashboard/cards.py), one line each, on the unfiltered list only; a search or filter is about the list.{% endcomment %}
+  {% if not request.GET %}{% dashboard_card_list "customers" as hub_cards %}{% include "admin_dashboard/_cards.html" with cards=hub_cards compact=1 %}{% endif %}
 
-  <nav class="tab-list overflow-x-auto" aria-label="Customer source tabs">
-    {% for t in source_tabs %}
-    <a href="?{% if t.value %}source={{ t.value }}{% endif %}"
-       class="tab{% if t.active %} is-active{% endif %} inline-flex items-center gap-2 whitespace-nowrap">
-      {{ t.label }}
-      <span class="pill pill-neutral pill-xs">{{ t.count }}</span>
-    </a>
-    {% endfor %}
-    <a href="?admin=1"
-       class="tab{% if admin_filter %} is-active{% endif %} inline-flex items-center gap-2 whitespace-nowrap"
-       title="Staff users with admin access">
-      <i data-lucide="shield" class="h-3.5 w-3.5"></i> Admin
-      <span class="pill pill-info pill-xs">{{ admin_count }}</span>
-    </a>
-  </nav>
-
-  <form method="get" class="card card-padded flex flex-wrap gap-2 items-center">
-    {% if source_filter %}<input type="hidden" name="source" value="{{ source_filter }}">{% endif %}
-    <div class="relative flex-1 min-w-[200px]">
-      <i data-lucide="search" class="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[color:var(--text-subtle)]"></i>
-      <input name="q" value="{{ search }}" placeholder="Email or name" class="input input-search">
-    </div>
-    <button class="btn btn-primary">Search</button>
-  </form>
 
   {% filter_chips q="Search" source="Source" %}
 
@@ -62,6 +29,31 @@
   </div>
 
   <div class="card overflow-hidden">
+    {% comment %}The list's own tools sit on the list: where a contact came from, and search.{% endcomment %}
+    <div class="list-bar">
+    <nav class="tab-list overflow-x-auto" aria-label="Customer source tabs">
+      {% for t in source_tabs %}
+      <a href="?{% if t.value %}source={{ t.value }}{% endif %}"
+         class="tab{% if t.active %} is-active{% endif %} inline-flex items-center gap-2 whitespace-nowrap">
+        {{ t.label }}
+        <span class="pill pill-neutral pill-xs">{{ t.count }}</span>
+      </a>
+      {% endfor %}
+      <a href="?admin=1"
+         class="tab{% if admin_filter %} is-active{% endif %} inline-flex items-center gap-2 whitespace-nowrap"
+         title="Staff users with admin access">
+        <i data-lucide="shield" class="h-3.5 w-3.5"></i> Admin
+        <span class="pill pill-info pill-xs">{{ admin_count }}</span>
+      </a>
+    </nav>
+      <form method="get" class="list-bar__tools" role="search">
+        {% if source_filter %}<input type="hidden" name="source" value="{{ source_filter }}">{% endif %}
+        <div class="relative list-bar__search">
+          <i data-lucide="search" class="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[color:var(--text-muted)]" aria-hidden="true"></i>
+          <input name="q" value="{{ search }}" placeholder="Email or name" aria-label="Search customers by email or name" enterkeyhint="search" class="input input-search">
+        </div>
+      </form>
+    </div>
     {% if lead_rows is not None %}
     {% comment %}Leads without an account, from the app that keeps them (CONTACTS_LEADS): no account to open, edit or bulk-change.{% endcomment %}
     {% if lead_rows %}

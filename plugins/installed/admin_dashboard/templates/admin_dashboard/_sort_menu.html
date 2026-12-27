@@ -1,0 +1,9 @@
+{% comment %}The list's orders as one menu ({% sort_menu %} in morph_dashboard).{% endcomment %}
+<div class="dropdown" data-dropdown>
+  <button type="button" class="btn" data-dropdown-toggle aria-haspopup="true" aria-expanded="false" aria-label="Sort: {{ shown }}"><i data-lucide="arrow-down-wide-narrow" class="h-4 w-4" aria-hidden="true"></i> {{ shown }}</button>
+  <div class="dropdown-menu" hidden>
+    {% for it in items %}
+    <a href="{{ it.href }}" class="dropdown-item"{% if it.active %} aria-current="true"{% endif %}>{{ it.label }}{% if it.active %}<i data-lucide="check" class="h-4 w-4" style="margin-left:auto;" aria-hidden="true"></i>{% endif %}</a>
+    {% endfor %}
+  </div>
+</div>

@@ -23,9 +23,7 @@ Params (all read from the surrounding view context):
           style="display: inline-flex; align-items: center; gap: .5rem;">
     <i data-lucide="calendar" class="h-3.5 w-3.5"></i>
     <span data-dr-label>{{ date_range.label }}</span>
-    <span style="color: var(--text-muted); font-size: .7rem;">
-      {{ date_range.from_str }} → {{ date_range.to_str }}
-    </span>
+    <span style="color: var(--text-muted);">{{ date_range.span }}</span>
     <i data-lucide="chevron-down" class="h-3 w-3" style="color: var(--text-muted);"></i>
   </button>
 

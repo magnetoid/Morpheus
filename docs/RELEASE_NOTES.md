@@ -15,6 +15,18 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.246.0 — 2026-12-27
+
+**The dashboard's new look: bigger, clearer, one accent**
+
+- The whole panel is larger and easier to read: bigger text, clearer page titles, taller buttons and fields, and borders you can see. One accent colour, plum, marks the main button, the page you are on and what is chosen; light and dark mode both follow.
+- Home shows what waits for you beside total sales. The day's main job, orders to ship, has its own button. The sales chart follows the days you pick (a bar a day up to a month, then weeks, months or years), and today's bar is outlined because the day is not over.
+- Products, Orders and Customers have one main button each; the other actions are under More. Status filters, search, Columns and the order of the list sit on the list itself, and search runs when you press Enter.
+- The product list starts with fewer columns (product with its SKU, category, status, price); tick the others under Columns. A row shows Edit, with Archive and Delete in its menu. On a phone each product is a stacked row.
+- A section's tabs are words on a line; the ones that do not fit go under More instead of scrolling out of sight. Other apps' numbers above a list are one line each.
+- Linda's floating button is a round portrait, so it no longer covers the last column of a list.
+- Fixed on the way: the home chart always drew the last 14 days whatever days the figure above it was for; a long period's chart read every order one by one.
+
 ## v0.245.0 — 2026-12-27
 
 **The home page starts with what waits for you today**

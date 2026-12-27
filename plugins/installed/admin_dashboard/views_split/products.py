@@ -131,6 +131,8 @@ def products_list(request: HttpRequest) -> HttpResponse:
             'extra_product_columns': extra_product_columns,
             'extra_bulk_actions': extra_bulk_actions,
             'list_columns': _list_columns(extra_product_columns),
+            'default_columns': _DEFAULT_COLUMNS,
+            **_list_head(paging_ctx.get('page_obj')),
             'active_nav': 'products',
             'breadcrumb_trail': [
                 {'label': 'Dashboard', 'url': '/dashboard/'},
@@ -143,6 +145,9 @@ def products_list(request: HttpRequest) -> HttpResponse:
 
 # The list's own columns the Columns menu can hide, in table order; contributed ones
 # go before Added. Product, Status and Price always show.
+#: The optional columns a browser shows before its owner has chosen any.
+_DEFAULT_COLUMNS = ('category',)
+
 _OWN_COLUMNS = (
     ('sku', 'SKU'),
     ('category', 'Category'),
@@ -150,6 +155,38 @@ _OWN_COLUMNS = (
     ('type', 'Type'),
     ('vendor', 'Vendor'),
 )
+
+
+_ASK_LINDA = (
+    '/dashboard/assistant/?ask=Improve%20every%20active%20product%3A%20backfill%20missing%20alt'
+    '%20text%20with%20catalog.backfill_alt_text%2C%20apply%20internal%20links%20with%20seo.'
+    'apply_internal_links%2C%20generate%20descriptions%20for%20drafts%2C%20then%20run%20seo.'
+    'audit_all%20and%20report%20what%27s%20still%20flagging.'
+)
+
+
+def _list_head(page_obj) -> dict:
+    """The list's head (_page_head.html): Add product is the one main action; what
+    other apps offer for a catalogue goes under More while each is switched on."""
+    from plugins.registry import app_registry
+
+    more = [{'label': 'Improve with AI', 'url': _ASK_LINDA, 'icon': 'sparkles'}]
+    if app_registry.is_active('store_bootstrap'):
+        more.append(
+            {
+                'label': 'Bootstrap store',
+                'url': '/dashboard/apps/store_bootstrap/start/',
+                'icon': 'wand-2',
+            }
+        )
+    if app_registry.is_active('importers'):
+        more.append({'label': 'Import', 'url': '/dashboard/apps/importers/csv/', 'icon': 'upload'})
+    count = page_obj.paginator.count if page_obj else None
+    return {
+        'head_subtitle': '' if count is None else f'{count:,} product{"" if count == 1 else "s"}',
+        'head_primary': {'label': 'Add product', 'url': reverse('admin_dashboard:product_new')},
+        'head_more': more,
+    }
 
 
 def _list_columns(extra_columns) -> list[tuple[str, str]]:

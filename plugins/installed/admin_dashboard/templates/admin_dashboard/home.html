@@ -1,39 +1,84 @@
 {% extends "admin_dashboard/base.html" %}
-{% load morph morph_dashboard %}
+{% load morph morph_dashboard l10n %}
 {% block title %}Home · Morpheus{% endblock %}
 
 {% block content %}
 <div class="space-y-6">
 
-  <div>
-    <h1 class="text-xl font-semibold tracking-tight">Home</h1>
-    <p class="text-sm text-[color:var(--text-muted)]">Hi {% firstof request.user.first_name request.user.get_username %}, here&rsquo;s what waits for you today.</p>
-  </div>
+  {% include "admin_dashboard/_page_head.html" with title="Home" subtitle=today_label %}
 
-  {# What waits, each row its app's own count and the list that shows it (core/today.py). #}
-  <section class="card overflow-hidden" aria-labelledby="home-today">
-    <h2 id="home-today" class="card-padded font-semibold">Today</h2>
-    {% if today %}
-    <ul class="divide-y divide-[color:var(--border)] border-t border-[color:var(--border)]" style="list-style:none;margin:0;padding:0;">
-      {% for t in today %}
-      <li>
-        <a href="{{ t.url }}" data-today="{{ t.key }}" class="flex items-center gap-3 px-4 py-3 hover:bg-[color:var(--surface-2)]">
-          <span class="pill {% if t.tone == 'danger' %}pill-danger{% elif t.tone == 'warn' %}pill-warn{% else %}pill-neutral{% endif %}"><i data-lucide="{{ t.icon }}" class="h-3.5 w-3.5" aria-hidden="true"></i></span>
-          <span class="flex-1 min-w-0">
-            <span class="font-medium"><span class="tabular-nums">{{ t.count }}</span> {{ t.label }}</span>
-            {% if t.hint %}<span class="block text-xs text-[color:var(--text-muted)]">{{ t.hint }}</span>{% endif %}
-          </span>
-          <i data-lucide="chevron-right" class="h-4 w-4 text-[color:var(--text-muted)]" aria-hidden="true"></i>
-        </a>
-      </li>
-      {% endfor %}
-    </ul>
-    {% else %}
-    <p class="card-padded flex items-center gap-2 text-sm text-[color:var(--text-muted)] border-t border-[color:var(--border)]">
-      <i data-lucide="check-circle" class="h-4 w-4" style="color:var(--success);" aria-hidden="true"></i> Nothing waits for you right now.
-    </p>
+  <div class="home-grid">
+    {# What waits, each row its app's own count and the list that shows it (core/today.py). #}
+    <section class="card overflow-hidden" aria-labelledby="home-today">
+      <h2 id="home-today" class="home-card__head font-semibold">Waiting for you</h2>
+      {% if today %}
+      <ul class="home-today">
+        {% for t in today %}
+        <li>
+          <a href="{{ t.url }}" data-today="{{ t.key }}" class="home-today__row">
+            <span class="home-today__count" data-tone="{{ t.tone }}">{{ t.count }}</span>
+            <span class="min-w-0">
+              <span class="home-today__label">{{ t.label|capfirst }}</span>
+              {% if t.hint %}<span class="home-today__hint">{{ t.hint }}</span>{% endif %}
+            </span>
+            {% if t.action %}<span class="btn btn-primary">{{ t.action }}</span>
+            {% else %}<i data-lucide="chevron-right" class="home-today__go" aria-hidden="true"></i>{% endif %}
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="card-padded flex items-center gap-2 text-sm text-[color:var(--text-muted)] border-t border-[color:var(--border)]">
+        <i data-lucide="check-circle" class="h-4 w-4" style="color:var(--success);" aria-hidden="true"></i> Nothing waits for you right now.
+      </p>
+      {% endif %}
+    </section>
+
+    {% comment %}How it is going: the first number an app contributes (DASHBOARD_KPIS) leads,
+    with the chosen days' sales drawn under it; the others follow as links to their reports.{% endcomment %}
+    {% if metrics %}
+    {% with lead=metrics.0 %}
+    <section class="card home-sales" aria-labelledby="home-numbers">
+      <div class="home-card__head">
+        <h2 id="home-numbers" class="font-semibold">{{ lead.label }}</h2>
+        {% include "admin_dashboard/_date_range_picker.html" %}
+      </div>
+      <div class="home-sales__lead" title="{{ lead.hint }}">
+        {% if lead.url %}<a href="{{ lead.url }}" class="home-sales__figure">{{ lead.value }}</a>{% else %}<span class="home-sales__figure">{{ lead.value }}</span>{% endif %}
+        {% if lead.delta == '—' %}
+        {# No earlier period to compare with: say so instead of a bare dash. #}
+        <span class="home-sales__delta">No earlier days to compare with</span>
+        {% elif lead.delta %}
+        <span class="home-sales__delta"><b data-trend="{{ lead.trend }}">{{ lead.delta }}</b> on {{ date_range.before }}</span>
+        {% endif %}
+      </div>
+      {% comment %}One bar compares nothing: a single day is its figure.{% endcomment %}
+      {% if sales_days|length > 1 %}
+      <ol class="home-bars" id="home-sales-days" aria-label="Sales, {{ date_range.label }}">
+        {% for d in sales_days %}
+        <li title="{{ d.label }}: {{ d.amount }}, {{ d.orders }} order{{ d.orders|pluralize }}"{% if d.open %} data-open{% endif %}>
+          <i style="height:{{ d.percent|unlocalize }}%;" aria-hidden="true"></i>
+          <span aria-hidden="true">{% if d.mark %}{{ d.short }}{% else %}&nbsp;{% endif %}</span>
+          <span class="sr-only">{{ d.label }}: {{ d.amount }}, {{ d.orders }} order{{ d.orders|pluralize }}</span>
+        </li>
+        {% endfor %}
+      </ol>
+      {% elif can.orders and not sales_days %}
+      <p class="home-sales__none">Nothing sold in these days.</p>
+      {% endif %}
+      {% if metrics|length > 1 %}
+      <div class="home-sales__rest">
+        {% for m in metrics|slice:"1:" %}
+        {% if m.url %}<a href="{{ m.url }}" title="{{ m.hint }}">{% else %}<div title="{{ m.hint }}">{% endif %}
+          <b>{{ m.value }}</b><span>{{ m.label }}</span>
+        {% if m.url %}</a>{% else %}</div>{% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+    </section>
+    {% endwith %}
     {% endif %}
-  </section>
+  </div>
 
   {# First-run checklist: gone once every step is done, or once the merchant skips it. #}
   {% if setup_steps and not setup_all_done and not setup_dismissed %}
@@ -81,55 +126,6 @@
       {% endfor %}
     </div>
   </div>
-  {% endif %}
-
-  {% if metrics %}
-  <section class="space-y-3" aria-labelledby="home-numbers">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <h2 id="home-numbers" class="font-semibold">How it is going</h2>
-      {% include "admin_dashboard/_date_range_picker.html" %}
-    </div>
-    <div class="reveal-stagger grid grid-cols-2 lg:grid-cols-4 gap-3">
-      {% for m in metrics %}
-      {% if m.url %}<a href="{{ m.url }}" class="card card-padded kpi" title="{{ m.hint }}">{% else %}<div class="card card-padded kpi" title="{{ m.hint }}">{% endif %}
-        <span class="kpi__label flex items-center justify-between gap-2">
-          {{ m.label }}
-          <i data-lucide="{{ m.icon }}" class="h-4 w-4" aria-hidden="true"></i>
-        </span>
-        <span class="flex items-end justify-between gap-2">
-          <span class="kpi__value">{{ m.value }}</span>
-          {% if m.series %}{% sparkline m.series stroke=m.trend %}{% endif %}
-        </span>
-        {% if m.delta == '—' %}
-        {# No earlier period to compare with: say so instead of "— — vs previous". #}
-        <span class="kpi__delta kpi__delta--flat">No earlier data to compare</span>
-        {% elif m.delta %}
-        <span class="kpi__delta {% if m.trend == 'up' %}kpi__delta--up{% elif m.trend == 'down' %}kpi__delta--down{% else %}kpi__delta--flat{% endif %}">
-          {% if m.trend == 'up' %}<i data-lucide="trending-up" class="h-3.5 w-3.5" aria-hidden="true"></i>
-          {% elif m.trend == 'down' %}<i data-lucide="trending-down" class="h-3.5 w-3.5" aria-hidden="true"></i>
-          {% else %}<i data-lucide="minus" class="h-3.5 w-3.5" aria-hidden="true"></i>{% endif %}
-          {{ m.delta }} <span class="text-[color:var(--text-muted)] font-normal">vs previous</span>
-        </span>
-        {% endif %}
-      {% if m.url %}</a>{% else %}</div>{% endif %}
-      {% endfor %}
-    </div>
-  </section>
-  {% endif %}
-
-  {% if sales_days %}
-  <section class="card card-padded" aria-labelledby="home-sales-days">
-    <h2 id="home-sales-days" class="font-semibold">Sales, last 14 days</h2>
-    <ol class="flex items-end gap-1 mt-4" style="list-style:none;margin-bottom:0;padding:0;height:9rem;">
-      {% for d in sales_days %}
-      <li class="flex-1 min-w-0 flex flex-col justify-end" style="height:100%;" title="{{ d.label }}: {{ d.amount }}, {{ d.orders }} order{{ d.orders|pluralize }}">
-        <span style="display:block;height:{{ d.percent }}%;min-height:2px;border-radius:4px 4px 0 0;background:var(--brand);" aria-hidden="true"></span>
-        <span class="text-xs text-[color:var(--text-muted)] mt-1" style="text-align:center;" aria-hidden="true">{{ d.short }}</span>
-        <span class="sr-only">{{ d.label }}: {{ d.amount }}, {{ d.orders }} order{{ d.orders|pluralize }}</span>
-      </li>
-      {% endfor %}
-    </ol>
-  </section>
   {% endif %}
 
   {% if can.orders %}

@@ -135,6 +135,7 @@ def on_today(value, **kwargs):
             capability='orders.read',
             tone='warn',
             icon='truck',
+            action='Ship orders',
         )
     )
     n = payment_to_confirm(orders).count()

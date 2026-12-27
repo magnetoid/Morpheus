@@ -142,6 +142,7 @@ def orders_list(request: HttpRequest) -> HttpResponse:
             'search': search,
             'draft_count': draft_count,
             'drafts_url': drafts_url,
+            **_list_head(request, paging_ctx.get('page_obj'), drafts_url, draft_count),
             'active_nav': 'orders',
             'breadcrumb_trail': [
                 {'label': 'Dashboard', 'url': '/dashboard/'},
@@ -150,6 +151,32 @@ def orders_list(request: HttpRequest) -> HttpResponse:
             **paging_ctx,
         },
     )
+
+
+def _list_head(request, page_obj, drafts_url: str, draft_count: int) -> dict:
+    """The list's head (_page_head.html): Create order is the one main action;
+    Drafts (while that app is on) and Export go under More."""
+    from django.urls import reverse
+
+    more = []
+    if drafts_url:
+        more.append(
+            {'label': 'Drafts', 'url': drafts_url, 'icon': 'file-text', 'badge': draft_count or ''}
+        )
+    export = reverse('admin_dashboard:orders_export')
+    if request.GET:
+        export = f'{export}?{request.GET.urlencode()}'
+    more.append({'label': 'Export', 'url': export, 'icon': 'download'})
+    count = page_obj.paginator.count if page_obj else None
+    return {
+        'head_subtitle': '' if count is None else f'{count:,} order{"" if count == 1 else "s"}',
+        'head_primary': {
+            'label': 'Create order',
+            'url': reverse('admin_dashboard:order_new'),
+            'modal': 'follow',
+        },
+        'head_more': more,
+    }
 
 
 def _delivered_without_parcel(item) -> bool:

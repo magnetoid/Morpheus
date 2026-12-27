@@ -80,10 +80,10 @@
 
     /* Nav rows nudge in on hover — applied to EVERY row type (top-level links,
        section buttons, and submenu children) so the micro-animation is uniform
-       across the whole menu. Base matches the real .55rem row padding so the
+       across the whole menu. Base matches the real .75rem row padding so the
        nudge is a clean, smooth +4px slide, not a jump. */
     .nav-link { transition: background var(--motion-fast,.14s) ease, color var(--motion-fast,.14s) ease, padding-left .16s var(--ease-out, cubic-bezier(.2,.8,.2,1)); }
-    .nav-link:hover { padding-left: calc(.55rem + 4px); }
+    .nav-link:hover { padding-left: calc(.75rem + 4px); }
 
     /* Page entrance is owned by the view transition on #main-content (see
        mc-vt-in below) — the old per-card mi-rise stagger stacked a second

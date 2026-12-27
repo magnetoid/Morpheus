@@ -1025,14 +1025,17 @@ class MorpheusEvents:
     DASHBOARD_KPIS = 'dashboard.kpis'  # filter
     # DASHBOARD_TODAY — filter, value=list[dict], no kwargs. What waits for the
     #   merchant (core/today.py): each app appends `today.item(key, label, count, url,
-    #   capability=, tone=, hint=, icon=)` for ITS OWN rows, and nothing while none
-    #   wait; `url` is the list that shows exactly what was counted. The home page and
+    #   capability=, tone=, hint=, icon=, action=)` for ITS OWN rows, and nothing while
+    #   none wait; `url` is the list that shows exactly what was counted, and `action`
+    #   the button of a row that is the day's main job ("Ship orders"). The home page
+    #   draws the count and not the icon, which Linda still hands on. The home page and
     #   Linda's store.today read it. orders, inventory, crm, reviews, quote_requests,
     #   booking_marketplace, shipping and webhooks_ui answer.
     DASHBOARD_TODAY = 'dashboard.today'  # filter
     # DASHBOARD_HOME_PANELS — filter, value=dict of home-template context
     #   keys, kwargs: date_range. Each plugin folds ITS OWN panel data —
-    #   orders: recent_orders and sales_days; ai_assistant: pulse + the
+    #   orders: recent_orders and sales_days (the bars of the chosen days, drawn
+    #   under the first DASHBOARD_KPIS number); ai_assistant: pulse + the
     #   provider half of ai_summary; agent_core: the run-count half.
     #   ai_summary is merged via setdefault so either AI plugin can be
     #   disabled independently. A missing key renders an empty panel.

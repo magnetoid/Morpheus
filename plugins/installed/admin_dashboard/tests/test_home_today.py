@@ -100,7 +100,7 @@ class OrderRowTests(TodayCase):
         self.order(self.product(product_type='digital'), payment_status='paid', status='confirmed')
         self.assertEqual(_rows()['orders.to_ship']['count'], 4)
         self.assertEqual(self.listed('orders.to_ship'), wanted)
-        self.assertContains(self.client.get(HOME), 'orders to ship')
+        self.assertContains(self.client.get(HOME), 'Orders to ship')
 
     def test_a_row_leaves_once_its_last_order_does(self):
         order = self.order(payment_status='paid', status='confirmed')
