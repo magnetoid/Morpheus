@@ -27,7 +27,9 @@ from django.utils import timezone
 from djmoney.models.fields import MoneyField
 from djmoney.money import Money
 
+from core.staff_alerts import tell_staff
 from morpheus.core import MorpheusEvents, hook_registry
+from plugins.installed.orders.offline import is_offline
 
 logger = logging.getLogger('morpheus.orders.refunds')
 
@@ -316,6 +318,17 @@ class RefundService:
                 '(COD/manual order, or gateway failure) — left for reconciliation',
                 refund.id,
             )
+            # Cash on delivery and bank transfer are paid back by hand on purpose: no
+            # provider refused anything (the home page keeps listing what is owed).
+            if not is_offline(order):
+                tell_staff(
+                    'orders.refund_failed',
+                    f'Refund not paid back: order #{order.order_number}',
+                    f'{refund.amount} is recorded as a refund, but the payment provider did not '
+                    'pay it back. Try again from the order, or pay it back yourself.',
+                    url=f'/dashboard/orders/{order.order_number}/',
+                    subject=f'refund:{refund.pk}',
+                )
         return refund
 
     @classmethod

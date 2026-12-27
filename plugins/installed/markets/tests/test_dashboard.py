@@ -252,7 +252,7 @@ class RateAndPreviewTests(TestCase):
         ):
             r = self.client.post(url)
         text = ' '.join(str(m) for m in get_messages(r.wsgi_request))
-        self.assertIn('Could not fetch the rates just now: boom', text)
+        self.assertIn('Could not fetch the rates: boom', text)
 
     def test_a_free_product_previews_zero_not_no_rate(self):
         self._product('Freebie', price='0.00')

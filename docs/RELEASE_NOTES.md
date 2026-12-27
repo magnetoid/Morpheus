@@ -15,6 +15,16 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.248.0 — 2026-12-27
+
+**The bell says when something fails, and a daily summary by email**
+
+- The bell now tells staff when something needs them: a payment that arrived late or twice, a held card that could not be charged, a refund the provider did not pay back, a shipping label to check, an email or webhook that was given up, a failed backup and problems found by the nightly check. Declined cards share one notification with a count.
+- New: a daily summary by email with yesterday's sales and visits, what went wrong and what waits for you. It is off until you switch it on under Settings, Notifications, where you also pick the hour and who gets it. No AI writes it.
+- Dashboard pages explain a failed save in plain words, and no longer show raw database or server errors. The details stay in the error log.
+- A low or sold-out stock notification opens that product. While roles are enforced, staff get only notifications their role may open.
+- Store emails no longer run wider than the screen on phones.
+
 ## v0.247.0 — 2026-12-27
 
 **Orders in fewer clicks, and the menu folds open again**

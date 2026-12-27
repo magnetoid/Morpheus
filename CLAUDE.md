@@ -338,6 +338,20 @@ Three traps the review of this release found, each invisible in a screenshot:
 
 Guarded by `admin_dashboard/tests/test_look.py` and `orders/tests/test_sales_bars.py`.
 
+**Convention — a failure a merchant must act on goes to the bell, and a page never shows an exception (v0.248.0).**
+The app where it failed calls `core.staff_alerts.tell_staff(kind, title, body, url=, subject=)`: after commit,
+secrets removed, once per failure. notifications_center holds each kind's label, level (`KINDS`), who may see
+it while roles are enforced (`CAPABILITIES`) and whether the daily summary lists it (`FAILURES`). STAFF_ALERT
+never leaves the store: a failed webhook told to an endpoint that takes `*` would fail again, for ever. An error
+in the code is no alert; the error log has its own digest. The daily summary (`notifications_center/summary.py`,
+off by default) works nothing out: it asks DASHBOARD_KPIS for yesterday and `core.today.collect()` for what waits.
+On a dashboard page, `except Exception as e` answers with `core.plain_errors.explain(e, 'Could not save the
+region')`: a known failure in plain words, an exception class of ours in its own words, anything else "the
+details are in the error log", logged there. A service that raises plain `ValueError('Choose a country.')`
+passes `say=(ValueError,)`. Some thirty screens printed "duplicate key value violates unique constraint …".
+Guarded by `core/tests/test_plain_errors.py` (which scans the views), `test_staff_alert_core.py`,
+`notifications_center/tests/test_failures.py` and `test_daily_summary.py`.
+
 **Convention — every app ships its own help, and most of the help is generated (v0.115.0).**
 `/dashboard/help/` (release_notes) shows, per app, the guide in `plugins/installed/<app>/help.md`
 next to what the running code says: its pages, settings, shop surfaces, Linda's tools there, the

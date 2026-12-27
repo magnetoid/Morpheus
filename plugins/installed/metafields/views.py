@@ -24,6 +24,7 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods
 
 from core.authz import enforce, require_capability
+from core.plain_errors import explain
 from morpheus.app.views import staff_member_required
 from plugins.installed.metafields.models import Metafield
 
@@ -160,8 +161,7 @@ def _save_from_form(request: HttpRequest, *, metafield) -> HttpResponse:
         metafield.save()
         messages.success(request, f'Saved metafield "{metafield.full_key}".')
     except Exception as e:  # noqa: BLE001 — surface uniqueness etc.
-        logger.warning('metafields: save failed: %s', e, exc_info=True)
-        messages.error(request, f'Save failed: {e}')
+        messages.error(request, explain(e, 'Could not save the field'))
     return redirect('metafields:index')
 
 

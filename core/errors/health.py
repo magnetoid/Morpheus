@@ -207,6 +207,7 @@ def run_and_report() -> list[dict]:
     """Run every check; record and email the failures. Returns the failures."""
     from core.errors.alerts import _errors_link, send_alert
     from core.errors.services import record_message
+    from core.staff_alerts import tell_staff
     from core.utils.site import store_name
 
     failed = [r for r in run_checks() if not r.get('ok')]
@@ -226,4 +227,13 @@ def run_and_report() -> list[dict]:
             + f'\n\nError log: {_errors_link()}\n'
         )
         send_alert(f'[{name}] Health check failed ({len(failed)})', body)
+        tell_staff(
+            'system.health',
+            failed[0]['name'] + ': not working'
+            if len(failed) == 1
+            else f'The nightly check found {len(failed)} problems',
+            '\n'.join(f'{r["name"]}: {r.get("detail") or "failed"}' for r in failed),
+            url='/dashboard/errors/',
+            subject='nightly',
+        )
     return failed

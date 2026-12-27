@@ -17,6 +17,7 @@ from django.urls import reverse
 from django.utils.text import slugify
 
 from core.authz import require_capability
+from core.plain_errors import explain
 
 _TAXONOMIES = [
     ('author', 'Authors', '/author/'),
@@ -377,7 +378,7 @@ def curated_backfill(request: HttpRequest, kind: str) -> HttpResponse:
         backfill_taxonomy_copy.delay(kind, limit)
     except Exception as e:  # noqa: BLE001 — no broker (dev without Redis)
         cache.delete(lock)  # nothing queued — don't hold the lock for nothing
-        messages.error(request, f"Couldn't queue the copy backfill: {e}")
+        messages.error(request, explain(e, 'Could not start writing the copy'))
         return HttpResponseRedirect(reverse('book_product_dashboard:taxonomies'))
     messages.success(
         request,

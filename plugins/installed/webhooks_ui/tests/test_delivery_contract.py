@@ -94,7 +94,9 @@ class RetryTests(_Base):
     def test_no_waits_means_one_attempt(self):
         set_app_settings(self, 'webhooks_ui', retry_minutes=[])
         delivery = self._delivery()
-        self._send(delivery, status=500)
+        with mock.patch('plugins.installed.webhooks_ui.tasks.tell_staff') as told:
+            self._send(delivery, status=500)
+        self.assertEqual(told.call_args.args[0], 'webhooks.failed')
         self.assertEqual(delivery.status, 'dlq')
 
     def test_the_sweep_sends_what_is_due_once(self):

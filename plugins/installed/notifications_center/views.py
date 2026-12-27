@@ -18,6 +18,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods
 
+from core.authz import has_capability, require_capability
 from morpheus.app.views import staff_member_required
 from plugins import dashboard_search as ds
 from plugins.installed.notifications_center import services
@@ -169,6 +170,17 @@ def act(request: HttpRequest, notification_id) -> HttpResponse:
     return redirect('notifications_center:list')
 
 
+def _summary_state() -> dict:
+    """The daily summary's switch and hour, for the settings page's line about it."""
+    from plugins.registry import app_registry
+
+    plugin = app_registry.get('notifications_center')
+    return {
+        'on': bool(plugin.get_config_value('daily_summary', False)),
+        'hour': plugin.get_config_value('daily_summary_hour', 8),
+    }
+
+
 @staff_member_required
 @require_http_methods(['GET', 'POST'])
 def preferences(request: HttpRequest) -> HttpResponse:
@@ -194,8 +206,22 @@ def preferences(request: HttpRequest) -> HttpResponse:
     return render(
         request,
         'notifications_center/preferences.html',
-        {'kinds': rows, 'active_nav': 'notifications'},
+        {
+            'kinds': rows,
+            'active_nav': 'notifications',
+            'summary': _summary_state() if has_capability(user, 'system.read') else None,
+        },
     )
+
+
+@staff_member_required
+@require_capability('system.read')
+@require_http_methods(['GET'])
+def summary_preview(request: HttpRequest) -> HttpResponse:
+    """The daily summary as it would be sent now, for whoever decides to switch it on."""
+    from plugins.installed.notifications_center.summary import build
+
+    return render(request, 'emails/daily_summary.html', {'summary': build(user=request.user)})
 
 
 @staff_member_required

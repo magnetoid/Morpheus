@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from core.authz import require_capability
+from core.plain_errors import explain
 from core.utils.countries import country_choices
 from morpheus.app.views import (
     get_object_or_404,
@@ -145,7 +146,7 @@ def convert(request, number: str):
         try:
             order = services.convert_to_order(draft)
         except Exception as exc:  # noqa: BLE001 — e.g. not enough stock; nothing was created
-            messages.error(request, f'Could not create the order: {exc}')
+            messages.error(request, explain(exc, 'Could not create the order', say=(ValueError,)))
             return redirect(f'/dashboard/draft-orders/{draft.number}/')
         return redirect(f'/dashboard/orders/{order.order_number}/')
     return redirect(f'/dashboard/draft-orders/{draft.number}/')
@@ -162,7 +163,7 @@ def send_link(request, number: str):
         except services.PaymentLinkError as exc:
             messages.error(request, str(exc))
         except Exception as exc:  # noqa: BLE001 — e.g. not enough stock; nothing was created
-            messages.error(request, f'Could not create the order: {exc}')
+            messages.error(request, explain(exc, 'Could not create the order', say=(ValueError,)))
         else:
             messages.success(
                 request, f'Payment link for order #{order.order_number} sent to {order.email}.'

@@ -19,6 +19,7 @@ from django.db.models import Count, Max, Q
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
+from core.authz import viewer
 from plugins.installed.notifications_center.models import (
     LEVELS,
     Notification,
@@ -35,8 +36,45 @@ KINDS: dict[str, tuple[str, str]] = {
     'inventory.low_stock': ('Low stock', 'warning'),
     'inventory.out_of_stock': ('Out of stock', 'urgent'),
     'inventory.stockout_forecast': ('Stock-out forecast', 'warning'),
+    'payments.problem': ('Payments that need you', 'urgent'),
+    'payments.declined': ('Declined payments', 'info'),
+    'orders.refund_failed': ('Refunds not paid back', 'urgent'),
+    'shipping.label_unconfirmed': ('Shipping labels to check', 'urgent'),
+    'system.email_failed': ('Emails that failed', 'urgent'),
+    'system.backup_failed': ('Failed backups', 'urgent'),
+    'system.health': ('Nightly check', 'urgent'),
+    'webhooks.failed': ('Failed webhooks', 'warning'),
     'agents.run_failed': ('Failed automatic tasks', 'warning'),
     'workflows.fired': ('Workflow alerts', 'info'),
+}
+#: Something failed: what the daily summary lists under "What went wrong".
+FAILURES = (
+    'payments.problem',
+    'orders.refund_failed',
+    'shipping.label_unconfirmed',
+    'system.email_failed',
+    'system.backup_failed',
+    'system.health',
+    'webhooks.failed',
+    'agents.run_failed',
+)
+#: What a kind is about. While the store enforces roles it reaches only staff who may
+#: open that; a kind that is not here reaches everyone.
+CAPABILITIES = {
+    'orders.new': 'orders.read',
+    'returns.requested': 'orders.read',
+    'payments.problem': 'orders.read',
+    'payments.declined': 'orders.read',
+    'orders.refund_failed': 'orders.read',
+    'shipping.label_unconfirmed': 'orders.read',
+    'inventory.low_stock': 'inventory.read',
+    'inventory.out_of_stock': 'inventory.read',
+    'inventory.stockout_forecast': 'inventory.read',
+    'system.email_failed': 'system.read',
+    'system.backup_failed': 'system.read',
+    'system.health': 'system.read',
+    'webhooks.failed': 'system.read',
+    'agents.run_failed': 'system.read',
 }
 #: A stack remembers this many occurrences; `count` keeps counting past it.
 MAX_OCCURRENCES = 20
@@ -47,6 +85,12 @@ def kind_label(kind: str) -> str:
     if kind in KINDS:
         return KINDS[kind][0]
     return (kind or '').replace('_', ' ').replace('.', ' · ').capitalize()
+
+
+def may_get(user, kind: str) -> bool:
+    """Whether ``user`` may open what ``kind`` is about (only enforced roles say no)."""
+    capability = CAPABILITIES.get(kind)
+    return not capability or viewer(user)(capability)
 
 
 def _level_for(kind: str, level: str) -> str:
@@ -206,6 +250,8 @@ def notify_all_staff(
     staff = User.objects.filter(is_staff=True, is_active=True)
     written = 0
     for u in staff:
+        if not may_get(u, kind):
+            continue
         if (
             notify(
                 user=u,
@@ -421,4 +467,7 @@ def known_kinds(user) -> list[tuple[str, str]]:
     """Every kind this user can choose about: the built-in ones plus any they received."""
     received = set(Notification.objects.filter(user=user).values_list('kind', flat=True).distinct())
     kinds = set(KINDS) | received | muted_kinds(user)
-    return sorted(((k, kind_label(k)) for k in kinds if k), key=lambda kv: kv[1].casefold())
+    return sorted(
+        ((k, kind_label(k)) for k in kinds if k and may_get(user, k)),
+        key=lambda kv: kv[1].casefold(),
+    )

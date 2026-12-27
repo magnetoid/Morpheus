@@ -10,6 +10,7 @@ from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
 from core.authz import require_capability
+from core.plain_errors import explain
 from plugins.installed.live_commerce import services
 from plugins.installed.live_commerce.models import LiveEvent, LiveEventProduct
 
@@ -106,7 +107,7 @@ def _save_from_post(request: HttpRequest, event) -> bool:
     try:
         event.save()
     except Exception as exc:  # noqa: BLE001 — surface a clean form error, never a 500
-        messages.error(request, f'Could not save: {exc}')
+        messages.error(request, explain(exc, 'Could not save the event'))
         return False
 
     # Rebuild pinned products from the comma/space-separated slug list.

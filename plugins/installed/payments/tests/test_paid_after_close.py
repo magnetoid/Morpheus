@@ -71,6 +71,33 @@ class StripePaidAfterCancelTests(_Listening):
         self.assertEqual(order.payment_status, 'refunded')
         self.assertTrue(order.events.filter(event_type='PAYMENT_CHARGED_AFTER_CLOSE').exists())
 
+    def _heard(self, **patched):
+        order, tx = _order(intent=f'pi_told_{len(PaymentTransaction.objects.all())}')
+        _cancel(order)
+        heard = []
+
+        def listen(kind, **kw):
+            heard.append(kind)
+
+        hook_registry.register(MorpheusEvents.STAFF_ALERT, listen)
+        try:
+            with (
+                self.captureOnCommitCallbacks(execute=True),
+                mock.patch.object(StripeGateway, 'refund', **patched),
+            ):
+                PaymentService._mark_transaction_success(tx.provider_transaction_id)
+        finally:
+            hook_registry.unregister(MorpheusEvents.STAFF_ALERT, listen)
+        return heard
+
+    def test_staff_hear_of_it_once_and_only_when_the_refund_fails(self):
+        self.assertEqual(self._heard(return_value={'success': True}), [])
+        self.assertEqual(self._heard(return_value={'success': False}), ['orders.refund_failed'])
+
+    def test_a_payment_kept_for_the_merchant_reaches_the_bell(self):
+        self.payments.set_config('paid_after_cancel', 'keep')
+        self.assertEqual(self._heard(), ['payments.problem'])
+
     def test_a_hold_charged_while_the_order_closed_can_be_paid_back(self):
         # The card was held, and the order was cancelled while Stripe charged it.
         order, tx = _order()

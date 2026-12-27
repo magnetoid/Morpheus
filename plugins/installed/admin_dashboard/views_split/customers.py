@@ -511,7 +511,7 @@ def customers_bulk(request: HttpRequest) -> HttpResponse:
             )
         messages.success(request, f'Deleted {n} customer(s).')
     else:
-        messages.warning(request, f'Unknown action: {action!r}.')
+        messages.warning(request, 'Choose what to do with the selected contacts.')
     return redirect('admin_dashboard:customers')
 
 

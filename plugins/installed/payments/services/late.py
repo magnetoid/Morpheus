@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 
+from core.staff_alerts import tell_staff
 from plugins.installed.payments.services.capture import CLOSED_STATUSES, PAID_STATUSES, _setting
 
 logger = logging.getLogger('morpheus.payments.late')
@@ -66,6 +67,16 @@ def record_success(tx):
     return order, ''
 
 
+def _tell(order, title: str, body: str) -> None:
+    tell_staff(
+        'payments.problem',
+        title,
+        body,
+        url=f'/dashboard/orders/{order.order_number}/',
+        subject=f'order:{order.pk}',
+    )
+
+
 def after_success(order, tx, problem: str) -> None:
     """What follows a payment ``record_success`` did not let pay its order."""
     if problem == 'duplicate':
@@ -73,6 +84,12 @@ def after_success(order, tx, problem: str) -> None:
             'PAYMENT_DUPLICATE',
             message=f'A second payment of {tx.amount} arrived for an order already paid; '
             'refund one of them if the customer paid twice.',
+        )
+        _tell(
+            order,
+            f'Paid twice: order #{order.order_number}',
+            f'A second payment of {tx.amount} arrived. Refund one of them if the customer '
+            'paid twice.',
         )
         return
     if problem != 'closed':
@@ -82,6 +99,12 @@ def after_success(order, tx, problem: str) -> None:
             'PAYMENT_CHARGED_AFTER_CLOSE',
             message=f'{tx.amount} was paid after the order was {order.status}; '
             'refund it if the customer should not pay.',
+        )
+        _tell(
+            order,
+            f'Paid after it was closed: order #{order.order_number}',
+            f'{tx.amount} arrived for an order that was {order.status}. Send the goods or '
+            'refund it.',
         )
         return
     order.log_event(
@@ -101,6 +124,13 @@ def after_success(order, tx, problem: str) -> None:
     except Exception:  # noqa: BLE001 — the merchant is told on the timeline
         logger.exception('payments: refund of a late payment on %s failed', order.order_number)
         done = False
+        # A refund the gateway refused is told by RefundService; this one never got there.
+        _tell(
+            order,
+            f'Refund needed: order #{order.order_number}',
+            f'{tx.amount} was paid after the order was {order.status} and could not be '
+            'paid back by itself. Refund it from the order.',
+        )
     if not done:
         order.log_event(
             'PAYMENT_REFUND_NEEDED',

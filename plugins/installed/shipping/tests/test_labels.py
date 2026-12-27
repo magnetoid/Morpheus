@@ -298,9 +298,14 @@ class LabelTests(LabelTestCase):
                 raise requests.Timeout('slow')
             return shippo(url, **kwargs)
 
-        with mock.patch('requests.post', post), self.assertRaises(LabelUnconfirmed):
+        with (
+            mock.patch('requests.post', post),
+            mock.patch('plugins.installed.shipping.labels.tell_staff') as told,
+            self.assertRaises(LabelUnconfirmed),
+        ):
             ship_with_label(self.order)
         self.assertEqual(ShippingLabel.objects.get().status, 'unconfirmed')
+        self.assertEqual(told.call_args.args[0], 'shipping.label_unconfirmed')
         self.assertFalse(self.order.fulfillments.exists())
 
     def test_a_second_click_waits_until_the_first_parcel_is_recorded(self):

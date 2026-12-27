@@ -1,0 +1,17 @@
+{% autoescape off %}{{ summary.day|date:"l, j F" }}
+{% for n in summary.numbers %}
+{{ n.label }}: {{ n.value }}{% if n.delta %} ({{ n.delta }} from the day before){% endif %}{% endfor %}
+{% if summary.problems %}
+What went wrong
+{% for p in summary.problems %}- {{ p.title }}
+  {{ p.url }}
+{% endfor %}{% if summary.more_problems %}- And {{ summary.more_problems }} more: {{ summary.notifications_url }}
+{% endif %}{% endif %}
+Waiting for you
+{% for w in summary.waiting %}- {{ w.label }}
+  {{ w.url }}
+{% empty %}Nothing is waiting.
+{% endfor %}
+Open the dashboard: {{ summary.dashboard_url }}
+
+You get this once a day. Change the hour or switch it off: {{ summary.settings_url }}{% endautoescape %}

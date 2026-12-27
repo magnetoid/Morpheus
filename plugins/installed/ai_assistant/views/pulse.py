@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 
 from core.authz import require_capability
+from core.plain_errors import explain
 from morpheus.app.views import (
     HttpRequest,
     HttpResponse,
@@ -35,7 +36,7 @@ def pulse_refresh(request: HttpRequest) -> HttpResponse:
 
         generate_pulse_insights()
     except Exception as e:  # noqa: BLE001
-        messages.error(request, f'Pulse refresh failed: {e}')
+        messages.error(request, explain(e, 'Could not refresh the insights'))
     else:
         messages.success(request, 'Pulse refreshed.')
     return redirect('/dashboard/')

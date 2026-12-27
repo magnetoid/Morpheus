@@ -1208,7 +1208,7 @@ def products_bulk(request: HttpRequest) -> HttpResponse:
         qs.delete()
         messages.success(request, f'Deleted {count} product(s).')
     else:
-        messages.warning(request, f'Unknown action: {action!r}.')
+        messages.warning(request, 'Choose what to do with the selected products.')
     return redirect('admin_dashboard:products')
 
 

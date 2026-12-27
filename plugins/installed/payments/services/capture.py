@@ -27,6 +27,8 @@ from __future__ import annotations
 
 import logging
 
+from core.staff_alerts import tell_staff
+
 logger = logging.getLogger('morpheus.payments.capture')
 
 CAPTURE_MODES = ('immediate', 'first_parcel', 'all_shipped', 'manual')
@@ -238,8 +240,23 @@ def capture_order(order) -> dict:
                 message=f'The order was {status} while its payment was being charged; '
                 'refund it if the customer should not pay.',
             )
+            tell_staff(
+                'payments.problem',
+                f'Charged after it was closed: order #{order.order_number}',
+                f'The order was {status} while its payment was being charged. Refund it if the '
+                'customer should not pay.',
+                url=f'/dashboard/orders/{order.order_number}/',
+                subject=f'order:{order.pk}',
+            )
     else:
         order.log_event('PAYMENT_CAPTURE_FAILED', message=_clip(result.get('error')))
+        tell_staff(
+            'payments.problem',
+            f'Card not charged: order #{order.order_number}',
+            f'The held payment could not be taken: {_clip(result.get("error"))}',
+            url=f'/dashboard/orders/{order.order_number}/',
+            subject=f'order:{order.pk}',
+        )
     return result
 
 
