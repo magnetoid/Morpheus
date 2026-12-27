@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
 from django.core import mail
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from core.hooks import MorpheusEvents, hook_registry
@@ -68,12 +68,42 @@ class DailySummaryTests(TestCase):
         self.assertEqual(self.send(self.eight), 2)
         self.assertEqual([m.to for m in mail.outbox], [['a@example.com'], ['b@example.com']])
 
+    def test_an_email_the_queue_refused_is_sent_at_the_next_run_and_only_it(self):
+        self.configure(daily_summary_emails='a@example.com, b@example.com')
+        from core.emails.tasks import deliver_email
+
+        real = deliver_email.delay
+
+        def down_for_b(**kwargs):
+            if kwargs['to'] == 'b@example.com':
+                raise ConnectionError('no broker')
+            return real(**kwargs)
+
+        with patch.object(deliver_email, 'delay', side_effect=down_for_b):
+            self.assertEqual(self.send(self.eight), 1)
+        self.assertEqual(self.send(self.eight + timedelta(minutes=15)), 1)
+        self.assertEqual(self.send(self.eight + timedelta(minutes=30)), 0)
+        self.assertEqual([m.to for m in mail.outbox], [['a@example.com'], ['b@example.com']])
+
+    @override_settings(ERROR_ALERT_EMAILS='developer@example.net')
+    def test_sales_figures_never_default_to_the_error_contacts(self):
+        self.assertEqual(summary.recipients(''), ['o@example.com'])
+
+    def test_the_preview_shows_only_what_the_role_may_open(self):
+        services.notify_all_staff(kind='orders.refund_failed', title='Refund', subject='1')
+        services.notify_all_staff(kind='system.health', title='Nightly', subject='1')
+        no_orders = lambda user: lambda cap: cap == 'system.read'  # noqa: E731
+        with patch.object(summary, 'viewer', no_orders), patch('core.authz.viewer', no_orders):
+            data = summary.build(user=self.owner)
+        self.assertEqual([p['title'] for p in data['problems']], ['Nightly'])
+        self.assertEqual((data['numbers'], data['waiting']), ([], []))
+
     def test_a_settings_save_keeps_the_day_it_was_sent(self):
         self.configure()
         self.send(self.eight)
         self.plugin.set_config('daily_summary_hour', 9)
         row = PluginConfig.objects.get(plugin_name='notifications_center')
-        self.assertIn('daily_summary_sent_on', row.config)
+        self.assertIn('daily_summary_sent', row.config)
 
     def test_yesterday_is_the_stores_day(self):
         # Half past midnight in Belgrade is still the day before in UTC.

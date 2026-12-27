@@ -11,16 +11,19 @@ import logging
 from datetime import datetime, time, timedelta
 from types import SimpleNamespace
 
+from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models.functions import Coalesce
+from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
-from core.errors.alerts import alert_recipients
+from core.authz import viewer
 from core.utils.site import site_base_url, store_name, store_timezone
 from morpheus.core import MorpheusEvents, hook_registry
 from plugins.installed.notifications_center.models import Notification
-from plugins.installed.notifications_center.services import FAILURES
+from plugins.installed.notifications_center.services import CAPABILITIES, FAILURES
 
 logger = logging.getLogger('morpheus.notifications_center.summary')
 
@@ -30,7 +33,8 @@ LATE_HOURS = 3
 MAX_PROBLEMS = 10
 #: A number with nothing to compare it to, or the same as the day before.
 _NO_CHANGE = (None, '', '—', '+0.0%', '+0%')
-_SENT_ON = 'daily_summary_sent_on'
+#: {'day': iso date, 'to': the addresses that have that day's summary}
+_SENT = 'daily_summary_sent'
 
 
 def _yesterday(now: datetime) -> SimpleNamespace:
@@ -68,12 +72,15 @@ def _problems(since: datetime) -> list[dict]:
         # Snoozing and waking move `last_at`; what counts is when it last happened.
         if n.history and (parse_datetime(n.history[0].get('at') or '') or n.created_at) < since:
             continue
-        out.setdefault((n.kind, n.group_key, n.title), {'title': n.title, 'url': n.action_url})
+        out.setdefault(
+            (n.kind, n.group_key, n.title), {'kind': n.kind, 'title': n.title, 'url': n.action_url}
+        )
     return list(out.values())
 
 
-def build(now: datetime | None = None) -> dict:
-    """What the email says, as plain data with full addresses."""
+def build(now: datetime | None = None, user=None) -> dict:
+    """What the email says, as plain data with full addresses. For ``user`` (the preview),
+    only what their role may open; the email itself goes to addresses an owner chose."""
     from core.today import collect
 
     now = now or timezone.now()
@@ -84,7 +91,9 @@ def build(now: datetime | None = None) -> dict:
         return f'{base}{url}' if (url or '').startswith('/') else (url or '')
 
     numbers = hook_registry.filter(MorpheusEvents.DASHBOARD_KPIS, value=[], date_range=day) or []
-    problems = _problems(now - timedelta(days=1))
+    can = viewer(user) if user is not None else (lambda capability: True)
+    numbers = [n for n in numbers if can(n.get('capability') or 'system.read')]
+    problems = [p for p in _problems(now - timedelta(days=1)) if can(CAPABILITIES[p['kind']])]
     return {
         'store': store_name(),
         'day': day.start.date(),
@@ -98,7 +107,7 @@ def build(now: datetime | None = None) -> dict:
         ],
         'waiting': [
             {'label': f'{row["count"]} {row["label"]}', 'url': full(row['url'])}
-            for row in collect()
+            for row in collect(user)
         ],
         'problems': [{**p, 'url': full(p['url'])} for p in problems[:MAX_PROBLEMS]],
         'more_problems': max(0, len(problems) - MAX_PROBLEMS),
@@ -108,21 +117,38 @@ def build(now: datetime | None = None) -> dict:
     }
 
 
+def owners() -> list[str]:
+    """The store's owners. Never ERROR_ALERT_EMAILS or the public contact address
+    (``core.errors.alerts``): those may be a developer or a shared inbox, and this
+    email holds sales figures."""
+    found = (
+        get_user_model()
+        .objects.filter(is_superuser=True, is_active=True)
+        .exclude(email='')
+        .values_list('email', flat=True)
+    )
+    return sorted(set(found))
+
+
 def recipients(configured: str) -> list[str]:
     named = [e.strip() for e in (configured or '').replace(';', ',').split(',')]
-    return list(dict.fromkeys(e for e in named if '@' in e)) or alert_recipients()
+    return list(dict.fromkeys(e for e in named if '@' in e)) or owners()
 
 
-def _claim(plugin, day: str) -> bool:
-    """True for the one process that sends ``day``'s summary."""
+def _mark(plugin, day: str, address: str, *, sent: bool) -> bool:
+    """Note under a row lock that ``address`` has ``day``'s summary (or, with
+    ``sent=False``, that it does not after all). False when it was noted already."""
     from plugins.models import PluginConfig
 
     PluginConfig.objects.get_or_create(plugin_name=plugin.name)
     with transaction.atomic():
         row = PluginConfig.objects.select_for_update().get(plugin_name=plugin.name)
-        if (row.config or {}).get(_SENT_ON) == day:
+        noted = (row.config or {}).get(_SENT) or {}
+        to = list(noted.get('to') or []) if noted.get('day') == day else []
+        if sent and address in to:
             return False
-        row.config = {**(row.config or {}), _SENT_ON: day}
+        to = [*to, address] if sent else [a for a in to if a != address]
+        row.config = {**(row.config or {}), _SENT: {'day': day, 'to': to}}
         row.save(update_fields=['config', 'updated_at'])
     plugin.invalidate_config_cache()
     return True
@@ -130,7 +156,6 @@ def _claim(plugin, day: str) -> bool:
 
 def send_if_due(now: datetime | None = None) -> int:
     """Send today's summary once its hour has come. Returns how many it went to."""
-    from core.emails import send_templated_email
     from plugins.registry import app_registry
 
     plugin = app_registry.get('notifications_center')
@@ -150,14 +175,33 @@ def send_if_due(now: datetime | None = None) -> int:
     if not to:
         logger.warning('daily summary: nobody to send it to')
         return 0
-    summary = build(now)
-    if not _claim(plugin, local.date().isoformat()):
+    day = local.date().isoformat()
+    noted = plugin.get_config_value(_SENT) or {}
+    if noted.get('day') == day and set(to) <= set(noted.get('to') or []):
         return 0
-    for address in to:
-        send_templated_email(
-            'daily_summary',
+    summary = build(now)
+    subject = f'{summary["store"]}: your summary for {summary["day"]:%A, %-d %B}'
+    text = render_to_string('emails/daily_summary.txt', {'summary': summary})
+    html = render_to_string('emails/daily_summary.html', {'summary': summary})
+    return sum(_send(plugin, day, address, subject, text, html) for address in to)
+
+
+def _send(plugin, day: str, address: str, subject: str, text: str, html: str) -> bool:
+    """Queue one address's email. One the queue refuses is tried again in 15 minutes."""
+    from core.emails.tasks import deliver_email
+
+    if not _mark(plugin, day, address, sent=True):
+        return False
+    try:
+        deliver_email.delay(
+            subject=subject,
+            text_body=text,
+            html_body=html,
+            from_email=settings.DEFAULT_FROM_EMAIL,
             to=address,
-            subject=f'{summary["store"]}: your summary for {summary["day"]:%A, %-d %B}',
-            ctx={'summary': summary},
         )
-    return len(to)
+    except Exception:  # noqa: BLE001 — the queue is down: the others still get theirs
+        logger.warning('daily summary: could not be queued', exc_info=True)
+        _mark(plugin, day, address, sent=False)
+        return False
+    return True

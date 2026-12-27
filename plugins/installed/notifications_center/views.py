@@ -221,7 +221,7 @@ def summary_preview(request: HttpRequest) -> HttpResponse:
     """The daily summary as it would be sent now, for whoever decides to switch it on."""
     from plugins.installed.notifications_center.summary import build
 
-    return render(request, 'emails/daily_summary.html', {'summary': build()})
+    return render(request, 'emails/daily_summary.html', {'summary': build(user=request.user)})
 
 
 @staff_member_required
