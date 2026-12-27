@@ -39,7 +39,7 @@ class InventoryPlugin(Plugin):
         # An edited order: its holds are given back and made again for its new lines.
         self.register_hook(events.ORDER_REBUILD_STOCK, self.rebuild_stock_filter, priority=5)
         # Dashboard-home low-stock tile.
-        self.register_hook(events.DASHBOARD_HOME_PANELS, self.on_dashboard_panels, priority=50)
+        self.register_hook(events.DASHBOARD_TODAY, self.on_today, priority=50)
         # Stock for surfaces that show it without owning it (the vendor portal).
         self.register_hook(events.PRODUCT_STOCK_SUMMARY, self.on_stock_summary, priority=50)
         self.register_hook(events.VARIANT_STOCK_SUMMARY, self.on_variant_stock_summary, priority=50)
@@ -169,18 +169,31 @@ class InventoryPlugin(Plugin):
             url=lambda w: f'/dashboard/inventory/warehouses/?edit={w.pk}',
         )
 
-    def on_dashboard_panels(self, value, date_range=None, **kwargs):
-        """Fold the low-stock list (+ threshold) into the home context: the six
-        fewest of the list the Stock page's low filter shows."""
+    def on_today(self, value, **kwargs):
+        """DASHBOARD_TODAY: the stock rows the Stock page's low filter lists, and how
+        many of them have nothing left."""
+        from core.today import item, plural  # noqa: PLC0415
         from plugins.installed.inventory.services import (  # noqa: PLC0415
             LOW_STOCK_URL,
-            low_stock_levels,
             low_stock_threshold,
+            stock_rows,
         )
 
-        value['low_stock'] = low_stock_levels(limit=6)
-        value['low_stock_url'] = LOW_STOCK_URL
-        value['low_stock_threshold'] = low_stock_threshold()
+        limit = low_stock_threshold()
+        low = stock_rows().filter(free__lte=limit)
+        n, out = low.count(), low.filter(free__lte=0).count()
+        value.append(
+            item(
+                'inventory.low_stock',
+                plural(n, 'stock count running low', 'stock counts running low'),
+                n,
+                LOW_STOCK_URL,
+                capability='inventory.read',
+                tone='warn' if out else 'info',
+                hint=f'{limit} or fewer left in a warehouse' + (f'; {out} at 0' if out else ''),
+                icon='package',
+            )
+        )
         return value
 
     def on_stock_summary(self, value=None, product_ids=None, **kwargs):

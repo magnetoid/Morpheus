@@ -100,6 +100,8 @@ def chat_inbox(request):
     qs = ChatThread.objects.select_related('customer', 'lead')
     if status in ('open', 'closed'):
         qs = qs.filter(status=status)
+    elif status == 'unread':
+        qs = qs.filter(unread_staff__gt=0)
     threads = qs.annotate(n=Count('messages'))[:100]
     counts = {
         'open': ChatThread.objects.filter(status='open').count(),

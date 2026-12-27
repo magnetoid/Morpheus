@@ -68,12 +68,13 @@ def _get(review_id: str):
     },
 )
 def reviews_approve_tool(*, review_id: str) -> ToolResult:
+    from plugins.installed.reviews.dashboard import decide
+
     r = _get(review_id)
     if r is None:
         return ToolResult(output={'error': f'no review {review_id!r}'})
     if not r.is_approved:
-        r.is_approved = True
-        r.save(update_fields=['is_approved', 'updated_at'])
+        decide(r, approved=True)
     return ToolResult(output=_brief(r), display='Review approved.')
 
 
@@ -88,11 +89,12 @@ def reviews_approve_tool(*, review_id: str) -> ToolResult:
     },
 )
 def reviews_hide_tool(*, review_id: str) -> ToolResult:
+    from plugins.installed.reviews.dashboard import decide
+
     r = _get(review_id)
     if r is None:
         return ToolResult(output={'error': f'no review {review_id!r}'})
-    r.is_approved = False
-    r.save(update_fields=['is_approved', 'updated_at'])
+    decide(r, approved=False)
     return ToolResult(output=_brief(r), display='Review hidden.')
 
 

@@ -10,6 +10,7 @@
     </div>
   </div>
 
+  {% if waiting %}<p class="text-sm">Showing bookings to confirm. <a class="underline" href="?">Show all</a></p>{% endif %}
   <div class="card overflow-hidden">
     {% if bookings %}
     <table class="morph-table morph-table-zebra">

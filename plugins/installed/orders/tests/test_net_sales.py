@@ -139,14 +139,15 @@ class ReportReadersTests(TestCase):
         _order(300, status='pending', payment='unpaid', customer=self.buyer)
 
     def test_home_tiles(self):
-        from plugins.installed.orders.dashboard import on_dashboard_kpis
+        from plugins.installed.orders.dashboard import _sales_days, on_dashboard_kpis
 
         tiles = {t['label']: t for t in on_dashboard_kpis([], date_range=_window())}
         self.assertEqual(tiles['Orders']['value'], '2')
         self.assertIn('70.00', tiles['Total sales']['value'])
         self.assertIn('€', tiles['Total sales']['value'])
         self.assertNotIn('$', tiles['Total sales']['value'])
-        self.assertEqual(tiles['Total sales']['series'][-1], 70.0)
+        # The home page's chart nets refunds off each day as well.
+        self.assertIn('70.00', _sales_days()[-1]['amount'])
 
     def test_linda_summaries(self):
         from plugins.installed.agent_core.tools.analytics import revenue_summary_tool

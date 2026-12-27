@@ -20,6 +20,7 @@
         {% for value, label in statuses %}<option value="{{ value }}"{% if chosen.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
     </label>
+    {% if chosen.days %}<input type="hidden" name="days" value="{{ chosen.days }}">{% endif %}
     <button type="submit" class="btn btn-secondary">Filter</button>
   </form>
   {% if replayable %}
@@ -28,6 +29,7 @@
     <input type="hidden" name="endpoint" value="{{ chosen.endpoint }}">
     <input type="hidden" name="event" value="{{ chosen.event }}">
     <input type="hidden" name="status" value="{{ chosen.status }}">
+    <input type="hidden" name="days" value="{{ chosen.days }}">
     <button type="submit" class="btn btn-secondary">Replay failed ({{ replayable }})</button>
   </form>
   {% endif %}

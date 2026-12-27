@@ -28,15 +28,20 @@
   {% comment %}Other apps' cards for this section (admin_dashboard/cards.py) — on the unfiltered list only; a search or filter is about the list.{% endcomment %}
   {% if not request.GET %}{% dashboard_card_list "orders" as hub_cards %}{% include "admin_dashboard/_cards.html" with cards=hub_cards %}{% endif %}
 
-  {% if awaiting_payment %}
+  {% if todo_label %}
   <div class="card card-padded flex flex-wrap items-center justify-between gap-2" role="status">
-    <p class="text-sm">Showing shipped or delivered orders paid by cash or bank transfer that aren&rsquo;t marked paid yet. Mark each one paid once the money arrives.</p>
+    <p class="text-sm">Showing {{ todo_label }}.</p>
+    <a href="?" class="btn">Show all orders</a>
+  </div>
+  {% elif awaiting_payment %}
+  <div class="card card-padded flex flex-wrap items-center justify-between gap-2" role="status">
+    <p class="text-sm">Showing orders paid by cash on delivery or bank transfer that aren&rsquo;t marked paid yet. Mark each one paid once the money arrives.</p>
     <a href="?" class="btn">Show all orders</a>
   </div>
   {% elif awaiting_payment_count %}
   <div class="callout callout-warn items-center" role="status">
     <i data-lucide="alert-triangle" class="h-4 w-4 callout__icon" aria-hidden="true"></i>
-    <p class="callout__body m-0">{{ awaiting_payment_count }} shipped or delivered order{{ awaiting_payment_count|pluralize }} paid by cash or bank transfer {{ awaiting_payment_count|pluralize:"is,are" }} not marked paid yet.</p>
+    <p class="callout__body m-0">{{ awaiting_payment_count }} order{{ awaiting_payment_count|pluralize }} paid by cash on delivery or bank transfer {{ awaiting_payment_count|pluralize:"is,are" }} not marked paid yet.</p>
     <a href="?awaiting_payment=1" class="btn btn-sm">Review</a>
   </div>
   {% endif %}
@@ -46,6 +51,8 @@
   <form method="get" class="card card-padded flex flex-wrap gap-2 items-center">
     {# Preserve the current status tab when submitting the search form. #}
     {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+    {% if todo_label %}<input type="hidden" name="todo" value="{{ request.GET.todo }}">{% endif %}
+    {% if awaiting_payment %}<input type="hidden" name="awaiting_payment" value="1">{% endif %}
     <div class="relative flex-1 min-w-[200px]">
       <i data-lucide="search" class="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[color:var(--text-subtle)]"></i>
       <input name="q" value="{{ search }}" placeholder="Order # or email" class="input input-search">

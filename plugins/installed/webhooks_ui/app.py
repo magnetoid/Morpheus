@@ -50,6 +50,9 @@ class WebhooksUiPlugin(Plugin):
         # Core's dispatcher is the only trigger (after commit, honours '*');
         # this app takes each delivery so the merchant keeps the log and replay.
         self.register_hook(events.WEBHOOK_DELIVER, _take_delivery, priority=50)
+        from plugins.installed.webhooks_ui.views import on_today  # noqa: PLC0415
+
+        self.register_hook(events.DASHBOARD_TODAY, on_today, priority=80)
 
     def on_dashboard_search(self, value, query='', words=None, **kwargs):
         """Webhook endpoints (by name or address) in the dashboard's search box."""

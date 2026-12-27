@@ -26,11 +26,16 @@ def _countries() -> dict:
 @staff_member_required
 @require_capability('b2b.read')
 def requests(request):
-    """Every request, newest first; new ones on top."""
+    """Every request, newest first, new ones on top; ``?waiting=1`` lists
+    those still to price."""
     from plugins.installed.quote_requests.models import QuoteRequest
 
+    rows = QuoteRequest.objects.all()
+    only = request.GET.get('waiting') == '1'
+    if only:
+        rows = waiting(rows)
     rows = list(
-        QuoteRequest.objects.select_related('product', 'quote').order_by(
+        rows.select_related('product', 'quote').order_by(
             # 'new' sorts after 'closed' by its letters, so name the order.
             '-created_at'
         )[:300]
@@ -39,7 +44,35 @@ def requests(request):
     names = _countries()
     for row in rows:
         row.country_name = names.get(row.country, row.country)
-    return render(request, 'quote_requests/dashboard/list.html', {'rows': rows})
+    return render(request, 'quote_requests/dashboard/list.html', {'rows': rows, 'only': only})
+
+
+def waiting(qs):
+    """Requests nobody has priced or closed. Sending the quote does not touch the
+    request, so its draft says whether it still waits."""
+    from django.db.models import Q
+
+    return qs.filter(state='new').filter(Q(quote__isnull=True) | Q(quote__state='draft'))
+
+
+def on_today(value, **kwargs):
+    """DASHBOARD_TODAY: requests nobody has priced or closed."""
+    from core.today import item, plural
+    from plugins.installed.quote_requests.models import QuoteRequest
+
+    n = waiting(QuoteRequest.objects.all()).count()
+    value.append(
+        item(
+            'quote_requests.new',
+            plural(n, 'quote to prepare', 'quotes to prepare'),
+            n,
+            f'{LIST}?waiting=1',
+            capability='b2b.read',
+            tone='warn',
+            icon='message-square',
+        )
+    )
+    return value
 
 
 @staff_member_required

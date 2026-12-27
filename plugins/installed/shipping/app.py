@@ -49,11 +49,69 @@ class ShippingPlugin(Plugin):
         self.register_hook(events.SEO_JSONLD_GRAPH, self.on_seo_jsonld_graph, priority=50)
         # The order page's "Shipping labels" panel, while a carrier is set up.
         self.register_hook(events.ORDER_DETAIL_PANELS, self.on_order_panels, priority=30)
+        self.register_hook(events.DASHBOARD_TODAY, self.on_today, priority=12)
+        self.register_hook(events.DASHBOARD_SETUP_STEPS, self.on_setup_steps, priority=16)
         self.register_urls(
             'plugins.installed.shipping.urls_dashboard',
             prefix='dashboard/shipping/',
             namespace='shipping_dashboard',
         )
+
+    def on_today(self, value, **kwargs):
+        """DASHBOARD_TODAY: labels of the last two weeks the carrier never confirmed, each
+        its own row, until a later label or parcel settles its order."""
+        from datetime import timedelta
+
+        from django.db.models import Exists, OuterRef
+        from django.utils import timezone
+
+        from core.today import item
+        from plugins.installed.orders.models import Fulfillment
+        from plugins.installed.shipping.models import ShippingLabel
+
+        later = {'order': OuterRef('order'), 'created_at__gt': OuterRef('created_at')}
+        labels = (
+            ShippingLabel.objects.filter(
+                status='unconfirmed', created_at__gte=timezone.now() - timedelta(days=14)
+            )
+            .exclude(Exists(ShippingLabel.objects.filter(status='bought', **later)))
+            .exclude(Exists(Fulfillment.objects.filter(**later)))
+            .select_related('order')
+        )
+        for label in labels.order_by('-created_at'):
+            number = label.order.order_number
+            value.append(
+                item(
+                    f'shipping.label.{label.pk}',
+                    f'shipping label to check, order #{number}',
+                    1,
+                    f'/dashboard/orders/{number}/',
+                    capability='orders.read',
+                    tone='danger',
+                    hint=f'{label.get_provider_display()} may have charged you for it.',
+                    icon='truck',
+                )
+            )
+        return value
+
+    def on_setup_steps(self, value, **kwargs):
+        """DASHBOARD_SETUP_STEPS: what delivery costs, on a store with goods to send."""
+        from django.apps import apps
+
+        from plugins.installed.shipping.models import ShippingRate
+
+        product = apps.get_model('catalog', 'Product')
+        if product.objects.shoppable().filter(requires_shipping=True).exists():
+            value.append(
+                {
+                    'key': 'shipping',
+                    'label': 'Set your delivery prices',
+                    'hint': 'Until there is one, checkout charges nothing for delivery.',
+                    'url': '/dashboard/shipping/zones/',
+                    'done': ShippingRate.objects.filter(is_active=True).exists(),
+                }
+            )
+        return value
 
     def on_dashboard_search(self, value, query='', words=None, **kwargs):
         """Shipping zones and rates (by name) in the dashboard's search box."""

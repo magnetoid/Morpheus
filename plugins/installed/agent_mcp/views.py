@@ -598,7 +598,9 @@ def _handle_tools_call(params: dict, authed: bool) -> dict:  # noqa: PLR0912, PL
     _t0 = time.monotonic()
     with _span_ctx:
         try:
-            result = tool.invoke(args, agent=None, context={'source': 'mcp'})
+            result = tool.invoke(
+                args, agent=None, context={'source': 'mcp', 'scopes': _active_token_scopes()}
+            )
             output = result.output if hasattr(result, 'output') else result
         except Exception as e:  # noqa: BLE001 — surface as JSON-RPC error
             _audit_call(name, args, error=f'{type(e).__name__}: {e}', t0=_t0)
@@ -708,7 +710,7 @@ def _handle_resources_read(params: dict, authed: bool) -> dict:
 
     _t0 = time.monotonic()
     try:
-        data = tool.invoke(args, agent=None, context={'source': 'mcp'}).output
+        data = tool.invoke(args, agent=None, context={'source': 'mcp', 'scopes': granted}).output
     except Exception as e:  # noqa: BLE001
         _audit_call(tool_name, args, error=f'{type(e).__name__}: {e}', t0=_t0)
         raise _RpcError(_E_TOOL_FAIL, f'{type(e).__name__}: {e}') from e

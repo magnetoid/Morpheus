@@ -927,6 +927,8 @@ class Review(models.Model):
     # The shop's public answer, shown under the review (reviews/replies.py).
     merchant_reply = models.TextField(blank=True, default='', db_default='')
     merchant_reply_at = models.DateTimeField(null=True, blank=True)
+    # When the shop last approved or hid it; empty while nobody has decided.
+    moderated_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

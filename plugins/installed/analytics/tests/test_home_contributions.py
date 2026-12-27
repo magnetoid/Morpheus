@@ -13,19 +13,18 @@ from plugins.installed.analytics.models import AnalyticsEvent, DailyMetric
 
 class HomeKpiTests(TestCase):
     def test_kpis_appended(self):
-        # Today on the store's clock, with no range picked (v0.156.0): visits and
-        # the purchases of counted visitors over them.
+        # Today on the store's clock, with no range picked (v0.156.0). Conversion and AI
+        # visits are on Traffic and Sources: the home page keeps four tiles (v0.245.0).
         from core.utils.site import store_today
 
         today = store_today()
         DailyMetric.objects.create(day=today, metric='sessions', value_int=50)
-        DailyMetric.objects.create(day=today, metric='counted_purchases', value_int=1)
         DailyMetric.objects.create(day=today - timedelta(days=1), metric='sessions', value_int=40)
         kpis = hook_registry.filter(MorpheusEvents.DASHBOARD_KPIS, value=[])
         by_label = {k['label']: k for k in kpis}
         self.assertEqual(by_label['Visits']['value'], '50')
         self.assertEqual(by_label['Visits']['delta'], '+25%')
-        self.assertEqual(by_label['Conversion rate']['value'], '2.00%')
+        self.assertNotIn('Conversion rate', by_label)
 
     def test_activity_feed_surfaces_anomalies(self):
         AnalyticsEvent.objects.create(

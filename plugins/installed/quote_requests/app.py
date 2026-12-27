@@ -43,6 +43,9 @@ class QuoteRequestsPlugin(Plugin):
         self.register_hook(events.PRODUCT_FORM_CARDS, self.on_product_form_cards, priority=72)
         self.register_hook(events.PRODUCT_FORM_SAVED, self.on_product_form_saved, priority=72)
         self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
+        from plugins.installed.quote_requests.dashboard import on_today  # noqa: PLC0415
+
+        self.register_hook(events.DASHBOARD_TODAY, on_today, priority=20)
 
     def on_sold_by_quote(self, value, product_id='', **kwargs):
         from plugins.installed.quote_requests.selling import sold_by_quote

@@ -95,7 +95,7 @@ class AwaitingPaymentListTests(TestCase):
 
     def test_the_list_says_how_many_are_waiting(self):
         body = self.client.get('/dashboard/orders/').content.decode()
-        self.assertIn('1 shipped or delivered order paid by cash or bank transfer is not', body)
+        self.assertIn('1 order paid by cash on delivery or bank transfer is not', body)
 
     def test_the_filter_shows_only_those_orders(self):
         body = self.client.get('/dashboard/orders/?awaiting_payment=1').content.decode()

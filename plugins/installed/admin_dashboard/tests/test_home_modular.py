@@ -55,15 +55,12 @@ class DashboardHomeModularityTests(TestCase):
 
         kpis = quals(MorpheusEvents.DASHBOARD_KPIS)
         self.assertTrue(any('on_dashboard_kpis' in q for q in kpis), 'orders KPI missing')
-        self.assertTrue(any('CatalogPlugin' in q for q in kpis), 'catalog KPI missing')
 
         panels = quals(MorpheusEvents.DASHBOARD_HOME_PANELS)
         for expected in (
             'on_dashboard_panels',  # orders module-level handler
-            'CatalogPlugin',
             'AIAssistantPlugin',
             'AgentCorePlugin',
-            'InventoryPlugin',
         ):
             self.assertTrue(any(expected in q for q in panels), f'{expected} not on panels')
 
@@ -89,9 +86,8 @@ class DashboardHomeModularityTests(TestCase):
             MorpheusEvents.DASHBOARD_KPIS, value=[], date_range=date_range
         )
         labels = [m['label'] for m in metrics]
-        self.assertIn('Total sales', labels)
-        self.assertIn('Orders', labels)
-        self.assertIn('Active products', labels)
+        self.assertEqual(labels, ['Total sales', 'Orders', 'Average order', 'Visits'])
+        self.assertTrue(all(m['url'] for m in metrics), 'every tile opens its report')
 
         panels = hook_registry.filter(
             MorpheusEvents.DASHBOARD_HOME_PANELS, value={}, date_range=date_range
@@ -104,10 +100,11 @@ class DashboardHomeModularityTests(TestCase):
 
         steps = _compute_setup_steps()
         keys = [s['key'] for s in steps]
-        self.assertEqual(keys, ['product', 'order', 'ai', 'email'])
-        # No products/orders exist → first two steps undone.
-        self.assertFalse(steps[0]['done'])
-        self.assertFalse(steps[1]['done'])
+        # No goods to send yet, so shipping asks for nothing.
+        self.assertEqual(keys, ['store', 'logo', 'product', 'payments', 'order', 'ai', 'email'])
+        done = {s['key']: s['done'] for s in steps}
+        for key in ('store', 'logo', 'product', 'order'):
+            self.assertFalse(done[key], key)
 
 
 class SetupChecklistSkipTests(TestCase):
@@ -125,6 +122,8 @@ class SetupChecklistSkipTests(TestCase):
         from plugins.registry import app_registry
 
         self._adm = app_registry.get('admin_dashboard')
+        # The row rolls back with the test; the copy this process keeps does not.
+        self.addCleanup(self._adm.invalidate_config_cache)
         self._adm.set_config('setup_guide_dismissed', False)
         self._adm.invalidate_config_cache()
 

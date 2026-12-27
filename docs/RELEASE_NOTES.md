@@ -15,6 +15,18 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.245.0 — 2026-12-27
+
+**The home page starts with what waits for you today**
+
+- Home opens with Today: orders to ship, payments to confirm, cancelled orders whose payment was not given back, returns, chats and mail, follow-ups, quotes, bookings and enquiries, reviews to approve, low stock, shipping labels and webhooks that failed. Each row has its number and opens the list of exactly those; a row leaves once nothing waits.
+- Orders can be narrowed to the ones to ship, or to cancelled ones still paid, and the export follows. Payments to confirm now includes bank transfers from the day they are placed.
+- Four numbers instead of eight: sales, orders, average order and visits. Each opens its report, and every range is whole days on your store's clock, so sales and visits cover the same days. The Sales page's chart now includes today.
+- Sales of the last 14 days as a chart, and the six newest orders. Linda's briefing, what she noticed and the activity list are folded below.
+- The setup checklist also asks for your store's name, logo, ways to pay and delivery prices. A store that finished it does not get it back.
+- Ask Linda what waits for you today: she reads the same list.
+- A review can be kept hidden, so it stops waiting for your decision.
+
 ## v0.244.0 — 2026-12-27
 
 **The dashboard menu is the jobs you do: seven entries, nothing folded**
