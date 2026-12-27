@@ -122,6 +122,8 @@ class SetupChecklistSkipTests(TestCase):
         from plugins.registry import app_registry
 
         self._adm = app_registry.get('admin_dashboard')
+        # The row rolls back with the test; the copy this process keeps does not.
+        self.addCleanup(self._adm.invalidate_config_cache)
         self._adm.set_config('setup_guide_dismissed', False)
         self._adm.invalidate_config_cache()
 
