@@ -43,11 +43,14 @@ class NavBreadcrumbTests(TestCase):
             self.assertNotIn('Apps', _labels(path), path)
 
     def test_trail_follows_nav_section(self):
-        # marketplace pages are the Vendors section; its landing tab IS
+        # marketplace pages are the Vendors tab of Products; its first page IS
         # "Vendors", so the trail does not say it twice.
-        self.assertEqual(_labels('/dashboard/apps/marketplace/vendors/'), ['Dashboard', 'Vendors'])
         self.assertEqual(
-            _labels('/dashboard/apps/marketplace/payouts/'), ['Dashboard', 'Vendors', 'Payouts']
+            _labels('/dashboard/apps/marketplace/vendors/'), ['Dashboard', 'Products', 'Vendors']
+        )
+        self.assertEqual(
+            _labels('/dashboard/apps/marketplace/payouts/'),
+            ['Dashboard', 'Products', 'Vendors', 'Payouts'],
         )
 
     def test_detail_route_resolves_to_nav_location(self):
@@ -56,22 +59,24 @@ class NavBreadcrumbTests(TestCase):
         trail = page_trail(
             _Req('/dashboard/marketplace/vendors/3f0c9d2e-0000-4000-8000-000000000001/')
         )
-        self.assertEqual([c['label'] for c in trail], ['Dashboard', 'Vendors'])
+        self.assertEqual([c['label'] for c in trail], ['Dashboard', 'Products', 'Vendors'])
         # 'Vendors' is a link back to the list (it is not the leaf here).
         self.assertEqual(trail[-1]['url'], '/dashboard/apps/marketplace/vendors/')
 
     def test_a_label_is_not_repeated(self):
-        # The affiliates list is the first tab of the Affiliates section:
+        # The affiliates list is the first page of Marketing's Affiliates tab:
         # "Affiliates", not "Affiliates › Affiliates".
-        self.assertEqual(_labels('/dashboard/apps/affiliates/list/'), ['Dashboard', 'Affiliates'])
+        self.assertEqual(
+            _labels('/dashboard/apps/affiliates/list/'), ['Dashboard', 'Marketing', 'Affiliates']
+        )
         self.assertEqual(
             _labels('/dashboard/apps/affiliates/programs/'),
-            ['Dashboard', 'Affiliates', 'Programs'],
+            ['Dashboard', 'Marketing', 'Affiliates', 'Programs'],
         )
         # A tab group still reads section › group › page.
         self.assertEqual(
             _labels('/dashboard/apps/google_shopping/ads/'),
-            ['Dashboard', 'Sales channels', 'Google', 'Google Ads'],
+            ['Dashboard', 'Marketing', 'Sales channels', 'Google Ads'],
         )
         # CRM is its own section (2026-10-14): section › page.
         self.assertEqual(_labels('/dashboard/apps/crm/pipeline/'), ['Dashboard', 'CRM', 'Pipeline'])
