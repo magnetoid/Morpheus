@@ -33,7 +33,8 @@ If a search finds nothing, say so.
 1. Pending: was the payment captured? A charge in the payment provider with the
    order still unpaid usually means a missed payment webhook. Flag it; never
    mark an order paid yourself.
-2. Paid, not shipped: offer `orders.fulfill_lines` (a parcel with some or all of
+2. Paid, not shipped (`orders.search` with `waiting=to_ship`): several at once is
+   `orders.ship_many`; for one, offer `orders.fulfill_lines` (a parcel with some or all of
    the open units and its tracking number). `orders.get` lists the parcels
    already sent; downloads never go in a parcel.
 3. A carrier is set up (Shippo or EasyPost): offer `shipping.buy_label` for a
@@ -47,6 +48,7 @@ If a search finds nothing, say so.
 | Tool | Does |
 |---|---|
 | `orders.fulfill_lines` | Ship a parcel: lines by SKU and quantity (none = all), tracking |
+| `orders.ship_many` | Ship several orders at once, each whole with its own tracking; names the ones it left and why |
 | `shipping.buy_label` | Buy a carrier label for a parcel, or ship what is left with one |
 | `orders.mark_fulfilled` | Mark fulfilled: one parcel with everything still to send |
 | `orders.mark_shipped` | Mark shipped: one parcel with everything still to send, and its tracking |

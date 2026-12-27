@@ -309,12 +309,15 @@ def paginate_and_sort(
     default_sort: str,
     allowed_sorts: tuple[str, ...] = (),
     default_per_page: int = 25,
+    tiebreak: str = '',
 ):
     """Apply ?sort=&dir=&page=&per_page= to a queryset.
 
     Returns ``(page, ctx)`` where ``page`` is a `django.core.paginator.Page`
     and ``ctx`` is a dict ready to splat into the template context:
     ``{page_obj, sort, dir, allowed_sorts, qs_without_page, qs_without_sort}``.
+
+    `tiebreak` orders the rows a sort leaves equal, so no page repeats or skips one.
 
     `default_sort` is a Django order-by string (e.g. ``"-placed_at"``);
     `allowed_sorts` is the whitelist of bare field names a user can ask for
@@ -328,7 +331,7 @@ def paginate_and_sort(
         sort = default_sort.lstrip('-')
         direction = 'desc' if default_sort.startswith('-') else 'asc'
         order = default_sort
-    qs = qs.order_by(order)
+    qs = qs.order_by(order, tiebreak) if tiebreak else qs.order_by(order)
 
     try:
         per_page = int(request.GET.get('per_page', default_per_page))

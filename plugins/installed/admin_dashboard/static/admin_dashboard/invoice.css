@@ -25,6 +25,8 @@ th { font-size: .8rem; color: var(--muted); font-weight: 600; }
 .actions a { color: var(--ink); }
 address { font-style: normal; }
 .store { text-align: right; }
+/* Several packing slips in one print: a page each. */
+.slip + .slip { margin-top: 3rem; padding-top: 2rem; border-top: 1px dashed var(--rule); }
 /* No paper size: the printer's own (A4 in most of the world, Letter in North America). */
 @page { margin: 14mm 12mm; }
 @media print {
@@ -34,4 +36,5 @@ address { font-style: normal; }
   thead { display: table-header-group; }
   tr, .totals, .parties > div { break-inside: avoid; }
   .totals, .note { break-before: avoid; }
+  .slip + .slip { break-before: page; margin: 0; padding: 0; border: 0; }
 }

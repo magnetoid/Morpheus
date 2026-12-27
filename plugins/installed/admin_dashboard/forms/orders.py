@@ -47,6 +47,34 @@ class RefundForm(forms.Form):
         choices.append(('external', 'Already paid back outside the store (cash, bank transfer)'))
         self.fields['settle'].choices = choices
         self.fields['settle'].initial = default_settle(order) if order is not None else ''
+        # What can still go back is filled in: a full refund is the usual one, and
+        # the merchant used to add up the order and its refunds by hand.
+        self.left, self.blocked = self._left(order)
+        if self.left is not None and self.left.amount > 0:
+            self.fields['amount'].initial = self.left.amount
+            self.fields['amount'].widget.attrs['max'] = self.left.amount
+
+    @staticmethod
+    def _left(order):
+        """``(what can still be paid back, why nothing can)`` for the order."""
+        if order is None:
+            return None, ''
+        from plugins.installed.orders.cancellation import refundable
+
+        if order.payment_status == 'authorized':
+            return None, (
+                'The card payment is held, not charged, so there is nothing to pay back. '
+                'Cancel the order to release it.'
+            )
+        if order.payment_status == 'released':
+            return None, 'The held card payment was given back, so nothing was ever charged.'
+        left = refundable(order)
+        if left.amount <= 0:
+            return left, 'The whole amount of this order is already refunded or being refunded.'
+        if order.payment_status == 'unpaid':
+            # Nothing came in as far as the store knows: the merchant says how much.
+            return None, ''
+        return left, ''
 
     def clean_amount(self):
         amount = self.cleaned_data['amount']

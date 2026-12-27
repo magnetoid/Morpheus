@@ -63,14 +63,14 @@ class NothingToShipTests(TestCase):
 
     def test_downloads_only_offer_no_fulfilment(self):
         body = self._page(self._order(self.ebook))
-        self.assertNotIn('Create fulfillment', body)
-        self.assertNotIn('Add fulfillment', body)
+        self.assertNotIn('Ship order', body)
+        self.assertNotIn('Ship a parcel', body)
         self.assertIn('Nothing to ship', body)
         self.assertIn('Download ready', body)
 
     def test_a_parcel_still_gets_its_fulfilment(self):
         body = self._page(self._order(self.ebook, self.mug))
-        self.assertIn('Create fulfillment', body)
+        self.assertIn('Ship order', body)
 
     def test_switched_off_downloads_app_keeps_the_fulfilment(self):
         # The promise is the digital_products app's to make: without it nothing
@@ -80,5 +80,5 @@ class NothingToShipTests(TestCase):
         app_registry.deactivate('digital_products')
         self.addCleanup(app_registry.activate, 'digital_products')
         body = self._page(self._order(self.ebook))
-        self.assertIn('Create fulfillment', body)
+        self.assertIn('Ship a parcel', body)
         self.assertNotIn('Nothing to ship', body)

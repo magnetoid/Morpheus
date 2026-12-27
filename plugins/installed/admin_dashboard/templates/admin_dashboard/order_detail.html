@@ -6,79 +6,60 @@
 <div class="space-y-4">
 
   {% if order %}
-  <div class="flex items-center justify-between flex-wrap gap-3">
-    <div class="flex items-center gap-3">
-      <h1 class="text-xl font-semibold">Order #{{ order.order_number }}</h1>
-      {% if order.status == 'fulfilled' or order.status == 'delivered' %}<span class="pill pill-success">{{ order.get_status_display }}</span>
-      {% elif order.status == 'cancelled' or order.status == 'refunded' %}<span class="pill pill-danger">{{ order.get_status_display }}</span>
-      {% else %}<span class="pill pill-warn">{{ order.get_status_display }}</span>{% endif %}
-      {% if order.payment_status == 'paid' %}<span class="pill pill-success">Paid</span>
-      {% elif order.payment_status == 'partially_refunded' %}<span class="pill pill-neutral">Partly refunded</span>
-      {% elif order.payment_status == 'refunded' %}<span class="pill pill-neutral">Refunded</span>
-      {% else %}<span class="pill pill-warn">{{ order.payment_status|default:"unpaid"|title }}</span>{% endif %}
+  <div class="page-head">
+    <div class="min-w-0">
+      <div class="flex items-center flex-wrap gap-2">
+        <h1 class="text-xl font-semibold tracking-tight">Order #{{ order.order_number }}</h1>
+        {% if order.status == 'fulfilled' or order.status == 'shipped' or order.status == 'delivered' %}<span class="pill pill-success">{{ order.get_status_display }}</span>
+        {% elif order.status == 'cancelled' or order.status == 'refunded' %}<span class="pill pill-danger">{{ order.get_status_display }}</span>
+        {% else %}<span class="pill pill-warn">{{ order.get_status_display }}</span>{% endif %}
+        {% if order.payment_status == 'paid' %}<span class="pill pill-success">Paid</span>
+        {% elif order.payment_status == 'partially_refunded' %}<span class="pill pill-neutral">Partly refunded</span>
+        {% elif order.payment_status == 'refunded' %}<span class="pill pill-neutral">Refunded</span>
+        {% else %}<span class="pill pill-warn">{{ order.payment_status|default:"unpaid"|title }}</span>{% endif %}
+      </div>
+      <p class="page-head__sub">{{ order.placed_at|date:"j F Y, H:i" }}{% if around.place %} · {{ around.place }} of {{ around.total }} in <a class="hover:underline" href="{% url 'admin_dashboard:orders' %}?{{ list_query }}">{{ todo_label|default:"this list" }}</a>{% elif list_query %} · <a class="hover:underline" href="{% url 'admin_dashboard:orders' %}?{{ list_query }}">Back to {{ todo_label|default:"the list" }}</a>{% endif %}</p>
     </div>
 
-    {% comment %}
-      Single primary action driven by the FSM state, plus a "More actions"
-      dropdown for everything else. Keeps the header from filling up with
-      8 buttons. Refund + Cancel always live in the menu.
-    {% endcomment %}
-    <div class="flex items-center gap-2">
-      <a href="{% url 'admin_dashboard:order_invoice' order_number=order.order_number %}" target="_blank" rel="noopener" class="btn"><i data-lucide="printer" class="h-4 w-4"></i> Print invoice</a>
-      {# Primary action — single button per state. #}
-      {% if order.status == 'pending' %}
-      <form method="post" action="{% url 'admin_dashboard:order_action' order_number=order.order_number %}">
-        {% csrf_token %}<input type="hidden" name="action" value="confirm">
-        <button class="btn btn-primary"><i data-lucide="check" class="h-4 w-4"></i> Confirm order</button>
-      </form>
-      {% elif order.status == 'confirmed' %}
-      <form method="post" action="{% url 'admin_dashboard:order_action' order_number=order.order_number %}">
-        {% csrf_token %}<input type="hidden" name="action" value="process">
-        <button class="btn btn-primary"><i data-lucide="cog" class="h-4 w-4"></i> Start processing</button>
-      </form>
-      {% elif nothing_to_ship %}
-      <span class="text-sm text-[color:var(--text-muted)]">Nothing to ship: downloads reach the buyer by themselves</span>
-      {% elif order.status == 'processing' or order.status == 'partially_fulfilled' %}
-      <a data-modal href="{% url 'admin_dashboard:order_fulfill' order_number=order.order_number %}" class="btn btn-primary">
-        <i data-lucide="package-check" class="h-4 w-4"></i> Create fulfillment
-      </a>
-      {% elif order.status == 'fulfilled' %}
-      <form method="post" action="{% url 'admin_dashboard:order_action' order_number=order.order_number %}">
-        {% csrf_token %}<input type="hidden" name="action" value="ship">
-        <button class="btn btn-primary"><i data-lucide="truck" class="h-4 w-4"></i> Mark shipped</button>
-      </form>
-      {% elif order.status == 'shipped' %}
-      <form method="post" action="{% url 'admin_dashboard:order_action' order_number=order.order_number %}">
-        {% csrf_token %}<input type="hidden" name="action" value="deliver">
-        <button class="btn btn-primary"><i data-lucide="check-circle" class="h-4 w-4"></i> Mark delivered</button>
-      </form>
-      {% endif %}
+    <div class="page-head__actions">
+      {% comment %}The orders before and after this one in the list it was opened from.{% endcomment %}
+      {% if around.previous %}<a class="btn p-1.5" data-order-previous href="{% url 'admin_dashboard:order_detail' around.previous %}{% if list_query %}?{{ list_query }}{% endif %}" title="Previous order" aria-label="Previous order, #{{ around.previous }}"><i data-lucide="chevron-left" class="h-4 w-4"></i></a>{% endif %}
+      {% if around.next %}<a class="btn p-1.5" data-order-next href="{% url 'admin_dashboard:order_detail' around.next %}{% if list_query %}?{{ list_query }}{% endif %}" title="Next order" aria-label="Next order, #{{ around.next }}"><i data-lucide="chevron-right" class="h-4 w-4"></i></a>{% endif %}
 
-      {# More actions dropdown — refund, cancel, mark paid, side transitions. #}
+      {# Everything that is not the one main action. #}
       <div class="dropdown" data-dropdown>
         <button type="button" class="btn" data-dropdown-toggle aria-haspopup="menu" aria-expanded="false">
-          <i data-lucide="more-horizontal" class="h-4 w-4"></i> More
+          More <i data-lucide="chevron-down" class="h-4 w-4" aria-hidden="true"></i>
         </button>
         <div class="dropdown-menu" role="menu" hidden>
-          {% if order.payment_status != 'paid' and order.payment_status != 'authorized' and order.payment_status != 'partially_refunded' and order.payment_status != 'refunded' %}
-          <form method="post" action="{% url 'admin_dashboard:order_action' order_number=order.order_number %}">
+          {% for step in step_actions %}
+          <form method="post" action="{{ order_action_url }}">
+            {% csrf_token %}<input type="hidden" name="action" value="{{ step.action }}">
+            <button class="dropdown-item"><i data-lucide="{{ step.icon }}" class="h-4 w-4"></i> {{ step.label }}</button>
+          </form>
+          {% endfor %}
+          {% if main_action != 'mark_paid' and order.payment_status != 'paid' and order.payment_status != 'authorized' and order.payment_status != 'partially_refunded' and order.payment_status != 'refunded' %}
+          <form method="post" action="{{ order_action_url }}">
             {% csrf_token %}<input type="hidden" name="action" value="mark_paid">
             <button class="dropdown-item"><i data-lucide="credit-card" class="h-4 w-4"></i> Mark as paid</button>
           </form>
           {% endif %}
-          {% if order.status != 'cancelled' and order.status != 'refunded' and not nothing_to_ship %}
-          <a data-modal href="{% url 'admin_dashboard:order_fulfill' order_number=order.order_number %}" class="dropdown-item">
-            <i data-lucide="package-check" class="h-4 w-4"></i> Add fulfillment
+          {% if can_ship and main_action != 'ship' %}
+          <a data-modal href="{{ ship_url }}" class="dropdown-item">
+            <i data-lucide="package-check" class="h-4 w-4"></i> Ship a parcel
           </a>
           {% endif %}
+          <a href="{% url 'admin_dashboard:order_invoice' order_number=order.order_number %}" target="_blank" rel="noopener" class="dropdown-item">
+            <i data-lucide="printer" class="h-4 w-4"></i> Print invoice
+          </a>
           <a href="{% url 'admin_dashboard:order_packing_slip' order_number=order.order_number %}" target="_blank" rel="noopener" class="dropdown-item">
             <i data-lucide="printer" class="h-4 w-4"></i> Print packing slip
           </a>
-          <a data-modal href="{% url 'admin_dashboard:order_refund' order_number=order.order_number %}" class="dropdown-item">
+          <a data-modal data-modal-once href="{{ refund_url }}" class="dropdown-item">
             <i data-lucide="refresh-ccw" class="h-4 w-4"></i> Issue refund
           </a>
           {% if cancel_preview.allowed %}
-          <form method="post" action="{% url 'admin_dashboard:order_action' order_number=order.order_number %}"
+          <form method="post" action="{{ order_action_url }}"
                 data-confirm="Cancel this order? This releases its reserved stock{% if cancel_preview.refund %} and pays back {{ cancel_preview.refund }}.{% else %}.{% if cancel_preview.note %} {{ cancel_preview.note }}{% endif %}{% endif %}" data-confirm-title="Cancel order" data-confirm-cta="Cancel order" data-confirm-danger>
             {% csrf_token %}<input type="hidden" name="action" value="cancel">
             <button class="dropdown-item dropdown-item-danger"><i data-lucide="x-circle" class="h-4 w-4"></i> Cancel order</button>
@@ -86,6 +67,18 @@
           {% endif %}
         </div>
       </div>
+
+      {# The one main action (views_split/orders.py:_order_head). #}
+      {% if main_action == 'ship' %}
+      <a data-modal href="{{ ship_url }}" class="btn btn-primary"><i data-lucide="package-check" class="h-4 w-4"></i> Ship order</a>
+      {% elif main_action %}
+      <form method="post" action="{{ order_action_url }}">
+        {% csrf_token %}<input type="hidden" name="action" value="{% if main_action == 'mark_shipped' %}ship{% else %}{{ main_action }}{% endif %}">
+        <button class="btn btn-primary">{% if main_action == 'deliver' %}<i data-lucide="check-circle" class="h-4 w-4"></i> Mark delivered{% elif main_action == 'mark_paid' %}<i data-lucide="credit-card" class="h-4 w-4"></i> Mark as paid{% else %}<i data-lucide="truck" class="h-4 w-4"></i> Mark shipped{% endif %}</button>
+      </form>
+      {% elif nothing_to_ship and order.status != 'cancelled' and order.status != 'refunded' %}
+      <span class="text-sm text-[color:var(--text-muted)]">Nothing to ship: downloads reach the buyer by themselves</span>
+      {% endif %}
     </div>
   </div>
 
@@ -166,7 +159,7 @@
       <div class="card">
         <div class="card-padded flex items-center justify-between">
           <h2 class="font-semibold">Refunds</h2>
-          <span class="text-sm text-[color:var(--text-muted)]">Total refunded: <strong>${{ refunded_total|floatformat:2 }}</strong></span>
+          <span class="text-sm text-[color:var(--text-muted)]">Total: <strong>{{ refunded_total }}</strong></span>
         </div>
         <table class="morph-table">
           <thead><tr><th>Amount</th><th>Reason</th><th>Status</th><th class="text-right">When</th></tr></thead>
@@ -213,10 +206,14 @@
     <div class="space-y-4">
       <div class="card card-padded">
         <h3 class="font-semibold">Customer</h3>
-        <p class="mt-2 text-sm">{{ order.customer.email|default:order.email }}</p>
-        {% if order.customer %}
-        <p class="text-xs text-[color:var(--text-muted)]">{{ order.customer.first_name }} {{ order.customer.last_name }}</p>
+        {% if order.customer and may_open_customer %}
+        <p class="mt-2 text-sm"><a class="font-medium hover:underline" href="{% url 'admin_dashboard:customer_edit' order.customer_id %}">{{ customer_name|default:order.email }}</a></p>
+        {% elif customer_name %}
+        <p class="mt-2 text-sm font-medium">{{ customer_name }}</p>
         {% endif %}
+        {% if order.email %}<p class="mt-1 text-sm"><a class="hover:underline text-[color:var(--text-muted)]" href="mailto:{{ order.email }}">{{ order.email }}</a></p>{% endif %}
+        {% if not order.customer %}<p class="text-xs text-[color:var(--text-muted)]">Ordered as a guest</p>{% endif %}
+        {% if same_buyer > 1 %}<p class="mt-2 text-sm"><a class="hover:underline" href="{% url 'admin_dashboard:orders' %}?q={{ order.email|urlencode }}">See all {{ same_buyer }} orders</a></p>{% endif %}
       </div>
       {% for panel in order_detail_panels %}
       <div class="card card-padded">
@@ -242,7 +239,7 @@
         {% if order.metadata.terms_accepted %}
         <p class="mt-2 text-xs text-[color:var(--text-muted)]">Accepted the terms ({{ order.metadata.terms_accepted.url }}) at checkout.</p>
         {% endif %}
-        <form method="post" action="{% url 'admin_dashboard:order_notes' order_number=order.order_number %}" class="mt-2 space-y-2">
+        <form method="post" action="{% url 'admin_dashboard:order_notes' order_number=order.order_number %}{% if list_query %}?{{ list_query }}{% endif %}" class="mt-2 space-y-2">
           {% csrf_token %}
           <label for="staff-notes" class="text-xs text-[color:var(--text-muted)]">Staff notes (not shown to the customer)</label>
           <textarea id="staff-notes" name="staff_notes" rows="4" class="w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">{{ order.staff_notes }}</textarea>

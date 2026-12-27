@@ -264,13 +264,13 @@
   .nav-link.active { background: var(--nav-active-bg); color: var(--brand); font-weight: 640; box-shadow: 0 0 0 1px var(--border); }
   /* Its edge is a shadow, and so is the focus ring: keep the ring when both apply. */
   .nav-link.active:focus-visible { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--brand); }
-  /* A section folds open to its pages (navigation.sidebar_children, the same
-     registry as the tabs): the chevron toggles the group, the section you are
+  /* A section folds open to its pages (navigation.build, the same list
+     as its tabs): the chevron toggles the group, the section you are
      in opens by itself, and the others keep the state you left them in. */
   .nav-group { position: relative; }
-  .nav-group.has-children > .nav-link { padding-right: 1.9rem; }
+  .nav-group.has-children > .nav-link { padding-right: 2.3rem; }
   .nav-chev-btn {
-    position: absolute; top: .2rem; right: .2rem; width: 1.35rem; height: 1.35rem;
+    position: absolute; top: .425rem; right: .35rem; width: 1.7rem; height: 1.7rem;
     display: inline-flex; align-items: center; justify-content: center;
     border: 0; background: none; color: var(--text-muted); border-radius: var(--radius-sm); cursor: pointer;
   }
@@ -278,17 +278,17 @@
   .nav-chev-btn > i, .nav-chev-btn > svg { transition: transform var(--motion-fast) var(--ease-out); }
   .nav-group.is-open > .nav-chev-btn > i, .nav-group.is-open > .nav-chev-btn > svg { transform: rotate(180deg); }
   /* A section's pages hang off a thin line under its icon (the icon's centre:
-     the row's .55rem padding plus half the 1rem icon), and the current page
+     the row's .75rem padding plus half its icon), and the current page
      is marked on that line. */
   .nav-children {
-    display: none; margin: 2px 0 8px 1.05rem; padding-left: .5rem;
+    display: none; margin: 2px 0 8px 1.3rem; padding-left: .5rem;
     border-left: 1px solid var(--border-strong);
   }
   .nav-group.is-open > .nav-children { display: block; }
   .nav-sublink {
     display: flex; align-items: center; gap: .4rem; position: relative;
-    padding: .3rem .55rem; border-radius: var(--radius-sm);
-    color: var(--text-muted); font-size: .78rem; font-weight: 500; line-height: 1.25;
+    padding: .36rem .6rem; border-radius: var(--radius-sm);
+    color: var(--text-muted); font-size: .86rem; font-weight: 500; line-height: 1.25;
   }
   .nav-sublink + .nav-sublink { margin-top: 1px; }
   .nav-sublink > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

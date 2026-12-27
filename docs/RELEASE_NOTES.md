@@ -15,6 +15,16 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.247.0 — 2026-12-27
+
+**Orders in fewer clicks, and the menu folds open again**
+
+- The Orders list has a To ship tab: every order that waits for its parcel, longest first, with how much to send, where to, and a Ship button on the row.
+- Tick several orders and Ship… sends them together, each with its own tracking number, or prints all their packing slips at once. An order money was refunded on is left for you to open, so nothing already paid back is sent. Linda can do the same (orders.ship_many), after your yes.
+- An order's page has one main button for its next step: a paid order goes straight to its parcel. Arrows walk to the previous and next order of the list you came from, and the customer and their other orders are one click away.
+- The refund form fills in what can still go back, in the order's currency; refunds on the order page no longer always say dollars.
+- The left menu's sections fold open to their pages again. CRM, Vendors, Sales channels, SEO and Affiliates stay one line each.
+
 ## v0.246.0 — 2026-12-27
 
 **The dashboard's new look: bigger, clearer, one accent**

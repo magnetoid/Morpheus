@@ -12,12 +12,12 @@ This app runs the cart, checkout and an order's whole life: payment, shipping, c
 
 ## Common tasks
 
-- See, search and update orders.
+- **To ship** lists what waits, oldest first: tick orders to **Ship…** them together or print their packing slips.
 - Ship an order in one parcel or several, each with tracking, or cancel it before any leaves.
 - Change an unpaid, unsent order's items: **Edit items** on its page.
 - Add staff-only notes.
-- Print an invoice, or a packing slip per shipment (no prices).
-- Refund in full or in part: to the card, store credit, or as already paid back.
+- Print an invoice, or a packing slip (no prices).
+- Refund in full or in part (the amount left is filled in): to the card, store credit, or as already paid back.
 - Approve, reject and close returns.
 - Ask Linda to search, ship, edit, cancel or refund orders, or review a return; she asks before any change.
 

@@ -16,6 +16,8 @@
 {#   actions      — list of dicts: #}
 {#     { label, url, method? ('get'|'post', default 'get'), #}
 {#       icon? (lucide name), danger? (bool), inline? (bool), #}
+{#       text? (bool: an inline link shows its label), modal? (bool: opens #}
+{#       over the list), aria? (its full name for a screen reader), #}
 {#       confirm? (string — message; presence enables `data-confirm`), #}
 {#       hidden_inputs? (dict {name: value} added as <input type="hidden">) } #}
 {#   csrf_token   — pass {{ csrf_token }} from the outer template. #}
@@ -39,9 +41,13 @@
         </button>
       </form>
       {% else %}
+      {% if a.text %}
+      <a href="{{ a.url }}" class="btn btn-sm"{% if a.modal %} data-modal{% endif %} aria-label="{{ a.aria|default:a.label }}">{{ a.label }}</a>
+      {% else %}
       <a href="{{ a.url }}" class="btn btn-ghost p-1 {% if a.danger %}text-danger{% endif %}" data-row-edit title="{{ a.label }}" aria-label="{{ a.label }}">
         {% if a.icon %}<i data-lucide="{{ a.icon }}" class="h-4 w-4"></i>{% endif %}
       </a>
+      {% endif %}
       {% endif %}
     {% endfor %}{% endif %}{% endfor %}
 

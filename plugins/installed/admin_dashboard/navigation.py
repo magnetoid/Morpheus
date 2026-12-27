@@ -648,6 +648,7 @@ def build(request) -> dict:
         if not sec.listed:
             continue
         badge = sum(badges.get(t.badge, 0) for t in listed if t.badge)
+        pages, _ = tab_strip(listed, loc.tab, badges)
         sections.append(
             {
                 'key': sec.key,
@@ -657,6 +658,9 @@ def build(request) -> dict:
                 'url': url,
                 'active': loc.mode == 'main' and loc.section == sec.key,
                 'badge': badge,
+                # What the entry folds open to: the page's own first row of tabs, so a
+                # merged section (SEO, Sales channels) is one line here, never its pages.
+                'children': pages if len(pages) > 1 else [],
             }
         )
 
@@ -688,8 +692,9 @@ def build(request) -> dict:
         'subtabs': subtabs,
         'tabs_centered': bool(strip) and bool(getattr(section(loc.section), 'centered', False)),
         'tab_root': bool(loc.tab and loc.exact),
-        # The current page, so the sidebar's open group can mark it after an htmx swap.
-        'tab_url': loc.tab.url if loc.mode == 'main' and loc.tab else '',
+        # The menu line of the current page (its group's, inside one), so the open
+        # section can mark it after an htmx swap.
+        'tab_url': next((t['url'] for t in strip if t['active']), ''),
         'location': loc,
         'badges': badges,
         'settings': settings_open,

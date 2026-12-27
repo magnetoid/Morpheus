@@ -188,7 +188,8 @@ class WhereAmITests(_Staff):
         self.assertIn('data-nav-mode="main"', html)
         self.assertIn('data-nav-section="marketing"', html)
         # The current tab too, so the open sidebar group marks its page after a swap.
-        self.assertIn('data-nav-tab="/dashboard/seo/audit/"', html)
+        # SEO is one line of the menu: the audit is marked on it.
+        self.assertIn('data-nav-tab="/dashboard/seo/"', html)
 
     def test_an_app_page_is_found_at_its_router_path_too(self):
         # /dashboard/apps/seo/audit/ serves the same page as /dashboard/seo/audit/.

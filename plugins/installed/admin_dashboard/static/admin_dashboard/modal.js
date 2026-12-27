@@ -132,7 +132,8 @@
     outline(page);
     dlg.dataset.size = sizeFor(page);
     position();
-    const first = slot.querySelector('[autofocus], input:not([type=hidden]):not([type=file]), select, textarea');
+    const first = slot.querySelector('[autofocus]')
+      || slot.querySelector('input:not([type=hidden]):not([type=file]), select, textarea');
     if (first) first.focus({ preventScroll: true });
     slot.scrollTop = 0;
   }

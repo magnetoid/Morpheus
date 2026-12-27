@@ -106,7 +106,7 @@ def sort_link(context, field, label):
 
 
 @register.inclusion_tag('admin_dashboard/_tabs.html', takes_context=True)
-def index_tabs(context, param, choices, counts=None):
+def index_tabs(context, param, choices, counts=None, queue=None):
     """Render an underlined tab strip for an index page status filter.
 
     Usage::
@@ -118,6 +118,9 @@ def index_tabs(context, param, choices, counts=None):
     typically `("", "All")` — the empty value means "no filter".
     `counts` is an optional `{value: int}` dict used to render a small
     pill next to each label. Pass `None` to omit counts.
+    `queue` is one more tab after the first, for rows that wait whatever their
+    `param` says: `{param, value, label, count}`. It and the others replace
+    each other.
 
     Each tab's href clones `request.GET`, replaces `param`, and **drops
     `page=`** — so flipping tabs returns to page 1 instead of stranding
@@ -131,9 +134,12 @@ def index_tabs(context, param, choices, counts=None):
         for k, v in request.GET.lists():
             for vv in v:
                 base_get.appendlist(k, vv)
+    in_queue = bool(queue and request and request.GET.get(queue['param']))
     for value, label in choices:
         params = base_get.copy()
         params.pop('page', None)
+        if queue:
+            params.pop(queue['param'], None)
         if value:
             params[param] = value
         else:
@@ -150,9 +156,24 @@ def index_tabs(context, param, choices, counts=None):
                 'label': label,
                 'value': value,
                 'count': count,
-                'active': current == value,
+                'active': current == value and not in_queue,
                 'href': href,
             }
+        )
+    if queue:
+        params = base_get.copy()
+        for name in ('page', 'sort', 'dir', param):
+            params.pop(name, None)
+        params[queue['param']] = queue['value']
+        tabs.insert(
+            1,
+            {
+                'label': queue['label'],
+                'value': queue['value'],
+                'count': queue['count'],
+                'active': in_queue and request.GET[queue['param']] == queue['value'],
+                'href': f'{request.path if request else ""}?{params.urlencode()}',
+            },
         )
     return {'tabs': tabs}
 
@@ -167,10 +188,23 @@ def order_row_actions(context, order):
     from plugins.installed.orders.cancellation import STAFF_CANCELLABLE
 
     detail_url = reverse('admin_dashboard:order_detail', args=[order.order_number])
-    bulk_url = reverse('admin_dashboard:orders_bulk')
-    actions = [
-        {'label': 'View', 'url': detail_url, 'icon': 'eye'},
-    ]
+    # The list travels along, so a link or an action comes back to it.
+    within = f'?{context["list_query"]}' if context.get('list_query') else ''
+    detail_url += within
+    bulk_url = reverse('admin_dashboard:orders_bulk') + within
+    actions = []
+    if getattr(order, 'ready_to_ship', False):
+        actions.append(
+            {
+                'label': 'Ship',
+                'aria': f'Ship order #{order.order_number}',
+                'url': reverse('admin_dashboard:order_fulfill', args=[order.order_number]) + within,
+                'inline': True,
+                'modal': True,
+                'text': True,
+            }
+        )
+    actions.append({'label': 'View', 'url': detail_url, 'icon': 'eye'})
     if getattr(order, 'payment_status', '') not in ('paid', 'partially_refunded', 'refunded'):
         actions.append(
             {

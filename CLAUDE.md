@@ -264,8 +264,9 @@ fallback, because that name lives in the deployment environment, not the repo
 **Convention — the dashboard has one taxonomy, and an app files into it
 (v0.81.0).** The sidebar is the sections in `admin_dashboard/navigation.py`, and
 since v0.244.0 they are the merchant's jobs (owner, 2026-12-27): Home, Orders, Products, Customers,
-Marketing, Content, Analytics, then Settings. Nothing folds out of an entry (twelve sections folded
-open to ninety links, the same links the tabs repeat). An app's pages are tabs of a section
+Marketing, Content, Analytics, then Settings. An entry folds open to its section's first row of tabs, from
+the same list (v0.247.0, owner: v0.244.0 folded nothing and it was missed), and a merged section is one line there, so the menu
+never grows back to its ninety links. An app's pages are tabs of a section
 (`DashboardPage(section=…, group=…)`, `tab_strip`). CRM, Vendors, Sales channels, SEO and Affiliates
 are no entries: `SECTION_MERGES` files each as one tab of its section with its pages as sub-tabs, and
 an app keeps writing `section='seo'` (`Tab.filed`, `filed_key`; the Apps catalogue and a guide's
@@ -2256,6 +2257,21 @@ Carrier keys are write-only, like `format: password` fields. Guarded by
 `orders/tests/test_partial_fulfilment.py`, `admin_dashboard/tests/test_fulfil_form.py`,
 `post_purchase/tests/test_delivered_retime.py`, `shipping/tests/test_rate_editor.py`,
 `test_pickup.py` and `test_labels.py`.
+
+**Convention — an order that waits to be shipped is one click from its parcel (v0.247.0).** `orders/todo.py:to_ship`
+is the one rule for "waits to be shipped": the home page's count, the Orders list's To ship tab (`?todo=to_ship`, oldest
+first), the Ship button on a row, the order page's main button and `orders/batch.py:ship_orders` (the list's "Ship…" page
+and Linda's `orders.ship_many`) all ask it. A batch sends each order whole through `create_fulfillment`, names what it left
+out and why, leaves an order money was refunded on to a person (a refund names no line), refuses one that changed since the page
+was shown, and stops after `SECONDS` (a parcel may charge a
+held card), leaving the rest in the queue. The order page has one main button (`views_split/orders.py:_order_head`); Confirm
+and Start processing are under More, because recording a parcel walks the order through them. A list hands its filters to the
+order page as its query (`_list_query`), and the previous and next arrows find their neighbours by the list's own sort value
+and pk (`_neighbours`), never by position: an order just shipped has left the queue and the one after it is still next. The
+shell's redirects go through `_order_url` and `_list_url`, or the arrows lose the list (another app's button on the order page,
+as Charge now or a label, still comes back without it). A bulk button with `data-bulk-url` opens a
+page that shows what it will do and `data-bulk-now` is for a print or a file; neither asks first. Guarded by
+`orders/tests/test_batch.py` and `admin_dashboard/tests/test_orders_fewer_clicks.py`.
 
 **Convention — what a carrier is told about a parcel comes from its products (v0.226.0).** Size, country of
 origin and HS code are columns beside `weight` (a variant has only its own size, in the product's unit), read
