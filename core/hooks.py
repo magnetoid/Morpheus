@@ -1020,14 +1020,20 @@ class MorpheusEvents:
     #   trend, icon, series, capability}), kwargs: date_range (duck-typed: .start,
     #   .end, .prev_start, .prev_end). The dashboard-home KPI row. Each
     #   plugin appends ITS OWN metric dicts; subscriber priority orders
-    #   the tiles. orders (sales/orders/AOV) and catalog (active
-    #   products) subscribe.
+    #   the tiles; `url` is the report a tile opens. orders (sales/orders/AOV)
+    #   and analytics (visits) subscribe.
     DASHBOARD_KPIS = 'dashboard.kpis'  # filter
+    # DASHBOARD_TODAY — filter, value=list[dict], no kwargs. What waits for the
+    #   merchant (core/today.py): each app appends `today.item(key, label, count, url,
+    #   capability=, tone=, hint=, icon=)` for ITS OWN rows, and nothing while none
+    #   wait; `url` is the list that shows exactly what was counted. The home page and
+    #   Linda's store.today read it. orders, inventory, crm, reviews, quote_requests,
+    #   booking_marketplace, shipping and webhooks_ui answer.
+    DASHBOARD_TODAY = 'dashboard.today'  # filter
     # DASHBOARD_HOME_PANELS — filter, value=dict of home-template context
     #   keys, kwargs: date_range. Each plugin folds ITS OWN panel data —
-    #   orders: recent_orders; catalog: top_products; ai_assistant:
-    #   insights/pulse + the provider half of ai_summary; agent_core: the
-    #   run-count half of ai_summary; inventory: low_stock(+threshold).
+    #   orders: recent_orders and sales_days; ai_assistant: pulse + the
+    #   provider half of ai_summary; agent_core: the run-count half.
     #   ai_summary is merged via setdefault so either AI plugin can be
     #   disabled independently. A missing key renders an empty panel.
     DASHBOARD_HOME_PANELS = 'dashboard.home_panels'  # filter

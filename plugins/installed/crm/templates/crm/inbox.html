@@ -28,6 +28,7 @@
       <option value="in" {% if direction == 'in' %}selected{% endif %}>Received</option>
       <option value="out" {% if direction == 'out' %}selected{% endif %}>Sent</option>
     </select>
+    <label class="text-sm inline-flex items-center gap-2"><input type="checkbox" name="unread" value="1" {% if unread_only %}checked{% endif %}> Unread only</label>
     <button type="submit" class="btn btn-secondary text-sm">Filter</button>
   </form>
   {% endif %}

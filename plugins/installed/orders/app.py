@@ -136,6 +136,9 @@ class OrdersPlugin(Plugin):
 
         self.register_hook(events.DASHBOARD_KPIS, dashboard.on_dashboard_kpis, priority=10)
         self.register_hook(events.DASHBOARD_HOME_PANELS, dashboard.on_dashboard_panels, priority=10)
+        from plugins.installed.orders import todo  # noqa: PLC0415
+
+        self.register_hook(events.DASHBOARD_TODAY, todo.on_today, priority=10)
         self.register_hook(events.DASHBOARD_SETUP_STEPS, dashboard.on_setup_steps, priority=20)
         # Register signals on import.
         from plugins.installed.orders import signals  # noqa: F401, PLC0415

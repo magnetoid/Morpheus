@@ -28,6 +28,7 @@ class PaymentsPlugin(Plugin):
         self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
         self.register_hook(events.ORDER_PLACED, self.on_order_placed, priority=20)
         self.register_hook(events.STORE_FACTS, self.on_store_facts, priority=50)
+        self.register_hook(events.DASHBOARD_SETUP_STEPS, self.on_setup_steps, priority=14)
         # Refunds: when the dashboard records a Refund row it fires this
         # event so the gateway can actually return the money.
         self.register_hook('refund.requested', self.on_refund_requested, priority=20)
@@ -364,6 +365,21 @@ class PaymentsPlugin(Plugin):
         from plugins.installed.payments.services.routing import picker_gateways  # noqa: PLC0415
 
         return picker_gateways(user=user, ships=ships)
+
+    def on_setup_steps(self, value, **kwargs):
+        """DASHBOARD_SETUP_STEPS: a way to pay that a shopper is offered."""
+        from plugins.installed.payments.gateway import gateway_registry
+
+        value.append(
+            {
+                'key': 'payments',
+                'label': 'Choose how customers pay',
+                'hint': 'Cards through Stripe, PayPal, bank transfer or cash on delivery.',
+                'url': '/dashboard/settings/payments/',
+                'done': any(not g.staff_only for g in gateway_registry.enabled_gateways()),
+            }
+        )
+        return value
 
     def on_store_facts(self, value, **kwargs):
         """STORE_FACTS: the payment methods a shopper is offered at checkout.

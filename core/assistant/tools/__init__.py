@@ -54,6 +54,7 @@ def get_default_tools() -> list:
         store_brand_tool,
         store_facts_tool,
         store_set_brand_image_tool,
+        store_today_tool,
         theme_activate_tool,
         theme_describe_tool,
         theme_set_tool,
@@ -116,6 +117,7 @@ def get_default_tools() -> list:
         store_brand_tool,
         store_facts_tool,
         store_set_brand_image_tool,
+        store_today_tool,
         # Delegate — fan out N parallel Workers, then collect their results.
         # spawn_workers_tool is the primary path; invoke_agent_tool is a
         # back-compat shim that wraps spawn + wait_for.

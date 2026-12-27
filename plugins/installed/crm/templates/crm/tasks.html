@@ -3,6 +3,7 @@
 
 {% block content %}
 <h1 class="text-xl font-semibold mb-4">Open tasks</h1>
+{% if due %}<p class="text-sm mb-4">Showing the ones that are due. <a class="underline" href="?">Show all</a></p>{% endif %}
 
 <div class="card">
   <table class="morph-table">

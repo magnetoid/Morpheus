@@ -23,9 +23,57 @@ AGENT_TOOLS = {
 _FILTER_CHOICES = (
     ('all', 'All'),
     ('approved', 'Approved'),
+    ('waiting', 'Waiting'),
     ('hidden', 'Hidden'),
     ('low_star', '1-2 stars'),
 )
+
+
+#: How long a new review is asked about; one left alone longer stays unpublished.
+WAITING_DAYS = 30
+
+
+def waiting(qs):
+    """Reviews nobody has decided on: a buyer's publishes itself, so an unpublished one
+    of theirs is one the shop hid; anybody else's waits until the shop shows or hides it."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    return qs.filter(
+        is_approved=False,
+        is_verified_purchase=False,
+        moderated_at__isnull=True,
+        created_at__gte=timezone.now() - timedelta(days=WAITING_DAYS),
+    )
+
+
+def decide(review, *, approved: bool) -> None:
+    """Show or hide ``review``, and note that the shop has decided."""
+    from django.utils import timezone
+
+    review.is_approved = approved
+    review.moderated_at = timezone.now()
+    review.save(update_fields=['is_approved', 'moderated_at', 'updated_at'])
+
+
+def on_today(value, **kwargs):
+    """DASHBOARD_TODAY: the reviews the Waiting filter lists."""
+    from core.today import item, plural
+    from plugins.installed.catalog.models import Review
+
+    n = waiting(Review.objects.all()).count()
+    value.append(
+        item(
+            'reviews.waiting',
+            plural(n, 'review to approve', 'reviews to approve'),
+            n,
+            '/dashboard/reviews/?filter=waiting',
+            capability='cms.read',
+            icon='star',
+        )
+    )
+    return value
 
 
 @staff_member_required
@@ -38,6 +86,8 @@ def reviews_list(request):
     qs = Review.objects.select_related('product', 'customer').order_by('-created_at')
     if selected == 'approved':
         qs = qs.filter(is_approved=True)
+    elif selected == 'waiting':
+        qs = waiting(qs)
     elif selected == 'hidden':
         qs = qs.filter(is_approved=False)
     elif selected == 'low_star':
@@ -47,6 +97,7 @@ def reviews_list(request):
     counts = {
         'all': Review.objects.count(),
         'approved': Review.objects.filter(is_approved=True).count(),
+        'waiting': waiting(Review.objects.all()).count(),
         'hidden': Review.objects.filter(is_approved=False).count(),
         'low_star': Review.objects.filter(rating__lte=2).count(),
     }
@@ -74,12 +125,10 @@ def review_action(request, review_id):
     review = get_object_or_404(Review, pk=review_id)
     action = (request.POST.get('action') or '').lower()
     if action == 'approve':
-        review.is_approved = True
-        review.save(update_fields=['is_approved', 'updated_at'])
+        decide(review, approved=True)
         messages.success(request, f'Approved review on {review.product.name}.')
     elif action == 'hide':
-        review.is_approved = False
-        review.save(update_fields=['is_approved', 'updated_at'])
+        decide(review, approved=False)
         messages.success(request, f'Hid review on {review.product.name}.')
     else:
         messages.error(request, f'Unknown action: {action}')

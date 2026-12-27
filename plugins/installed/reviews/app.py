@@ -35,6 +35,9 @@ class ReviewsPlugin(Plugin):
         # Contribute new-review activity to the dashboard home feed.
         self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
         self.register_hook(events.ACTIVITY_FEED, self.on_activity_feed, priority=40)
+        from plugins.installed.reviews.dashboard import on_today  # noqa: PLC0415
+
+        self.register_hook(events.DASHBOARD_TODAY, on_today, priority=60)
 
     def on_dashboard_search(self, value, query='', words=None, **kwargs):
         """Reviews (by title, text, product or who wrote them) in the dashboard's

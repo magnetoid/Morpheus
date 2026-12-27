@@ -288,6 +288,14 @@ pages that did not exist for months: nothing tests a hardcoded link. Guarded by
 `test_dashboard_cards.py` (every card runs on an empty store) and the
 `morpheus.W003`–`W005` checks.
 
+**Convention — the home page starts with what waits, and a count opens exactly what it counted (v0.245.0).**
+Each app answers `DASHBOARD_TODAY` with `core.today.item(...)` rows: its own count, and the address of a list
+narrowed to those same records by the same function (`orders/todo.py`, the Orders list's `?todo=` and its
+export). A row with nothing to do is left out, and every row needs a way to clear it: a kept refund is asked
+about for 30 days, a dead webhook for 7, a review until the shop shows or hides it (`Review.moderated_at`). Linda's `store.today` reads the same list. The home page has four
+tiles, each with a `url`; an app's other numbers go on its own pages. Every dashboard range is whole days on
+the store's clock (`_shared._resolve_date_range`), never UTC's. Guarded by `admin_dashboard/tests/test_home_today.py`.
+
 **Convention — every app ships its own help, and most of the help is generated (v0.115.0).**
 `/dashboard/help/` (release_notes) shows, per app, the guide in `plugins/installed/<app>/help.md`
 next to what the running code says: its pages, settings, shop surfaces, Linda's tools there, the

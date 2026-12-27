@@ -2,8 +2,8 @@
 
 Single-install analytics: how much each plugin's surfaces get used, and a
 0–100 health score. No fleet telemetry, no PII, no per-event rows. Everything
-is contributed (context processor, TOOL_CALLING subscriber, DashboardPage,
-DASHBOARD_KPIS tile), so it is disable- and delete-safe by construction.
+is contributed (context processor, TOOL_CALLING subscriber, DashboardPage and
+card), so it is disable- and delete-safe by construction.
 """
 
 from __future__ import annotations
@@ -23,15 +23,11 @@ class FeatureAdoptionPlugin(Plugin):
 
     def ready(self) -> None:
         from core.agents.events import AgentEvents
-        from core.hooks import MorpheusEvents
         from plugins.installed.feature_adoption import tracking
 
         # Serve-time instrumentation (both fail-soft, ~0 cost).
         self.register_context_processor(tracking.track_dashboard_hit)
         self.register_hook(AgentEvents.TOOL_CALLING, tracking.track_agent_tool)
-
-        # Health tile on the dashboard home KPI row.
-        self.register_hook(MorpheusEvents.DASHBOARD_KPIS, tracking.dashboard_kpis, priority=80)
 
         # Hourly flush of cache counters → FeatureUsageDay.
         self.register_celery_tasks('plugins.installed.feature_adoption.tasks')

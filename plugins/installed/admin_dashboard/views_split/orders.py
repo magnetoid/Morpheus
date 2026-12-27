@@ -52,16 +52,19 @@ AGENT_TOOLS = {
 }
 
 
-def _awaiting_payment_q():
-    """Shipped or delivered orders paid offline (cash on delivery, bank transfer)
-    that nobody has marked paid — nothing but staff ever will."""
-    from django.db.models import Q  # noqa: PLC0415
+def _narrowed(qs, params):
+    """The list's filters from its address, for the page and its export alike:
+    status, ``awaiting_payment`` and ``todo`` (``orders.todo.FILTERS``, what the home
+    page's Today rows link)."""
+    from plugins.installed.orders import todo  # noqa: PLC0415
 
-    return Q(
-        payment_status='unpaid',
-        status__in=('shipped', 'delivered'),
-        payment_gateway__in=('cod', 'manual'),
-    )
+    if params.get('status'):
+        qs = qs.filter(status=params['status'])
+    if params.get('awaiting_payment') == '1':
+        qs = todo.payment_to_confirm(qs)
+    if params.get('todo') in todo.FILTERS:
+        qs = todo.FILTERS[params['todo']][1](qs)
+    return qs
 
 
 @staff_member_required
@@ -70,6 +73,7 @@ def orders_list(request: HttpRequest) -> HttpResponse:
     status_filter = request.GET.get('status', '')
     awaiting_payment = request.GET.get('awaiting_payment') == '1'
     awaiting_payment_count = 0
+    todo_label = ''
     search = request.GET.get('q', '').strip()[:80]
     orders: list[Any] = []
     status_counts: dict[str, int] = {}
@@ -77,8 +81,10 @@ def orders_list(request: HttpRequest) -> HttpResponse:
     try:
         from django.db.models import Count
 
+        from plugins.installed.orders import todo
         from plugins.installed.orders.models import Order
 
+        todo_label = todo.FILTERS.get(request.GET.get('todo', ''), ('',))[0]
         unfiltered = Order.objects.all()
         if search:
             unfiltered = unfiltered.filter(order_number__icontains=search) | unfiltered.filter(
@@ -87,12 +93,8 @@ def orders_list(request: HttpRequest) -> HttpResponse:
         status_counts = {
             row['status']: row['c'] for row in unfiltered.values('status').annotate(c=Count('id'))
         }
-        qs = Order.objects.select_related('customer', 'channel')
-        if status_filter:
-            qs = qs.filter(status=status_filter)
-        if awaiting_payment:
-            qs = qs.filter(_awaiting_payment_q())
-        awaiting_payment_count = Order.objects.filter(_awaiting_payment_q()).count()
+        qs = _narrowed(Order.objects.select_related('customer', 'channel'), request.GET)
+        awaiting_payment_count = todo.payment_to_confirm(Order.objects.all()).count()
         if search:
             qs = qs.filter(order_number__icontains=search) | qs.filter(email__icontains=search)
         page_obj, paging_ctx = paginate_and_sort(
@@ -134,6 +136,7 @@ def orders_list(request: HttpRequest) -> HttpResponse:
             'status_filter': status_filter,
             'awaiting_payment': awaiting_payment,
             'awaiting_payment_count': awaiting_payment_count,
+            'todo_label': todo_label,
             'status_choices': ORDER_STATUS_CHOICES,
             'status_counts': status_counts,
             'search': search,
@@ -673,19 +676,14 @@ def _orders_csv(queryset, filename: str = 'orders'):
 @staff_member_required
 @require_capability('orders.read')
 def orders_export(request: HttpRequest) -> HttpResponse:
-    """CSV of the orders the list is showing: same status, search and
-    awaiting-payment filters. (Export used to hand over the product catalogue.)"""
+    """CSV of the orders the list is showing: the same filters and search.
+    (Export used to hand over the product catalogue.)"""
     from plugins.installed.orders.models import Order  # noqa: PLC0415
 
-    qs = Order.objects.all()
-    status_filter = request.GET.get('status', '')
+    qs = _narrowed(Order.objects.all(), request.GET)
     search = request.GET.get('q', '').strip()[:80]
-    if status_filter:
-        qs = qs.filter(status=status_filter)
     if search:
         qs = qs.filter(order_number__icontains=search) | qs.filter(email__icontains=search)
-    if request.GET.get('awaiting_payment') == '1':
-        qs = qs.filter(_awaiting_payment_q())
     return _orders_csv(qs)
 
 

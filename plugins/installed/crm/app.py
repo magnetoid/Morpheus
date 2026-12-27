@@ -55,6 +55,9 @@ class CrmPlugin(Plugin):
         self.register_hook(events.NEWSLETTER_SUBSCRIBED, self.on_newsletter_subscribed, priority=70)
         # Contribute newsletter-signup activity to the dashboard home feed.
         self.register_hook(events.ACTIVITY_FEED, self.on_activity_feed, priority=60)
+        from plugins.installed.crm.views import on_today  # noqa: PLC0415
+
+        self.register_hook(events.DASHBOARD_TODAY, on_today, priority=30)
         from plugins.installed.crm.chat_email import on_email_delivered
 
         self.register_hook(events.EMAIL_DELIVERED, on_email_delivered, priority=50)

@@ -6,6 +6,7 @@
     <h1 class="text-xl font-semibold tracking-tight">Quote requests</h1>
     <p class="text-sm text-[color:var(--text-muted)]">What visitors asked for on products sold by quote. Each one has a draft quote to price and send.</p>
   </div>
+  {% if only %}<p class="text-sm">Showing the ones still to price. <a class="underline" href="?">Show all</a></p>{% endif %}
   <div class="card overflow-x-auto">
     {% if rows %}
     <table class="morph-table morph-table-zebra">

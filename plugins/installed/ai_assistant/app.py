@@ -168,16 +168,21 @@ class AIAssistantPlugin(Plugin):
         )
 
     def on_dashboard_panels(self, value, date_range=None, **kwargs):
-        """Fold unread insights, the Pulse top-5, and the provider half of
-        ai_summary into the dashboard-home context."""
+        """Fold the Pulse top-5 and the provider half of ai_summary into the
+        dashboard-home context."""
+        from django.db.models import Case, When  # noqa: PLC0415
+
         from plugins.installed.ai_assistant.models import MerchantInsight  # noqa: PLC0415
 
-        rows = list(MerchantInsight.objects.filter(is_read=False).order_by('-created_at'))
-        value['insights'] = rows[:4]
-
-        prio = {'critical': 0, 'high': 1, 'medium': 2, 'low': 3}
-        ranked = sorted(rows, key=lambda r: (prio.get(r.priority, 9), -r.created_at.timestamp()))
-        value['pulse'] = ranked[:5]
+        unread = MerchantInsight.objects.filter(is_read=False)
+        rank = Case(
+            *(
+                When(priority=p, then=i)
+                for i, p in enumerate(('critical', 'high', 'medium', 'low'))
+            ),
+            default=9,
+        )
+        value['pulse'] = list(unread.order_by(rank, '-created_at')[:5])
 
         summary = value.setdefault(
             'ai_summary',
@@ -189,7 +194,7 @@ class AIAssistantPlugin(Plugin):
                 'has_keys': False,
             },
         )
-        summary['unread_insights'] = len(rows)
+        summary['unread_insights'] = unread.count()
         cfg = self.get_config()
         summary['provider'] = cfg.get('ai_provider') or 'openai'
         summary['has_keys'] = any(

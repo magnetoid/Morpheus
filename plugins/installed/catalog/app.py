@@ -33,8 +33,6 @@ class CatalogPlugin(Plugin):
         self.register_graphql_extension('plugins.installed.catalog.graphql.mutations')
         # Dashboard-home tiles: active-products KPI, top-products panel,
         # first-product setup step.
-        self.register_hook(events.DASHBOARD_KPIS, self.on_dashboard_kpis, priority=20)
-        self.register_hook(events.DASHBOARD_HOME_PANELS, self.on_dashboard_panels, priority=20)
         self.register_hook(events.DASHBOARD_SETUP_STEPS, self.on_setup_steps, priority=10)
         # Morpheus Brain: contribute the catalog content-gap counts.
         self.register_hook(events.BRAIN_SIGNALS, self.on_brain_signals, priority=50)
@@ -254,33 +252,6 @@ class CatalogPlugin(Plugin):
                     Q(description__isnull=True) | Q(description='')
                 ).count(),
             }
-        return value
-
-    def on_dashboard_kpis(self, value, date_range=None, **kwargs):
-        """Append the active-products KPI tile."""
-        from plugins.installed.catalog.models import Product  # noqa: PLC0415
-
-        value.append(
-            {
-                'label': 'Active products',
-                'capability': 'catalog.read',
-                'value': f'{Product.objects.filter(status="active").count():,}',
-                'delta': '',
-                'trend': 'flat',
-                'icon': 'package',
-                'series': None,
-                'hint': 'Number of products currently visible on the storefront.',
-            }
-        )
-        return value
-
-    def on_dashboard_panels(self, value, date_range=None, **kwargs):
-        """Fold the top-products panel into the home context."""
-        from plugins.installed.catalog.models import Product  # noqa: PLC0415
-
-        value['top_products'] = list(
-            Product.objects.filter(status='active').order_by('-created_at')[:5]
-        )
         return value
 
     def on_setup_steps(self, value, **kwargs):

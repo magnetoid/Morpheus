@@ -289,28 +289,3 @@ def adoption_matrix(days: int = 90) -> dict:
     used = set(per_plugin)
     never_used = sorted(p.name for p in app_registry.active_plugins() if p.name not in used)
     return {'rows': rows, 'never_used': never_used}
-
-
-# ---------------------------------------------------------------------------
-# DASHBOARD_KPIS contribution
-# ---------------------------------------------------------------------------
-
-
-def dashboard_kpis(value, **kwargs):
-    """Append the install-health tile to the dashboard KPI row."""
-    try:
-        health = install_health()
-        value.append(
-            {
-                'label': 'Install health',
-                'value': f'{health["score"]}/100',
-                'delta': '',
-                'trend': 'flat',
-                'icon': 'activity',
-                'series': [],
-                'hint': 'Breadth of plugins used, agent activity, and dashboard recency (last 30d).',
-            }
-        )
-    except Exception:  # noqa: BLE001
-        logger.debug('feature_adoption: kpi tile failed', exc_info=True)
-    return value

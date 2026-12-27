@@ -122,15 +122,64 @@ def pipeline_board(request):
 @staff_member_required
 @require_capability('crm.read')
 def tasks_list(request):
+    from django.utils import timezone
+
     from plugins.installed.crm.models import CrmTask
 
-    open_tasks = ds.only(
-        request, CrmTask.objects.filter(completed_at__isnull=True).order_by('due_at')
-    )[:200]
-    return render(request, 'crm/tasks.html', {'tasks': open_tasks, 'active_nav': 'crm'})
+    rows = CrmTask.objects.filter(completed_at__isnull=True).order_by('due_at')
+    due = request.GET.get('due') == '1'
+    if due:
+        rows = rows.filter(due_at__lte=timezone.now())
+    open_tasks = ds.only(request, rows)[:200]
+    return render(request, 'crm/tasks.html', {'tasks': open_tasks, 'due': due, 'active_nav': 'crm'})
 
 
 # ── Inbox (IMAP/SMTP) ─────────────────────────────────────────────────────────
+
+
+def on_today(value, **kwargs):
+    """DASHBOARD_TODAY: unread conversations, chats and follow-ups that are due."""
+    from django.utils import timezone
+
+    from core.today import item, plural
+    from plugins.installed.crm.models import ChatThread, CrmTask, MailMessage
+
+    n = ChatThread.objects.filter(unread_staff__gt=0).count()
+    value.append(
+        item(
+            'crm.chats',
+            plural(n, 'chat to answer', 'chats to answer'),
+            n,
+            '/dashboard/crm/chat/?status=unread',
+            capability='crm.write',
+            tone='warn',
+            icon='message-circle',
+        )
+    )
+    # Conversations, as the inbox lists them, not messages.
+    n = _unread_conversations(MailMessage.objects.filter(removed_at__isnull=True))
+    value.append(
+        item(
+            'crm.mail',
+            plural(n, 'unread email', 'unread emails'),
+            n,
+            '/dashboard/crm/inbox/?unread=1',
+            capability='crm.write',
+            icon='mail',
+        )
+    )
+    n = CrmTask.objects.filter(completed_at__isnull=True, due_at__lte=timezone.now()).count()
+    value.append(
+        item(
+            'crm.tasks',
+            plural(n, 'follow-up due', 'follow-ups due'),
+            n,
+            '/dashboard/crm/tasks/?due=1',
+            capability='crm.read',
+            icon='clipboard-list',
+        )
+    )
+    return value
 
 
 @staff_member_required
@@ -179,6 +228,7 @@ def inbox_list(request):
     account_id = str(account.pk) if account else ''
     if account:
         qs = qs.filter(account=account)
+    unread_only = request.GET.get('unread') == '1'
     search = (request.GET.get('q') or '').strip()
     matches = qs
     if search:
@@ -190,6 +240,8 @@ def inbox_list(request):
             | Q(to_addresses__icontains=search)
             | Q(body_text__icontains=search)
         )
+    if unread_only:
+        matches = matches.filter(direction='in', is_read=False)
     # Not `messages`: that name belongs to the messages framework's toasts.
     threads = _threads(qs, matches)
     return render(
@@ -198,7 +250,8 @@ def inbox_list(request):
         {
             'accounts': accounts,
             'account': account,
-            'mailbox_tabs': _mailbox_tabs(accounts, account, direction, search),
+            'mailbox_tabs': _mailbox_tabs(accounts, account, direction, search, unread_only),
+            'unread_only': unread_only,
             'threads': threads,
             'direction': direction,
             'account_id': account_id,
@@ -307,7 +360,9 @@ def _queue_push_read(message_pk) -> None:
         logger.warning('crm: could not queue the read of %s: %s', message_pk, e)
 
 
-def _mailbox_tabs(accounts, current, direction: str, search: str) -> list[dict]:
+def _mailbox_tabs(
+    accounts, current, direction: str, search: str, unread_only: bool = False
+) -> list[dict]:
     """The inbox's tabs: every mailbox, then each one, with its unread count.
 
     A tab keeps the search and direction, so switching mailbox keeps the filter.
@@ -326,7 +381,13 @@ def _mailbox_tabs(accounts, current, direction: str, search: str) -> list[dict]:
     )
 
     def href(account_id: str = '') -> str:
-        query = {k: v for k, v in (('account', account_id), ('dir', direction), ('q', search)) if v}
+        kept = (
+            ('account', account_id),
+            ('dir', direction),
+            ('q', search),
+            ('unread', '1' if unread_only else ''),
+        )
+        query = {k: v for k, v in kept if v}
         return '/dashboard/crm/inbox/' + (f'?{urlencode(query)}' if query else '')
 
     tabs = [
@@ -476,6 +537,23 @@ def inbox_accounts(request):
     )
 
 
+def _thread_key():
+    """What groups mail into a conversation; a message without a key is its own."""
+    from django.db.models import Case, CharField, F, Value, When
+    from django.db.models.functions import Cast, Concat
+
+    return Case(
+        When(thread_key='', then=Concat(Value('id:'), Cast('id', CharField()))),
+        default=F('thread_key'),
+        output_field=CharField(),
+    )
+
+
+def _unread_conversations(qs) -> int:
+    unread = qs.filter(direction='in', is_read=False).order_by().annotate(tk=_thread_key())
+    return unread.values('tk').distinct().count()
+
+
 def _threads(qs, matches=None, limit: int = 100) -> list[dict]:
     """The inbox as conversations: one row per thread, the newest first.
 
@@ -485,17 +563,12 @@ def _threads(qs, matches=None, limit: int = 100) -> list[dict]:
     received one is unread, the mailboxes it is in and a line of the newest text.
     Only the newest message of each row is loaded whole.
     """
-    from django.db.models import Case, CharField, Count, F, Max, Q, Value, When
-    from django.db.models.functions import Cast, Concat
+    from django.db.models import Count, Max, Q
     from django.utils.html import strip_tags
 
     from plugins.installed.crm.models import MailMessage
 
-    key = Case(
-        When(thread_key='', then=Concat(Value('id:'), Cast('id', CharField()))),
-        default=F('thread_key'),
-        output_field=CharField(),
-    )
+    key = _thread_key()
     keyed = qs.order_by().annotate(tk=key)
     if matches is not None and matches is not qs:
         keyed = keyed.filter(tk__in=matches.order_by().annotate(tk=key).values('tk'))

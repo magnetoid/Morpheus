@@ -13,21 +13,62 @@ from plugins.installed.booking_marketplace.models import BookableService, Bookin
 @staff_member_required
 @require_capability('orders.read')
 def bookings_list(request):
-    bookings = ds.only(
-        request,
-        Booking.objects.select_related('service', 'service__vendor').order_by(
-            '-booking_date', '-created_at'
-        ),
-    )[:100]
+    rows = Booking.objects.select_related('service', 'service__vendor').order_by(
+        '-booking_date', '-created_at'
+    )
+    waiting = request.GET.get('waiting') == '1'
+    if waiting:
+        rows = _to_confirm(rows)
+    bookings = ds.only(request, rows)[:100]
     return render(
         request,
         'booking_marketplace/dashboard/bookings.html',
         {
             'bookings': bookings,
+            'waiting': waiting,
             'service_count': BookableService.objects.count(),
             'pending_count': Booking.objects.filter(status='pending').count(),
         },
     )
+
+
+def _to_confirm(qs):
+    """Bookings nobody has confirmed whose day has not passed."""
+    from core.utils.site import store_today
+
+    return qs.filter(status='pending', booking_date__gte=store_today())
+
+
+def on_today(value, **kwargs):
+    """DASHBOARD_TODAY: bookings to confirm and enquiries nobody has answered."""
+    from core.today import item, plural
+    from plugins.installed.booking_marketplace.models import Enquiry, StayEnquiry
+
+    n = _to_confirm(Booking.objects.all()).count()
+    value.append(
+        item(
+            'bookings.to_confirm',
+            plural(n, 'booking to confirm', 'bookings to confirm'),
+            n,
+            '/dashboard/apps/booking_marketplace/bookings/?waiting=1',
+            capability='orders.read',
+            tone='warn',
+            icon='calendar-check',
+        )
+    )
+    n = sum(m.objects.filter(status='new').count() for m in (Enquiry, StayEnquiry))
+    value.append(
+        item(
+            'bookings.enquiries',
+            plural(n, 'enquiry to answer', 'enquiries to answer'),
+            n,
+            '/dashboard/apps/booking_marketplace/enquiries/?status=new',
+            capability='orders.read',
+            tone='warn',
+            icon='inbox',
+        )
+    )
+    return value
 
 
 # ── Enquiry inbox (experiences + stays) ──────────────────────────────────────

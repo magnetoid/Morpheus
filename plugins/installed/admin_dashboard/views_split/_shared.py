@@ -140,7 +140,7 @@ class DateRange:
 
     @property
     def to_str(self) -> str:
-        return (self.end - timedelta(days=1)).date().isoformat()
+        return (self.end - timedelta(microseconds=1)).date().isoformat()
 
 
 def _parse_iso_date(value: str) -> date | None:
@@ -160,63 +160,53 @@ def _resolve_date_range(request: HttpRequest) -> DateRange:
       * `preset=<key>` matching DATE_PRESETS
       * legacy `period=today|7d|30d|90d` (back-compat with old links)
     Falls back to `7d` so every view always gets a valid range.
+
+    Days are the store's own (Settings → General): midnight on its clock, never
+    UTC's, and "Last 7 days" is today and the six days before it.
     """
-    now = timezone.now()
+    from core.utils.site import store_timezone
+
+    tz = store_timezone()
+    now = timezone.now().astimezone(tz)
     today = now.date()
+
+    def midnight(day: date) -> datetime:
+        return datetime.combine(day, time.min, tzinfo=tz)
+
+    def window(first: date, end_dt: datetime, preset: str, label: str) -> DateRange:
+        start_dt = midnight(first)
+        last = (end_dt - timedelta(microseconds=1)).date()
+        return DateRange(
+            start_dt,
+            end_dt,
+            start_dt - (end_dt - start_dt),
+            start_dt,
+            preset,
+            label,
+            max(1, (last - first).days + 1),
+        )
 
     custom_from = _parse_iso_date(request.GET.get('from', ''))
     custom_to = _parse_iso_date(request.GET.get('to', ''))
     if custom_from and custom_to:
         if custom_to < custom_from:
             custom_from, custom_to = custom_to, custom_from
-        start_dt = _aware(datetime.combine(custom_from, time.min))
-        end_dt = _aware(datetime.combine(custom_to + timedelta(days=1), time.min))
-        days = max(1, (custom_to - custom_from).days + 1)
-        prev_end = start_dt
-        prev_start = prev_end - (end_dt - start_dt)
         label = f'{custom_from:%b %-d, %Y} – {custom_to:%b %-d, %Y}'
-        return DateRange(start_dt, end_dt, prev_start, prev_end, '', label, days)
+        return window(custom_from, midnight(custom_to + timedelta(days=1)), '', label)
 
     preset = (request.GET.get('preset') or request.GET.get('period') or '7d').strip()
     if preset not in _PRESET_DAYS:
         preset = _PERIOD_ALIASES.get(preset, '7d')
 
-    if preset == 'today':
-        start_dt = _aware(datetime.combine(today, time.min))
-        end_dt = now
-    elif preset == 'yesterday':
-        y = today - timedelta(days=1)
-        start_dt = _aware(datetime.combine(y, time.min))
-        end_dt = _aware(datetime.combine(today, time.min))
-    elif preset == 'this_month':
-        start_dt = _aware(datetime.combine(today.replace(day=1), time.min))
-        end_dt = now
-    elif preset == 'last_month':
-        first_this = today.replace(day=1)
-        last_prev = first_this - timedelta(days=1)
-        start_dt = _aware(datetime.combine(last_prev.replace(day=1), time.min))
-        end_dt = _aware(datetime.combine(first_this, time.min))
-    elif preset == 'this_year':
-        start_dt = _aware(datetime.combine(today.replace(month=1, day=1), time.min))
-        end_dt = now
-    elif preset == 'all_time':
-        start_dt = _aware(datetime(2000, 1, 1, 0, 0, 0))
-        end_dt = now
-    else:
-        # last5 / 7d / last14 / 30d / 90d — sliding day window
-        days = _PRESET_DAYS[preset]
-        start_dt = now - timedelta(days=days)
-        end_dt = now
-
-    days = max(1, (end_dt - start_dt).days or 1)
-    prev_end = start_dt
-    prev_start = prev_end - (end_dt - start_dt)
-    label = _PRESET_LABELS.get(preset, preset)
-    return DateRange(start_dt, end_dt, prev_start, prev_end, preset, label, days)
-
-
-def _aware(dt: datetime) -> datetime:
-    return timezone.make_aware(dt) if timezone.is_naive(dt) else dt
+    month = today.replace(day=1)
+    first, end_dt = {
+        'yesterday': (today - timedelta(days=1), midnight(today)),
+        'this_month': (month, now),
+        'last_month': ((month - timedelta(days=1)).replace(day=1), midnight(month)),
+        'this_year': (today.replace(month=1, day=1), now),
+        'all_time': (date(2000, 1, 1), now),
+    }.get(preset) or (today - timedelta(days=_PRESET_DAYS[preset] - 1), now)
+    return window(first, end_dt, preset, _PRESET_LABELS.get(preset, preset))
 
 
 # ── Legacy helpers — kept so existing call sites compile unchanged. ────

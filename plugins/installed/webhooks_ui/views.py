@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import secrets
+from datetime import timedelta
+
+from django.utils import timezone
 
 from core.authz import require_capability
 from morpheus.app.views import get_object_or_404, redirect, render, staff_member_required
@@ -119,7 +122,35 @@ def _filtered(params):
         rows = rows.filter(event_name=params['event'].strip())
     if params.get('status'):
         rows = rows.filter(status=params['status'])
+    if str(params.get('days') or '').isdigit():
+        since = timezone.now() - timedelta(days=min(int(params['days'][:4]), 3650))
+        rows = rows.filter(created_at__gte=since)
     return rows
+
+
+#: A delivery given up on is asked about for this long.
+GIVEN_UP_DAYS = 7
+
+
+def on_today(value, **kwargs):
+    """DASHBOARD_TODAY: deliveries this week that ran out of retries."""
+    from core.today import item, plural
+
+    params = {'status': 'dlq', 'days': str(GIVEN_UP_DAYS)}
+    n = _filtered(params).count()
+    value.append(
+        item(
+            'webhooks.given_up',
+            plural(n, 'webhook that never arrived', 'webhooks that never arrived'),
+            n,
+            f'/dashboard/webhooks/deliveries/?status=dlq&days={GIVEN_UP_DAYS}',
+            capability='system.read',
+            tone='danger',
+            hint='Every retry failed; you can send them again.',
+            icon='webhook',
+        )
+    )
+    return value
 
 
 @staff_member_required
@@ -136,7 +167,7 @@ def deliveries_list(request):
             'deliveries': rows.select_related('endpoint').order_by('-created_at')[:200],
             'endpoints': WebhookEndpoint.objects.order_by('name'),
             'statuses': WebhookDelivery.STATUS_CHOICES,
-            'chosen': {k: request.GET.get(k, '') for k in ('endpoint', 'event', 'status')},
+            'chosen': {k: request.GET.get(k, '') for k in ('endpoint', 'event', 'status', 'days')},
             'replayable': rows.filter(status__in=REPLAYABLE).count(),
             'active_nav': 'webhooks',
         },

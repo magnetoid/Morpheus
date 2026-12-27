@@ -64,8 +64,8 @@ def _window(date_range):
 
 
 def on_dashboard_kpis(value, date_range=None, **kwargs):
-    """Visits, conversion rate and AI referrals for the dashboard's range, each
-    against the period before it. Today's numbers are rolled every hour."""
+    """Visits in the dashboard's range, against the period before it. Today's numbers are
+    rolled every hour. Conversion and AI visits are on the Traffic and Sources pages."""
     (first, last), (prev_first, prev_last) = _window(date_range)
     label = getattr(date_range, 'label', '') or 'today'
 
@@ -87,42 +87,12 @@ def on_dashboard_kpis(value, date_range=None, **kwargs):
             'delta': delta,
             'trend': trend,
             'icon': 'activity',
+            'url': '/dashboard/apps/analytics/overview/',
             'series': None,
             'hint': f'Visits by counted visitors, {label}. A visit ends after 30 minutes without a page.',
         }
     )
 
-    def _rate(a, b) -> float:
-        visits_in = _total(a, b, 'sessions')
-        return _total(a, b, 'counted_purchases') / visits_in * 100 if visits_in else 0.0
-
-    conv, conv_prior = _rate(first, last), _rate(prev_first, prev_last)
-    value.append(
-        {
-            'label': 'Conversion rate',
-            'capability': 'analytics.read',
-            'value': f'{conv:.2f}%',
-            'delta': f'{conv - conv_prior:+.2f}pp' if conv_prior else '',
-            'trend': 'up' if conv >= conv_prior else 'down',
-            'icon': 'target',
-            'series': None,
-            'hint': f'Purchases by counted visitors over their visits, {label}.',
-        }
-    )
-
-    ai_visits = _total(first, last, 'top_sources', dimension__startswith='ai:')
-    value.append(
-        {
-            'label': 'AI referrals',
-            'capability': 'analytics.read',
-            'value': f'{ai_visits:,}',
-            'delta': '',
-            'trend': 'flat',
-            'icon': 'bot',
-            'series': None,
-            'hint': f'Visits that came from AI assistants (ChatGPT, Perplexity, …), {label}.',
-        }
-    )
     return value
 
 

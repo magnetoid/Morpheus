@@ -256,6 +256,7 @@ def call_tool(tool, name: str, args: dict, turn: LindaTurn, *, audit_call, audit
             agent=None,
             context={
                 'source': 'linda',
+                'scopes': scope_profile(turn),
                 'user': turn.user,
                 'mode': turn.mode_slug,
                 'conversation_key': conv,

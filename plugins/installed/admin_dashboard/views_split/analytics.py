@@ -83,7 +83,8 @@ def analytics_view(request: HttpRequest) -> HttpResponse:  # noqa: PLR0912, PLR0
             for day, (n, net) in net_by_day(placed_qs, date_range.start.tzinfo).items()
         }
         cur = date_range.start.date()
-        end = date_range.end.date()
+        # The day the window ends in is part of it ("now" is today).
+        end = (date_range.end - timedelta(microseconds=1)).date() + timedelta(days=1)
         # Cap series at 366 buckets so long ranges stay performant in
         # the SVG chart. For >366d ranges we'd switch to weekly buckets;
         # not needed yet since the picker tops out at "this year".

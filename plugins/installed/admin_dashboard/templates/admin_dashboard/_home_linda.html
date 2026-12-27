@@ -1,0 +1,76 @@
+{% load static morph %}
+{% comment %}Linda on the home page, folded: her briefing, what she noticed, a question box
+and how her side of the store is doing. Everything here is also in her own section.{% endcomment %}
+<details class="card">
+  <summary class="card-padded cursor-pointer">
+    <span class="inline-flex items-center gap-2 font-semibold" style="vertical-align:middle;">
+      <img src="{% static 'assistant/linda-avatar.jpg' %}" alt="" width="24" height="24" style="border-radius:999px;object-fit:cover;">
+      Linda
+      {% if ai_summary.unread_insights %}<span class="pill pill-info">{{ ai_summary.unread_insights }} noticed</span>{% endif %}
+      {% if briefing %}<span class="pill pill-neutral">Morning briefing</span>{% endif %}
+    </span>
+  </summary>
+
+  <form method="get" action="/dashboard/assistant/" class="card-padded flex flex-wrap items-center gap-3 border-t border-[color:var(--border)]">
+    <label for="home-ask-linda" class="text-sm font-medium">Ask Linda</label>
+    <input id="home-ask-linda" type="text" name="ask" class="input" style="flex:1 1 220px;width:auto;"
+           placeholder="e.g. What sold best this week?" autocomplete="off" required>
+    <button type="submit" class="btn btn-secondary">Ask</button>
+  </form>
+
+  {% if briefing %}
+  <div class="card-padded border-t border-[color:var(--border)]">
+    <h3 class="text-sm font-semibold">Morning briefing <span class="font-normal text-[color:var(--text-muted)]">· {{ briefing.date }}, the last 24 hours</span></h3>
+    <p class="text-sm mt-2" style="white-space:pre-line;">{{ briefing.body }}</p>
+    {% if briefing.actions %}
+    <div class="flex flex-wrap gap-2 mt-3">
+      {% for a in briefing.actions %}
+      <a href="/dashboard/assistant/?ask={{ a.prompt|urlencode }}" class="btn btn-secondary text-xs">{{ a.label }} <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i></a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if pulse %}
+  <div class="border-t border-[color:var(--border)]">
+    <div class="card-padded flex items-center justify-between gap-3">
+      <h3 class="text-sm font-semibold">What Linda noticed</h3>
+      <form method="post" action="{% url 'ai_assistant_dashboard:pulse_refresh' %}" class="m-0">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-ghost text-xs">Look again</button>
+      </form>
+    </div>
+    <ul class="divide-y divide-[color:var(--border)]" style="list-style:none;margin:0;padding:0;">
+      {% for p in pulse %}
+      <li class="px-4 py-3 flex items-start gap-3">
+        <div class="flex-1 min-w-0">
+          <div class="text-sm font-medium">{% if p.priority == 'critical' or p.priority == 'high' %}<span class="pill pill-danger pill-xs">{{ p.priority }}</span> {% endif %}{{ p.title }}</div>
+          <div class="text-xs text-[color:var(--text-muted)]">{{ p.body|md }}</div>
+          {% if p.estimated_impact %}<div class="text-xs italic mt-1 text-[color:var(--text-muted)]">{{ p.estimated_impact }}</div>{% endif %}
+        </div>
+        <div class="flex flex-col gap-1 items-end">
+          {% if p.suggested_action.url %}
+          <a href="{{ p.suggested_action.url }}" class="btn text-xs">{{ p.suggested_action.label|default:"Open" }} <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i></a>
+          {% endif %}
+          <form method="post" action="{% url 'ai_assistant_dashboard:pulse_dismiss' insight_id=p.id %}" class="m-0">
+            {% csrf_token %}
+            <button type="submit" class="text-xs text-[color:var(--text-muted)] hover:underline">Dismiss</button>
+          </form>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <div class="card-padded flex flex-wrap items-center gap-4 text-sm border-t border-[color:var(--border)]">
+    <a href="/dashboard/assistant/" class="hover:underline">Open Linda</a>
+    {% plugin_enabled "ai_assistant" as ai_on %}{% if ai_on %}<a href="{% url 'admin_dashboard:ai_insights' %}" class="hover:underline">Everything she noticed</a>{% endif %}
+    {% plugin_enabled "agent_core" as agent_core_enabled %}{% if agent_core_enabled %}
+    <a href="/dashboard/agents/" class="hover:underline">Agents · {{ ai_summary.recent_runs }} run{{ ai_summary.recent_runs|pluralize }} in 7 days</a>
+    <a href="/dashboard/agents/background/" class="hover:underline">Background work</a>
+    {% endif %}
+    {% plugin_enabled "store_bootstrap" as bootstrap_enabled %}{% if bootstrap_enabled and can.manage %}<a href="/dashboard/apps/store_bootstrap/start/" class="hover:underline">Bootstrap a store</a>{% endif %}
+  </div>
+</details>

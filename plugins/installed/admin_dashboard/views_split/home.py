@@ -16,6 +16,7 @@ from morpheus.app.views import (
     render,
     staff_member_required,
 )
+from plugins.installed.admin_dashboard.navigation import url_capability
 from plugins.installed.admin_dashboard.views_split._shared import (
     DATE_PRESETS,
     _resolve_date_range,
@@ -27,11 +28,12 @@ _SYSTEM = 'system.read'
 #: What each home panel takes to read (the shell's template names the panels).
 _PANEL_CAPABILITY = {
     'recent_orders': 'orders.read',
-    'top_products': 'catalog.read',
-    'low_stock': 'inventory.read',
-    'low_stock_threshold': 'inventory.read',
-    'low_stock_url': 'inventory.read',
+    'sales_days': 'orders.read',
 }
+
+
+#: The steps without which a store is not running.
+_SETUP_ESSENTIAL = {'product', 'payments', 'order', 'ai', 'email', 'withdrawal_function'}
 
 
 def _readable(items: list, can) -> list:
@@ -52,11 +54,11 @@ def _safe_block(label: str):
 
 @staff_member_required
 def dashboard_home(request: HttpRequest) -> HttpResponse:
-    """Dashboard home. Every tile's data is contributed by its owning
-    plugin through filters (see core/hooks.py + docs/plans/
-    dashboard-home-modular.md): DASHBOARD_KPIS (metric row),
-    DASHBOARD_HOME_PANELS (recent orders / top products / insights /
-    pulse / ai_summary / low stock) and DASHBOARD_SETUP_STEPS — so a
+    """Dashboard home: what waits today, then how the store is doing. Every
+    row and tile is contributed by its owning plugin through filters (see
+    core/hooks.py): DASHBOARD_TODAY (core/today.py, which Linda reads too),
+    DASHBOARD_KPIS (metric row), DASHBOARD_HOME_PANELS (recent orders /
+    sales per day / pulse / ai_summary) and DASHBOARD_SETUP_STEPS — so a
     disabled plugin's tile simply never renders and this view imports
     no plugin models. ACTIVITY_FEED feeds the activity column the same
     way.
@@ -65,9 +67,13 @@ def dashboard_home(request: HttpRequest) -> HttpResponse:
     person's role reads: each item names its ``capability``, and one that
     names none is for whoever reads the system.
     """
+    from core import today
     from morpheus.core import MorpheusEvents, hook_registry
 
     can = viewer(request.user)
+    waiting: list = []
+    with _safe_block('home.today'):
+        waiting = today.collect(request.user)
     date_range = _resolve_date_range(request)
     period = date_range.preset or 'custom'
 
@@ -76,7 +82,11 @@ def dashboard_home(request: HttpRequest) -> HttpResponse:
         metrics = hook_registry.filter(
             MorpheusEvents.DASHBOARD_KPIS, value=metrics, date_range=date_range
         )
-        metrics = _readable(metrics, can)
+        # A tile stays without its link for someone who may not open the report.
+        metrics = [
+            m if can(url_capability(m.get('url') or '')) else {**m, 'url': ''}
+            for m in _readable(metrics, can)
+        ]
 
     panels: dict = {}
     with _safe_block('home.panels'):
@@ -105,7 +115,11 @@ def dashboard_home(request: HttpRequest) -> HttpResponse:
     setup_steps = _compute_setup_steps() if can('system.write') else []
     setup_done = sum(1 for s in setup_steps if s['done'])
     setup_total = len(setup_steps)
-    setup_all_done = setup_total > 0 and setup_done == setup_total
+    # A store that can sell and has sold is set up; the name, logo and delivery steps
+    # came later (v0.245.0) and must not bring the card back to it.
+    needed = {s['key'] for s in setup_steps} & _SETUP_ESSENTIAL
+    open_keys = {s['key'] for s in setup_steps if not s['done']}
+    setup_all_done = setup_total > 0 and (not open_keys or not needed & open_keys)
     # Merchant can skip the first-run checklist even before it's complete.
     setup_dismissed = _setup_guide_dismissed()
 
@@ -115,6 +129,7 @@ def dashboard_home(request: HttpRequest) -> HttpResponse:
         request,
         'admin_dashboard/home.html',
         {
+            'today': waiting,
             'metrics': metrics,
             'can': {
                 'system': can(_SYSTEM),
@@ -122,12 +137,8 @@ def dashboard_home(request: HttpRequest) -> HttpResponse:
                 'orders': can('orders.read'),
             },
             'recent_orders': panels.get('recent_orders', []),
-            'top_products': panels.get('top_products', []),
-            'insights': panels.get('insights', []),
+            'sales_days': panels.get('sales_days', []),
             'ai_summary': ai_summary,
-            'low_stock': panels.get('low_stock', []),
-            'low_stock_threshold': panels.get('low_stock_threshold', 0),
-            'low_stock_url': panels.get('low_stock_url', ''),
             'setup_steps': setup_steps,
             'setup_done': setup_done,
             'setup_total': setup_total,
@@ -206,14 +217,37 @@ def _compute_setup_steps() -> list:
     """Build the first-time merchant setup checklist.
 
     Steps are contributed through the ``DASHBOARD_SETUP_STEPS`` filter
-    (catalog → first product, orders → first order, ai_assistant →
-    provider key), so a disabled plugin's step disappears. The sending-
-    email step reads core settings — no plugin owns it — and is
-    appended here so it always lands last.
+    (catalog → first product, payments, shipping, orders → first order,
+    ai_assistant → provider key), so a disabled plugin's step disappears.
+    The store's name, its logo and the sending email are core settings no
+    plugin owns, so they are added here.
     """
     from morpheus.core import MorpheusEvents, hook_registry
 
     steps: list = []
+    with _safe_block('setup.store'):
+        from core.brand import brand
+        from core.models import StoreSettings
+
+        row = StoreSettings.current()
+        default_name = StoreSettings._meta.get_field('store_name').default
+        named = bool(row and row.store_name.strip() and row.store_name != default_name)
+        steps = [
+            {
+                'key': 'store',
+                'label': 'Name your store',
+                'hint': 'Its name and the email customers write to.',
+                'url': '/dashboard/settings/general/',
+                'done': bool(named and (row.contact_email or '').strip()),
+            },
+            {
+                'key': 'logo',
+                'label': 'Upload your logo',
+                'hint': 'Shown in the shop, on invoices and in emails.',
+                'url': '/dashboard/settings/general/',
+                'done': bool(brand().logo_url),
+            },
+        ]
     with _safe_block('setup.steps'):
         steps = hook_registry.filter(MorpheusEvents.DASHBOARD_SETUP_STEPS, value=steps)
     # Done only when mail can actually leave: a sender address always has a

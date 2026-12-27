@@ -361,6 +361,32 @@ def store_facts_tool() -> ToolResult:
 
 
 @tool(
+    name='store.today',
+    description=(
+        'What waits for the merchant today (read-only), the list on the dashboard home: '
+        'orders to ship, payments to confirm, returns, unread mail and chats, low stock, '
+        'reviews and so on, each with its count and the page that lists them. Nothing '
+        'waiting is an empty list.'
+    ),
+    scopes=['system.read'],
+    schema={'type': 'object', 'properties': {}},
+)
+def store_today_tool(*, agent=None, context=None) -> ToolResult:
+    from core import today  # noqa: PLC0415
+
+    context = context or {}
+    rows = today.collect(context.get('user'), scopes=context.get('scopes'))
+    return ToolResult(
+        output={
+            'waiting': [
+                {k: r[k] for k in ('count', 'label', 'hint', 'url') if r.get(k)} for r in rows
+            ]
+        },
+        display='; '.join(f'{r["count"]} {r["label"]}' for r in rows) or 'Nothing waits.',
+    )
+
+
+@tool(
     name='store.set_brand_image',
     description=(
         "Set or remove one of the store's brand images. `kind` is logo, symbol or favicon. "
