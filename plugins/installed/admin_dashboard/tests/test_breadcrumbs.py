@@ -79,7 +79,9 @@ class NavBreadcrumbTests(TestCase):
             ['Dashboard', 'Marketing', 'Sales channels', 'Google Ads'],
         )
         # CRM is its own section (2026-10-14): section › page.
-        self.assertEqual(_labels('/dashboard/apps/crm/pipeline/'), ['Dashboard', 'CRM', 'Pipeline'])
+        self.assertEqual(
+            _labels('/dashboard/apps/crm/pipeline/'), ['Dashboard', 'Customers', 'CRM', 'Pipeline']
+        )
 
     def test_settings_tool_reads_as_settings(self):
         self.assertEqual(
