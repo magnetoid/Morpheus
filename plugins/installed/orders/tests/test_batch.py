@@ -106,6 +106,16 @@ class ShipOrdersTests(TestCase):
         done = batch.ship_orders([{'order_number': order.order_number, 'units': 1, 'edits': 0}])
         self.assertIn('changed', done.refused[0][1])
 
+    def test_an_edit_after_the_checks_is_refused_under_the_lock(self):
+        from plugins.installed.orders.fulfilment import FulfilmentError, create_fulfillment
+        from plugins.installed.orders.models import Order
+
+        order = make_order(('MUG', 1))
+        Order.objects.filter(pk=order.pk).update(metadata={'line_edits': 1})
+        with self.assertRaises(FulfilmentError):
+            create_fulfillment(order)
+        self.assertFalse(order.fulfillments.exists())
+
     def test_an_order_money_was_refunded_on_is_left_for_a_person(self):
         from plugins.installed.orders.models import Refund
 

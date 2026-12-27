@@ -56,11 +56,6 @@ def partly_refunded(pks) -> set:
     )
 
 
-def line_edits(order) -> int:
-    """How often the order's lines were edited (``editing``), to notice one since."""
-    return int((order.metadata or {}).get('line_edits') or 0)
-
-
 def waiting(orders) -> list[dict]:
     """``[{order, lines, units, ready, refunded}]`` for the orders of a page or a selection:
     what each still has to send, whether it waits to be shipped, and whether money went
@@ -119,6 +114,7 @@ def ship_orders(parcels, *, carrier: str = '', seconds: float = SECONDS) -> Ship
     from plugins.installed.orders.fulfilment import (  # noqa: PLC0415
         FulfilmentError,
         create_fulfillment,
+        line_edits,
         marks_shipped_default,
         open_lines,
     )
@@ -147,7 +143,7 @@ def ship_orders(parcels, *, carrier: str = '', seconds: float = SECONDS) -> Ship
                 continue
             units, edits = parcel.get('units'), parcel.get('edits')
             if (units is not None and units != sum(n for _item, n in open_lines(order))) or (
-                edits is not None and edits != line_edits(order)
+                edits is not None and edits != line_edits(order.metadata)
             ):
                 result.refused.append((number, 'its items changed meanwhile, look at it again'))
                 continue

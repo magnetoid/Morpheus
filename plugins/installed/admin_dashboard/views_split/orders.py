@@ -1041,11 +1041,11 @@ def orders_ship(request: HttpRequest) -> HttpResponse:
     ``apply`` and records the parcels."""
     from plugins.installed.orders.batch import (
         MAX_ORDERS,
-        line_edits,
         ship_orders,
         waiting,
         why_not,
     )
+    from plugins.installed.orders.fulfilment import line_edits
     from plugins.installed.orders.models import Order
 
     if request.method != 'POST':
@@ -1072,7 +1072,7 @@ def orders_ship(request: HttpRequest) -> HttpResponse:
         return redirect('/dashboard/orders/?todo=to_ship')
     ready = [r for r in rows if r['ready'] and r['units'] and not r['refunded']]
     for row in ready:
-        row['edits'] = line_edits(row['order'])
+        row['edits'] = line_edits(row['order'].metadata)
     return render(
         request,
         'admin_dashboard/orders_ship.html',
