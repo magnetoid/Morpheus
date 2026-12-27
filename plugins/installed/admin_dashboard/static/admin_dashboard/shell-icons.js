@@ -5,7 +5,7 @@
     // navigation / chrome
     'home':'ri-home-5-line','search':'ri-search-line','search-x':'ri-search-line',
     'bell':'ri-notification-3-line','settings':'ri-settings-3-line','cog':'ri-play-circle-line',
-    'menu':'ri-menu-line','more-horizontal':'ri-more-line','panel-left':'ri-side-bar-line',
+    'menu':'ri-menu-line','more-horizontal':'ri-more-line','arrow-down-wide-narrow':'ri-sort-desc','panel-left':'ri-side-bar-line',
     'grid-3x3':'ri-layout-grid-line','grip-vertical':'ri-draggable','sliders-horizontal':'ri-equalizer-line',
     'filter':'ri-filter-3-line','list':'ri-list-unordered','layers':'ri-stack-line',
     // people / accounts

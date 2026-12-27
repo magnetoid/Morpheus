@@ -37,16 +37,21 @@ class ThemeTokenTests(SimpleTestCase):
         self.assertRegex(css, r':root\[data-theme="dark"\]\s*\{\s*color-scheme:\s*dark')
         self.assertIn('accent-color: var(--brand)', css)
 
-    def test_the_page_sits_behind_the_cards_in_both_modes(self):
+    def test_a_card_stands_apart_from_the_page_in_both_modes(self):
         # Cards once had the page's own colour in dark mode, held apart by a
-        # 4% ring nobody could see.
+        # 4% ring nobody could see. In dark mode the page sits a step behind
+        # them; in light mode both are white (v0.246.0) and the card's border,
+        # a real colour, is the edge.
         css = _base()
         bg = re.search(r'--bg:\s*light-dark\(([^,]+),\s*([^)]+)\)', css)
         surface = re.search(r'--surface:\s*light-dark\(([^,]+),\s*([^)]+)\)', css)
+        border = re.search(r'--border:\s*light-dark\(([^,]+),\s*([^)]+)\)', css)
         self.assertIsNotNone(bg)
         self.assertIsNotNone(surface)
-        self.assertNotEqual(bg.group(1).strip(), surface.group(1).strip())
+        self.assertIsNotNone(border)
         self.assertNotEqual(bg.group(2).strip(), surface.group(2).strip())
+        self.assertNotEqual(border.group(1).strip(), surface.group(1).strip())
+        self.assertRegex(css, r'\.card \{[^}]*border: 1px solid var\(--border\)')
 
 
 class IconGlyphTests(SimpleTestCase):

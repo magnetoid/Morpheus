@@ -142,6 +142,30 @@ class DateRange:
     def to_str(self) -> str:
         return (self.end - timedelta(microseconds=1)).date().isoformat()
 
+    @property
+    def span(self) -> str:
+        """The days as a person writes them: "27 Dec", "21–27 Dec", "28 Nov – 27 Dec";
+        with the year when it is not this one."""
+        first, last = self.start.date(), (self.end - timedelta(microseconds=1)).date()
+        year = '' if first.year == last.year == datetime.now(self.start.tzinfo).year else ' %Y'
+        if first == last:
+            return f'{last:%-d %b{year}}'
+        if (first.year, first.month) == (last.year, last.month):
+            return f'{first.day}–{last:%-d %b{year}}'
+        if first.year == last.year:
+            return f'{first:%-d %b} – {last:%-d %b{year}}'
+        return f'{first:%-d %b %Y} – {last:%-d %b %Y}'
+
+    @property
+    def before(self) -> str:
+        """What a change is measured against: "the 7 days before"."""
+        span = self.end - self.start
+        if span < timedelta(days=1):
+            # "Today" so far is set against as many hours before midnight.
+            hours = max(1, round(span.total_seconds() / 3600))
+            return 'the hour before' if hours == 1 else f'the {hours} hours before'
+        return 'the day before' if self.days == 1 else f'the {self.days} days before'
+
 
 def _parse_iso_date(value: str) -> date | None:
     if not value:

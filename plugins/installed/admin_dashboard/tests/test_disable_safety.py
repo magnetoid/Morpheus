@@ -376,7 +376,7 @@ class CmsSurfaceTests(TestCase):
 
 
 class DraftOrdersSurfaceTests(TestCase):
-    """The Orders page loses its Drafts button and /orders/new/ 404s when
+    """The Orders page loses Drafts from its More menu and /orders/new/ 404s when
     draft_orders is disabled."""
 
     def setUp(self):
@@ -385,10 +385,12 @@ class DraftOrdersSurfaceTests(TestCase):
     def test_drafts_button_and_new_order_page(self):
         r = self.client.get('/dashboard/orders/')
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, 'href="/dashboard/draft-orders/" class="btn"')
+        self.assertContains(r, 'href="/dashboard/draft-orders/" class="dropdown-item"')
         self.assertEqual(self.client.get('/dashboard/orders/new/').status_code, 200)
         with disabled('draft_orders'):
             r = self.client.get('/dashboard/orders/')
             self.assertEqual(r.status_code, 200)
+            # Not in the page's head; the section's Drafts tab leaves on its own.
+            self.assertNotContains(r, 'href="/dashboard/draft-orders/" class="dropdown-item"')
             self.assertNotContains(r, 'href="/dashboard/draft-orders/" class="btn"')
             self.assertEqual(self.client.get('/dashboard/orders/new/').status_code, 404)

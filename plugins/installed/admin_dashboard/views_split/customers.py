@@ -91,6 +91,28 @@ def _tab_count(value: str, account_counts: dict[str, int], lead_count: int | Non
     return account_counts.get(value, 0)
 
 
+def _list_head(page_obj) -> dict:
+    """The list's head (_page_head.html): Add customer is the one main action."""
+    from django.urls import reverse
+
+    from plugins.registry import app_registry
+
+    more = []
+    if app_registry.is_active('importers'):
+        more.append(
+            {'label': 'Export', 'url': '/dashboard/apps/importers/csv/', 'icon': 'download'}
+        )
+    count = page_obj.paginator.count if page_obj else None
+    people = 'Customers, leads and signups in one list.'
+    return {
+        'head_subtitle': people
+        if count is None
+        else f'{count:,} contact{"" if count == 1 else "s"}. {people}',
+        'head_primary': {'label': 'Add customer', 'url': reverse('admin_dashboard:customer_new')},
+        'head_more': more,
+    }
+
+
 @staff_member_required
 @require_capability('crm.read')
 def customers_list(request: HttpRequest) -> HttpResponse:
@@ -229,6 +251,7 @@ def customers_list(request: HttpRequest) -> HttpResponse:
             'source_tabs': source_tabs,
             'admin_filter': admin_filter,
             'admin_count': admin_count,
+            **_list_head(paging_ctx.get('page_obj')),
             'active_nav': 'admins' if admin_filter else 'customers',
             'breadcrumb_trail': [
                 {'label': 'Dashboard', 'url': '/dashboard/'},

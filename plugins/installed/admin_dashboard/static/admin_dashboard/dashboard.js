@@ -664,13 +664,72 @@
       });
     }
 
-    return { upgrade: upgrade, close: close, closeAll: closeAll, isOpen: isOpen, wire: wire };
+    return { upgrade: upgrade, close: close, closeAll: closeAll, isOpen: isOpen, wire: wire, supported: supported };
+  })();
+
+  // ── Section tabs that do not fit ──────────────────────────────────────
+  // A section's tabs are one row (_section_tabs.html). The ones a window has no
+  // room for move into the row's More menu, the page you are on never; before,
+  // they were scrolled out of sight with nothing to say so.
+  Morph.tabs = (function () {
+    function fit(row) {
+      var more = row.querySelector('.hub-tabs__more');
+      var menu = more && more.querySelector('.dropdown-menu');
+      if (!menu) return;
+      var fits = function () { return row.scrollWidth <= row.clientWidth + 1; };
+      // Nothing was moved and nothing needs to be: leave the row alone, so a
+      // tab that holds the keyboard's focus keeps it.
+      if (more.hidden && !menu.children.length && row.classList.contains('is-fitted') && fits()) return;
+      var focused = row.contains(document.activeElement) ? document.activeElement : null;
+      // Every tab in the order the server wrote it, wherever an earlier fit left
+      // it (htmx keeps a fitted page's markup for the Back button).
+      var tabs = Array.prototype.slice.call(row.querySelectorAll('a.hub-tab[data-i]'));
+      tabs.sort(function (a, b) { return a.dataset.i - b.dataset.i; });
+      Morph.menus.close(menu);
+      tabs.forEach(function (tab) { row.insertBefore(tab, more); });
+      more.hidden = true;
+      row.classList.add('is-fitted');
+      if (!fits()) {
+        more.hidden = false;
+        for (var i = tabs.length - 1; i >= 0 && !fits(); i--) {
+          if (!tabs[i].classList.contains('is-active')) menu.insertBefore(tabs[i], menu.firstChild);
+        }
+      }
+      // Moving an element drops its focus; hand it back where the tab stayed in the row.
+      if (focused && focused.parentElement === row && document.activeElement !== focused) {
+        focused.focus({ preventScroll: true });
+      }
+    }
+
+    function init() {
+      // Without popovers the menu has nowhere to open (an old Safari): the row
+      // scrolls sideways, as it does without scripts.
+      if (!Morph.menus.supported) return;
+      document.querySelectorAll('.hub-tabs__row').forEach(function (row) {
+        // A property, not an attribute: a restored page's rows are new elements.
+        if (row._morphTabs) return;
+        row._morphTabs = true;
+        if (typeof ResizeObserver === 'undefined') { fit(row); return; }
+        // Fires once when it starts watching, then whenever the row's width changes.
+        new ResizeObserver(function () { fit(row); }).observe(row);
+      });
+    }
+
+    // The tabs are measured in the dashboard's own font, which may arrive late.
+    if (Morph.menus.supported && document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        document.querySelectorAll('.hub-tabs__row').forEach(fit);
+      });
+    }
+
+    return { init: init };
   })();
 
   // ── Bootstrap on DOMContentLoaded ─────────────────────────────────────
   function boot() {
     Morph.menus.wire();
     Morph.menus.upgrade(document);
+    Morph.tabs.init();
     attachConfirmDelegation();
     Morph.bulk.init();
     drainToasts();
@@ -780,6 +839,7 @@
     // not `scope`: a boosted click swaps #main-content outerHTML, and htmx then
     // hands over the old, detached element. A bound menu is skipped.
     Morph.menus.upgrade(document);
+    Morph.tabs.init();
     // A boosted navigation swaps #main-content, so any form that was dirty is
     // now gone — clear stale save-bar state, then wire the save bar to any
     // dirty-tracked form in the freshly-swapped content (otherwise the save

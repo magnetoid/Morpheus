@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0c0d10" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131217" media="(prefers-color-scheme: dark)">
 <title>{% block title %}Morpheus admin{% endblock %}</title>
 {% comment %}FOUC-free theme bootstrap. MUST be the first script in head so the data-theme attribute lands on html before any CSS evaluates the :root[data-theme=...] rules. Reads localStorage['morph:theme'] which is one of 'light' | 'dark' | 'system' (default).{% endcomment %}
 <script>
@@ -71,7 +71,7 @@
     <a href="{% url 'admin_dashboard:home' %}" class="flex items-center gap-2 font-semibold tracking-tight">
       <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
       <span>Morpheus</span>
-      {% if MORPHEUS_RELEASE_STAGE %}<span class="pill pill-warn" data-release-stage style="font-size:.6rem; padding:.05rem .35rem;">{{ MORPHEUS_RELEASE_STAGE|capfirst }}</span>{% endif %}
+      {% if MORPHEUS_RELEASE_STAGE %}<span class="pill pill-neutral" data-release-stage style="font-size:.6rem; padding:.05rem .35rem;">{{ MORPHEUS_RELEASE_STAGE|capfirst }}</span>{% endif %}
     </a>
     <button id="sidebar-close" class="lg:hidden btn btn-ghost p-1.5"><i data-lucide="x" class="h-4 w-4"></i></button>
   </div>

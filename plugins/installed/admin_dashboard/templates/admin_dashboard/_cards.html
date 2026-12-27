@@ -1,7 +1,22 @@
 {% comment %}Cards on a section's landing page (admin_dashboard/cards.py): one widget
 per app, all drawn alike — a headline number, a caption, up to five rows and a link
-to the app's page. `cards` comes from {% dashboard_card_list %}.{% endcomment %}
-{% if cards %}
+to the app's page. `cards` comes from {% dashboard_card_list %}. With `compact`
+(a list page, where the list is the job) a card that has a number is one linked
+line above the list and a card with nothing to report is left out.{% endcomment %}
+{% if cards and compact %}
+{% spaceless %}
+<div class="dash-notes">
+  {% for c in cards %}{% if c.value or c.error %}
+  <{% if c.url %}a href="{{ c.url }}"{% else %}div{% endif %} class="dash-note" data-card="{{ c.key }}">
+    <i data-lucide="{{ c.icon }}" class="h-4 w-4" aria-hidden="true"></i>
+    {% if c.error %}<span>{{ c.title }} couldn’t load.</span>
+    {% else %}<span><b{% if c.tone %} data-tone="{{ c.tone }}"{% endif %}>{{ c.value }}</b> {{ c.caption|default:c.title }}</span>{% endif %}
+    {% if c.url %}<span class="dash-note__cta">{{ c.cta }}</span>{% endif %}
+  </{% if c.url %}a{% else %}div{% endif %}>
+  {% endif %}{% endfor %}
+</div>
+{% endspaceless %}
+{% elif cards %}
 <div class="dash-cards" role="list">
   {% for c in cards %}
   <section class="card dash-card" role="listitem" data-card="{{ c.key }}" aria-label="{{ c.title }}">

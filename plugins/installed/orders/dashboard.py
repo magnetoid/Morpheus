@@ -12,8 +12,6 @@ from __future__ import annotations
 from datetime import timedelta
 from decimal import Decimal
 
-from django.utils import timezone
-
 
 def _trend(now, before) -> str:
     if not before:
@@ -105,45 +103,121 @@ def on_dashboard_kpis(value, date_range=None, **kwargs):
     return value
 
 
-def _sales_days(days: int = 14) -> list[dict]:
-    """Net sales of each of the last ``days`` store days, oldest first, as the bars the
-    home page draws; [] when none of them sold anything."""
+#: A window longer than this many days is drawn by the week, the month, the year.
+_BY_DAY, _BY_WEEK, _BY_MONTH = 31, 183, 1100
+#: How many labels fit under the bars: a day is two digits, a week is "21 Dec".
+_LABELS_BY_DAY, _LABELS_BY_WEEK, _LABELS_OTHERWISE = 16, 7, 12
+
+
+def _bucket_of(span_days: int):
+    """(start of the bucket a day falls in, the bucket after it) for a window that long."""
+    if span_days <= _BY_DAY:
+        return (lambda d: d), (lambda d: d + timedelta(days=1))
+    if span_days <= _BY_WEEK:
+        return (lambda d: d - timedelta(days=d.weekday())), (lambda d: d + timedelta(days=7))
+    if span_days <= _BY_MONTH:
+        return (
+            lambda d: d.replace(day=1),
+            lambda d: (d.replace(day=28) + timedelta(days=4)).replace(day=1),
+        )
+    return (lambda d: d.replace(month=1, day=1)), (lambda d: d.replace(year=d.year + 1))
+
+
+def _bar_names(start, span_days: int) -> tuple[str, str]:
+    """(what a bar is called in full, the few characters under it)."""
+    from core.i18n.dates import format_day  # noqa: PLC0415
+
+    if span_days <= _BY_DAY:
+        return format_day(start), str(start.day)
+    if span_days <= _BY_WEEK:
+        return f'Week of {format_day(start)}', format_day(start, 'd MMM')
+    if span_days <= _BY_MONTH:
+        return format_day(start, 'MMMM y'), format_day(start, 'MMM')
+    return str(start.year), str(start.year)
+
+
+def _sales_days(first=None, last=None) -> list[dict]:
+    """Net sales from store day ``first`` to ``last`` (the last 14 days when not
+    given), oldest first, as the bars the home page draws: a bar a day up to a
+    month, then a week, a month or a year each. ``open`` marks the bar today falls
+    in, which is not over yet; ``mark`` the bars that carry a label. [] when
+    nothing was sold in those days."""
+    from datetime import datetime, time  # noqa: PLC0415
+
     from djmoney.money import Money  # noqa: PLC0415
 
-    from core.i18n.dates import format_day  # noqa: PLC0415
     from core.templatetags.morph import money_filter  # noqa: PLC0415
     from core.utils.site import store_timezone, store_today  # noqa: PLC0415
     from plugins.installed.orders.models import Order  # noqa: PLC0415
     from plugins.installed.orders.reports import net_by_day, net_sales  # noqa: PLC0415
 
-    placed = Order.objects.filter(placed_at__gte=timezone.now() - timedelta(days=days + 1))
-    by_day = net_by_day(placed, store_timezone())
+    tz = store_timezone()
     today = store_today()
-    rows = [
-        (day, *by_day.get(day, (0, Decimal('0'))))
-        for day in (today - timedelta(days=i) for i in range(days - 1, -1, -1))
-    ]
-    top = max(net for _, _, net in rows)
+    last = min(last or today, today)
+    first = first or last - timedelta(days=13)
+    placed = Order.objects.filter(
+        placed_at__gte=datetime.combine(first, time.min, tzinfo=tz),
+        placed_at__lt=datetime.combine(last + timedelta(days=1), time.min, tzinfo=tz),
+    )
+    by_day = net_by_day(placed, tz)
+    if not by_day:
+        return []
+    span = (last - first).days + 1
+    if span > _BY_MONTH:
+        # "All time" starts in 2000: draw from the first day that sold. A shorter
+        # window keeps its empty days, which are part of what it says.
+        first = max(first, min(by_day))
+        span = (last - first).days + 1
+    start_of, following = _bucket_of(span)
+    totals: dict = {}
+    for day, (orders, net) in by_day.items():
+        n, total = totals.get(start_of(day), (0, Decimal('0')))
+        totals[start_of(day)] = (n + orders, total + net)
+    starts, cursor = [], start_of(first)
+    while cursor <= last:
+        starts.append(cursor)
+        cursor = following(cursor)
+    top = max(totals.get(start, (0, Decimal('0')))[1] for start in starts)
     if top <= 0:
         return []
     currency = net_sales(placed).currency or 'USD'
-    return [
-        {
-            'label': format_day(day),
-            'short': day.day,
-            'orders': orders,
-            'amount': money_filter(Money(net, currency)),
-            'percent': f'{max(net, 0) / top * 100:.1f}',
-        }
-        for day, orders, net in rows
-    ]
+    if span <= _BY_DAY:
+        fit = _LABELS_BY_DAY
+    else:
+        fit = _LABELS_BY_WEEK if span <= _BY_WEEK else _LABELS_OTHERWISE
+    # Past what fits, about eight labels, counted back from the last bar.
+    every = -(-len(starts) // min(fit, 8)) if len(starts) > fit else 1
+    rows = []
+    for i, start in enumerate(starts):
+        orders, net = totals.get(start, (0, Decimal('0')))
+        label, short = _bar_names(start, span)
+        rows.append(
+            {
+                'label': label,
+                'short': short,
+                'orders': orders,
+                'amount': money_filter(Money(net, currency)),
+                'percent': f'{max(net, 0) / top * 100:.1f}',
+                'open': start <= today < following(start),
+                'mark': (len(starts) - 1 - i) % every == 0,
+            }
+        )
+    return rows
 
 
 def on_dashboard_panels(value, date_range=None, **kwargs):
-    """Fold the newest orders and each day's sales into the home context."""
+    """Fold the newest orders and the chosen days' sales into the home context."""
+    from core.utils.site import store_timezone  # noqa: PLC0415
     from plugins.installed.orders.models import Order  # noqa: PLC0415
 
-    value['sales_days'] = _sales_days()
+    if date_range is not None:
+        tz = store_timezone()
+        value['sales_days'] = _sales_days(
+            date_range.start.astimezone(tz).date(),
+            (date_range.end - timedelta(microseconds=1)).astimezone(tz).date(),
+        )
+    else:
+        value['sales_days'] = _sales_days()
 
     value['recent_orders'] = list(
         Order.objects.select_related('customer', 'channel').order_by('-placed_at')[:6]

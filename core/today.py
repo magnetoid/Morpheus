@@ -27,8 +27,12 @@ def item(  # noqa: PLR0913
     tone: str = 'info',
     hint: str = '',
     icon: str = 'inbox',
+    action: str = '',
 ) -> dict:
-    """One row. ``label`` reads after the count ("3" "orders to ship")."""
+    """One row. ``label`` reads after the count ("3" "orders to ship"). ``action``
+    names the button of a row that is the day's main job ("Ship orders"); the row
+    still opens ``url``. The home page draws the count, not ``icon`` (v0.246.0);
+    Linda's ``store.today`` still hands it on."""
     return {
         'key': key,
         'label': label,
@@ -38,6 +42,7 @@ def item(  # noqa: PLR0913
         'tone': tone if tone in TONES else 'info',
         'hint': hint,
         'icon': icon,
+        'action': action,
     }
 
 

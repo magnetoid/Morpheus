@@ -124,15 +124,35 @@ def net_by_order(order_ids, *, currency: str = '') -> dict[str, Decimal]:
 def net_by_day(qs, tz) -> dict[date, tuple[int, Decimal]]:
     """``{day: (orders, net)}`` for the counted orders in ``qs``, by the day
     each was placed on the ``tz`` clock, in :func:`net_sales`' currency."""
+    from django.db.models.functions import TruncDate  # noqa: PLC0415
+
+    from plugins.installed.orders.models import Refund  # noqa: PLC0415
+
     currency = net_sales(qs).currency
     orders = counted(qs).filter(total_currency=currency)
-    nets = net_by_order(orders.values_list('pk', flat=True))
-    out: dict = {}
-    for pk, placed_at in orders.values_list('pk', 'placed_at'):
-        day = placed_at.astimezone(tz).date()
-        n, total = out.get(day, (0, _ZERO))
-        out[day] = (n + 1, total + nets.get(str(pk), _ZERO))
-    return out
+    # Added up by the database, a row a day: the home page draws any window the
+    # merchant picks, "all time" too, and this used to read every order of it.
+    out: dict = {
+        row['day']: (row['n'], Decimal(str(row['s'] or 0)))
+        for row in orders.annotate(day=TruncDate('placed_at', tzinfo=tz))
+        .values('day')
+        .annotate(n=Count('pk'), s=Sum('total'))
+        .order_by()
+        if row['day'] is not None
+    }
+    # A refund comes off the day its order was placed, as net_by_order has it.
+    refunded = (
+        Refund.objects.filter(order__in=orders.values('pk'), is_processed=True)
+        .annotate(day=TruncDate('order__placed_at', tzinfo=tz))
+        .values('day')
+        .annotate(s=Sum('amount'))
+        .order_by()
+    )
+    for row in refunded:
+        if row['day'] in out:
+            n, total = out[row['day']]
+            out[row['day']] = (n, total - Decimal(str(row['s'] or 0)))
+    return {day: (n, total.quantize(_ZERO)) for day, (n, total) in out.items()}
 
 
 @dataclass

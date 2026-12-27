@@ -199,12 +199,37 @@ def order_row_actions(context, order):
     return {'actions': actions, 'csrf_token': context.get('csrf_token', '')}
 
 
+@register.inclusion_tag('admin_dashboard/_sort_menu.html', takes_context=True)
+def sort_menu(context, *choices):
+    """The list's orders as one menu in its toolbar, for a column the table does
+    not show (the header links sort only the columns drawn).
+
+        {% sort_menu "Newest first:-created_at" "Name A to Z:name" %}
+
+    Each choice is ``label:field``, a leading ``-`` for descending. Links keep
+    the list's other filters and return to page 1.
+    """
+    current = (context.get('sort') or '', context.get('dir') or 'asc')
+    rest = context.get('qs_without_sort') or ''
+    items, shown = [], ''
+    for choice in choices:
+        label, _, order = choice.rpartition(':')
+        field, direction = order.lstrip('-'), 'desc' if order.startswith('-') else 'asc'
+        active = (field, direction) == current
+        if active:
+            shown = label
+        query = f'sort={field}&dir={direction}'
+        items.append(
+            {'label': label, 'href': f'?{rest}&{query}' if rest else f'?{query}', 'active': active}
+        )
+    return {'items': items, 'shown': shown or 'Sort'}
+
+
 @register.inclusion_tag('admin_dashboard/_row_actions.html', takes_context=True)
 def product_row_actions(context, product):
-    """Per-row actions for a Product — Edit / Archive(or Restore) / Delete
-    inline on the right side of the row, each with a confirm modal.
-    `inline: True` lifts the action out of the overflow dropdown
-    into a visible icon-button on the row."""
+    """Per-row actions for a Product: Edit as an icon on the row (`inline: True`),
+    Archive (or Restore) and Delete in the row's menu, each behind a confirm
+    dialog. Three icons a row, one of them Delete, were noise on every line."""
     from django.urls import reverse
 
     edit_url = reverse('admin_dashboard:product_edit', args=[product.id])
@@ -218,7 +243,6 @@ def product_row_actions(context, product):
             'url': archive_url,
             'method': 'post',
             'icon': 'rotate-ccw' if is_archived else 'archive',
-            'inline': True,
             'confirm': (
                 f'Restore "{product.name}" to active?'
                 if is_archived
@@ -231,7 +255,6 @@ def product_row_actions(context, product):
             'method': 'post',
             'icon': 'trash-2',
             'danger': True,
-            'inline': True,
             'confirm': f'Delete "{product.name}"? This can\'t be undone.',
         },
     ]

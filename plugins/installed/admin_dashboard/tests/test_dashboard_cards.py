@@ -103,19 +103,22 @@ class InTreeCardsTests(_Staff):
         ):
             self.assertIn(f'data-card="{marker}"', html)
 
-    def test_list_landings_carry_their_cards(self):
-        self.assertIn(
-            'data-card="inventory:Stockout forecast"',
-            self.client.get('/dashboard/products/').content.decode(),
+    def test_a_list_landing_carries_a_cards_number_as_one_line(self):
+        # A list is the job on its page (v0.246.0): a card with a number is one
+        # linked line above it, and one with nothing to report is left out.
+        from djmoney.money import Money
+
+        from plugins.installed.catalog.models import Product
+
+        Product.objects.create(name='Bare', slug='bare', price=Money(5, 'USD'), status='active')
+        products = self.client.get('/dashboard/products/').content.decode()
+        self.assertIn('data-card="core:Content audit"', products)
+        self.assertNotIn('data-card="inventory:Stockout forecast"', products)
+        self.assertNotIn('class="card dash-card"', products)
+        self.assertNotIn(
+            'class="card dash-card"', self.client.get('/dashboard/customers/').content.decode()
         )
-        self.assertIn(
-            'data-card="core:Content audit"',
-            self.client.get('/dashboard/products/').content.decode(),
-        )
-        self.assertIn(
-            'data-card="loyalty_points:Loyalty points"',
-            self.client.get('/dashboard/customers/').content.decode(),
-        )
+        # A section's overview still shows every card whole.
         self.assertIn(
             'data-card="post_purchase:NPS"',
             self.client.get('/dashboard/analytics/').content.decode(),
