@@ -115,7 +115,9 @@ class OrderRowTests(TodayCase):
         self.assertEqual(self.listed('orders.to_ship'), {order.order_number})
 
     def test_goods_paid_back_instead_of_sent_are_not_to_ship(self):
+        from plugins.installed.orders.exchange import UNPAID_NOTE
         from plugins.installed.orders.models import Refund
+        from plugins.installed.orders.refunds import ReturnRequest
 
         def half_sent(refund):
             order = self.order(
@@ -129,7 +131,17 @@ class OrderRowTests(TodayCase):
 
         half_sent(10)  # the unit left behind was paid back
         goodwill = half_sent(3)
-        self.assertEqual(self.listed('orders.to_ship'), {goodwill.order_number})
+        # The unit that was sent came back; the other one is still owed.
+        returned = half_sent(10)
+        ReturnRequest.objects.create(
+            order=returned, state='refunded', refund=returned.refunds.get()
+        )
+        unpaid_exchange = half_sent(10)
+        unpaid_exchange.refunds.update(notes=UNPAID_NOTE.format(rma='RMA-1'))
+        self.assertEqual(
+            self.listed('orders.to_ship'),
+            {o.order_number for o in (goodwill, returned, unpaid_exchange)},
+        )
 
     def test_payments_to_confirm(self):
         wanted = {

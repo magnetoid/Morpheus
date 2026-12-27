@@ -6,7 +6,8 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from django.db.models import DecimalField, Exists, F, OuterRef, Q, Subquery, Sum
+from django.db.models import DecimalField, Exists, F, OuterRef, Q, Subquery, Sum, Value
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 #: A cancelled order whose money was kept is asked about for this long.
@@ -14,6 +15,11 @@ REFUND_DUE_DAYS = 30
 
 _OPEN = ('pending', 'confirmed', 'processing', 'partially_fulfilled')
 _MONEY_IN = ('paid', 'authorized', 'partially_refunded')
+
+
+#: A refund that is not a return's: the return names its own, and the one made for an
+#: exchange nobody paid carries only its number (``exchange.UNPAID_NOTE``).
+_NOT_A_RETURN = Q(returns__isnull=True) & ~Q(notes__startswith='RMA ')
 
 
 def _open_line():
@@ -35,15 +41,14 @@ def _open_line():
     )
 
 
-def _paid_back():
-    """An order's processed refunds, None without one."""
+def _paid_back(*only):
+    """An order's processed refunds (narrowed by ``only``), 0 without one."""
     from plugins.installed.orders.models import Refund
 
-    paid = Refund.objects.filter(order=OuterRef('pk'), is_processed=True).order_by()
-    return Subquery(
-        paid.values('order').annotate(s=Sum('amount')).values('s'),
-        output_field=DecimalField(max_digits=16, decimal_places=2),
-    )
+    paid = Refund.objects.filter(*only, order=OuterRef('pk'), is_processed=True).order_by()
+    money = DecimalField(max_digits=16, decimal_places=2)
+    total = Subquery(paid.values('order').annotate(s=Sum('amount')).values('s'))
+    return Coalesce(total, Value(0), output_field=money)
 
 
 def to_ship(qs):
@@ -51,7 +56,8 @@ def to_ship(qs):
     account. A bank transfer waits for its money first (``payment_to_confirm``), and an
     order staff marked fulfilled is done, whatever its parcels say. One on a company
     account keeps its mark whatever way to pay is tried later. What was left out of a
-    parcel and paid back instead (Issue refund, ``cancellation``) is not sent any more."""
+    parcel and paid back instead (Issue refund, ``cancellation``) is not sent any more; a
+    return's refund is for goods that did leave, so it settles nothing here."""
     from plugins.installed.orders.offline import offline_gateways
 
     later = [slug for slug in offline_gateways() if slug != 'manual']
@@ -71,7 +77,7 @@ def to_ship(qs):
             status__in=_OPEN,
         )
         .annotate(
-            _paid_back=_paid_back(),
+            _paid_back=_paid_back(_NOT_A_RETURN),
             _unsent=Subquery(unsent, output_field=money),
         )
         .exclude(
@@ -102,7 +108,7 @@ def refund_due(qs):
             total__gt=0,
         )
         .annotate(_paid_back=_paid_back())
-        .filter(Q(_paid_back__isnull=True) | Q(_paid_back__lt=F('total')))
+        .filter(_paid_back__lt=F('total'))
     )
 
 
