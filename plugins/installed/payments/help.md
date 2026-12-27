@@ -28,7 +28,7 @@ Cards are charged at checkout, or held and charged with the first parcel, with t
 
 A wallet order is placed only for the total the wallet showed; a declined one finishes on the payment page. A cart with a download uses the checkout form while the digital-content acknowledgement is on. Apple Pay also needs your domain registered with Stripe.
 
-Stripe writes the installments message and names the lenders switched on in your Stripe account. A product sold by quote shows none.
+Stripe writes the installments message and names the lenders in your Stripe account. A product sold by quote shows none.
 
 Cash on delivery is offered only when everything in the cart ships.
 
@@ -36,4 +36,4 @@ Only Stripe and PayPal refunds move money; for other orders the refund becomes s
 
 A held payment cannot be marked paid or refunded until it is charged; cancelling the order gives it back. An order with a download is charged at checkout. After a declined card the customer can be emailed a link to try again (off by default).
 
-The fraud score only informs you; it holds no order.
+The fraud score holds no order.

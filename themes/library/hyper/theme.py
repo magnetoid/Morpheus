@@ -66,7 +66,7 @@ class HyperTheme(MorpheusTheme):
         properties = {
             'tagline': _text(
                 'Tagline under the logo in the footer',
-                'Hyperbaric chambers, light panels, PEMF and hydrogen water equipment, sold by quote.',
+                'Hyperbaric chambers, light panels, PEMF and hydrogen water equipment.',
             ),
             'whatsapp_number': _text('WhatsApp number in the header and footer (empty hides it)'),
             'hero_headline': _text(

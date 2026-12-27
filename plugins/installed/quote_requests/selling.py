@@ -1,7 +1,8 @@
 """Which products are sold by quote (v0.228.0).
 
 A product is sold by quote when the merchant marked it, or when the store sells everything
-by quote (``sell_by_quote = 'all'``). A service is never: it has its own booking flow. Price
+by quote (``sell_by_quote = 'all'``); ``'none'`` sells every product at its price and keeps
+the marks for later. A service is never: it has its own booking flow. Price
 never decides it, because a variable product stores 0 on the product itself.
 """
 
@@ -13,7 +14,7 @@ def _mode() -> str:
 
     plugin = app_registry.get('quote_requests')
     mode = plugin.get_config_value('sell_by_quote', 'marked') if plugin else 'marked'
-    return mode if mode in ('marked', 'all') else 'marked'
+    return mode if mode in ('marked', 'all', 'none') else 'marked'
 
 
 def sold_by_quote(product_id) -> bool:
@@ -28,8 +29,8 @@ def sold_by_quote(product_id) -> bool:
         return False
     if row is None or row == 'service':
         return False
-    if _mode() == 'all':
-        return True
+    if _mode() != 'marked':
+        return _mode() == 'all'
     return QuoteProduct.objects.filter(product_id=product_id).exists()
 
 
@@ -37,8 +38,8 @@ def all_sold_by_quote() -> dict:
     """Every product sold by quote, for a feed: {'all': bool, 'ids': [pk, ...]}."""
     from plugins.installed.quote_requests.models import QuoteProduct
 
-    if _mode() == 'all':
-        return {'all': True, 'ids': []}
+    if _mode() != 'marked':
+        return {'all': _mode() == 'all', 'ids': []}
     return {'all': False, 'ids': list(QuoteProduct.objects.values_list('product_id', flat=True))}
 
 
@@ -55,6 +56,8 @@ def quote_products(limit: int = 200, include: str = '') -> list[tuple[str, str]]
     from plugins.installed.quote_requests.models import QuoteProduct
 
     products = Product.objects.shoppable()
+    if _mode() == 'none':
+        return []
     if _mode() != 'all':
         products = products.filter(pk__in=QuoteProduct.objects.values('product_id'))
     rows = [

@@ -177,9 +177,10 @@ class QuoteRequestsPlugin(Plugin):
                     'title': 'Products sold by quote',
                     'description': (
                         'marked: only the products you mark "Sold by quote" on their page. '
-                        'all: every product but bookable services.'
+                        'all: every product but bookable services. none: no product; each '
+                        'one shows its price and the cart button, and the marks are kept.'
                     ),
-                    'enum': ['marked', 'all'],
+                    'enum': ['marked', 'all', 'none'],
                     'default': 'marked',
                 },
                 'show_prices': {

@@ -22,7 +22,8 @@ surfaced in **Dashboard → Settings → Version & updates**.
 - Payments: a product page and the cart can show Stripe's own message about paying in installments (Klarna, Affirm, Afterpay). Stripe writes the figures and the terms and names the lenders switched on in your Stripe account. Off by default: Settings, Payment gateways.
 - A product sold by quote shows no such message, and choosing a free edition takes it away.
 - Quote requests: a new setting, Show a guide price, puts the price you keep on a product sold by quote on its page and in listings as "Guide price", with the quote form; it still cannot be bought from the cart. Off by default.
-- While that is off, the price stays with the store: llms.txt, the text pages for AI tools, the public API, REST, price filters, wishlists, affiliate widgets, title patterns and the analytics data no longer name it.
+- Quote requests: "Products sold by quote" can be set to none, so every product shows its price and a cart button, and the products you marked stay marked for later.
+- While a guide price is off, the price stays with the store: llms.txt, the text pages for AI tools, the public API, REST, price filters, wishlists, affiliate widgets, title patterns and the analytics data no longer name it.
 - Hyper theme: a product sold by quote says "Price on request", or its guide price, never "Coming soon", and links in a product's description look like links.
 
 ## v0.242.0 — 2026-12-26

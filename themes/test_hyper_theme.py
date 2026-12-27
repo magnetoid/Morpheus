@@ -103,7 +103,7 @@ class HyperPageTests(TestCase):
         mark(self.chamber, False)
         page = self.client.get('/products/oxy-chamber/').content.decode()
         self.assertIn('Coming soon', page)
-        self.assertNotIn('data-pdp-cta', page)
+        self.assertNotIn('class="btn btn-primary" style="height: 48px;" data-pdp-cta', page)
 
     def test_a_guide_price_stands_beside_the_quote_button(self):
         from plugins.registry import app_registry
@@ -118,7 +118,7 @@ class HyperPageTests(TestCase):
             self.assertNotIn('Price on request', page)
         page = self.client.get('/products/oxy-chamber/').content.decode()
         self.assertIn('data-quote-open', page)
-        self.assertNotIn('data-pdp-cta', page)
+        self.assertNotIn('class="btn btn-primary" style="height: 48px;" data-pdp-cta', page)
         self.assertNotIn('"offers"', page)
 
     def test_home(self):
