@@ -25,8 +25,12 @@ register = template.Library()
 def dynamic_blocks_for(context, slot, request=None, product=None):
     """Resolve enabled DynamicBlocks for ``slot`` into render-ready rows."""
     try:
-        from plugins.installed.dynamics.models import DynamicBlock
-        from plugins.installed.dynamics.services import reason_label, recommend, see_all_url
+        from plugins.installed.dynamics.services import (
+            enabled_blocks,
+            reason_label,
+            recommend,
+            see_all_url,
+        )
     except Exception:  # noqa: BLE001 — plugin mid-teardown
         return []
 
@@ -35,7 +39,7 @@ def dynamic_blocks_for(context, slot, request=None, product=None):
 
     out = []
     try:
-        blocks = DynamicBlock.objects.filter(slot=slot, enabled=True).prefetch_related('categories')
+        blocks = enabled_blocks(slot=slot)
     except Exception:  # noqa: BLE001
         return []
 

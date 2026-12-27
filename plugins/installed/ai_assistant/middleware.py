@@ -9,6 +9,7 @@ import logging
 from dataclasses import dataclass, field
 
 from django.db import DatabaseError
+from django.utils.functional import SimpleLazyObject
 
 logger = logging.getLogger('morpheus.ai.context')
 
@@ -40,7 +41,9 @@ class AIContextMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        request.ai_context = self._build_context(request)
+        # Built when something reads it: building it reads `request.user`, which
+        # loads the session and the account on every request that has a cookie.
+        request.ai_context = SimpleLazyObject(lambda: self._build_context(request))
         return self.get_response(request)
 
     def _resolve_agent_token(self, request) -> str | None:

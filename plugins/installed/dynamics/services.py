@@ -42,6 +42,32 @@ PAID_ORDER_STATUSES = ('confirmed', 'processing', 'fulfilled', 'shipped', 'deliv
 # ---------------------------------------------------------------------------
 
 
+def enabled_blocks(*, slot: str | None = None, surface: str | None = None) -> list:
+    """The enabled blocks of one slot (or one surface), in their own order.
+
+    A page asks once per slot it renders, four to six times; inside a request the
+    enabled blocks are read once and each slot takes its own. Outside a request
+    (a task, a test calling the tag directly) each call reads.
+    """
+    from core.errors.context import current_request
+    from plugins.installed.dynamics.models import DynamicBlock
+
+    request = current_request.get()
+    if request is None:
+        rows = DynamicBlock.objects.filter(enabled=True).prefetch_related('categories')
+        rows = rows.filter(slot=slot) if slot is not None else rows.filter(surface=surface)
+        rows = list(rows)
+    else:
+        every = getattr(request, '_morph_dynamic_blocks', None)
+        if every is None:
+            every = list(DynamicBlock.objects.filter(enabled=True).prefetch_related('categories'))
+            request._morph_dynamic_blocks = every
+        rows = [b for b in every if (b.slot == slot if slot is not None else b.surface == surface)]
+    if slot is None:
+        rows.sort(key=lambda b: b.sort_order)
+    return rows
+
+
 def recommend(block, *, request=None, customer=None, context_product=None) -> list:
     """Return up to ``block.limit`` products for ``block``.
 

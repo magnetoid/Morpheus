@@ -110,7 +110,7 @@ def _store_setting(field: str) -> str:
     try:
         from core.models import StoreSettings
 
-        value = str(getattr(StoreSettings.objects.first(), field, '') or '').strip()
+        value = str(getattr(StoreSettings.current(), field, '') or '').strip()
         default = StoreSettings._meta.get_field(field).default
         return '' if value == default else value
     except Exception:  # noqa: BLE001 — no row or no table
@@ -129,7 +129,7 @@ def _store_logo() -> str:
     try:
         from core.models import StoreSettings
 
-        logo = getattr(StoreSettings.objects.first(), 'logo', None)
+        logo = getattr(StoreSettings.current(), 'logo', None)
         return absolutize(logo.url) if logo else ''
     except Exception:  # noqa: BLE001 — no row, no table or no file
         return ''

@@ -12,6 +12,7 @@ without pulling in everything else.
 
 from __future__ import annotations
 
+import contextlib
 import html as _html
 import json
 import logging
@@ -163,16 +164,28 @@ def site_settings():
     Falls back to an unsaved in-memory instance so a fresh or unmigrated
     install still renders.
     """
+    from core.errors.context import current_request
     from plugins.installed.seo.models import SiteSeoSettings
 
+    # Kept on the request being served (never across requests, for the reasons
+    # above): one head asked six to eight times. A save or delete of the row in
+    # this request drops the copy (seo/signals.py).
+    request = current_request.get()
+    kept = getattr(request, '_morph_seo_site_settings', None) if request is not None else None
+    if kept is not None:
+        return kept
     try:
         row = SiteSeoSettings.objects.order_by('pk').first()
     except Exception:  # noqa: BLE001 — unmigrated DB during a deploy
         return SiteSeoSettings(organization_name='')
-    return row or SiteSeoSettings(
+    row = row or SiteSeoSettings(
         organization_name='',
         twitter_card_default='summary_large_image',
     )
+    if request is not None:
+        with contextlib.suppress(AttributeError):
+            request._morph_seo_site_settings = row
+    return row
 
 
 def _seo_plugin_cfg() -> dict:

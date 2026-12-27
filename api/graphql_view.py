@@ -251,7 +251,6 @@ class MorpheusGraphQLView(GraphQLView):
         }
 
         try:
-            from graphql import parse
             from graphql.language.ast import (
                 FieldNode,
                 IntValueNode,
@@ -259,7 +258,11 @@ class MorpheusGraphQLView(GraphQLView):
                 VariableNode,
             )
 
-            document = parse(query_str)
+            from api.parsing import parsed_document
+
+            document = parsed_document(query_str) if isinstance(query_str, str) else None
+            if document is None:
+                return []
         except Exception:  # noqa: BLE001 — strawberry will surface the canonical error
             return []
 
@@ -323,8 +326,6 @@ class MorpheusGraphQLView(GraphQLView):
         Bearer-authenticated clients hit ``__schema`` / ``__type`` — they
         need it to generate typed clients from the live schema.
         """
-        from graphql import parse
-
         query = data.get('query')
         if not query:
             return
@@ -337,10 +338,11 @@ class MorpheusGraphQLView(GraphQLView):
             and getattr(settings, 'GRAPHQL_DISABLE_INTROSPECTION_IN_PROD', True)
         )
 
-        try:
-            document = parse(query)
-        except Exception as e:  # noqa: BLE001 — let strawberry produce the canonical error
-            logger.debug('Query parse failed in pre-validation: %s', e)
+        from api.parsing import parsed_document
+
+        document = parsed_document(query) if isinstance(query, str) else None
+        if document is None:  # let strawberry produce the canonical error
+            logger.debug('Query parse failed in pre-validation')
             return
 
         max_fields = getattr(settings, 'GRAPHQL_MAX_FIELDS', 2500)

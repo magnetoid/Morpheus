@@ -204,7 +204,7 @@ def _store_country() -> str:
     try:
         from core.models import StoreSettings
 
-        store = StoreSettings.objects.first()
+        store = StoreSettings.current()
         return (getattr(store, 'country', '') or '').strip().upper()[:2]
     except Exception:  # noqa: BLE001 — unmigrated DB during a deploy
         return ''

@@ -577,7 +577,7 @@ def _store_description() -> str:
     try:
         from core.models import StoreSettings
 
-        store = StoreSettings.objects.first()
+        store = StoreSettings.current()
         return strip_html(getattr(store, 'meta_description', '') or '')[:320]
     except Exception:  # noqa: BLE001 — unmigrated DB during boot
         return ''

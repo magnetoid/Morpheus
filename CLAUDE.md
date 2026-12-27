@@ -2498,6 +2498,19 @@ part whole. Guarded by `shipping/tests/test_organization_shipping.py`,
 `seo/tests/test_schema_editor.py`, `test_article_markup.py`, `test_sitemap_images.py` and
 `booking_marketplace/tests/test_listing_claims.py`.
 
+**Convention — what a request asks twice, it keeps on the request (v0.243.1).** A value several readers need in one
+request is read once and kept on the request `core.errors.context.current_request` names (never in a module, never
+across requests): the settings row (`StoreSettings.current()`, never `objects.first()`), seo's `site_settings()`, the
+tracking settings, the role enforcement mode (kept beside the settings dict it was read from, so a save in the same
+request is seen), `translatable_specs()`, the enabled dynamic blocks (`dynamics.services.enabled_blocks`). Outside a
+request every call reads, so a test that calls a helper directly sees no memo. An app's settings read opens a savepoint
+only inside a transaction (`plugins.base._in_transaction`): outside one it was a BEGIN and a COMMIT beside each SELECT.
+`fire()` works out who will read a payload (a matching webhook endpoint, the outbox) before it serialises it. The rate
+limiter counts with one `incr`. A GraphQL text is parsed once (`api/parsing.py`), and only a short one is kept. Measure
+before and after with a statement spy (`connection.execute_wrapper`): `request_started` empties Django's query log, so
+`CaptureQueriesContext` around a test-client request counts nothing useful once a middleware resets it. Guarded by
+`core/tests/test_hot_paths.py` and each app's own (`seo`, `markets`, `tracking`, `dynamics`, `ai_assistant`).
+
 **Convention — a visit's country is one function, and no address leaves the store (v0.231.0).** `core/geo.py:country(request)`
 answers for analytics, the sale-country rule and markets: Cloudflare's `CF-IPCountry` (not `XX` or `T1`), else the
 visitor's address (`core.ratelimit.client_ip_address`, public addresses only) looked up in DB-IP's free country file at

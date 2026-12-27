@@ -31,6 +31,7 @@ its own language always (`source_language`, `translatable_into`).
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import re
 from collections import defaultdict
@@ -188,8 +189,14 @@ def translatable_specs() -> list[dict]:
     A disabled app's handler is skipped by the hook bus, so its content leaves
     the registry with it.
     """
+    from core.errors.context import current_request
     from core.hooks import MorpheusEvents, hook_registry
 
+    # Once per request: a page head asks three to seven times.
+    request = current_request.get()
+    kept = getattr(request, '_morph_i18n_specs', None) if request is not None else None
+    if kept is not None:
+        return list(kept)
     try:
         value = hook_registry.filter(MorpheusEvents.TRANSLATABLE_CONTENT, [])
     except Exception:  # noqa: BLE001 — a bad answer must not break a page
@@ -205,6 +212,9 @@ def translatable_specs() -> list[dict]:
             continue
         seen.add(key)
         specs.append(spec)
+    if request is not None:
+        with contextlib.suppress(AttributeError):
+            request._morph_i18n_specs = list(specs)
     return specs
 
 

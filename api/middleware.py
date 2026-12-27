@@ -22,12 +22,12 @@ def _cacheable_query(query: str) -> bool:
     """True iff `query` is a pure query whose top-level fields are all public
     catalog reads. Parse-based (not substring) so it can't be fooled, and
     fail-closed: any parse error or non-query operation → not cacheable."""
-    try:
-        from graphql import parse
-        from graphql.language.ast import FieldNode, OperationDefinitionNode
+    from graphql.language.ast import FieldNode, OperationDefinitionNode
 
-        document = parse(query)
-    except Exception:  # noqa: BLE001 — unparseable → let Strawberry report it, don't cache
+    from api.parsing import parsed_document
+
+    document = parsed_document(query) if isinstance(query, str) else None
+    if document is None:  # unparseable → let Strawberry report it, don't cache
         return False
     saw_operation = False
     for definition in document.definitions:

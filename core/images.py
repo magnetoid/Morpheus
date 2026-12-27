@@ -149,7 +149,12 @@ def configured_display_settings() -> dict | None:
     cfg = _raw_config()
     if not any(cfg.get(k) for k in ('image_aspect_ratio', 'image_fit')):
         return None
-    return display_settings()
+    # From the dict just read: `display_settings()` read the settings twice more.
+    key = str(cfg.get('image_aspect_ratio', DEFAULT_ASPECT_RATIO) or '').strip().lower()
+    key = key if key in ASPECT_RATIOS else DEFAULT_ASPECT_RATIO
+    fit = str(cfg.get('image_fit', DEFAULT_FIT) or '').strip().lower()
+    fit = fit if fit in FIT_MODES else DEFAULT_FIT
+    return {'key': key, 'ratio': ASPECT_RATIOS[key][0], 'label': ASPECT_RATIOS[key][1], 'fit': fit}
 
 
 def display_settings() -> dict:

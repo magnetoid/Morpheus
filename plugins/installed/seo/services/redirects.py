@@ -183,7 +183,17 @@ def _match(path: str, rules: dict) -> tuple[str, int] | None:
     return None
 
 
-def resolve_redirect(path: str) -> tuple[str, int] | None:
+def redirect_rules() -> dict | None:
+    """The compiled rules, for a caller that resolves more than one path with
+    them (a language-prefixed request tries two). None when they cannot be read."""
+    try:
+        return _rules()
+    except Exception as e:  # noqa: BLE001 — an unmigrated DB during a deploy
+        logger.debug('seo: redirect rules unavailable: %s', e)
+        return None
+
+
+def resolve_redirect(path: str, rules: dict | None = None) -> tuple[str, int] | None:
     """``(target_path, status_code)`` for ``path``, or None.
 
     A 410 rule returns ``('', 410)`` — there is no target; the middleware
@@ -192,11 +202,10 @@ def resolve_redirect(path: str) -> tuple[str, int] | None:
     path = normalise_path(path)
     if not path:
         return None
-    try:
-        rules = _rules()
-    except Exception as e:  # noqa: BLE001 — an unmigrated DB during a deploy
-        logger.debug('seo: redirect rules unavailable: %s', e)
-        return None
+    if rules is None:
+        rules = redirect_rules()
+        if rules is None:
+            return None
     hit = _match(path, rules)
     if hit is None:
         return None

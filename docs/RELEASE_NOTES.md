@@ -15,6 +15,15 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.243.1 — 2026-12-27
+
+**A page asks the database and the cache less often**
+
+- A storefront or dashboard page ran the same reads several times: the store settings, the SEO settings, the tracking settings, the sales channel, the role mode, the dynamic product blocks. Each is now read once per page. In our test store the home page went from 56 database statements to 34, a category page from 53 to 31, a product page from 154 to 123 and the cart from 27 to 13.
+- Reading an app's settings no longer opens and closes a transaction around its one query.
+- An event with no webhook listening is no longer packed for sending, the visitor rate limit makes one cache call where it made two, and a GraphQL query's text is parsed once.
+- Nothing changes in what a page shows or what a setting does.
+
 ## v0.243.0 — 2026-12-26
 
 **Installments beside the price**

@@ -38,17 +38,11 @@ def provide(value, surface: str = '', request=None, limit: int = 12, **kwargs):
 
 
 def _provide(value, *, surface: str, request, limit: int):
-    from plugins.installed.dynamics.models import DynamicBlock
-    from plugins.installed.dynamics.services import recommend
+    from plugins.installed.dynamics.services import enabled_blocks, recommend
 
     if not surface:
         return value
-    block = (
-        DynamicBlock.objects.filter(surface=surface, enabled=True)
-        .order_by('sort_order')
-        .prefetch_related('categories')
-        .first()
-    )
+    block = next(iter(enabled_blocks(surface=surface)), None)
     if block is None:
         return value
 

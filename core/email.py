@@ -52,7 +52,7 @@ def smtp_configured() -> bool:
     if getattr(settings, 'EMAIL_HOST', ''):
         return True
     try:
-        row = StoreSettings.objects.first()
+        row = StoreSettings.current()
     except Exception:  # noqa: BLE001 — no table yet (fresh install)
         return False
     return bool(row and row.smtp_host)

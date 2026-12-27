@@ -72,11 +72,16 @@ class SeoRedirectMiddleware:
         """The redirect/gone response for ``path``, or None to let the view run."""
         prefix, bare_path = _split_language_prefix(path)
         from plugins.installed.seo.services import resolve_redirect
+        from plugins.installed.seo.services.redirects import redirect_rules
 
-        match = resolve_redirect(bare_path)
+        # Fetched once: a prefixed path used to read the cached rules twice.
+        rules = redirect_rules() if prefix else None
+        if prefix and rules is None:
+            return None
+        match = resolve_redirect(bare_path, rules)
         if match is None and prefix:
             # A merchant may have stored the language-prefixed form by hand.
-            match = resolve_redirect(path)
+            match = resolve_redirect(path, rules)
         if match is None:
             return None
 

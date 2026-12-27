@@ -45,14 +45,14 @@ def resolve_market(request) -> Market | None:  # noqa: F821
             return m
 
     country = _country_from_request(request)
+    # One read for both answers. No DB-side JSON containment, so the country is
+    # matched in Python; the list of active markets is small.
+    markets = list(Market.objects.filter(is_active=True))
     if country:
-        # No DB-side JSON containment so we filter in Python — list of
-        # active markets is small (single-digit / low-tens).
-        for m in Market.objects.filter(is_active=True):
+        for m in markets:
             if country in m.country_set:
                 return m
-
-    return Market.objects.filter(is_active=True, is_default=True).first()
+    return next((m for m in markets if m.is_default), None)
 
 
 _UNRESOLVED = object()
