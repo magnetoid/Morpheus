@@ -45,10 +45,21 @@ class NavSection:
     always: bool = False  # listed even when no app contributes to it
     avatar: str = ''  # static path drawn instead of the icon
     centered: bool = False  # the tab strip is centred (Linda's, like her chat)
+    listed: bool = True  # False: it has pages and tabs, and no line in the menu
 
 
 SECTIONS: tuple[NavSection, ...] = (
     NavSection('home', 'Home', 'home', '/dashboard/', always=True),
+    NavSection('orders', 'Orders', 'shopping-bag', '/dashboard/orders/', cards=True, always=True),
+    NavSection('products', 'Products', 'package', '/dashboard/products/', cards=True, always=True),
+    NavSection('customers', 'Customers', 'users', '/dashboard/customers/', cards=True, always=True),
+    NavSection('marketing', 'Marketing', 'megaphone', '/dashboard/marketing/', cards=True),
+    NavSection('content', 'Content', 'book-open'),
+    NavSection(
+        'analytics', 'Analytics', 'bar-chart-3', '/dashboard/analytics/', cards=True, always=True
+    ),
+    # Linda has her pages and their tabs, and no line in the menu (owner,
+    # 2026-12-27): she is the button in the top bar and the one on every page.
     NavSection(
         'ai',
         'Linda',
@@ -57,27 +68,24 @@ SECTIONS: tuple[NavSection, ...] = (
         always=True,
         avatar='assistant/linda-avatar.jpg',
         centered=True,
+        listed=False,
     ),
-    NavSection('orders', 'Orders', 'shopping-bag', '/dashboard/orders/', cards=True, always=True),
-    NavSection('products', 'Products', 'package', '/dashboard/products/', cards=True, always=True),
-    NavSection('customers', 'Customers', 'users', '/dashboard/customers/', cards=True, always=True),
-    # The whole CRM next to the customers it works on (owner's ask, 2026-10-14);
-    # listed only while the crm app is on.
-    NavSection('crm', 'CRM', 'users-round'),
-    # Vendors and affiliates right after the people who buy (owner's ask,
-    # 2026-10-10); each shows only on a store running its app.
-    NavSection('vendors', 'Vendors', 'store'),
-    NavSection('affiliates', 'Affiliates', 'link'),
-    NavSection('marketing', 'Marketing', 'megaphone', '/dashboard/marketing/', cards=True),
-    NavSection('channels', 'Sales channels', 'radio-tower'),
-    NavSection('content', 'Content', 'book-open'),
-    NavSection(
-        'analytics', 'Analytics', 'bar-chart-3', '/dashboard/analytics/', cards=True, always=True
-    ),
-    NavSection('seo', 'SEO', 'search'),
 )
 
 _SECTION_BY_KEY = {s.key: s for s in SECTIONS}
+
+# Sections that were menu entries of their own until v0.244.0. The menu is the
+# merchant's jobs now (owner, 2026-12-27), so each is one tab of the section its
+# work belongs to, with its pages as that tab's sub-tabs. An app keeps saying
+# `section='seo'`: the name it files under is unchanged, only where it shows.
+SECTION_MERGES: dict[str, tuple[str, str, str]] = {
+    # filed as: (section, the tab its pages share, icon)
+    'crm': ('customers', 'CRM', 'users-round'),
+    'vendors': ('products', 'Vendors', 'store'),
+    'channels': ('marketing', 'Sales channels', 'radio-tower'),
+    'seo': ('marketing', 'SEO', 'search'),
+    'affiliates': ('marketing', 'Affiliates', 'link'),
+}
 
 # Keys apps used before the hubs (v0.81.0). Kept so an app written against an
 # older Morpheus lands in the right section instead of nowhere.
@@ -91,15 +99,33 @@ SECTION_ALIASES = {
 }
 
 
+def filed_key(raw: str) -> str | None:
+    """The name a page or card is filed under, as its app wrote it (aliases
+    resolved): a menu section or one merged into a section. None for neither."""
+    key = SECTION_ALIASES.get(raw or '', raw or '')
+    return key if key in _SECTION_BY_KEY or key in SECTION_MERGES else None
+
+
 def section(key: str) -> NavSection | None:
+    """The section ``key`` names. A merged name answers as its own tab: its
+    label and icon, no landing of its own (its first page is)."""
+    if key in SECTION_MERGES:
+        _, label, icon = SECTION_MERGES[key]
+        return NavSection(key, label, icon)
     return _SECTION_BY_KEY.get(key)
 
 
 def main_section_key(raw: str) -> str | None:
-    """The sidebar section a ``DashboardPage``/``DashboardCard`` section names,
+    """The menu section a ``DashboardPage``/``DashboardCard`` section lands in,
     or None when it names none (then only the Apps catalogue lists it)."""
-    key = SECTION_ALIASES.get(raw or '', raw or '')
-    return key if key in _SECTION_BY_KEY else None
+    key = filed_key(raw)
+    return SECTION_MERGES[key][0] if key in SECTION_MERGES else key
+
+
+def merged_group(raw: str) -> str:
+    """The tab a merged section's pages share in their new section, or ''."""
+    key = filed_key(raw)
+    return SECTION_MERGES[key][1] if key in SECTION_MERGES else ''
 
 
 def card_section_keys() -> tuple[str, ...]:
@@ -254,6 +280,7 @@ class Tab:
     badge: str = ''
     hint: str = ''
     app: str = ''  # a shell tab's app (CoreTab.app); contributed pages use `plugin`
+    filed: str = ''  # the section name its owner wrote (`filed_key`), before any merge
 
 
 @dataclass
@@ -326,15 +353,16 @@ def tabs(user=None) -> list[Tab]:
 
     out = [
         Tab(
-            t.section,
+            main_section_key(t.section) or t.section,
             t.label,
             t.url,
             t.order,
             t.icon,
             t.nav,
             badge=t.badge,
-            group=t.group,
+            group=merged_group(t.section) or t.group,
             app=t.app,
+            filed=filed_key(t.section) or t.section,
         )
         for t in CORE_TABS
         if not t.superuser or _is_superuser(user)
@@ -355,11 +383,16 @@ def tabs(user=None) -> list[Tab]:
                 page.nav,
                 plugin=page.plugin,
                 slug=page.slug,
-                group=getattr(page, 'group', '') or '',
+                # A merged section's pages share one tab; their own groups (a
+                # channel's catalogue and ads) would be a third level.
+                group=merged_group(page.section) or getattr(page, 'group', '') or '',
                 hint=getattr(page, 'hint', '') or '',
+                filed=filed_key(page.section) or key,
             )
         )
-    out.sort(key=lambda t: (t.order, t.label))
+    # A section's own pages first, then each merged section's, in menu order.
+    merged_at = {k: i for i, k in enumerate(SECTION_MERGES, start=1)}
+    out.sort(key=lambda t: (merged_at.get(t.filed, 0), t.order, t.label))
     return out
 
 
@@ -574,31 +607,6 @@ def tab_strip(section_tabs: list[Tab], current: Tab | None, badges: dict) -> tup
     return items, subtabs
 
 
-def sidebar_children(section_tabs: list[Tab], current: Tab | None, badges: dict) -> list[dict]:
-    """A section's pages for its sidebar group: the tab strip's pages, a group's
-    members under its heading, so the menu and the tabs never disagree."""
-    groups: dict[str, list[Tab]] = {}
-    for tab in section_tabs:
-        if tab.group:
-            groups.setdefault(tab.group, []).append(tab)
-    out: list[dict] = []
-    seen: set[str] = set()
-    in_group = False
-    for tab in section_tabs:
-        members = groups.get(tab.group) if tab.group else None
-        if not members or len(members) == 1:
-            if in_group:  # a page of its own must not read as the group's
-                out.append({'divider': True})
-                in_group = False
-            out.append(_tab_entry(tab, current, badges))
-        elif tab.group not in seen:
-            seen.add(tab.group)
-            out.append({'heading': tab.group})
-            out.extend(_tab_entry(m, current, badges) for m in members)
-            in_group = True
-    return out
-
-
 def _has_cards(section_key: str) -> bool:
     from plugins.registry import app_registry  # noqa: PLC0415
 
@@ -637,6 +645,8 @@ def build(request) -> dict:
             url = listed[0].url if listed else ''
         if not url:
             continue
+        if not sec.listed:
+            continue
         badge = sum(badges.get(t.badge, 0) for t in listed if t.badge)
         sections.append(
             {
@@ -647,8 +657,6 @@ def build(request) -> dict:
                 'url': url,
                 'active': loc.mode == 'main' and loc.section == sec.key,
                 'badge': badge,
-                # A section with more than one page folds open to them in the sidebar.
-                'children': sidebar_children(listed, loc.tab, badges) if len(listed) > 1 else [],
             }
         )
 
@@ -659,8 +667,19 @@ def build(request) -> dict:
         if len(strip) < 2 and not subtabs:
             strip = []
 
+    linda = _SECTION_BY_KEY['ai']
+    linda_tabs = [t for t in all_tabs if t.section == 'ai' and t.nav == 'main']
     nav = {
         'sections': sections,
+        # Linda's door, drawn in the top bar: her page and what waits there.
+        'linda': {
+            'url': linda.url,
+            'avatar': linda.avatar,
+            'active': loc.mode == 'main' and loc.section == 'ai',
+            'badge': sum(badges.get(t.badge, 0) for t in linda_tabs if t.badge),
+        }
+        if can(url_capability(linda.url))
+        else None,
         'mode': loc.mode,
         'section': loc.section if loc.mode == 'main' else '',
         'section_label': section_label(loc.section) if loc.mode == 'main' else '',
@@ -807,12 +826,12 @@ def _app_area(c: dict) -> str:
     card's section, a settings page's or panel's category, the storefront
     for a blocks-only app, else 'platform'."""
     for page in c['pages']:
-        if page.nav in ('main', 'hidden') and main_section_key(page.section):
-            key = main_section_key(page.section)
+        if page.nav in ('main', 'hidden') and filed_key(page.section):
+            key = filed_key(page.section)
             return 'platform' if key == 'home' else key
     for card in c['cards']:
-        if main_section_key(card.section):
-            return main_section_key(card.section)
+        if filed_key(card.section):
+            return filed_key(card.section)
     cats = [settings_category_key(p.section) for p in c['pages'] if p.nav == 'settings']
     if c['panel'] is not None:
         cats.append(settings_category_key(getattr(c['panel'], 'category', '')))

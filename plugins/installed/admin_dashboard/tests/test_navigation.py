@@ -76,94 +76,37 @@ class SidebarTests(_Staff):
     def test_the_sidebar_is_the_sections_in_order(self):
         sidebar = _SIDEBAR.search(self.html('/dashboard/')).group(0)
         keys = re.findall(r'data-section="([a-z]+)"', sidebar)
-        expected = [s.key for s in navigation.SECTIONS if s.key in keys]
+        expected = [s.key for s in navigation.SECTIONS if s.key in keys and s.listed]
         self.assertEqual(keys[:-1], expected, 'sections out of order')
         self.assertEqual(keys[-1], 'settings')
         # Home through Analytics are always there; SEO, Channels, Content and
         # Vendors are there because their apps are on in this install.
-        for key in ('home', 'ai', 'orders', 'products', 'customers', 'marketing', 'analytics'):
+        for key in ('home', 'orders', 'products', 'customers', 'marketing', 'analytics'):
             self.assertIn(key, keys)
         self.assertLessEqual(len(keys), len(navigation.SECTIONS) + 1)
 
-    def test_a_sections_pages_are_its_sidebar_group(self):
-        # Owner's ask (2026-10-14): the sections fold open to their pages again.
-        # The group is built from the same registry as the tabs, so the menu and
-        # the tabs never disagree; each section's own entry is still one link.
-        sidebar = _SIDEBAR.search(self.html('/dashboard/orders/')).group(0)
-        self.assertEqual(
-            sidebar.count('class="nav-link'), len(re.findall('data-section=', sidebar))
-        )
-        nav = self._nav('/dashboard/orders/')
-        for sec in nav['sections']:
-            listed = [
-                t.url
-                for t in navigation.tabs(get_user_model().objects.get(username='nav-owner'))
-                if t.section == sec['key'] and t.nav == 'main'
-            ]
-            links = [c['url'] for c in sec['children'] if 'url' in c]
-            with self.subTest(section=sec['key']):
-                if len(listed) > 1:
-                    self.assertEqual(sorted(links), sorted(listed))
-                    for url in links:
-                        self.assertIn(f'data-tab="{url}"', sidebar)
-                else:
-                    self.assertEqual(sec['children'], [])
-
-    def test_a_group_reads_as_a_heading_over_its_pages(self):
-        channels = next(s for s in self._nav('/dashboard/')['sections'] if s['key'] == 'channels')
-        at = channels['children'].index({'heading': 'Google'})
-        self.assertEqual(
-            [c['label'] for c in channels['children'][at + 1 : at + 3]],
-            ['Google Shopping', 'Google Ads'],
-        )
-
-    def test_a_page_after_a_group_is_set_apart(self):
-        # A page of its own filed after a group's pages must not read as one of
-        # them (ChatGPT Shopping sat under the Google heading in Channels).
-        owner = get_user_model().objects.get(username='nav-owner')
-        group_of = {t.url: t.group for t in navigation.tabs(owner)}
-        for sec in self._nav('/dashboard/')['sections']:
-            heading = None
-            for c in sec['children']:
-                if 'heading' in c:
-                    heading = c['heading']
-                elif 'divider' in c:
-                    heading = None
-                elif heading is not None:
-                    with self.subTest(section=sec['key'], page=c['label']):
-                        self.assertEqual(group_of.get(c['url']), heading)
-
-    def test_the_section_you_are_in_renders_open(self):
-        sidebar = _SIDEBAR.search(self.html('/dashboard/orders/')).group(0)
-        self.assertRegex(sidebar, r'class="nav-group has-children is-open" data-group="orders"')
-        self.assertRegex(sidebar, r'class="nav-group has-children" data-group="customers"')
-        self.assertIn('aria-controls="nav-sub-orders" aria-expanded="true"', sidebar)
-
-    def test_crm_is_its_own_section_after_customers(self):
-        # Owner's ask (2026-10-14): the whole CRM out of Customers, next to it.
-        keys = [s.key for s in navigation.SECTIONS]
-        self.assertEqual(keys[keys.index('customers') + 1], 'crm')
+    def test_crm_is_a_tab_of_customers(self):
+        # Its own section from 2026-10-14 until the menu became the jobs (v0.244.0).
         nav = self._nav('/dashboard/apps/crm/pipeline/')
-        self.assertEqual(nav['section'], 'crm')
+        self.assertEqual(nav['section'], 'customers')
+        self.assertEqual([t['label'] for t in nav['tabs'] if t['active']], ['CRM'])
         self.assertEqual(
-            [t['label'] for t in nav['tabs']],
+            [t['label'] for t in nav['subtabs']],
             ['Overview', 'Leads', 'Inbox', 'Support chat', 'Pipeline', 'Tasks'],
         )
-        self.assertEqual([t['label'] for t in nav['tabs'] if t['active']], ['Pipeline'])
-        customers = {t.label for t in navigation.tabs() if t.section == 'customers'}
-        self.assertFalse({'Inbox', 'Support chat', 'Pipeline', 'Tasks'} & customers)
+        self.assertEqual([t['label'] for t in nav['subtabs'] if t['active']], ['Pipeline'])
 
-    def test_a_disabled_crm_takes_its_section_with_it(self):
+    def test_a_disabled_crm_takes_its_tab_with_it(self):
         with disabled('crm'):
-            sidebar = _SIDEBAR.search(self.html('/dashboard/')).group(0)
-            self.assertNotIn('data-section="crm"', sidebar)
-        self.assertIn('data-section="crm"', _SIDEBAR.search(self.html('/dashboard/')).group(0))
+            labels = [t['label'] for t in self._nav('/dashboard/customers/')['tabs']]
+            self.assertNotIn('CRM', labels)
+        self.assertIn('CRM', [t['label'] for t in self._nav('/dashboard/customers/')['tabs']])
 
     def test_a_section_with_nothing_in_it_is_not_listed(self):
         with disabled('marketplace'):
-            sidebar = _SIDEBAR.search(self.html('/dashboard/')).group(0)
-            self.assertNotIn('data-section="vendors"', sidebar)
-        self.assertIn('data-section="vendors"', _SIDEBAR.search(self.html('/dashboard/')).group(0))
+            labels = [t['label'] for t in self._nav('/dashboard/products/')['tabs']]
+            self.assertNotIn('Vendors', labels)
+        self.assertIn('Vendors', [t['label'] for t in self._nav('/dashboard/products/')['tabs']])
 
     def test_the_settings_sidebar_is_the_categories(self):
         html = self.html('/dashboard/settings/')
@@ -198,30 +141,24 @@ class WhereAmITests(_Staff):
         active = [t['label'] for t in nav['tabs'] if t['active']]
         self.assertEqual(active, ['All orders'])
 
-    def test_a_group_is_one_tab_with_sub_tabs(self):
+    def test_a_merged_section_is_one_tab_with_sub_tabs(self):
         nav = self._nav('/dashboard/apps/google_shopping/ads/')
-        self.assertEqual(nav['section'], 'channels')
+        self.assertEqual(nav['section'], 'marketing')
         labels = [t['label'] for t in nav['tabs']]
-        self.assertEqual(labels.count('Google'), 1)
+        self.assertEqual(labels.count('Sales channels'), 1)
         self.assertNotIn('Google Ads', labels)  # a sub-tab, not a tab
         self.assertEqual([t['label'] for t in nav['subtabs'] if t['active']], ['Google Ads'])
-        self.assertTrue(next(t for t in nav['tabs'] if t['label'] == 'Google')['active'])
+        self.assertTrue(next(t for t in nav['tabs'] if t['label'] == 'Sales channels')['active'])
 
-    def test_affiliates_is_its_own_section_with_its_pages_as_tabs(self):
-        # Owner's ask (2026-10-10): out of Marketing, next to Vendors.
+    def test_affiliates_is_a_tab_of_marketing(self):
         nav = self._nav('/dashboard/apps/affiliates/programs/')
-        self.assertEqual(nav['section'], 'affiliates')
-        self.assertEqual([t['label'] for t in nav['tabs'] if t['active']], ['Programs'])
-        # CRM sits next to Customers since 2026-10-14; vendors and affiliates follow.
-        keys = [s.key for s in navigation.SECTIONS]
-        self.assertEqual(
-            keys[keys.index('crm') + 1 : keys.index('crm') + 3],
-            ['vendors', 'affiliates'],
-        )
+        self.assertEqual(nav['section'], 'marketing')
+        self.assertEqual([t['label'] for t in nav['tabs'] if t['active']], ['Affiliates'])
+        self.assertEqual([t['label'] for t in nav['subtabs'] if t['active']], ['Programs'])
 
     def test_a_record_below_a_tab_belongs_to_it(self):
         nav = self._nav('/dashboard/marketplace/vendors/3f0c9d2e-0000-4000-8000-000000000001/')
-        self.assertEqual(nav['section'], 'vendors')
+        self.assertEqual(nav['section'], 'products')
         self.assertFalse(nav['tab_root'])
         self.assertEqual([t['label'] for t in nav['tabs'] if t['active']], ['Vendors'])
 
@@ -249,15 +186,16 @@ class WhereAmITests(_Staff):
     def test_the_page_carries_its_place_for_htmx_swaps(self):
         html = self.html('/dashboard/seo/audit/')
         self.assertIn('data-nav-mode="main"', html)
-        self.assertIn('data-nav-section="seo"', html)
+        self.assertIn('data-nav-section="marketing"', html)
         # The current tab too, so the open sidebar group marks its page after a swap.
         self.assertIn('data-nav-tab="/dashboard/seo/audit/"', html)
 
     def test_an_app_page_is_found_at_its_router_path_too(self):
         # /dashboard/apps/seo/audit/ serves the same page as /dashboard/seo/audit/.
         nav = self._nav('/dashboard/apps/seo/audit/')
-        self.assertEqual(nav['section'], 'seo')
-        self.assertEqual([t['label'] for t in nav['tabs'] if t['active']], ['Audit'])
+        self.assertEqual(nav['section'], 'marketing')
+        self.assertEqual([t['label'] for t in nav['tabs'] if t['active']], ['SEO'])
+        self.assertEqual([t['label'] for t in nav['subtabs'] if t['active']], ['Audit'])
 
 
 class TabStripTests(_Staff):

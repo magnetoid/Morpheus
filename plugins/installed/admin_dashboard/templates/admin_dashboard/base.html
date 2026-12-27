@@ -75,33 +75,19 @@
     </a>
     <button id="sidebar-close" class="lg:hidden btn btn-ghost p-1.5"><i data-lucide="x" class="h-4 w-4"></i></button>
   </div>
-  {% comment %}The sidebar is the dashboard's sections, one entry each
-  (admin_dashboard/navigation.py). A section's pages are tabs at the top of
-  the page and fold out of its entry here, both from the same registry
-  (navigation.sidebar_children), so they never disagree; Settings swaps this
-  list for the settings categories. Server-rendered for the first paint; after
-  an htmx swap the active entry, its open group, its current page and the mode
-  come from data-nav-* on #main-content.{% endcomment %}
+  {% comment %}The sidebar is the merchant's jobs, one entry each
+  (admin_dashboard/navigation.py) and nothing folded under them: a section's
+  pages are the tabs at the top of the page. Settings swaps this list for the
+  settings categories. Server-rendered for the first paint; after an htmx swap
+  the active entry and the mode come from data-nav-* on #main-content.{% endcomment %}
   <nav id="nav-main" class="sidebar-nav flex-1 overflow-y-auto px-1.5 py-2" aria-label="Dashboard"{% if dashboard_nav.mode == 'settings' %} style="display:none;"{% endif %}>
     {% for s in dashboard_nav.sections %}
-    <div class="nav-group{% if s.children %} has-children{% endif %}{% if s.children and s.active %} is-open{% endif %}" data-group="{{ s.key }}">
+    <div class="nav-group" data-group="{{ s.key }}">
       <a href="{{ s.url }}" data-section="{{ s.key }}" class="nav-link{% if s.active %} active{% endif %}"{% if s.active %} aria-current="page"{% endif %}>
-        {% if s.avatar %}<img src="{% static s.avatar %}" alt="" class="h-4 w-4" style="border-radius:50%;object-fit:cover;flex-shrink:0;">{% else %}<i data-lucide="{{ s.icon }}" class="h-4 w-4"></i>{% endif %}
+        <i data-lucide="{{ s.icon }}" class="h-4 w-4"></i>
         <span>{{ s.label }}</span>
         {% if s.badge %}<span class="pill pill-warn" style="margin-left:auto;">{{ s.badge|badge_count }}</span>{% endif %}
       </a>
-      {% if s.children %}
-      <button type="button" class="nav-chev-btn" data-nav-toggle aria-controls="nav-sub-{{ s.key }}" aria-expanded="{% if s.active %}true{% else %}false{% endif %}" aria-label="{{ s.label }} pages"><i data-lucide="chevron-down" class="h-3 w-3"></i></button>
-      <div class="nav-children" id="nav-sub-{{ s.key }}">
-        {% for c in s.children %}{% if c.heading %}
-        <div class="nav-subheader">{{ c.heading }}</div>
-        {% elif c.divider %}
-        <div class="nav-subdivider" role="separator"></div>
-        {% else %}
-        <a href="{{ c.url }}" data-tab="{{ c.url }}" class="nav-sublink{% if c.active %} active{% endif %}"><span>{{ c.label }}</span>{% if c.badge %}<span class="pill pill-warn" style="margin-left:auto;">{{ c.badge|badge_count }}</span>{% endif %}</a>
-        {% endif %}{% endfor %}
-      </div>
-      {% endif %}
     </div>
     {% endfor %}
     {% if dashboard_nav.settings %}
@@ -161,6 +147,14 @@
     {# margin-left:auto pushes the account cluster (help, notifications, user menu) flush to the right edge. #}
     <span aria-hidden="true" style="margin-left:auto;"></span>
     {% comment %}The page's Help (DASHBOARD_PAGE_HELP): the help app answers with the guide of the app this page belongs to; with it off, or on a help page, there is none. It sat on a line of its own above every page until v0.204.3, and this place held a gear for Settings, which the sidebar and the account menu also link. The top bar stays put across a boosted swap, so Morph.syncSidebarMode re-reads it from #main-content.{% endcomment %}
+    {% comment %}Linda's door (v0.244.0): she left the menu, which lists the merchant's jobs. Her page, with what waits there.{% endcomment %}
+    {% if dashboard_nav.linda %}
+    <a id="linda-link" href="{{ dashboard_nav.linda.url }}" class="btn btn-ghost" style="gap:.4rem; padding:.3rem .55rem; position:relative;"{% if dashboard_nav.linda.active %} aria-current="page"{% endif %} aria-label="Linda, your assistant{% if dashboard_nav.linda.badge %} ({{ dashboard_nav.linda.badge }} waiting){% endif %}">
+      <img src="{% static dashboard_nav.linda.avatar %}" alt="" class="h-4 w-4" style="border-radius:50%;object-fit:cover;">
+      <span class="hidden sm:inline">Linda</span>
+      {% if dashboard_nav.linda.badge %}<span class="pill pill-warn pill-xs">{{ dashboard_nav.linda.badge|badge_count }}</span>{% endif %}
+    </a>
+    {% endif %}
     <a id="page-help-link" class="btn btn-ghost p-1.5"{% if page_help %} href="{{ page_help.url }}" title="{{ page_help.title }}" aria-label="{{ page_help.title }}"{% else %} hidden{% endif %}><i data-lucide="help-circle" class="h-4 w-4"></i></a>
     {% comment %}The bell is the notifications_center app's surface — it leaves with the app. The shell renders its frame; the app fills and refreshes it from its own script, contributed through DASHBOARD_BODY_END.{% endcomment %}
     {% plugin_enabled "notifications_center" as notifications_on %}{% if notifications_on %}

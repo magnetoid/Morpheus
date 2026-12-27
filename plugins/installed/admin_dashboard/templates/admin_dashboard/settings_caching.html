@@ -115,7 +115,7 @@
       <i data-lucide="hard-drive" class="h-5 w-5 text-[color:var(--accent,#c5694e)]"></i>
       <div>
         <h2 class="font-semibold">Browser + edge Cache-Control</h2>
-        <p class="text-xs text-[color:var(--text-muted)] mt-0.5">Headers Django emits on every response. Cloudflare reads <code>s-maxage</code> for its edge; browsers honour <code>max-age</code>.</p>
+        <p class="text-xs text-[color:var(--text-muted)] mt-0.5">Headers the store sends with every response. Cloudflare reads <code>s-maxage</code> for its edge; browsers honour <code>max-age</code>.</p>
       </div>
     </div>
     <div class="card-padded grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -341,7 +341,7 @@
         <input type="checkbox" name="post_deploy_warmup" {% if warmup.post_deploy_warmup %}checked{% endif %} class="mt-1">
         <div>
           <div class="font-medium text-sm">Run after every deploy</div>
-          <div class="text-xs text-[color:var(--text-muted)]">Celery task fetches the top N pages right after Coolify rolls a new container — populates CF edge + Redis + Django page caches before any customer arrives.</div>
+          <div class="text-xs text-[color:var(--text-muted)]">Celery task fetches the top N pages right after Coolify rolls a new container — populates the Cloudflare edge, Redis and the store's page caches before any customer arrives.</div>
         </div>
       </label>
       <div>

@@ -15,6 +15,15 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.244.0 — 2026-12-27
+
+**The dashboard menu is the jobs you do: seven entries, nothing folded**
+
+- The left menu is Home, Orders, Products, Customers, Marketing, Content and Analytics, then Settings. It was twelve sections that folded open to about ninety links, the same links the tabs above each page repeat.
+- CRM is a tab of Customers, Vendors a tab of Products, and Sales channels, SEO and Affiliates are tabs of Marketing. Each shows its own pages on a second row once you open it. Every page keeps its address, so bookmarks and links still work.
+- Linda left the menu and has a button in the top bar, with the count of what waits for you there. Her button on every page is unchanged.
+- The built-in Django admin and its sign-in screen are gone everywhere (production never had them), and four texts in the dashboard no longer mention Django.
+
 ## v0.243.1 — 2026-12-27
 
 **A page asks the database and the cache less often**

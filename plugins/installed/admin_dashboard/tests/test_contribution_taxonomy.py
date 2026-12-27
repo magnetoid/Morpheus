@@ -70,7 +70,7 @@ class TaxonomyCheckTests(TestCase):
         from morpheus.app import DashboardCard
 
         card = DashboardCard(
-            section='seo', title='Nowhere', data=lambda request: {}, plugin='_taxonomy_test'
+            section='content', title='Nowhere', data=lambda request: {}, plugin='_taxonomy_test'
         )
         app_registry._dashboard_cards.append(card)
         try:

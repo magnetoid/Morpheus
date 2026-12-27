@@ -262,10 +262,15 @@ fallback, because that name lives in the deployment environment, not the repo
 — renaming the read alone would silently drop a live deployment's extra apps.
 
 **Convention — the dashboard has one taxonomy, and an app files into it
-(v0.81.0).** The sidebar is the sections in `admin_dashboard/navigation.py`; an
-app's pages are tabs of a section (`DashboardPage(section=…, group=…)`) and fold out of
-its sidebar entry (owner's ask, v0.111.0), both built from that one registry
-(`tab_strip`, `sidebar_children`) so the menu and the tabs cannot disagree; its
+(v0.81.0).** The sidebar is the sections in `admin_dashboard/navigation.py`, and
+since v0.244.0 they are the merchant's jobs (owner, 2026-12-27): Home, Orders, Products, Customers,
+Marketing, Content, Analytics, then Settings. Nothing folds out of an entry (twelve sections folded
+open to ninety links, the same links the tabs repeat). An app's pages are tabs of a section
+(`DashboardPage(section=…, group=…)`, `tab_strip`). CRM, Vendors, Sales channels, SEO and Affiliates
+are no entries: `SECTION_MERGES` files each as one tab of its section with its pages as sub-tabs, and
+an app keeps writing `section='seo'` (`Tab.filed`, `filed_key`; the Apps catalogue and a guide's
+`section:` marker still go by that name). Two tab levels, never a third. Linda has her pages and tabs
+(`NavSection.listed=False`) and her door is the top bar (`dashboard_nav.linda`). Its
 settings pages tool cards on a category (`nav='settings'`), its at-a-glance
 numbers cards on a landing (`DashboardCard`). A settings tool is for setting something up; a page
 staff work in (stock, translations, tracking's event log) is a tab of the section it is about, and a

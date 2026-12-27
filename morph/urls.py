@@ -3,8 +3,7 @@ Morpheus — URL Configuration
 
 Django is a runtime, not a UI. The merchant-facing surface lives at
 `/dashboard/...` (provided by the `admin_dashboard` plugin); Django's
-own admin at `/admin/` is only mounted when `DEBUG=True` so it isn't
-exposed in production.
+own admin is mounted nowhere, in development either.
 
 Plugin URLs are injected at runtime by the plugin registry.
 """
@@ -106,13 +105,8 @@ urlpatterns += i18n_patterns(
 handler404 = 'core.not_found.page_not_found'
 
 if settings.DEBUG:
-    # Django's stock admin is only available in development as a fallback.
-    # Production users go through /dashboard/ — see the `admin_dashboard`
-    # plugin. If you need to inspect data on a deployed instance, use the
-    # Morpheus assistant or the GraphQL admin layer, not /admin/.
-    from django.contrib import admin
-
-    urlpatterns.insert(0, path('admin/', admin.site.urls))
+    # No Django admin, in development either (owner, 2026-12-27): staff work in
+    # /dashboard/, and its sign-in page was the one screen that was not ours.
     from core.media import serve_media
 
     urlpatterns += static(settings.MEDIA_URL, view=serve_media, document_root=settings.MEDIA_ROOT)
@@ -128,10 +122,11 @@ else:
     urlpatterns += [
         re_path(r'^media/(?P<path>.*)$', serve_media, {'document_root': settings.MEDIA_ROOT}),
     ]
-    # Production: register a stub `admin` namespace so `reverse('admin:login')`
-    # — used by Django's @staff_member_required decorator — works without the
-    # full admin app being mounted.
-    urlpatterns.insert(
-        0,
-        path('admin/', include((_admin_alias_patterns, 'admin'), namespace='admin')),
-    )
+
+# A stub `admin` namespace so `reverse('admin:login')`, which Django's
+# @staff_member_required uses, leads to the store's own sign-in page. The admin
+# itself is mounted nowhere.
+urlpatterns.insert(
+    0,
+    path('admin/', include((_admin_alias_patterns, 'admin'), namespace='admin')),
+)

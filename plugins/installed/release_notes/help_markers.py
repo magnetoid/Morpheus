@@ -92,7 +92,7 @@ def _section(key: str) -> Link | None:
     if sec is None:
         return None
     url = sec.url or next(
-        (t.url for t in navigation.tabs() if t.section == key and t.nav == 'main'), ''
+        (t.url for t in navigation.tabs() if key in (t.section, t.filed) and t.nav == 'main'), ''
     )
     return Link(sec.label, url)
 
