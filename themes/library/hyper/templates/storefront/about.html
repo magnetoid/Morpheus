@@ -26,7 +26,7 @@
     <p class="lede">{% blocktranslate trimmed with name=STORE_NAME|default:"Hyper" %}{{ name }} sells hyperbaric chambers to homes, studios, gyms and teams. The right model, its options, delivery and installation depend on where it goes and how it will be used, so we help you choose before you order.{% endblocktranslate %}</p>
     <div class="about__points" data-reveal-group>
       <div class="about__point">
-        <h2>{% translate "A written quote" %}</h2>
+        <h2>{% translate "A written answer" %}</h2>
         <p>{% translate "Tell us about the space and the use. We answer with the model, its options, delivery and installation, in writing." %}</p>
       </div>
       <div class="about__point">
@@ -35,7 +35,7 @@
       </div>
       <div class="about__point">
         <h2>{% translate "Delivered and installed" %}</h2>
-        <p>{% translate "Once you accept a quote, we arrange delivery, installation and a walkthrough of the chamber." %}</p>
+        <p>{% translate "Once you order, we arrange delivery, installation and a walkthrough of the chamber." %}</p>
       </div>
     </div>
     <dl class="about__rows" data-reveal-group>
@@ -44,12 +44,12 @@
       <dt>{% translate "How we choose with you" %}</dt>
       <dd>{% translate "We ask about the room, the floor, the power supply, who will use the chamber and how often. Then we name the model that fits, and say so when a smaller one would do." %}</dd>
       <dt>{% translate "Built to order" %}</dt>
-      <dd>{% translate "A chamber can carry your logo and colours, and its screen can be set up for how your staff work. Custom work is part of the quote, with its own delivery time." %}</dd>
+      <dd>{% translate "A chamber can carry your logo and colours, and its screen can be set up for how your staff work. Custom work is priced on its own, with its own delivery time." %}</dd>
       <dt>{% translate "After delivery" %}</dt>
       <dd>{% translate "We stay your contact for parts, accessories and questions about running the chamber." %}</dd>
     </dl>
     <p class="about__note" data-reveal>{% translate "We sell equipment and explain how it works. We do not give medical advice: ask your doctor whether using a chamber is right for you." %}</p>
-    <p class="lede" style="margin-top: 1.5rem;">{% blocktranslate trimmed %}Questions? <a href="/contact/" class="btn-link" style="display:inline-flex;" data-quote-link>Request a quote</a> or <a href="/products/" class="btn-link" style="display:inline-flex;">see the chambers</a>.{% endblocktranslate %}</p>
+    <p class="lede" style="margin-top: 1.5rem;">{% blocktranslate trimmed with ask=ask_label %}Questions? <a href="/contact/" class="btn-link" style="display:inline-flex;" data-quote-link>{{ ask }}</a> or <a href="/products/" class="btn-link" style="display:inline-flex;">see the chambers</a>.{% endblocktranslate %}</p>
   </div>
 </section>
 {% endblock %}

@@ -285,10 +285,10 @@ buying, never of health.
     <div class="hx-hero__panel is-on" data-hero-panel>
       <p class="eyebrow">{% translate "Chambers, light panels, PEMF, hydrogen water" %}</p>
       <h1 class="display display-l hx-hero__title" data-hero-title>{% if theme_config.hero_headline %}{{ theme_config.hero_headline }}{% else %}{% translate "Hyperbaric chambers and recovery equipment, chosen with you." %}{% endif %}</h1>
-      <p class="lede">{% if theme_config.hero_subline %}{{ theme_config.hero_subline }}{% else %}{% translate "Tell us where the chamber goes and how it will be used. We answer with a quote, delivery and installation." %}{% endif %}</p>
+      <p class="lede">{% if theme_config.hero_subline %}{{ theme_config.hero_subline }}{% else %}{% translate "Tell us where the chamber goes and how it will be used. We help you choose, and arrange delivery and installation." %}{% endif %}</p>
       <div class="hx-hero__cta">
         <a href="{% if lines %}#range{% else %}/products/{% endif %}" class="btn btn-primary">{% translate "See the range" %}<span class="hx-arrow" aria-hidden="true">→</span></a>
-        <a href="/contact/" class="btn btn-ghost" data-quote-link>{% translate "Request a quote" %}</a>
+        <a href="/contact/" class="btn btn-ghost" data-quote-link>{{ ask_label }}</a>
       </div>
     </div>
     {% if not theme_config.hero_image_url %}<div class="hx-hero__panel" data-hero-panel>
@@ -297,7 +297,7 @@ buying, never of health.
       <p class="lede">{% translate "Hard-shell chambers with staff controls outside and client controls inside, sized to your rooms and your schedule." %}</p>
       <div class="hx-hero__cta">
         <a href="#compare" class="btn btn-primary">{% translate "Compare the three lines" %}<span class="hx-arrow" aria-hidden="true">→</span></a>
-        <a href="/contact/" class="btn btn-ghost" data-quote-link>{% translate "Request a quote" %}</a>
+        <a href="/contact/" class="btn btn-ghost" data-quote-link>{{ ask_label }}</a>
       </div>
     </div>
     <div class="hx-hero__panel hx-hero__panel--poster" data-hero-panel>
@@ -306,7 +306,7 @@ buying, never of health.
       <p class="lede">{% translate "How many people, and where it will stand." %}</p>
       <div class="hx-hero__cta">
         <a href="#fit" class="btn btn-primary">{% translate "Find my chamber" %}<span class="hx-arrow" aria-hidden="true">→</span></a>
-        <a href="/contact/" class="btn btn-ghost" data-quote-link>{% translate "Request a quote" %}</a>
+        <a href="/contact/" class="btn btn-ghost" data-quote-link>{{ ask_label }}</a>
       </div>
     </div>{% endif %}
   </div>
@@ -325,7 +325,7 @@ buying, never of health.
       <h2 class="display display-m"><span class="hx-kicker">{% translate "The range" %}</span>{% translate "Everything for a recovery room" %}</h2>
       <a href="/products/" class="btn-link">{% translate "All products" %}</a>
     </div>
-    <p class="hx-intro">{% translate "Chambers are where most buyers start. Light panels, PEMF mats and hydrogen water equipment come from the same desk, on one quote." %}</p>
+    <p class="hx-intro">{% if quotes_on %}{% translate "Chambers are where most buyers start. Light panels, PEMF mats and hydrogen water equipment come from the same desk, on one quote." %}{% else %}{% translate "Chambers are where most buyers start. Light panels, PEMF mats and hydrogen water equipment come from the same desk, in one order." %}{% endif %}</p>
     <div class="hx-range__grid" data-reveal-group>
       {% for c in lines %}{% if 'chamber' in c.slug %}{% include "storefront/_line_card.html" with c=c %}{% endif %}{% endfor %}
       {% for c in lines %}{% if 'chamber' not in c.slug %}{% include "storefront/_line_card.html" with c=c %}{% endif %}{% endfor %}
@@ -349,7 +349,7 @@ buying, never of health.
 <section class="hx-maker">
   <div class="wrap">
     <div class="hx-head"><h2 class="display display-m"><span class="hx-kicker">{% translate "The maker" %}</span>{% translate "Who makes the chambers" %}</h2></div>
-    <p class="hx-intro">{% translate "OXYAIR chambers are designed and built by Olive Oxygen, a hyperbaric chamber manufacturer. We choose the model with you and look after the order from quote to installation." %}</p>
+    <p class="hx-intro">{% translate "OXYAIR chambers are designed and built by Olive Oxygen, a hyperbaric chamber manufacturer. We choose the model with you and look after the order from the first question to installation." %}</p>
     <dl data-reveal-group>
       <div><dt>{% translate "years making hyperbaric chambers" %}</dt><dd data-count-up>10</dd></div>
       <div><dt>{% translate "square metres of factory floor" %}</dt><dd data-count-up>8,000</dd></div>
@@ -366,7 +366,7 @@ buying, never of health.
       <h2 class="display display-m"><span class="hx-kicker">{% translate "Chambers" %}</span>{% translate "Three chamber lines" %}</h2>
       <a href="/products/" class="btn-link">{% translate "All products" %}</a>
     </div>
-    <p class="hx-intro">{% translate "Every line is built to order. Tell us which one fits and we quote it with delivery and installation." %}</p>
+    <p class="hx-intro">{% if quotes_on %}{% translate "Every line is built to order. Tell us which one fits and we quote it with delivery and installation." %}{% else %}{% translate "Every line is built to order. The price is on each chamber's page, and delivery for your address is shown before you pay." %}{% endif %}</p>
     <div class="hx-lines" data-reveal-group>
       <article class="hx-line">
         <span class="hx-line__grade">{% translate "2.0 ATA, built to order" %}</span>
@@ -378,7 +378,7 @@ buying, never of health.
           <li>{% translate "Leather reclining seats" %}</li>
           <li>{% translate "A built-in entertainment screen" %}</li>
         </ul>
-        <a href="/contact/" class="btn btn-primary" data-quote-link>{% translate "Request a quote" %}</a>
+        {% if quotes_on %}<a href="/contact/" class="btn btn-primary" data-quote-link>{{ ask_label }}</a>{% else %}{% for c in lines %}{% if 'team' in c.slug %}<a href="{{ c.url }}" class="btn btn-primary">{% translate "See the two-person chambers" %}</a>{% endif %}{% endfor %}{% endif %}
       </article>
       <article class="hx-line">
         <span class="hx-line__grade">{% translate "Up to 2.0 ATA" %}</span>
@@ -390,7 +390,7 @@ buying, never of health.
           <li>{% translate "Oxygen ports on the main supply" %}</li>
           <li>{% translate "An antibacterial paint finish" %}</li>
         </ul>
-        <a href="/contact/" class="btn btn-primary" data-quote-link>{% translate "Request a quote" %}</a>
+        {% if quotes_on %}<a href="/contact/" class="btn btn-primary" data-quote-link>{{ ask_label }}</a>{% else %}{% for c in lines %}{% if 'studio' in c.slug %}<a href="{{ c.url }}" class="btn btn-primary">{% translate "See the hard-shell chambers" %}</a>{% endif %}{% endfor %}{% endif %}
       </article>
       <article class="hx-line">
         <span class="hx-line__grade">{% translate "1.3 to 1.5 ATA" %}</span>
@@ -402,7 +402,7 @@ buying, never of health.
           <li>{% translate "Sets up in about ten minutes" %}</li>
           <li>{% translate "A quiet air compressor included" %}</li>
         </ul>
-        <a href="/contact/" class="btn btn-primary" data-quote-link>{% translate "Request a quote" %}</a>
+        {% if quotes_on %}<a href="/contact/" class="btn btn-primary" data-quote-link>{{ ask_label }}</a>{% else %}{% for c in lines %}{% if 'home' in c.slug %}<a href="{{ c.url }}" class="btn btn-primary">{% translate "See the soft chambers" %}</a>{% endif %}{% endfor %}{% endif %}
       </article>
     </div>
   </div>
@@ -430,11 +430,11 @@ buying, never of health.
           <tr><th scope="row">{% translate "Shell" %}</th><td>{% translate "Five-layer TPU, welded without glue" %}</td><td>{% translate "Aluminium or stainless steel, 18 mm safety glass" %}</td><td>{% translate "A rigid walk-in cabin" %}</td></tr>
           <tr><th scope="row">{% translate "Controls" %}</th><td>{% translate "Gauges and relief valves inside and outside" %}</td><td>{% translate "A 10-inch screen, controls inside and outside" %}</td><td>{% translate "Its own climate control and screen" %}</td></tr>
           <tr><th scope="row">{% translate "In your room" %}</th><td>{% translate "Sets up in about ten minutes and folds away" %}</td><td>{% translate "Arrives assembled: check door widths and the floor" %}</td><td>{% translate "Planned around your room" %}</td></tr>
-          <tr><th scope="row">{% translate "Built in" %}</th><td>{% translate "Two to three weeks" %}</td><td>{% translate "25 to 30 working days" %}</td><td>{% translate "Stated in your quote" %}</td></tr>
+          <tr><th scope="row">{% translate "Built in" %}</th><td>{% translate "Two to three weeks" %}</td><td>{% translate "25 to 30 working days" %}</td><td>{% translate "Stated before you order" %}</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="hx-compare__note">{% translate "Figures as published by the maker. Your quote states them for the model you choose, with delivery added." %}</p>
+    <p class="hx-compare__note">{% translate "Figures as published by the maker. Each chamber's page states them for that model." %}</p>
   </div>
 </section>
 
@@ -443,9 +443,9 @@ buying, never of health.
   <div class="wrap">
     <div class="hx-head">
       <h2 class="display display-m"><span class="hx-kicker">{% translate "One room" %}</span>{% translate "How the lines fit together" %}</h2>
-      <a href="/contact/" class="btn-link" data-quote-link>{% translate "Request a quote" %}</a>
+      <a href="/contact/" class="btn-link" data-quote-link>{{ ask_label }}</a>
     </div>
-    <p class="hx-intro">{% translate "Plan the room for everything at the start and nothing has to move later. Send a sketch and one quote covers every line." %}</p>
+    <p class="hx-intro">{% if quotes_on %}{% translate "Plan the room for everything at the start and nothing has to move later. Send a sketch and one quote covers every line." %}{% else %}{% translate "Plan the room for everything at the start and nothing has to move later. Send us a sketch and we check it before you order." %}{% endif %}</p>
     <div class="hx-rooms" data-reveal-group>
       <article class="hx-room">
         <span class="hx-line__grade">{% translate "At home" %}</span>
@@ -533,7 +533,7 @@ buying, never of health.
   <div class="wrap hx-brand">
     <div>
       <h2 class="display display-m"><span class="hx-kicker">{% translate "Custom builds" %}</span>{% translate "Made to your brand" %}</h2>
-      <p class="lede" style="margin-top:1rem">{% translate "Tell us how the chamber should look and work in your space. We check what is possible with the maker and quote the build. Larger orders can be developed with the maker's engineers." %}</p>
+      <p class="lede" style="margin-top:1rem">{% translate "Tell us how the chamber should look and work in your space. We check what is possible with the maker and price the build. Larger orders can be developed with the maker's engineers." %}</p>
     </div>
     <dl data-reveal-group>
       <dt>{% translate "Your logo" %}</dt><dd>{% translate "Placed on the shell, the door and the control screen." %}</dd>
@@ -563,9 +563,12 @@ buying, never of health.
   <div class="wrap">
     <div class="hx-head"><h2 class="display display-m"><span class="hx-kicker">{% translate "Three steps" %}</span>{% translate "How buying works" %}</h2></div>
     <ol class="hx-steps" data-reveal-group>
-      <li class="hx-step"><h3>{% translate "Ask" %}</h3><p>{% translate "Pick a chamber and tell us where it goes, how it will be used and how many you need." %}</p></li>
+      {% if quotes_on %}<li class="hx-step"><h3>{% translate "Ask" %}</h3><p>{% translate "Pick a chamber and tell us where it goes, how it will be used and how many you need." %}</p></li>
       <li class="hx-step"><h3>{% translate "Quote" %}</h3><p>{% translate "We send a written quote with the model, options, delivery and installation." %}</p></li>
       <li class="hx-step"><h3>{% translate "Delivery" %}</h3><p>{% translate "Once you accept and pay, we arrange delivery, installation and a walkthrough." %}</p></li>
+      {% else %}<li class="hx-step"><h3>{% translate "Choose" %}</h3><p>{% translate "Compare the models, their sizes and their prices. Ask us about the room before you decide." %}</p></li>
+      <li class="hx-step"><h3>{% translate "Order" %}</h3><p>{% translate "Add it to the cart. Delivery for your address is shown before you pay." %}</p></li>
+      <li class="hx-step"><h3>{% translate "Delivery" %}</h3><p>{% translate "Once you have paid, we arrange delivery, installation and a walkthrough." %}</p></li>{% endif %}
     </ol>
   </div>
 </section>
@@ -579,7 +582,7 @@ buying, never of health.
       <details class="hx-faq__item"><summary>{% translate "Which pressure is right for me?" %}</summary><p>{% translate "That depends on why you want a chamber, and that is a question for your doctor. We explain how each line works, what it needs to run and how it is operated." %}</p></details>
       <details class="hx-faq__item"><summary>{% translate "How much space does a chamber need?" %}</summary><p>{% translate "A soft chamber fits a spare room and packs away when you need the space. Hard-shell and multi-person chambers need a room planned for them: send the room's measurements with your request and we check them against the model." %}</p></details>
       <details class="hx-faq__item"><summary>{% translate "Can the chamber carry our brand?" %}</summary><p>{% translate "Yes. Your logo, your colours and the screen's software can all be made to your brand, and multi-person chambers can be built to your size and layout." %}</p></details>
-      <details class="hx-faq__item"><summary>{% translate "Do you deliver to my country?" %}</summary><p>{% translate "Tell us the country in your request. The quote names the delivery and installation for that address." %}</p></details>
+      <details class="hx-faq__item"><summary>{% translate "Do you deliver to my country?" %}</summary><p>{% if quotes_on %}{% translate "Tell us the country in your request. The quote names the delivery and installation for that address." %}{% else %}{% translate "Enter your address at checkout: delivery for it is shown before you pay. If your country is not on the list, ask us." %}{% endif %}</p></details>
       <details class="hx-faq__item"><summary>{% translate "Are the chambers certified?" %}</summary><p>{% translate "The maker lists CE, PED, ISO and UKCA certification for its chambers. Ask us for the certificate that covers your model and we send it." %}</p></details>
     </div>
   </div>
@@ -606,7 +609,7 @@ buying, never of health.
     <div class="hx-head">
       <h2 class="display display-m"><span class="hx-kicker">{% translate "Two questions" %}</span>{% translate "Not sure which chamber fits?" %}</h2>
     </div>
-    <p class="hx-intro">{% translate "Answer two questions and see the option that suits. Then tell us about the space and we reply with a quote." %}</p>
+    <p class="hx-intro">{% if quotes_on %}{% translate "Answer two questions and see the option that suits. Then tell us about the space and we reply with a quote." %}{% else %}{% translate "Answer two questions and see the option that suits. Then compare the models, or ask us about the space." %}{% endif %}</p>
     <form class="hx-fit" data-fit>
       <fieldset>
         <legend>{% translate "How many people use it at once?" %}</legend>
@@ -637,7 +640,7 @@ buying, never of health.
         <div class="hx-fit__links">{% for c in categories %}{% if 'team' in c.slug %}<a class="btn-link" href="/category/{{ c.slug }}/">{{ c.name }} <span aria-hidden="true">→</span></a>{% endif %}{% endfor %}<a class="btn-link" href="#lines">{% translate "See the line" %} <span aria-hidden="true">→</span></a></div>
       </article>
     </div>
-    <p style="margin-top:2rem"><a href="/contact/" class="btn btn-signal" data-quote-link>{% translate "Request a quote" %}</a></p>
+    <p style="margin-top:2rem"><a href="/contact/" class="btn btn-signal" data-quote-link>{{ ask_label }}</a></p>
   </div>
 </section>
 <script nonce="{{ csp_nonce }}">

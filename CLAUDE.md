@@ -1350,6 +1350,20 @@ GET with the same form as a page. Guarded by
 `quote_requests/tests/`, `core/tests/test_quote_only.py`, `orders/tests/test_sold_by_quote.py`,
 `seo/tests/test_sold_by_quote_markup.py` and `themes/test_sold_by_quote_cards.py`.
 
+**Convention — a product page's figures are the product's own fields (v0.249.0).** The metafields app shows three
+namespaces of a product, and no other: `specs` (its specifications), `box` (what comes with it) and `needs` (floor,
+power, a wide door), in the order they were added, through its blocks, so no theme writes a table. Three settings
+start off: `key_specs` (the first few beside the price), `compare_products` (the closest products by price in the same
+category that share a specification) and `size_drawing`: an "Outside size" of `185 × 122 × 165 cm` (length, width,
+height) drawn to scale beside a person or an A4 sheet. The drawing's coordinates are written in Python, because a
+template localises a number and an SVG cannot read "42,5". A long text is cut at its own top-level `h2`s by
+`core.utils.html.split_sections` (a section of only `h3`s with answers is a list of questions), and Hyper's product
+page sets the parts beside the photos after the first (`{% description_sections %}`). A theme that offers "Request a
+quote" asks `{% sells_by_quote %}` first: a shop with a price on every page has none to give. Hyper names no accessory
+as a chamber's partner: the maker lists none, and an oxygen concentrator beside a soft chamber is a fire risk. Guarded
+by `metafields/tests/test_product_page_lists.py`, `test_size_drawing.py`, `core/tests/test_html_sections.py` and
+`themes/test_hyper_theme.py`.
+
 **Convention — a product is sold only where its rule allows, through one seam (v0.205.0).** Public
 domain is decided country by country, so a book that is free in the US may be protected in the EU.
 An app answers `PRODUCT_SALE_COUNTRIES` with a `core.sale_countries.SaleRule` (`everywhere` | `only` |

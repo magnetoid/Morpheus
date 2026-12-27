@@ -108,6 +108,15 @@ def price_hidden(product, kept: dict | None = None) -> bool:
     return by_quote(product, kept) and not prices_shown()
 
 
+def in_use() -> bool:
+    """True while the store sells anything by quote, so a theme knows whether to invite a
+    shopper to ask for one. Asked once per request. Never raises."""
+    from core.errors.context import current_request
+
+    listed = _all_answer(current_request.get(None)) or {}
+    return bool(listed.get('all') or listed.get('ids'))
+
+
 def without_by_quote(queryset):
     """The products of ``queryset`` that are not sold by quote, for a feed or any list that
     states a price. Asks PRODUCTS_SOLD_BY_QUOTE once: {'all': bool, 'ids': [pk, ...]}."""

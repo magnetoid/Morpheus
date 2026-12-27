@@ -117,6 +117,16 @@ def sold_by_quote(product) -> bool:
 
 
 @register.simple_tag
+def sells_by_quote() -> bool:
+    """``{% sells_by_quote as quotes_on %}``: True while the store sells anything by quote. A
+    theme that offers "Request a quote" asks this first: a shop with a price on every page
+    has none to give."""
+    from core.quote_only import in_use
+
+    return in_use()
+
+
+@register.simple_tag
 def plugin_enabled(slug: str) -> bool:
     """True when the plugin `slug` is currently active.
 

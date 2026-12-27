@@ -1,0 +1,13 @@
+{% load metafields_specs i18n %}{% size_drawing product as size %}{% if size %}<section class="product-size" data-product-size aria-labelledby="product-size-title">
+<style>
+.product-size{margin:2rem 0}
+.product-size h2{font-size:1.25rem;margin:0 0 .75rem}
+.product-size figure{margin:0;max-width:30rem}
+.product-size svg{display:block;width:100%;height:auto;font-family:inherit;font-variant-numeric:tabular-nums}
+.product-size svg+svg{margin-top:.5rem}
+.product-size figcaption{margin-top:.75rem;font-size:.875rem;opacity:.8}
+</style>
+<h2 id="product-size-title">{% translate "How big it is" %}</h2>
+<figure role="img" aria-label="{% blocktranslate trimmed with cm=size.cm inches=size.inches %}Drawing to scale: {{ cm }}, or {{ inches }}{% endblocktranslate %}">{{ size.side }}{{ size.top }}
+<figcaption>{% if size.reference == 'person' and size.flat %}{% translate "To scale, seen from above, with a person 175 cm tall." %}{% elif size.reference == 'person' %}{% translate "To scale, beside a person 175 cm tall. Below, the same from above." %}{% elif size.flat %}{% translate "To scale, seen from above, with an A4 sheet of paper on it." %}{% else %}{% translate "To scale, beside an A4 sheet of paper. Below, the same from above." %}{% endif %} {{ size.inches }}.</figcaption></figure>
+</section>{% endif %}

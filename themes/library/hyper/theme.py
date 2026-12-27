@@ -75,8 +75,8 @@ class HyperTheme(MorpheusTheme):
             ),
             'hero_subline': _text(
                 'Home banner text (the first photo)',
-                'Tell us where the chamber goes and how it will be used. We answer with a quote, '
-                'delivery and installation.',
+                'Tell us where the chamber goes and how it will be used. We help you choose, and '
+                'arrange delivery and installation.',
             ),
             'hero_image_url': _text(
                 'Home banner photo behind the words (an address in the media library; '

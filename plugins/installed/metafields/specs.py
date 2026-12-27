@@ -1,10 +1,13 @@
-"""A product's specifications: its metafields in the ``specs`` namespace.
+"""What a product page shows from a product's metafields.
 
-The merchant names them (pressure, type, seats, size, weight…) and they are shown
-in the order they were added: a table on the product page (the
-``pdp_above_long_description`` block) and the first two on a product card
+``specs`` is its specifications: the merchant names them (pressure, type, seats, size,
+weight…) and they are shown in the order they were added: a table on the product page
+(the ``pdp_above_long_description`` block) and the first two on a product card
 (PRODUCT_CARD_META). A row's description is its label, else its key in words.
-Inside a request each product is read once.
+``box`` lists what comes with it and ``needs`` what it needs where it goes (space, power,
+floor); both stand under the table. Two settings add the first few specifications beside
+the price (``key_specs``) and a comparison with products of the same category
+(``compare_products``). Inside a request each product is read once.
 """
 
 from __future__ import annotations
@@ -15,7 +18,14 @@ import logging
 logger = logging.getLogger('morpheus.metafields')
 
 NAMESPACE = 'specs'
+# The namespaces a page may show. Any other holds an app's or the merchant's own notes.
+PAGE_LISTS = (NAMESPACE, 'box', 'needs')
 CARD_SPECS = 2
+MAX_KEY_SPECS = 6
+MAX_COMPARED = 4
+COMPARED_ROWS = 10
+# How many products of the category are looked at to find the closest ones to compare.
+CANDIDATES = 24
 
 
 def _pk(product) -> str:
@@ -29,7 +39,10 @@ def _pk(product) -> str:
 
 
 def _label(row) -> str:
-    return (row.description or '').strip() or row.key.replace('_', ' ').strip().capitalize()
+    label = (row.description or '').strip()
+    if label or row.namespace == 'box':  # a thing in the box is its own name
+        return label
+    return row.key.replace('_', ' ').strip().capitalize()
 
 
 def _rows():
@@ -37,19 +50,25 @@ def _rows():
 
     # By name, so this app imports nothing from the catalog.
     return Metafield.objects.filter(
-        namespace=NAMESPACE,
+        namespace__in=PAGE_LISTS,
         content_type__app_label='catalog',
         content_type__model='product',
     )
 
 
-def _read(pk: str) -> list[dict]:
-    rows = _rows().filter(object_id=pk).order_by('created_at', 'key')
-    return [{'label': _label(row), 'value': row.value} for row in rows if (row.value or '').strip()]
+def _read_many(pks: list[str]) -> dict[str, dict[str, list[dict]]]:
+    """``{pk: {namespace: [{'label', 'value'}, …]}}`` in one query."""
+    out: dict[str, dict[str, list[dict]]] = {pk: {} for pk in pks}
+    for row in _rows().filter(object_id__in=pks).order_by('created_at', 'key'):
+        if (row.value or '').strip():
+            out[row.object_id].setdefault(row.namespace, []).append(
+                {'label': _label(row), 'value': row.value}
+            )
+    return out
 
 
 def _memo(request) -> dict | None:
-    """This request's specifications, ``{'__none__': True}`` when the store has none.
+    """This request's lists by product, ``{'__none__': True}`` when the store has none.
     A store that gives no product specifications pays one query per page, however
     many cards the page shows."""
     if request is None:
@@ -62,27 +81,98 @@ def _memo(request) -> dict | None:
     return memo
 
 
-def product_specs(product) -> list[dict]:
-    """``[{'label', 'value'}, …]`` for a product (a model, a GraphQL dict or a pk).
-    Each product is read once per request (a page and its card may both ask)."""
+def product_rows(product, namespace: str = NAMESPACE) -> list[dict]:
+    """``[{'label', 'value'}, …]`` of one list of a product (a model, a GraphQL dict or a
+    pk). Each product is read once per request (a page and its card may both ask)."""
     from core.errors.context import current_request
     from plugins.registry import app_registry
 
     pk = _pk(product)
-    if not pk or not app_registry.is_active('metafields'):
+    if not pk or namespace not in PAGE_LISTS or not app_registry.is_active('metafields'):
         return []
     try:
         memo = _memo(current_request.get(None))
         if memo is None:
-            return _read(pk)
+            return _read_many([pk])[pk].get(namespace, [])
         if memo.get('__none__'):
             return []
         if pk not in memo:
-            memo[pk] = _read(pk)
-        return list(memo[pk])
+            memo.update(_read_many([pk]))
+        return list(memo[pk].get(namespace, []))
     except Exception:  # noqa: BLE001 — a product page never breaks on its specs
         logger.exception('specs: could not read them')
         return []
+
+
+def product_specs(product) -> list[dict]:
+    return product_rows(product, NAMESPACE)
+
+
+def _setting(key: str, most: int) -> int:
+    from plugins.registry import app_registry
+
+    app = app_registry.get('metafields')
+    try:
+        return min(most, max(0, int(app.get_config_value(key, 0) or 0))) if app else 0
+    except (TypeError, ValueError):
+        return 0
+
+
+def key_specs(product) -> list[dict]:
+    """The first specifications, as many as the merchant shows beside the price."""
+    count = _setting('key_specs', MAX_KEY_SPECS)
+    return product_specs(product)[:count] if count else []
+
+
+def comparison(product) -> dict | None:
+    """This product beside the ones of its category closest to it in price:
+    ``{'products': [Product, …], 'rows': [{'label', 'values'}, …]}``, this product first.
+    None while the setting is 0, or when no other product shares a specification."""
+    from django.apps import apps
+    from django.db.models import DecimalField, ExpressionWrapper, F, Value
+    from django.db.models.functions import Abs
+
+    from plugins.registry import app_registry
+
+    limit = _setting('compare_products', MAX_COMPARED)
+    pk = _pk(product)
+    if not limit or not pk or not app_registry.is_active('metafields'):
+        return None
+    try:
+        Product = apps.get_model('catalog', 'Product')
+        this = Product.objects.filter(pk=pk).values('category_id', 'price', 'price_currency')
+        this = this.first()
+        if this is None or this['category_id'] is None:
+            return None
+        away = ExpressionWrapper(F('price') - Value(this['price']), output_field=DecimalField())
+        order = [
+            str(other)
+            for other in Product.objects.shoppable()
+            .filter(category_id=this['category_id'], price_currency=this['price_currency'])
+            .exclude(pk=pk)
+            .order_by(Abs(away), 'pk')
+            .values_list('pk', flat=True)[:CANDIDATES]
+        ]
+        lists = _read_many([pk, *order])
+        specs = {
+            key: {r['label'].casefold(): r for r in lists[key].get(NAMESPACE, [])} for key in lists
+        }
+        chosen = [key for key in order if specs[key].keys() & specs[pk].keys()][:limit]
+        if not chosen:
+            return None
+        found = Product.objects.filter(pk__in=[pk, *chosen]).prefetch_related('images')
+        found = {str(row.pk): row for row in found}
+        shown = [found[pk], *sorted((found[key] for key in chosen), key=lambda row: row.price)]
+    except Exception:  # noqa: BLE001 — a product page never breaks on its comparison
+        logger.exception('specs: could not compare the products')
+        return None
+    columns = [specs[str(row.pk)] for row in shown]
+    rows = [
+        {'label': row['label'], 'values': [(c.get(key) or {}).get('value', '') for c in columns]}
+        for key, row in columns[0].items()
+        if any(key in column for column in columns[1:])
+    ]
+    return {'products': shown, 'rows': rows[:COMPARED_ROWS]}
 
 
 def on_card_meta(value, product=None, **kwargs):

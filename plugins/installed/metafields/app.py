@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from morpheus.app import DashboardPage, Plugin, StorefrontBlock
+from morpheus.app import DashboardPage, Plugin, SettingsPanel, StorefrontBlock
 from morpheus.core import MorpheusEvents
 
 logger = logging.getLogger('morpheus.metafields')
@@ -21,6 +21,54 @@ class MetafieldsPlugin(Plugin):
         'GenericForeignKey.'
     )
     has_models = True
+    # The storefront reads two settings on every product page; each worker picks up a save.
+    config_fresh_s = 10.0
+
+    def get_config_schema(self) -> dict:
+        return {
+            'type': 'object',
+            'properties': {
+                'key_specs': {
+                    'type': 'integer',
+                    'default': 0,
+                    'minimum': 0,
+                    'maximum': 6,
+                    'title': 'Specifications beside the price',
+                    'description': (
+                        "How many of a product's first specifications stand beside its price. "
+                        '0 shows none there; the table further down keeps them all.'
+                    ),
+                },
+                'size_drawing': {
+                    'type': 'boolean',
+                    'default': False,
+                    'title': 'Draw the size to scale',
+                    'description': (
+                        'Draws a product whose specifications hold an "Outside size" such as '
+                        '185 × 122 × 165 cm (length, width, height) beside a person.'
+                    ),
+                },
+                'compare_products': {
+                    'type': 'integer',
+                    'default': 0,
+                    'minimum': 0,
+                    'maximum': 4,
+                    'title': 'Products to compare with',
+                    'description': (
+                        'A product page can set its specifications beside those of the closest '
+                        'products in its category. 0 shows no comparison.'
+                    ),
+                },
+            },
+        }
+
+    def contribute_settings_panel(self):
+        return SettingsPanel(
+            label='Specifications',
+            description='What product pages show from the custom fields of a product.',
+            schema=self.get_config_schema(),
+            category='products',
+        )
 
     def ready(self) -> None:
         self.register_hook(MorpheusEvents.DASHBOARD_SEARCH, self.on_dashboard_search)
@@ -38,8 +86,33 @@ class MetafieldsPlugin(Plugin):
         return on_card_meta(value, product=product, **kwargs)
 
     def contribute_storefront_blocks(self) -> list:
-        # A product's specifications above its long description, while it has any.
+        # Each shows only what the product has: its specifications, what is in the box and
+        # what it needs. The strip, the drawing and the comparison also wait for a setting.
         return [
+            StorefrontBlock(
+                slot='pdp_below_price',
+                template='metafields/blocks/key_specs.html',
+                priority=10,
+                context_keys=['product'],
+            ),
+            StorefrontBlock(
+                slot='pdp_above_long_description',
+                template='metafields/blocks/size.html',
+                priority=19,
+                context_keys=['product'],
+            ),
+            StorefrontBlock(
+                slot='pdp_above_long_description',
+                template='metafields/blocks/lists.html',
+                priority=21,
+                context_keys=['product'],
+            ),
+            StorefrontBlock(
+                slot='pdp_below_long_description',
+                template='metafields/blocks/compare.html',
+                priority=30,
+                context_keys=['product'],
+            ),
             StorefrontBlock(
                 slot='pdp_above_long_description',
                 template='metafields/blocks/specs.html',

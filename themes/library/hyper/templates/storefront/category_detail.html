@@ -77,7 +77,7 @@ grid. The category's own description (Products → Categories) is the lede.{% en
       <p>{% blocktranslate trimmed with name=category.name %}Nothing in {{ name }} is in stock right now.{% endblocktranslate %}</p>
       <div class="actions">
         <a href="/products/" class="btn btn-primary">{% translate "See all chambers" %}</a>
-        <a href="/contact/" class="btn btn-ghost">{% translate "Request a quote" %}</a>
+        <a href="/contact/" class="btn btn-ghost">{{ ask_label }}</a>
       </div>
     </div>
     {% endif %}
