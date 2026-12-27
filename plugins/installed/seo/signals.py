@@ -24,6 +24,15 @@ from django.db.models.signals import post_delete, post_save, pre_save
 logger = logging.getLogger('morpheus.seo')
 
 
+def _forget_site_settings(sender, **kwargs) -> None:
+    """Drop this request's copy of the settings row (`_helpers.site_settings`)."""
+    from core.errors.context import current_request
+
+    request = current_request.get()
+    if request is not None and hasattr(request, '_morph_seo_site_settings'):
+        del request._morph_seo_site_settings
+
+
 def wire() -> None:
     """Connect every receiver.
 
@@ -48,6 +57,12 @@ def wire() -> None:
     # effect now rather than whenever the cache happens to expire.
     post_save.connect(
         _on_index_policy_changed, sender=SiteSeoSettings, dispatch_uid='seo.index_rule_settings'
+    )
+    post_save.connect(
+        _forget_site_settings, sender=SiteSeoSettings, dispatch_uid='seo.site_settings_save'
+    )
+    post_delete.connect(
+        _forget_site_settings, sender=SiteSeoSettings, dispatch_uid='seo.site_settings_delete'
     )
     from plugins.installed.seo.models import SeoTemplate
 

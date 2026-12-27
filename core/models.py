@@ -199,14 +199,17 @@ class StoreChannel(models.Model):
     @classmethod
     def resolve_for_request(cls, request) -> 'StoreChannel | None':
         """Pick the best channel for `request` — by host, else default, else first."""
-        if request is None:
-            return cls.objects.filter(is_default=True).first() or cls.objects.first()
-        host = (request.get_host() if hasattr(request, 'get_host') else '').split(':')[0]
+        # One read for all three answers (it was up to three): a store has a
+        # handful of channels, and they come default first, then by name.
+        rows = list(cls.objects.all())
+        host = ''
+        if request is not None and hasattr(request, 'get_host'):
+            host = request.get_host().split(':')[0]
         if host:
-            row = cls.objects.filter(domain=host, is_active=True).first()
-            if row:
-                return row
-        return cls.objects.filter(is_default=True).first() or cls.objects.first()
+            for row in rows:
+                if row.domain == host and row.is_active:
+                    return row
+        return next((row for row in rows if row.is_default), rows[0] if rows else None)
 
 
 class ProductChannelListing(models.Model):

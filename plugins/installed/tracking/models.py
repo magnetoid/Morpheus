@@ -21,7 +21,9 @@ Two tables:
 
 from __future__ import annotations
 
+import contextlib
 import uuid
+
 
 from django.conf import settings
 from django.db import models
@@ -167,7 +169,17 @@ class TrackingSettings(models.Model):
 
     @classmethod
     def get_solo(cls) -> 'TrackingSettings':
-        """Return the singleton row, creating it with defaults if missing."""
+        """Return the singleton row, creating it with defaults if missing.
+
+        Read once for the request being served: a product page asked from four
+        tags, two queries each. Outside a request every call reads.
+        """
+        from core.errors.context import current_request
+
+        request = current_request.get()
+        kept = getattr(request, '_morph_tracking_settings', None) if request is not None else None
+        if kept is not None:
+            return kept
         row, created = cls.objects.get_or_create(
             pk=cls.objects.values_list('id', flat=True).first()
         )
@@ -182,6 +194,9 @@ class TrackingSettings(models.Model):
             }
         if created:
             row.save()
+        if request is not None:
+            with contextlib.suppress(AttributeError):
+                request._morph_tracking_settings = row
         return row
 
     def event_enabled(self, name: str) -> bool:

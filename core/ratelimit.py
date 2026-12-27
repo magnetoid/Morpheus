@@ -150,8 +150,16 @@ class RateLimitMiddleware:
         key = f'ratelimit:{bucket}:{client}:{window}'
 
         try:
-            count = cache.get(key) or 0
-            if count >= limit:
+            # One round trip: count this request, then judge. (It was a read and
+            # then an increment, on every request of every visitor.)
+            try:
+                count = cache.incr(key)
+            except ValueError:
+                # No prior key — atomic-set with TTL of slightly over a window
+                # so the counter expires naturally.
+                cache.set(key, 1, timeout=70)
+                count = 1
+            if int(count or 0) > limit:
                 return JsonResponse(
                     {
                         'error': 'rate_limited',
@@ -164,12 +172,6 @@ class RateLimitMiddleware:
                         'X-RateLimit-Limit': str(limit),
                     },
                 )
-            try:
-                cache.incr(key)
-            except ValueError:
-                # No prior key — atomic-set with TTL of slightly over a window
-                # so the counter expires naturally.
-                cache.set(key, 1, timeout=70)
         except Exception as e:  # noqa: BLE001 — fail open on cache outage
             logger.debug('ratelimit fail-open: %s', e)
 

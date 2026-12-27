@@ -37,6 +37,14 @@ class PluginConfigurationError(TypeError):
     """Raised when a plugin's metadata is invalid at class-definition time."""
 
 
+def _in_transaction(using: str | None = None) -> bool:
+    """True while a statement that fails would abort more than itself."""
+    from django.db import transaction
+
+    conn = transaction.get_connection(using)
+    return conn.in_atomic_block or not conn.get_autocommit()
+
+
 class MorpheusPlugin:
     """
     Base class for all Morpheus plugins.
@@ -326,7 +334,13 @@ class MorpheusPlugin:
                 # A data migration read config before plugins_pluginconfig
                 # existed and wedged `migrate` exactly this way; sqlite never
                 # reproduces it, because it doesn't abort on error.
-                with transaction.atomic():
+                # Only inside a transaction, though: with none open there is
+                # nothing to poison, and the savepoint cost every read a BEGIN
+                # and a COMMIT round trip beside its one SELECT.
+                if _in_transaction():
+                    with transaction.atomic():
+                        row = PluginConfig.objects.get(plugin_name=self.name)
+                else:
                     row = PluginConfig.objects.get(plugin_name=self.name)
                 self._config_cache = row.config or {}
             except (PluginConfig.DoesNotExist, DatabaseError):

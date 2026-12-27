@@ -199,11 +199,17 @@ class MorpheusTheme:
         if self._config_cache is None:
             self._config_read_at = time.monotonic()
             try:
+                from plugins.base import _in_transaction
                 from themes.models import ThemeConfig
 
                 # A savepoint: on Postgres a failed statement aborts the whole
                 # surrounding transaction, and the caller's next query would fail.
-                with transaction.atomic():
+                # Only inside one: with none open the savepoint is a BEGIN and a
+                # COMMIT round trip for nothing.
+                if _in_transaction():
+                    with transaction.atomic():
+                        row = ThemeConfig.objects.get(theme_name=self.name)
+                else:
                     row = ThemeConfig.objects.get(theme_name=self.name)
                 self._config_cache = row.config or {}
             except (DatabaseError, ImportError, LookupError):

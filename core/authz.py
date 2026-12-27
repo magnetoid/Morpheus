@@ -57,9 +57,22 @@ def enforcement_mode() -> str:
         plugin = app_registry.get('rbac')
         if plugin is None:
             return _DEFAULT_MODE
+        # Once per request: a dashboard page asks from its gate, its menu and each
+        # gated card. The answer is kept beside the settings dict it was read
+        # from, so a save in this request (which drops that dict) is seen at once.
+        from core.errors.context import current_request
+
+        request = current_request.get()
+        memo = getattr(request, '_morph_authz_mode', None) if request is not None else None
+        if memo is not None and memo[0] is not None and memo[0] is plugin._config_cache:
+            return memo[1]
         plugin.invalidate_config_cache()
         mode = str(plugin.get_config_value('enforcement_mode', _DEFAULT_MODE) or '').strip()
-        return mode if mode in _MODES else _DEFAULT_MODE
+        mode = mode if mode in _MODES else _DEFAULT_MODE
+        cfg = plugin._config_cache  # None if another thread dropped it meanwhile: keep nothing
+        if request is not None and cfg is not None:
+            request._morph_authz_mode = (cfg, mode)
+        return mode
     except Exception:  # noqa: BLE001 — a config hiccup must never deny a request
         logger.debug('authz: enforcement_mode lookup failed; using default', exc_info=True)
         return _DEFAULT_MODE

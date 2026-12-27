@@ -390,7 +390,7 @@ def brand() -> Brand:
     try:
         from core.models import StoreSettings  # noqa: PLC0415
 
-        row = StoreSettings.objects.first()
+        row = StoreSettings.current()
     except Exception:  # noqa: BLE001 — the database may be absent
         row = None
     if row is None:

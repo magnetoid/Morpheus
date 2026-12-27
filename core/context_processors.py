@@ -84,11 +84,15 @@ def _gdpr_enabled() -> bool:
     """Cached read of the GDPR master switch (runs on every storefront page)."""
     from django.core.cache import cache
 
+    from core.errors.context import current_request
+    from core.models import StoreSettings
+
+    if current_request.get() is not None:
+        # The request has the settings row already; no cache round trip.
+        return bool(StoreSettings.get('gdpr_enabled', True))
     val = cache.get('morph:gdpr_enabled')
     if val is None:
         import contextlib
-
-        from core.models import StoreSettings
 
         val = bool(StoreSettings.get('gdpr_enabled', True))
         with contextlib.suppress(Exception):  # cache outage must not break rendering

@@ -318,17 +318,12 @@ class HookRegistry:
             logger.debug('Skipping remote dispatch for %s — apps not ready: %s', event, e)
             return
 
-        try:
-            payload = self._serialize_payload(kwargs)
-        except (TypeError, ValueError) as e:
-            logger.error(
-                'Failed to serialize payload for event=%s: %s',
-                event,
-                e,
-                exc_info=True,
-            )
-            return
+        import os
 
+        # Who would read the payload? Decided first: a store with no endpoint for
+        # this event and no outbox used to serialise every payload (a JSON dump,
+        # a load, and a query for any queryset in it) and throw the result away.
+        matching: list = []
         try:
             from django.core.cache import cache
             from django.db import transaction
@@ -343,14 +338,37 @@ class HookRegistry:
                 has_webhooks = WebhookEndpoint.objects.filter(is_active=True).exists()
                 cache.set('core:has_active_webhooks', has_webhooks, 30)
             endpoints = WebhookEndpoint.objects.filter(is_active=True) if has_webhooks else []
-            for endpoint in endpoints:
-                if event in endpoint.events or '*' in endpoint.events:
-                    # Defer the Celery enqueue until the surrounding DB transaction
-                    # commits, so a request that rolls back can't emit a phantom
-                    # webhook. on_commit runs the callback immediately when no atomic
-                    # block is open, so the non-transactional path is unchanged. Bind
-                    # url/secret as defaults to dodge the late-binding closure trap.
-                    transaction.on_commit(lambda ep=endpoint: self._deliver_one(ep, event, payload))
+            for ep in endpoints:
+                # A row whose `events` is not a list must not cost the others theirs.
+                events = ep.events if isinstance(ep.events, (list, tuple)) else ()
+                if event in events or '*' in events:
+                    matching.append(ep)
+        except Exception as e:  # noqa: BLE001 — DB outage must not break local handlers
+            logger.warning('Webhook dispatch failed for %s: %s', event, e, exc_info=True)
+
+        to_outbox = bool(os.environ.get('NATS_URL'))
+        if not matching and not to_outbox:
+            return
+
+        try:
+            payload = self._serialize_payload(kwargs)
+        except (TypeError, ValueError) as e:
+            logger.error(
+                'Failed to serialize payload for event=%s: %s',
+                event,
+                e,
+                exc_info=True,
+            )
+            return
+
+        try:
+            for endpoint in matching:
+                # Defer the Celery enqueue until the surrounding DB transaction
+                # commits, so a request that rolls back can't emit a phantom
+                # webhook. on_commit runs the callback immediately when no atomic
+                # block is open, so the non-transactional path is unchanged. Bind
+                # url/secret as defaults to dodge the late-binding closure trap.
+                transaction.on_commit(lambda ep=endpoint: self._deliver_one(ep, event, payload))
         except Exception as e:  # noqa: BLE001 — DB outage must not break local handlers
             logger.warning('Webhook dispatch failed for %s: %s', event, e, exc_info=True)
 
@@ -360,9 +378,7 @@ class HookRegistry:
         # consumed — the table grew unbounded with the store's traffic. When NATS
         # is deployed, the outbox resumes; the only loss is transient events fired
         # while it was off, which have no consumer anyway.
-        import os
-
-        if os.environ.get('NATS_URL'):
+        if to_outbox:
             try:
                 OutboxEvent.objects.create(event_type=event, payload=payload)
             except Exception as e:  # noqa: BLE001 — outbox failure logged, do not abort

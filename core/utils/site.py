@@ -38,7 +38,7 @@ def store_name() -> str:
     try:
         from core.models import StoreSettings
 
-        name = (getattr(StoreSettings.objects.first(), 'store_name', '') or '').strip()
+        name = (getattr(StoreSettings.current(), 'store_name', '') or '').strip()
         if name:
             return name
     except Exception:  # noqa: BLE001, S110 — table/row may be absent; fall through
@@ -111,7 +111,7 @@ def store_contact_email() -> str:
     try:
         from core.models import StoreSettings
 
-        return (getattr(StoreSettings.objects.first(), 'contact_email', '') or '').strip()
+        return (getattr(StoreSettings.current(), 'contact_email', '') or '').strip()
     except Exception:  # noqa: BLE001 — table/row may be absent
         return ''
 
@@ -125,7 +125,7 @@ def store_logo_url() -> str:
     try:
         from core.models import StoreSettings
 
-        store = StoreSettings.objects.first()
+        store = StoreSettings.current()
         img = getattr(store, 'logo', None) or getattr(store, 'default_social_image', None)
         if img:
             return absolutize(img.url)

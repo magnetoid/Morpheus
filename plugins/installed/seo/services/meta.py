@@ -56,7 +56,7 @@ def brand_name(settings_row=None) -> str:
     try:
         from core.models import StoreSettings
 
-        store = StoreSettings.objects.first()
+        store = StoreSettings.current()
         name = (getattr(store, 'store_name', '') or '').strip()
         if name:
             return name
