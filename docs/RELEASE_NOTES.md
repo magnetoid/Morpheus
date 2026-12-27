@@ -15,6 +15,13 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.248.1 — 2026-12-27
+
+**Hyper: the home page shows each product whole**
+
+- The cards under "Everything for a recovery room" show the whole chamber or device. Their pictures were cut at the top and bottom.
+- On a wide screen the three chamber lines fill the first row and the other four sit under them, with no empty place.
+
 ## v0.248.0 — 2026-12-27
 
 **The bell says when something fails, and a daily summary by email**
