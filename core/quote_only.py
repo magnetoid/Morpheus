@@ -64,17 +64,21 @@ def _all_answer(request) -> dict | None:
     return memo
 
 
-def by_quote(product) -> bool:
+def by_quote(product, kept: dict | None = None) -> bool:
     """True when the product (a model, a GraphQL dict or a pk) is sold by quote. Never
-    raises. Inside a request the answer for every product is read once."""
+    raises. Inside a request the answer for every product is read once; a caller with many
+    products and no request hands the same ``kept`` dict each time for the same."""
     pk = _pk(product)
     if not pk:
         return False
     from core.errors.context import current_request
 
     request = current_request.get(None)
-    if request is not None:
-        listed = _all_answer(request)
+    if request is not None or kept is not None:
+        if request is not None:
+            listed = _all_answer(request)
+        else:
+            listed = kept.get('quote_all') or kept.setdefault('quote_all', _all_answer(None))
         kind = _type(product)
         if not listed['all']:
             return pk in listed['ids']
@@ -99,9 +103,9 @@ def prices_shown() -> bool:
         return False
 
 
-def price_hidden(product) -> bool:
+def price_hidden(product, kept: dict | None = None) -> bool:
     """True when the product is sold by quote and its price is not for shoppers."""
-    return by_quote(product) and not prices_shown()
+    return by_quote(product, kept) and not prices_shown()
 
 
 def without_by_quote(queryset):

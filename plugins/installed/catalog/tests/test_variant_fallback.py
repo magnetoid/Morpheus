@@ -199,7 +199,7 @@ class VariantSalePriceTests(TestCase):
             compare_at_price=Money(Decimal('18.00'), 'USD'),
         )
         v = _make_variant(p, sku='S3-V1')  # no own price or compare
-        cap = self._get_resolver('compare_at_price')(v)
+        cap = self._get_resolver('compare_at_price')(v, None)
         self.assertIsNotNone(cap)
         self.assertEqual(str(cap.amount), '18.00')
         self.assertTrue(self._get_resolver('is_on_sale')(v))
@@ -207,7 +207,7 @@ class VariantSalePriceTests(TestCase):
     def test_no_compare_means_no_sale(self):
         p = _make_product(slug='sale-4', sku='S4')
         v = _make_variant(p, sku='S4-V1', price=Money(Decimal('10.00'), 'USD'))
-        self.assertIsNone(self._get_resolver('compare_at_price')(v))
+        self.assertIsNone(self._get_resolver('compare_at_price')(v, None))
         self.assertFalse(self._get_resolver('is_on_sale')(v))
 
 

@@ -107,7 +107,8 @@ def _price_hidden(product, info) -> bool:
     from api.graphql_permissions import get_request, has_scope
     from core.quote_only import price_hidden
 
-    if not price_hidden(product):
+    context = getattr(info, 'context', None)
+    if not price_hidden(product, context if isinstance(context, dict) else None):
         return False
     request = get_request(info)
     may_read = getattr(request, '_morph_reads_catalog', None)
