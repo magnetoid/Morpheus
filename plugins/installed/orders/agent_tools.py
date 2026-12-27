@@ -56,6 +56,8 @@ _ORDER_TRANSITIONS = {
         'Search orders. Filter by status (pending/confirmed/processing/'
         'fulfilled/shipped/delivered/cancelled/refunded), date range '
         '(days_back), customer email substring, or order_number prefix. '
+        '`waiting` lists what waits for the merchant instead: to_ship, '
+        'payment_to_confirm or refund_due, oldest first. '
         'Returns up to `limit` orders, newest first.'
     ),
     scopes=['system.read'],
@@ -63,6 +65,7 @@ _ORDER_TRANSITIONS = {
         'type': 'object',
         'properties': {
             'status': {'type': 'string'},
+            'waiting': {'type': 'string', 'enum': ['to_ship', 'payment_to_confirm', 'refund_due']},
             'days_back': {'type': 'integer', 'minimum': 1, 'maximum': 365},
             'email': {'type': 'string'},
             'order_number': {'type': 'string'},
@@ -73,6 +76,7 @@ _ORDER_TRANSITIONS = {
 def orders_search_tool(
     *,
     status: str = '',
+    waiting: str = '',
     days_back: int = 0,
     email: str = '',
     order_number: str = '',
@@ -80,9 +84,19 @@ def orders_search_tool(
 ) -> ToolResult:
     from django.utils import timezone
 
+    from plugins.installed.orders import todo
     from plugins.installed.orders.models import Order
 
     qs = Order.objects.select_related('customer').all()
+    if waiting:
+        rules = {
+            'to_ship': todo.to_ship,
+            'payment_to_confirm': todo.payment_to_confirm,
+            'refund_due': todo.refund_due,
+        }
+        if waiting not in rules:
+            raise ToolError(f'waiting must be one of {", ".join(rules)}')
+        qs = rules[waiting](qs)
     if status:
         qs = qs.filter(status=status)
     if days_back:
@@ -96,7 +110,9 @@ def orders_search_tool(
     # `count: len(rows)` undercounted to the page limit, mirroring the same
     # bug catalog/agent_tools.py already fixed for products.search.
     total = qs.count()
-    page = qs.order_by('-placed_at')[: max(1, min(int(limit or 20), 50))]
+    page = qs.order_by('placed_at' if waiting else '-placed_at')[
+        : max(1, min(int(limit or 20), 50))
+    ]
     rows = [
         {
             'order_number': o.order_number,
@@ -1165,6 +1181,60 @@ def orders_fulfill_lines_tool(  # noqa: PLR0913
         },
         display=f'#{order.order_number}: parcel of {sum(s["quantity"] for s in shipped)} units, '
         f'order {order.get_status_display().lower()}',
+    )
+
+
+@tool(
+    name='orders.ship_many',
+    description=(
+        'Ship several orders at once: each leaves whole, in one parcel with every unit '
+        'still to send, with its own tracking number if you have one. Only orders that '
+        'wait to be shipped are taken (orders.search with waiting=to_ship); the answer '
+        'names the others and why. The buyers are emailed, and a held card is charged as '
+        "the store's setting says. To send part of an order, use orders.fulfill_lines."
+    ),
+    scopes=['orders.write'],
+    schema={
+        'type': 'object',
+        'properties': {
+            'orders': {
+                'type': 'array',
+                'minItems': 1,
+                'maxItems': 100,
+                'items': {
+                    'type': 'object',
+                    'properties': {
+                        'order_number': {'type': 'string'},
+                        'tracking_number': {'type': 'string'},
+                        'tracking_url': {'type': 'string'},
+                    },
+                    'required': ['order_number'],
+                },
+            },
+            'carrier': {'type': 'string', 'description': 'The carrier of all these parcels.'},
+        },
+        'required': ['orders'],
+    },
+    requires_approval=True,
+)
+def orders_ship_many_tool(*, orders: list, carrier: str = '') -> ToolResult:
+    from plugins.installed.orders.batch import ship_orders
+
+    parcels = [
+        {k: row.get(k) for k in ('order_number', 'tracking_number', 'tracking_url')}
+        for row in orders
+        if isinstance(row, dict)
+    ]
+    if not parcels:
+        raise ToolError('name at least one order')
+    done = ship_orders(parcels, carrier=carrier)
+    return ToolResult(
+        output={
+            'shipped': done.shipped,
+            'not_shipped': [{'order_number': n, 'why': why} for n, why in done.refused],
+            'still_waiting': done.left,
+        },
+        display=f'{len(done.shipped)} shipped, {len(done.refused) + len(done.left)} not',
     )
 
 

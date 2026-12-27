@@ -161,6 +161,22 @@
           update();
         });
       }
+      // Post the ticked rows, then put the form back: a print or a file leaves
+      // this page where it was, for the next button.
+      function send(action, url, target) {
+        const hidden = document.createElement('input');
+        hidden.type = 'hidden';
+        hidden.name = 'action';
+        hidden.value = action;
+        form.appendChild(hidden);
+        const was = form.getAttribute('action');
+        if (url) form.setAttribute('action', url);
+        if (target) form.target = target;
+        form.submit();
+        hidden.remove();
+        form.setAttribute('action', was);
+        form.removeAttribute('target');
+      }
       actionButtons.forEach(function (btn) {
         btn.addEventListener('click', function (e) {
           e.preventDefault();
@@ -169,19 +185,19 @@
           const danger = btn.hasAttribute('data-bulk-danger');
           const verb = btn.textContent.trim().toLowerCase();
           const selected = rows.filter(function (r) { return r.checked; });
+          // data-bulk-url: a page of its own that shows what it will do, and
+          // data-bulk-now: nothing to undo (a print, a file). Neither asks first.
+          if (btn.dataset.bulkUrl || btn.hasAttribute('data-bulk-now')) {
+            send(action, btn.dataset.bulkUrl, btn.dataset.bulkTarget);
+            return;
+          }
           Morph.confirm({
             title: btn.dataset.bulkConfirmTitle || ('Apply to ' + selected.length + ' ' + (selected.length === 1 ? entitySingular : entityPlural) + '?'),
             message: btn.dataset.bulkConfirmMessage || ('You\'re about to ' + verb + ' ' + selected.length + ' ' + (selected.length === 1 ? entitySingular : entityPlural) + '.'),
             cta: btn.dataset.bulkConfirmCta || (danger ? verb : 'Apply'),
             danger: danger,
           }).then(function (ok) {
-            if (!ok) return;
-            const hidden = document.createElement('input');
-            hidden.type = 'hidden';
-            hidden.name = 'action';
-            hidden.value = action;
-            form.appendChild(hidden);
-            form.submit();
+            if (ok) send(action);
           });
         });
       });

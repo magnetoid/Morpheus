@@ -97,6 +97,11 @@ def _quantities(order, lines: dict | None) -> list[tuple]:
     return chosen
 
 
+def line_edits(metadata) -> int:
+    """How often an order's lines were edited (``editing``), to notice one since."""
+    return int((metadata or {}).get('line_edits') or 0)
+
+
 def create_fulfillment(  # noqa: PLR0913
     order,
     lines: dict | None = None,
@@ -132,14 +137,17 @@ def create_fulfillment(  # noqa: PLR0913
     with transaction.atomic():
         # Lock the row and work on the caller's own instance, so a caller that
         # reads it afterwards sees the parcel's effect; one that is out of date
-        # (another parcel or a cancel since it was loaded) is refused.
+        # (another parcel, a cancel or an edit of its lines since) is refused.
         current = (
             Order.objects.select_for_update()
             .filter(pk=order.pk)
-            .values_list('status', flat=True)
+            .values_list('status', 'metadata')
             .first()
         )
-        if current != order.status:
+        if current is None or (current[0], line_edits(current[1])) != (
+            order.status,
+            line_edits(order.metadata),
+        ):
             raise FulfilmentError('This order changed meanwhile; reload it and try again.')
         if order.status not in FULFILLABLE_STATUSES:
             raise FulfilmentError(

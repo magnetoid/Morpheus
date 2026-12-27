@@ -7,9 +7,9 @@
 {% block content %}
 <div class="mx-auto space-y-4">
 
-  <h1 class="text-xl font-semibold">Ship a parcel</h1>
+  <h1 class="text-xl font-semibold">Ship order #{{ order.order_number }}</h1>
   <p class="text-sm text-[color:var(--text-muted)]">
-    Choose how many units of each line go in this parcel. Lines left open can go in a later parcel;
+    Everything still to send is filled in. Lower a number to send the rest in a later parcel;
     downloads are not listed, they reach the buyer by themselves.
   </p>
 
@@ -19,6 +19,12 @@
 
   <form method="post" id="fulfil-form" class="card card-padded space-y-3">
     {% csrf_token %}
+    {% if refunded %}
+    <div class="callout callout-warn" role="status">
+      <i data-lucide="alert-triangle" class="h-4 w-4 callout__icon" aria-hidden="true"></i>
+      <p class="callout__body m-0">Money was refunded on this order. Lower the numbers so nothing already paid back is sent.</p>
+    </div>
+    {% endif %}
 
     {% if form.lines %}
     <table class="morph-table">
@@ -45,40 +51,47 @@
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
       <div>
-        <label class="block text-sm font-medium mb-1">Status</label>
-        <select name="status" class="input">
-          {% for value, label in form.fields.status.choices %}
-          <option value="{{ value }}" {% if form.status.value == value %}selected{% endif %}>{{ label }}</option>
-          {% endfor %}
-        </select>
+        <label class="block text-sm font-medium mb-1" for="fulfil-tracking">Tracking number</label>
+        <input type="text" id="fulfil-tracking" name="tracking_number" class="input" autocomplete="off" autofocus value="{{ form.tracking_number.value|default:'' }}">
       </div>
       <div>
-        <label class="block text-sm font-medium mb-1">Carrier</label>
-        <input type="text" name="carrier" class="input" placeholder="UPS, DHL, …" value="{{ form.carrier.value|default:'' }}">
-      </div>
-      <div class="md:col-span-2">
-        <label class="block text-sm font-medium mb-1">Tracking number</label>
-        <input type="text" name="tracking_number" class="input" value="{{ form.tracking_number.value|default:'' }}">
-      </div>
-      <div class="md:col-span-2">
-        <label class="block text-sm font-medium mb-1">Tracking URL</label>
-        <input type="url" name="tracking_url" class="input" value="{{ form.tracking_url.value|default:'' }}">
-      </div>
-      <div class="md:col-span-2">
-        <label class="block text-sm font-medium mb-1">Notes</label>
-        <textarea name="notes" rows="3" class="input">{{ form.notes.value|default:'' }}</textarea>
+        <label class="block text-sm font-medium mb-1" for="fulfil-carrier">Carrier</label>
+        <input type="text" id="fulfil-carrier" name="carrier" class="input" placeholder="UPS, DHL, …" value="{{ form.carrier.value|default:'' }}">
       </div>
     </div>
 
-    <label class="inline-flex items-center gap-2 text-sm">
-      <input type="checkbox" name="mark_shipped" {% if form.mark_shipped.value or form.mark_shipped.value is None %}checked{% endif %}>
-      When this parcel completes the order, mark it shipped
-    </label>
+    {% comment %}What most parcels never need. Open when something in it has a value or an error.{% endcomment %}
+    <details{% if form.tracking_url.errors or form.tracking_url.value or form.notes.value %} open{% endif %}>
+      <summary class="cursor-pointer text-sm font-medium">More options</summary>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3">
+        <div>
+          <label class="block text-sm font-medium mb-1" for="fulfil-url">Tracking link</label>
+          <input type="url" id="fulfil-url" name="tracking_url" class="input" value="{{ form.tracking_url.value|default:'' }}">
+          {% if form.tracking_url.errors %}<p class="field-error">{{ form.tracking_url.errors.0 }}</p>{% endif %}
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1" for="fulfil-status">Parcel status</label>
+          <select id="fulfil-status" name="status" class="input">
+            {% for value, label in form.fields.status.choices %}
+            <option value="{{ value }}" {% if form.status.value == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-sm font-medium mb-1" for="fulfil-notes">Notes</label>
+          <textarea id="fulfil-notes" name="notes" rows="2" class="input">{{ form.notes.value|default:'' }}</textarea>
+        </div>
+        <label class="md:col-span-2 inline-flex items-center gap-2 text-sm">
+          <input type="checkbox" name="mark_shipped" {% if form.mark_shipped.value or form.mark_shipped.value is None %}checked{% endif %}>
+          When this parcel completes the order, mark it shipped
+        </label>
+      </div>
+    </details>
 
     <div class="flex items-center justify-end gap-2 pt-2">
       <a href="{% url 'admin_dashboard:order_packing_slip' order_number=order.order_number %}" target="_blank" rel="noopener" class="btn mr-auto"><i data-lucide="printer" class="h-4 w-4"></i> Print packing slip</a>
-      <a href="{% url 'admin_dashboard:order_detail' order_number=order.order_number %}" class="btn">Cancel</a>
-      <button class="btn btn-primary"><i data-lucide="package-check" class="h-4 w-4"></i> Record parcel</button>
+      <a href="{{ order_url }}" class="btn">Cancel</a>
+      <button class="btn btn-primary"{% if not form.lines %} disabled{% endif %}><i data-lucide="package-check" class="h-4 w-4"></i> Ship order</button>
     </div>
   </form>
 

@@ -1,0 +1,73 @@
+{% extends "admin_dashboard/base.html" %}
+{% block title %}Ship orders · Morpheus{% endblock %}
+
+{% block content %}
+<form method="post" id="ship-form" action="{% url 'admin_dashboard:orders_ship' %}" class="space-y-4">
+  {% csrf_token %}
+  {% comment %}Enter in a field (a barcode scanner sends one after each number) must not ship them all: a disabled first button takes it.{% endcomment %}
+  <button type="submit" disabled hidden aria-hidden="true"></button>
+  <input type="hidden" name="apply" value="1">
+
+  <div class="page-head">
+    <div class="min-w-0">
+      <h1 class="text-xl font-semibold tracking-tight">Ship {{ rows|length }} order{{ rows|length|pluralize }}</h1>
+      <p class="page-head__sub">Each order leaves whole, in one parcel, and its buyer is emailed. To send part of one, open it.</p>
+    </div>
+    <div class="page-head__actions">
+      <a href="{% url 'admin_dashboard:orders' %}?todo=to_ship" class="btn">Cancel</a>
+      {% if rows %}
+      <a href="{% url 'admin_dashboard:orders_packing_slips' %}?orders={{ numbers }}" target="_blank" rel="noopener" class="btn"><i data-lucide="printer" class="h-4 w-4" aria-hidden="true"></i> Print packing slips</a>
+      <button type="submit" class="btn btn-primary"><i data-lucide="package-check" class="h-4 w-4" aria-hidden="true"></i> Ship {{ rows|length }} order{{ rows|length|pluralize }}</button>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if left_out %}
+  <div class="callout callout-warn" role="status">
+    <i data-lucide="alert-triangle" class="h-4 w-4 callout__icon" aria-hidden="true"></i>
+    <div class="callout__body">
+      <p class="m-0">Left out:</p>
+      <ul class="m-0 pl-4 list-disc">
+        {% for row in left_out %}<li><a class="hover:underline" href="{% url 'admin_dashboard:order_detail' row.order.order_number %}">#{{ row.order.order_number }}</a>: {{ row.why }}</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if rows %}
+  <div class="card card-padded">
+    <label class="block text-sm font-medium mb-1" for="ship-carrier">Carrier for all of them</label>
+    <input type="text" id="ship-carrier" name="carrier" maxlength="100" class="input max-w-xs" placeholder="UPS, DHL, …">
+  </div>
+
+  <div class="card overflow-hidden">
+    <table class="morph-table">
+      <thead><tr><th>Order</th><th class="hide-sm">Ship to</th><th>To send</th><th>Tracking number</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="whitespace-nowrap align-top">
+            <input type="hidden" name="orders" value="{{ row.order.order_number }}">
+            <input type="hidden" name="units_{{ row.order.order_number }}" value="{{ row.units }}">
+            <input type="hidden" name="edits_{{ row.order.order_number }}" value="{{ row.edits }}">
+            <a class="font-medium hover:underline" href="{% url 'admin_dashboard:order_detail' row.order.order_number %}">#{{ row.order.order_number }}</a>
+            <div class="text-xs text-[color:var(--text-muted)]">{{ row.order.placed_at|date:"M j, H:i" }}</div>
+          </td>
+          <td class="hide-sm align-top">
+            {{ row.order.shipping_address.first_name }} {{ row.order.shipping_address.last_name }}
+            <div class="text-xs text-[color:var(--text-muted)]">{{ row.order.shipping_address.city|default:"" }}{% if row.order.shipping_address.city and row.order.shipping_address.country %}, {% endif %}{{ row.order.shipping_address.country|default:"" }}{% if row.order.shipping_method %} · {{ row.order.shipping_method }}{% endif %}</div>
+          </td>
+          <td class="align-top text-sm">
+            {% for item, units in row.lines %}<div>{{ units }} × {{ item.product_name }}{% if item.variant_name %} <span class="text-[color:var(--text-muted)]">({{ item.variant_name }})</span>{% endif %}</div>{% endfor %}
+          </td>
+          <td class="align-top">
+            <input type="text" name="tracking_{{ row.order.order_number }}" maxlength="200" autocomplete="off" class="input" placeholder="Optional" aria-label="Tracking number for order {{ row.order.order_number }}">
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</form>
+{% endblock %}

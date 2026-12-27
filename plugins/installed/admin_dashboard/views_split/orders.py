@@ -33,6 +33,7 @@ ORDER_STATUS_CHOICES = (
     ('pending', 'Pending'),
     ('confirmed', 'Confirmed'),
     ('processing', 'Processing'),
+    ('partially_fulfilled', 'Partly shipped'),
     ('fulfilled', 'Fulfilled'),
     ('shipped', 'Shipped'),
     ('delivered', 'Delivered'),
@@ -44,6 +45,7 @@ ORDER_STATUS_CHOICES = (
 #: What Linda uses for the same change (scripts/check_agent_coverage.py).
 AGENT_TOOLS = {
     'order_fulfill': 'orders.fulfill_lines',
+    'orders_ship': 'orders.ship_many',
     'order_refund': 'orders.refund',
     # Cancel and the status steps are orders.update_status; the rest is
     # orders.mark_paid and orders.set_tracking.
@@ -67,6 +69,89 @@ def _narrowed(qs, params):
     return qs
 
 
+def _searched(qs, search: str):
+    """The list's search: an order number, or the buyer's email."""
+    from django.db.models import Q  # noqa: PLC0415
+
+    search = (search or '').strip()[:80]
+    if not search:
+        return qs
+    # A whole address is one buyer: "ana@…" is also the end of "dana@…".
+    if '@' in search and (one := qs.filter(email__iexact=search)).exists():
+        return one
+    return qs.filter(Q(order_number__icontains=search) | Q(email__icontains=search))
+
+
+_SORTS = ('placed_at', 'order_number', 'total', 'status', 'email')
+#: What of the list's address an order page keeps, so its arrows walk the same list.
+_LIST_PARAMS = ('status', 'todo', 'awaiting_payment', 'q', 'sort', 'dir')
+
+
+def _default_sort(params) -> str:
+    """Newest first, but the queue starts with whoever has waited longest."""
+    return 'placed_at' if params.get('todo') == 'to_ship' else '-placed_at'
+
+
+def _list_query(params) -> str:
+    from urllib.parse import urlencode  # noqa: PLC0415
+
+    return urlencode({k: params[k] for k in _LIST_PARAMS if params.get(k)})
+
+
+def _list_url(request) -> str:
+    """The list a bulk or row action was used in, with its filters."""
+    from django.urls import reverse  # noqa: PLC0415
+
+    url = reverse('admin_dashboard:orders')
+    query = _list_query(request.GET)
+    return f'{url}?{query}' if query else url
+
+
+def _order_url(request, order_number: str) -> str:
+    """The order's page, still inside the list it was opened from."""
+    from django.urls import reverse  # noqa: PLC0415
+
+    url = reverse('admin_dashboard:order_detail', args=[order_number])
+    query = _list_query(request.GET)
+    return f'{url}?{query}' if query else url
+
+
+def _neighbours(params, order) -> dict:
+    """The orders before and after this one in the list it was opened from, and its
+    place there. Found by the list's own order rather than by position: an order just
+    shipped has left the queue, and the one after it is still next."""
+    from django.db.models import Q  # noqa: PLC0415
+
+    from plugins.installed.orders.models import Order  # noqa: PLC0415
+
+    default = _default_sort(params)
+    field, descending = default.lstrip('-'), default.startswith('-')
+    if params.get('sort') in _SORTS:
+        field, descending = params['sort'], params.get('dir') == 'desc'
+    value = getattr(order, field)
+    value = getattr(value, 'amount', value)
+    qs = _searched(_narrowed(Order.objects.all(), params), params.get('q', ''))
+    # The list breaks a tie by pk upwards, whichever way it is sorted.
+    earlier, later = ('gt', 'lt') if descending else ('lt', 'gt')
+    up = Q(**{f'{field}__{earlier}': value}) | Q(**{field: value, 'pk__lt': order.pk})
+    down = Q(**{f'{field}__{later}': value}) | Q(**{field: value, 'pk__gt': order.pk})
+    ahead, behind = ('', '-') if descending else ('-', '')
+    before = qs.filter(up)
+    out = {
+        'previous': before.order_by(f'{ahead}{field}', '-pk')
+        .values_list('order_number', flat=True)
+        .first(),
+        'next': qs.filter(down)
+        .order_by(f'{behind}{field}', 'pk')
+        .values_list('order_number', flat=True)
+        .first(),
+    }
+    if _list_query(params) and qs.filter(pk=order.pk).exists():
+        out['place'] = before.count() + 1
+        out['total'] = qs.count()
+    return out
+
+
 @staff_member_required
 @require_capability('orders.read')
 def orders_list(request: HttpRequest) -> HttpResponse:
@@ -75,6 +160,8 @@ def orders_list(request: HttpRequest) -> HttpResponse:
     awaiting_payment_count = 0
     todo_label = ''
     search = request.GET.get('q', '').strip()[:80]
+    queue = request.GET.get('todo') == 'to_ship'
+    to_ship_count = 0
     orders: list[Any] = []
     status_counts: dict[str, int] = {}
     paging_ctx: dict[str, Any] = {}
@@ -85,25 +172,22 @@ def orders_list(request: HttpRequest) -> HttpResponse:
         from plugins.installed.orders.models import Order
 
         todo_label = todo.FILTERS.get(request.GET.get('todo', ''), ('',))[0]
-        unfiltered = Order.objects.all()
-        if search:
-            unfiltered = unfiltered.filter(order_number__icontains=search) | unfiltered.filter(
-                email__icontains=search
-            )
+        unfiltered = _searched(Order.objects.all(), search)
         status_counts = {
             row['status']: row['c'] for row in unfiltered.values('status').annotate(c=Count('id'))
         }
         qs = _narrowed(Order.objects.select_related('customer', 'channel'), request.GET)
         awaiting_payment_count = todo.payment_to_confirm(Order.objects.all()).count()
-        if search:
-            qs = qs.filter(order_number__icontains=search) | qs.filter(email__icontains=search)
+        to_ship_count = todo.to_ship(unfiltered).count()
+        qs = _searched(qs, search)
         page_obj, paging_ctx = paginate_and_sort(
             request,
             qs,
-            default_sort='-placed_at',
-            allowed_sorts=('placed_at', 'order_number', 'total', 'status', 'email'),
+            default_sort=_default_sort(request.GET),
+            allowed_sorts=_SORTS,
+            tiebreak='pk',
         )
-        orders = list(page_obj.object_list)
+        orders = _with_shipping(page_obj.object_list)
         load_error = False
     except Exception:  # noqa: BLE001
         # Honest failure state — never render "No orders yet" over a DB error.
@@ -136,8 +220,21 @@ def orders_list(request: HttpRequest) -> HttpResponse:
             'status_filter': status_filter,
             'awaiting_payment': awaiting_payment,
             'awaiting_payment_count': awaiting_payment_count,
-            'todo_label': todo_label,
-            'status_choices': ORDER_STATUS_CHOICES,
+            'todo_label': '' if queue else todo_label,
+            'queue': queue,
+            'queue_tab': {
+                'param': 'todo',
+                'value': 'to_ship',
+                'label': 'To ship',
+                'count': to_ship_count,
+            },
+            'list_query': _list_query(request.GET),
+            # A state no order is in is no tab (they wrapped to a second row).
+            'status_choices': [
+                (value, label)
+                for value, label in ORDER_STATUS_CHOICES
+                if not value or status_counts.get(value) or value == request.GET.get('status')
+            ],
             'status_counts': status_counts,
             'search': search,
             'draft_count': draft_count,
@@ -151,6 +248,20 @@ def orders_list(request: HttpRequest) -> HttpResponse:
             **paging_ctx,
         },
     )
+
+
+def _with_shipping(orders) -> list:
+    """The page's orders, each with the units it still has to send (``to_send``) and
+    whether it waits to be shipped (``ready_to_ship``), which gives its row a Ship
+    button."""
+    from plugins.installed.orders.batch import waiting  # noqa: PLC0415
+
+    out = []
+    for row in waiting(orders):
+        row['order'].to_send = row['units']
+        row['order'].ready_to_ship = row['ready']
+        out.append(row['order'])
+    return out
 
 
 def _list_head(request, page_obj, drafts_url: str, draft_count: int) -> dict:
@@ -207,15 +318,13 @@ def order_detail(request: HttpRequest, order_number: str) -> HttpResponse:
     except Exception:  # noqa: BLE001
         order = None
     refunds: list[Any] = []
-    refunded_total = Decimal('0')
+    refunded_total = None
     fulfillments: list[Any] = []
     if order is not None:
         try:
             refunds = list(order.refunds.all().order_by('-created_at'))
-            refunded_total = sum(
-                (Decimal(str(r.amount.amount)) for r in refunds),
-                Decimal('0'),
-            )
+            if refunds:
+                refunded_total = sum((r.amount for r in refunds[1:]), refunds[0].amount)
         except Exception:  # noqa: BLE001, S110
             pass
         try:  # noqa: SIM105
@@ -226,17 +335,6 @@ def order_detail(request: HttpRequest, order_number: str) -> HttpResponse:
             )
         except Exception:  # noqa: BLE001, S110
             pass
-    # Status stepper — happy-path stages a healthy order walks through.
-    # `cancelled` / `refunded` aren't on this rail; they get a separate
-    # red pill in the header.
-    happy_path = ['pending', 'confirmed', 'processing', 'fulfilled', 'delivered']
-    labels = {
-        'pending': 'Pending',
-        'confirmed': 'Confirmed',
-        'processing': 'Processing',
-        'fulfilled': 'Fulfilled',
-        'delivered': 'Delivered',
-    }
     # Panels other apps contribute (ORDER_DETAIL_PANELS); a disabled app adds none.
     detail_panels: list[dict[str, Any]] = []
     if order is not None:
@@ -251,25 +349,18 @@ def order_detail(request: HttpRequest, order_number: str) -> HttpResponse:
             )
         except Exception:  # noqa: BLE001 — never break the order page over a panel
             detail_panels = []
-    cur_status = getattr(order, 'status', '') if order else ''
-    cur_idx = happy_path.index(cur_status) if cur_status in happy_path else -1
     # An order of downloads only has nothing to fulfil or track: its lines reach
     # the buyer by themselves (the digital_products app answers for them), so the
     # page offers no fulfilment. Until v0.148.0 the owner delivered a PDF by
     # "shipping" it.
     lines = list(order.items.all()) if order is not None else []
     nothing_to_ship = bool(lines) and all(_delivered_without_parcel(it) for it in lines)
-    status_steps = [
-        {
-            'key': k,
-            'label': labels[k],
-            'done': cur_idx > i,
-            'current': cur_idx == i,
-        }
-        for i, k in enumerate(happy_path)
-    ]
     cancel_preview = None
+    around: dict[str, Any] = {}
+    head: dict[str, Any] = {}
     if order is not None:
+        around = _neighbours(request.GET, order)
+        head = _order_head(request, order, nothing_to_ship)
         from plugins.installed.orders.cancellation import preview as cancel_preview_for
 
         cancel_preview = cancel_preview_for(order)
@@ -283,8 +374,12 @@ def order_detail(request: HttpRequest, order_number: str) -> HttpResponse:
             'order_detail_panels': detail_panels,
             'refunds': refunds,
             'refunded_total': refunded_total,
-            'status_steps': status_steps,
+            'status_steps': _status_steps(order),
             'fulfillments': fulfillments,
+            'around': around,
+            'list_query': _list_query(request.GET),
+            'todo_label': _todo_label(request.GET),
+            **head,
             'active_nav': 'orders',
             'breadcrumb_trail': [
                 {'label': 'Dashboard', 'url': '/dashboard/'},
@@ -293,6 +388,95 @@ def order_detail(request: HttpRequest, order_number: str) -> HttpResponse:
             ],
         },
     )
+
+
+def _todo_label(params) -> str:
+    from plugins.installed.orders import todo  # noqa: PLC0415
+
+    return todo.FILTERS.get(params.get('todo', ''), ('',))[0]
+
+
+def _status_steps(order) -> list[dict]:
+    """The stages an order walks through, with the one it is at. A cancelled or
+    refunded order is off this rail: its pill says so. Shipped had no step until
+    v0.247.0, so a sent order's rail showed no progress at all."""
+    from plugins.installed.orders.fulfilment import marks_shipped_default  # noqa: PLC0415
+
+    status = getattr(order, 'status', '')
+    steps = [('pending', 'Pending'), ('confirmed', 'Confirmed'), ('processing', 'Processing')]
+    if status == 'partially_fulfilled':
+        steps.append(('partially_fulfilled', 'Partly shipped'))
+    if status == 'fulfilled' or not marks_shipped_default():
+        # Only a store that marks orders fulfilled first has this stage.
+        steps.append(('fulfilled', 'Fulfilled'))
+    steps += [('shipped', 'Shipped'), ('delivered', 'Delivered')]
+    at = next((i for i, (key, _label) in enumerate(steps) if key == status), -1)
+    return [
+        {'key': key, 'label': label, 'done': i < at, 'current': i == at}
+        for i, (key, label) in enumerate(steps)
+    ]
+
+
+def _customer_name(order) -> str:
+    """The buyer's name: the account's, else the one on the address."""
+    address = order.shipping_address or order.billing_address or {}
+    return (
+        (order.customer.get_full_name() if order.customer else '')
+        or f'{address.get("first_name") or ""} {address.get("last_name") or ""}'
+    ).strip()
+
+
+def _order_head(request, order, nothing_to_ship: bool) -> dict:
+    """The order page's one main button and the state steps under More. An order that
+    waits to be shipped goes straight to its parcel: recording one confirms and
+    processes the order on the way, which used to be two clicks of their own."""
+    from django.urls import reverse  # noqa: PLC0415
+
+    from core.authz import viewer  # noqa: PLC0415
+    from plugins.installed.orders import todo  # noqa: PLC0415
+    from plugins.installed.orders.fulfilment import open_lines  # noqa: PLC0415
+    from plugins.installed.orders.models import Order  # noqa: PLC0415
+
+    this = Order.objects.filter(pk=order.pk)
+    status = order.status
+    can_ship = bool(open_lines(order)) and not nothing_to_ship
+    main = ''
+    if can_ship and todo.to_ship(this).exists():
+        main = 'ship'
+    elif status == 'shipped':
+        main = 'deliver'
+    elif todo.payment_to_confirm(this).exists():
+        main = 'mark_paid'
+    elif status == 'fulfilled':
+        main = 'mark_shipped'
+    steps = []
+    if status == 'pending':
+        steps.append({'action': 'confirm', 'label': 'Confirm order', 'icon': 'check'})
+    elif status == 'confirmed':
+        steps.append({'action': 'process', 'label': 'Start processing', 'icon': 'cog'})
+    same_buyer = 0
+    if order.email:
+        same_buyer = Order.objects.filter(email__iexact=order.email).count()
+    query = _list_query(request.GET)
+    links = {
+        key: reverse(f'admin_dashboard:{name}', args=[order.order_number])
+        + (f'?{query}' if query else '')
+        for key, name in (
+            ('order_action_url', 'order_action'),
+            ('ship_url', 'order_fulfill'),
+            ('refund_url', 'order_refund'),
+        )
+    }
+    return {
+        **links,
+        'customer_name': _customer_name(order),
+        'main_action': main,
+        'step_actions': steps,
+        # An order nobody paid yet can still be sent, from More.
+        'can_ship': can_ship and status not in ('cancelled', 'refunded', 'shipped', 'delivered'),
+        'same_buyer': same_buyer,
+        'may_open_customer': viewer(request.user)('crm.read'),
+    }
 
 
 # ── Products ──────────────────────────────────────────────────────────────────
@@ -382,7 +566,7 @@ def _cancel_action(request: HttpRequest, order) -> None:
 def order_action(request: HttpRequest, order_number: str) -> HttpResponse:
     """POST-only side-effects on an existing order (cancel, mark paid, …)."""
     if request.method != 'POST':
-        return redirect('admin_dashboard:order_detail', order_number=order_number)
+        return redirect(_order_url(request, order_number))
 
     from plugins.installed.orders.models import Order
 
@@ -430,7 +614,7 @@ def order_action(request: HttpRequest, order_number: str) -> HttpResponse:
         logger.warning('order_action %s on %s failed: %s', action, order_number, e)
         messages.error(request, f'Action failed: {e}')
 
-    return ajax_or_redirect(request, 'admin_dashboard:order_detail', order_number=order_number)
+    return ajax_or_redirect(request, _order_url(request, order_number))
 
 
 @staff_member_required
@@ -438,6 +622,7 @@ def order_action(request: HttpRequest, order_number: str) -> HttpResponse:
 def order_fulfill(request: HttpRequest, order_number: str) -> HttpResponse:
     """Record one parcel of an order: the units in it and its tracking
     (orders.fulfilment). The parcel that completes the order ships it."""
+    from plugins.installed.orders.batch import partly_refunded
     from plugins.installed.orders.fulfilment import FulfilmentError
     from plugins.installed.orders.models import Order
 
@@ -451,7 +636,7 @@ def order_fulfill(request: HttpRequest, order_number: str) -> HttpResponse:
                 form.add_error(None, str(exc))
             else:
                 messages.success(request, f'Parcel recorded for order #{order.order_number}.')
-                return redirect('admin_dashboard:order_detail', order_number=order.order_number)
+                return redirect(_order_url(request, order.order_number))
     else:
         form = FulfillmentForm(order=order)
     return render(
@@ -460,6 +645,8 @@ def order_fulfill(request: HttpRequest, order_number: str) -> HttpResponse:
         {
             'form': form,
             'order': order,
+            'order_url': _order_url(request, order.order_number),
+            'refunded': bool(partly_refunded([order.pk])),
             'active_nav': 'orders',
         },
     )
@@ -487,7 +674,7 @@ def order_refund(request: HttpRequest, order_number: str) -> HttpResponse:
                     )
                 else:
                     messages.success(request, f'Refund of {refund.amount} recorded.')
-                return redirect('admin_dashboard:order_detail', order_number=order.order_number)
+                return redirect(_order_url(request, order.order_number))
     else:
         form = RefundForm(order=order)
     return render(
@@ -496,6 +683,7 @@ def order_refund(request: HttpRequest, order_number: str) -> HttpResponse:
         {
             'form': form,
             'order': order,
+            'order_url': _order_url(request, order.order_number),
             'active_nav': 'orders',
         },
     )
@@ -516,7 +704,7 @@ def order_notes(request: HttpRequest, order_number: str) -> HttpResponse:
         order.save(update_fields=['staff_notes', 'updated_at'])
         order.log_event('NOTES_UPDATED')
         messages.success(request, 'Notes saved.')
-    return redirect('admin_dashboard:order_detail', order_number=order_number)
+    return redirect(_order_url(request, order_number))
 
 
 def _seller() -> dict:
@@ -588,9 +776,17 @@ def order_packing_slip(request: HttpRequest, order_number: str) -> HttpResponse:
         Order.objects.prefetch_related('items__product', 'items__variant'),
         order_number=order_number,
     )
+    return render(
+        request,
+        'admin_dashboard/order_packing_slip.html',
+        {'seller': _seller(), 'slips': [_slip(order, request.GET.get('fulfillment', ''))]},
+    )
+
+
+def _slip(order, wanted: str = '') -> dict:
+    """What one packing slip lists (order_packing_slip's rule)."""
     items = list(order.items.all())
     shipment = None
-    wanted = request.GET.get('fulfillment', '')
     if wanted:
         # Compared as text: a malformed id is a 404, never a 500.
         shipment = next(
@@ -617,17 +813,39 @@ def order_packing_slip(request: HttpRequest, order_number: str) -> HttpResponse:
             not_packed += 1
             continue
         lines.append({'item': item, 'quantity': quantity})
+    return {
+        'order': order,
+        'shipment': shipment,
+        'covers': covers,
+        'lines': lines,
+        'not_packed': not_packed,
+    }
+
+
+@staff_member_required
+@require_capability('orders.read')
+def orders_packing_slips(request: HttpRequest) -> HttpResponse:
+    """The packing slips of several orders as one print, a page each:
+    ``?orders=<number>,<number>``, in that order."""
+    from plugins.installed.orders.batch import MAX_ORDERS  # noqa: PLC0415
+    from plugins.installed.orders.models import Order  # noqa: PLC0415
+
+    numbers = [n.strip() for n in request.GET.get('orders', '').split(',') if n.strip()]
+    numbers = list(dict.fromkeys(numbers))[:MAX_ORDERS]
+    found = {
+        o.order_number: o
+        for o in Order.objects.filter(order_number__in=numbers).prefetch_related(
+            'items__product', 'items__variant'
+        )
+    }
+    slips = [_slip(found[n]) for n in numbers if n in found]
+    if not slips:
+        messages.warning(request, 'No orders to print a packing slip for.')
+        return redirect('admin_dashboard:orders')
     return render(
         request,
         'admin_dashboard/order_packing_slip.html',
-        {
-            'order': order,
-            'seller': _seller(),
-            'shipment': shipment,
-            'covers': covers,
-            'lines': lines,
-            'not_packed': not_packed,
-        },
+        {'seller': _seller(), 'slips': slips},
     )
 
 
@@ -707,11 +925,7 @@ def orders_export(request: HttpRequest) -> HttpResponse:
     (Export used to hand over the product catalogue.)"""
     from plugins.installed.orders.models import Order  # noqa: PLC0415
 
-    qs = _narrowed(Order.objects.all(), request.GET)
-    search = request.GET.get('q', '').strip()[:80]
-    if search:
-        qs = qs.filter(order_number__icontains=search) | qs.filter(email__icontains=search)
-    return _orders_csv(qs)
+    return _orders_csv(_searched(_narrowed(Order.objects.all(), request.GET), request.GET.get('q')))
 
 
 def _bulk_cancel(request: HttpRequest, qs) -> None:
@@ -771,23 +985,23 @@ def orders_bulk(request: HttpRequest) -> HttpResponse:
 
     Supported actions: ``mark_paid`` (flip payment_status to paid),
     ``cancel`` (transition to cancelled, fires the cancel hook),
-    ``export`` (CSV of the selected orders).
+    ``export`` (CSV of the selected orders), ``packing_slips`` (one print).
     """
     if request.method != 'POST':
-        return redirect('admin_dashboard:orders')
+        return redirect(_list_url(request))
     from plugins.installed.orders.models import Order
 
     action = (request.POST.get('action') or '').strip()
     ids = _bulk_ids(request)
     if not ids:
         messages.warning(request, 'No orders selected.')
-        return redirect('admin_dashboard:orders')
+        return redirect(_list_url(request))
 
     qs = Order.objects.filter(pk__in=ids)
     count = qs.count()
     if count == 0:
         messages.warning(request, 'No matching orders found.')
-        return redirect('admin_dashboard:orders')
+        return redirect(_list_url(request))
 
     if action == 'mark_paid':
         # Per-order (not qs.update) so ORDER_PAID fires for each — a bulk
@@ -804,6 +1018,107 @@ def orders_bulk(request: HttpRequest) -> HttpResponse:
         _bulk_cancel(request, qs)
     elif action == 'export':
         return _orders_csv(qs, filename='orders-selected')
+    elif action == 'packing_slips':
+        from urllib.parse import urlencode
+
+        from django.urls import reverse
+
+        # Oldest first, the order the queue is packed in; by number, since a page of
+        # ids makes an address longer than the server reads.
+        numbers = qs.order_by('placed_at', 'pk').values_list('order_number', flat=True)
+        query = urlencode({'orders': ','.join(numbers)}, safe=',')
+        return redirect(f'{reverse("admin_dashboard:orders_packing_slips")}?{query}')
     else:
         messages.warning(request, f'Unknown action: {action!r}.')
-    return redirect('admin_dashboard:orders')
+    return redirect(_list_url(request))
+
+
+@staff_member_required
+@require_capability('orders.write')
+def orders_ship(request: HttpRequest) -> HttpResponse:
+    """Ship the orders ticked in the list. The first POST (the list's Ship button) shows
+    what goes out, with a tracking number field each; the page's own POST carries
+    ``apply`` and records the parcels."""
+    from plugins.installed.orders.batch import (
+        MAX_ORDERS,
+        ship_orders,
+        waiting,
+        why_not,
+    )
+    from plugins.installed.orders.fulfilment import line_edits
+    from plugins.installed.orders.models import Order
+
+    if request.method != 'POST':
+        return redirect('/dashboard/orders/?todo=to_ship')
+    if request.POST.get('apply'):
+        parcels = [
+            {
+                'order_number': number,
+                'tracking_number': request.POST.get(f'tracking_{number}', ''),
+                'units': _whole(request.POST.get(f'units_{number}')),
+                'edits': _whole(request.POST.get(f'edits_{number}')),
+            }
+            for number in request.POST.getlist('orders')[:MAX_ORDERS]
+        ]
+        _report_shipped(
+            request, ship_orders(parcels, carrier=(request.POST.get('carrier') or '').strip())
+        )
+        return redirect('/dashboard/orders/?todo=to_ship')
+
+    ids = [raw for raw in _bulk_ids(request) if _is_uuid(raw)][:MAX_ORDERS]
+    rows = waiting(Order.objects.filter(pk__in=ids).order_by('placed_at', 'pk'))
+    if not rows:
+        messages.warning(request, 'No orders selected.')
+        return redirect('/dashboard/orders/?todo=to_ship')
+    ready = [r for r in rows if r['ready'] and r['units'] and not r['refunded']]
+    for row in ready:
+        row['edits'] = line_edits(row['order'].metadata)
+    return render(
+        request,
+        'admin_dashboard/orders_ship.html',
+        {
+            'rows': ready,
+            'left_out': [
+                {'order': r['order'], 'why': why_not(r['order'])} for r in rows if r not in ready
+            ],
+            'numbers': ','.join(r['order'].order_number for r in ready),
+            'active_nav': 'orders',
+            'breadcrumb_trail': [
+                {'label': 'Orders', 'url': '/dashboard/orders/'},
+                {'label': 'Ship orders'},
+            ],
+        },
+    )
+
+
+def _is_uuid(raw: str) -> bool:
+    import uuid  # noqa: PLC0415
+
+    try:
+        uuid.UUID(raw)
+    except ValueError:
+        return False
+    return True
+
+
+def _whole(raw) -> int | None:
+    return int(raw) if (raw or '').isdigit() else None
+
+
+def _report_shipped(request: HttpRequest, done) -> None:
+    """Say what a batch did: how many left, which did not and why."""
+    if done.shipped:
+        n = len(done.shipped)
+        messages.success(request, f'Shipped {n} order{"" if n == 1 else "s"}.')
+    if done.refused:
+        why = '; '.join(f'#{number}: {reason}' for number, reason in done.refused[:10])
+        more = f' and {len(done.refused) - 10} more' if len(done.refused) > 10 else ''
+        messages.warning(request, f'Not shipped: {why}{more}.')
+    if done.left:
+        messages.warning(
+            request,
+            f'There was no time for {_order_list(done.left)}. They still wait here: '
+            'ship them in another go.',
+        )
+    if not (done.shipped or done.refused or done.left):
+        messages.warning(request, 'No orders selected.')

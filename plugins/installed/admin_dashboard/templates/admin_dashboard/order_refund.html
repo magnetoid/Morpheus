@@ -1,7 +1,7 @@
 {% extends "admin_dashboard/base.html" %}
 {% block title %}Refund · Order #{{ order.order_number }}{% endblock %}
 
-{% load morph_dashboard %}
+{% load morph_dashboard l10n %}
 {% block breadcrumb %}{% url 'admin_dashboard:order_detail' order_number=order.order_number as order_url %}{% with number='#'|add:order.order_number %}{% breadcrumb number order_url "Refund" %}{% endwith %}{% endblock %}
 
 {% block content %}
@@ -9,8 +9,17 @@
 
   <h1 class="text-xl font-semibold">Issue refund</h1>
   <p class="text-sm text-[color:var(--text-muted)]">
-    Order total: <strong>{{ order.total }}</strong>.
+    {% if form.left and form.left.amount %}Up to <strong>{{ form.left }}</strong> can go back{% if form.left != order.total %} of the {{ order.total }} paid; the rest is refunded already{% endif %}. Lower the amount to refund a part.
+    {% else %}Order total: <strong>{{ order.total }}</strong>.{% if order.payment_status == 'unpaid' %} The order is not marked paid.{% endif %}{% endif %}
   </p>
+
+  {% if form.blocked %}
+  <div class="callout callout-warn" role="status">
+    <i data-lucide="alert-triangle" class="h-4 w-4 callout__icon" aria-hidden="true"></i>
+    <p class="callout__body m-0">{{ form.blocked }}</p>
+  </div>
+  <p><a href="{{ order_url }}" class="btn">Back to the order</a></p>
+  {% else %}
 
   {% if form.non_field_errors %}
   <div class="card card-padded form-error-banner">
@@ -22,8 +31,8 @@
     {% csrf_token %}
 
     <div>
-      <label class="block text-sm font-medium mb-1">Amount</label>
-      <input type="number" step="0.01" min="0.01" name="amount" class="input" required value="{{ form.amount.value|default:'' }}">
+      <label class="block text-sm font-medium mb-1" for="refund-amount">Amount ({{ order.total.currency }})</label>
+      <input type="number" id="refund-amount" step="0.01" min="0.01"{% if form.left %} max="{{ form.left.amount|unlocalize }}"{% endif %} name="amount" class="input" required value="{{ form.amount.value|default_if_none:''|unlocalize }}">
       {% if form.amount.errors %}<p class="field-error">{{ form.amount.errors.0 }}</p>{% endif %}
     </div>
 
@@ -53,7 +62,7 @@
     </div>
 
     <div class="flex items-center justify-end gap-2 pt-2">
-      <a href="{% url 'admin_dashboard:order_detail' order_number=order.order_number %}" class="btn">Cancel</a>
+      <a href="{{ order_url }}" class="btn">Cancel</a>
       <button class="btn btn-primary"><i data-lucide="refresh-ccw" class="h-4 w-4"></i> Issue refund</button>
     </div>
   </form>
@@ -66,6 +75,7 @@
     email and the gift cards, points and store credit spent on the order back in
     proportion. Recording it to pay back by hand later sends nothing yet.
   </p>
+  {% endif %}
 
 </div>
 {% endblock %}

@@ -76,18 +76,27 @@
     <button id="sidebar-close" class="lg:hidden btn btn-ghost p-1.5"><i data-lucide="x" class="h-4 w-4"></i></button>
   </div>
   {% comment %}The sidebar is the merchant's jobs, one entry each
-  (admin_dashboard/navigation.py) and nothing folded under them: a section's
-  pages are the tabs at the top of the page. Settings swaps this list for the
-  settings categories. Server-rendered for the first paint; after an htmx swap
-  the active entry and the mode come from data-nav-* on #main-content.{% endcomment %}
+  (admin_dashboard/navigation.py). An entry folds open to its section's first row
+  of tabs, from the same list, so the menu and the tabs never disagree. Settings
+  swaps this list for the settings categories. Server-rendered for the first paint;
+  after an htmx swap the active entry, its open group, its current page and the mode
+  come from data-nav-* on #main-content.{% endcomment %}
   <nav id="nav-main" class="sidebar-nav flex-1 overflow-y-auto px-1.5 py-2" aria-label="Dashboard"{% if dashboard_nav.mode == 'settings' %} style="display:none;"{% endif %}>
     {% for s in dashboard_nav.sections %}
-    <div class="nav-group" data-group="{{ s.key }}">
+    <div class="nav-group{% if s.children %} has-children{% if s.active %} is-open{% endif %}{% endif %}" data-group="{{ s.key }}">
       <a href="{{ s.url }}" data-section="{{ s.key }}" class="nav-link{% if s.active %} active{% endif %}"{% if s.active %} aria-current="page"{% endif %}>
         <i data-lucide="{{ s.icon }}" class="h-4 w-4"></i>
         <span>{{ s.label }}</span>
         {% if s.badge %}<span class="pill pill-warn" style="margin-left:auto;">{{ s.badge|badge_count }}</span>{% endif %}
       </a>
+      {% if s.children %}
+      <button type="button" class="nav-chev-btn" data-nav-toggle aria-controls="nav-sub-{{ s.key }}" aria-expanded="{% if s.active %}true{% else %}false{% endif %}" aria-label="{{ s.label }} pages"><i data-lucide="chevron-down" class="h-4 w-4"></i></button>
+      <div class="nav-children" id="nav-sub-{{ s.key }}">
+        {% for c in s.children %}
+        <a href="{{ c.url }}" data-tab="{{ c.url }}" class="nav-sublink{% if c.active %} active{% endif %}"{% if c.active %} aria-current="page"{% endif %}><span>{{ c.label }}</span>{% if c.badge %}<span class="pill pill-warn" style="margin-left:auto;">{{ c.badge|badge_count }}</span>{% endif %}</a>
+        {% endfor %}
+      </div>
+      {% endif %}
     </div>
     {% endfor %}
     {% if dashboard_nav.settings %}
