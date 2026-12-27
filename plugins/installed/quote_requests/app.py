@@ -28,6 +28,7 @@ class QuoteRequestsPlugin(Plugin):
 
         self.register_hook(events.PRODUCT_SOLD_BY_QUOTE, self.on_sold_by_quote)
         self.register_hook(events.PRODUCTS_SOLD_BY_QUOTE, self.on_all_sold_by_quote)
+        self.register_hook(events.QUOTE_PRICES_SHOWN, self.on_prices_shown)
         self.register_urls(
             'plugins.installed.quote_requests.urls',
             prefix='quote-request/',
@@ -52,6 +53,9 @@ class QuoteRequestsPlugin(Plugin):
         from plugins.installed.quote_requests.selling import all_sold_by_quote
 
         return all_sold_by_quote()
+
+    def on_prices_shown(self, value, **kwargs):
+        return value or bool(self.get_config_value('show_prices', False))
 
     def on_product_form_cards(self, value, product=None, **kwargs):
         if product is None or not getattr(product, 'pk', None):
@@ -173,10 +177,21 @@ class QuoteRequestsPlugin(Plugin):
                     'title': 'Products sold by quote',
                     'description': (
                         'marked: only the products you mark "Sold by quote" on their page. '
-                        'all: every product but bookable services.'
+                        'all: every product but bookable services. none: no product; each '
+                        'one shows its price and the cart button, and the marks are kept.'
                     ),
-                    'enum': ['marked', 'all'],
+                    'enum': ['marked', 'all', 'none'],
                     'default': 'marked',
+                },
+                'show_prices': {
+                    'type': 'boolean',
+                    'title': 'Show a guide price',
+                    'description': (
+                        'Shows the price you keep on a product sold by quote as "Guide price", '
+                        'with the quote form. It still cannot be bought from the cart. Off: '
+                        '"Price on request".'
+                    ),
+                    'default': False,
                 },
                 'form_display': {
                     'type': 'string',

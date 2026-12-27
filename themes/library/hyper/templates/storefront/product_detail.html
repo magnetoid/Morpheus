@@ -1,5 +1,5 @@
 {% extends "storefront/base.html" %}
-{% load morph %}{% load breadcrumbs %}{% load tracking %}{% load cache %}{% load caching %}{% load i18n %}
+{% load morph %}{% load pricing %}{% load breadcrumbs %}{% load tracking %}{% load cache %}{% load caching %}{% load i18n %}
 
 {% block extra_head %}
 {# No <link rel=preload> of the raw original — the hero renders through the responsive proxy. #}
@@ -270,6 +270,7 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
 .pdp-facts { display: flex; flex-wrap: wrap; gap: .35rem 1.5rem; font: 400 .8125rem var(--mono); color: var(--ink2); margin: 1rem 0 1.5rem; }
 .pdp-facts a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .pdp-long-desc h2, .pdp-long-desc h3 { font-family: var(--sans); font-weight: 600; letter-spacing: -.02em; }
+.pdp-long-desc a { color: var(--accentText); text-decoration: underline; text-underline-offset: .15em; }
 .pdp-about { max-width: 46rem; }
 </style>
 {% endblock %}
@@ -357,13 +358,16 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
         {% endif %}
 
         {% comment %}Pre-launch preview: `product` is the PDP's GraphQL dict, which carries no
-           `noindex`, so the flag is read from the Product row (seo_object) as well.{% endcomment %}
-        {% if product.noindex or seo_object.noindex %}
+           `noindex`, so the flag is read from the Product row (seo_object) as well. A product
+           sold by quote is on offer already, so it never says "coming soon".{% endcomment %}
+        {% if sold_by_quote %}
+        <p class="price-on-request" style="margin: 1.25rem 0; font-size: 1.35rem; font-weight: 600;"><a href="#quote-request">{% price_on_request product %}</a></p>
+        {% elif product.noindex or seo_object.noindex %}
         <p class="lede" role="status" style="margin: 1.5rem 0 1rem; padding: 1rem 1.1rem; background: var(--paper-2); border: 1px solid var(--rule); border-radius: 10px;">
-          <strong>{% translate "Coming soon." %}</strong> {% translate "This chamber is not on sale yet. Ask us for details." %}
+          <strong>{% translate "Coming soon." %}</strong> {% translate "This product is not on sale yet. Ask us for details." %}
         </p>
         {% else %}
-        {% if sold_by_quote %}<p class="price-on-request" style="margin: 1.25rem 0; font-weight: 600;"><a href="#quote-request">{% translate "Price on request" %}</a></p>{% else %}<form method="post" action="/cart/add/{{ product.id }}/" style="display:flex; gap: 0.6rem; align-items:center; margin: 1.5rem 0 1rem;" toolname="add_this_product_to_cart" tooldescription="Add the product on this page to the cart" toolautosubmit>
+        <form method="post" action="/cart/add/{{ product.id }}/" style="display:flex; gap: 0.6rem; align-items:center; margin: 1.5rem 0 1rem;" toolname="add_this_product_to_cart" tooldescription="Add the product on this page to the cart" toolautosubmit>
           {% csrf_token %}
           {% with product.variants|first as first_v %}
           <input type="hidden" name="variant_id" value="{{ first_v.id|default:'' }}" data-pdp-variant-input>
@@ -373,7 +377,7 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
                  inputmode="numeric" autocomplete="off"
                  style="width: 80px; height: 48px; padding: 0 1rem; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); font-family: var(--sans);">
           <button type="submit" class="btn btn-primary" style="height: 48px;" data-pdp-cta>Add to cart</button>
-        </form>{% endif %}
+        </form>
         {% endif %}
 
         {% if out_of_stock %}
@@ -401,7 +405,7 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
            the two return rights are the customer's in UK law. Never a rate or a
            threshold this template cannot know.{% endcomment %}
         <p class="pdp-facts">
-          <span>{% translate "Delivery shown at checkout" %}</span>
+          <span>{% if sold_by_quote %}{% translate "Delivery priced in your quote" %}{% else %}{% translate "Delivery shown at checkout" %}{% endif %}</span>
           <span><a href="/returns/">{% translate "14 days to change your mind" %}</a></span>
           <span>{% translate "Faulty? 30 days to reject" %}</span>
         </p>

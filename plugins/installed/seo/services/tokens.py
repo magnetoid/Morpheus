@@ -34,6 +34,10 @@ def _field_value(obj, key: str) -> str:
         cat = getattr(obj, 'category', None)
         return str(getattr(cat, 'name', '') or '') if cat else ''
     if key == 'price':
+        from core.quote_only import price_hidden
+
+        if price_hidden(obj):
+            return ''
         p = getattr(obj, 'display_price', None) or getattr(obj, 'price', None)
         return str(p) if p else ''
     return str(getattr(obj, key, '') or '')

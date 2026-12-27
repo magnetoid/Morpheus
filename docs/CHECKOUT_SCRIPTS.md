@@ -61,7 +61,7 @@ or when the table and the list disagree.
 
 | Origin | Owner | What it is | When it loads |
 |---|---|---|---|
-| `https://js.stripe.com` | payments | Stripe.js: the card form, wallet buttons and 3-D Secure frames | Stripe is configured (both keys) |
+| `https://js.stripe.com` | payments | Stripe.js: the card form, wallet buttons, the installments message and 3-D Secure frames | Stripe is configured (both keys) |
 | `https://*.js.stripe.com` | payments | Parts of Stripe.js that Stripe serves from subdomains | With Stripe.js |
 | `https://maps.googleapis.com` | storefront | Google Places address suggestions on the checkout address form | `GOOGLE_PLACES_API_KEY` is set |
 | `https://www.googletagmanager.com` | tracking, google_shopping | Google Analytics 4 (gtag.js) or the store's Tag Manager container; Google Ads remarketing | A measurement ID or container is set and the shopper allows analytics (remarketing: marketing) |

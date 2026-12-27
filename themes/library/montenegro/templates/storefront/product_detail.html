@@ -1,5 +1,5 @@
 {% extends "storefront/base.html" %}
-{% load morph %}{% load tracking %}{% load cache %}{% load caching %}{% load i18n %}{% load breadcrumbs %}{% load booking_tags %}
+{% load morph %}{% load pricing %}{% load tracking %}{% load cache %}{% load caching %}{% load i18n %}{% load breadcrumbs %}{% load booking_tags %}
 {% comment %}1:1 Adriatic port of pages/ProductDetail.tsx — 2-col layout (gallery left,
 details right), gallery thumbnails, variant picker, qty + Add-to-cart, reviews,
 related + recently-viewed. Branches on booking_listing_mode (price + cart hidden,
@@ -129,7 +129,7 @@ POST: /cart/add/{{ product.id }}/  ·  /back-in-stock/subscribe/{{ product.id }}
       {% endif %}
 
       <!-- Qty + Add to cart -->
-      {% if sold_by_quote %}<p class="price-on-request" style="margin: 1.25rem 0; font-weight: 600;"><a href="#quote-request">{% translate "Price on request" %}</a></p>{% else %}<form method="post" action="/cart/add/{{ product.id }}/" class="flex items-center gap-3" toolname="add_this_product_to_cart" tooldescription="Add the product on this page to the cart" toolautosubmit>
+      {% if sold_by_quote %}<p class="price-on-request" style="margin: 1.25rem 0; font-weight: 600;"><a href="#quote-request">{% price_on_request product %}</a></p>{% else %}<form method="post" action="/cart/add/{{ product.id }}/" class="flex items-center gap-3" toolname="add_this_product_to_cart" tooldescription="Add the product on this page to the cart" toolautosubmit>
         {% csrf_token %}
         {% with product.variants|first as first_v %}
         <input type="hidden" name="variant_id" value="{{ first_v.id|default:'' }}" data-pdp-variant-input>

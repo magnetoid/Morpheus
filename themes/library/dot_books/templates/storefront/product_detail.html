@@ -1,5 +1,5 @@
 {% extends "storefront/base.html" %}
-{% load morph %}{% load seo %}{% load tracking %}{% load cache %}{% load caching %}{% load i18n %}{% load breadcrumbs %}{% load book_extras %}
+{% load morph %}{% load pricing %}{% load seo %}{% load tracking %}{% load cache %}{% load caching %}{% load i18n %}{% load breadcrumbs %}{% load book_extras %}
 
 {% block extra_head %}
 {# No <link rel=preload> of the raw original: the hero renders the proxied AVIF/WebP, so that was a 1.7 MB high-priority download nothing displayed. The first slide is eager + fetchpriority=high instead. #}
@@ -356,7 +356,7 @@ stays discoverable via its own embed block + the sitemap.{% endcomment %}
         </div>
         {% endif %}
 
-        {% if sold_by_quote %}<p class="price-on-request" style="margin: 1.25rem 0; font-weight: 600;"><a href="#quote-request">{% translate "Price on request" %}</a></p>{% else %}<form method="post" action="/cart/add/{{ product.id }}/" style="display:flex; gap: 0.6rem; align-items:center; margin: 1.5rem 0 1rem;" toolname="add_this_product_to_cart" tooldescription="Add the product on this page to the cart" toolautosubmit>
+        {% if sold_by_quote %}<p class="price-on-request" style="margin: 1.25rem 0; font-weight: 600;"><a href="#quote-request">{% price_on_request product %}</a></p>{% else %}<form method="post" action="/cart/add/{{ product.id }}/" style="display:flex; gap: 0.6rem; align-items:center; margin: 1.5rem 0 1rem;" toolname="add_this_product_to_cart" tooldescription="Add the product on this page to the cart" toolautosubmit>
           {% csrf_token %}
           <input type="hidden" name="variant_id" value="{{ product.defaultVariantId|default:'' }}" data-pdp-variant-input>
           <label for="pdp-qty" class="sr-only">Quantity</label>

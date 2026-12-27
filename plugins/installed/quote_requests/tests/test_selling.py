@@ -47,6 +47,16 @@ class SellingTests(TestCase):
         self.assertTrue(by_quote(make_product()))
         self.assertFalse(by_quote(make_product('tour', product_type='service')))
 
+    def test_none_sells_everything_at_its_price_and_keeps_the_marks(self):
+        product = make_product()
+        selling.mark(product, True)
+        set_mode(self, 'none')
+        self.assertFalse(by_quote(product))
+        self.assertEqual(selling.all_sold_by_quote(), {'all': False, 'ids': []})
+        self.assertEqual(selling.quote_products(), [])
+        set_mode(self, 'marked')
+        self.assertTrue(by_quote(product))
+
     def test_a_marked_service_is_not_sold_by_quote(self):
         tour = make_product('tour', product_type='service')
         selling.mark(tour, True)

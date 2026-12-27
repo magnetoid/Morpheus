@@ -774,6 +774,11 @@ class MorpheusEvents:
     #   at once, for a feed: {'all': bool (every product but services), 'ids': [pk, ...]}.
     #   Read only through ``core.quote_only.without_by_quote``.
     PRODUCTS_SOLD_BY_QUOTE = 'products.sold_by_quote'  # filter
+    # QUOTE_PRICES_SHOWN — filter, value=False, no kwargs. True when the store shows the
+    #   price it keeps on a product sold by quote, as a guide; the product is still not
+    #   sold from a cart (the quote_requests app answers from its ``show_prices`` setting).
+    #   Read only through ``core/quote_only.py``.
+    QUOTE_PRICES_SHOWN = 'quote.prices_shown'  # filter
     # SHIPPING_LABEL_RATE — filter, value=dict (the carrier rate shipping chose
     #   by its ``label_rate`` setting), kwargs: rates=list (every rate the
     #   carrier offered, in its own shape), provider=str ('shippo' |

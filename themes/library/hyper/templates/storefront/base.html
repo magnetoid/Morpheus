@@ -819,7 +819,7 @@ the theme's own defaults.
   <div class="wrap grid">
     <div class="col">
       {% include "storefront/_wordmark.html" %}
-      <p class="tagline">{% if theme_config.tagline %}{{ theme_config.tagline }}{% else %}{% translate "Hyperbaric chambers, light panels, PEMF and hydrogen water equipment, priced on request." %}{% endif %}</p>
+      <p class="tagline">{% if theme_config.tagline %}{{ theme_config.tagline }}{% else %}{% translate "Hyperbaric chambers, light panels, PEMF and hydrogen water equipment." %}{% endif %}</p>
       {% plugin_enabled "newsletter" as has_newsletter %}
       {% if has_newsletter %}
       <form class="newsletter" id="footer-newsletter" method="post" action="/newsletter/subscribe/" toolname="subscribe_to_newsletter" tooldescription="Subscribe an email address to the shop newsletter">

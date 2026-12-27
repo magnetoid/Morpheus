@@ -103,7 +103,7 @@ show, so an empty catalogue still reads as a finished page.
       {% for pick in hero_products|slice:":2" %}{% if pick.primaryImage.url %}
       <a class="h-panel" href="/products/{{ pick.slug }}/">
         {% if forloop.first %}{% seo_responsive_image pick.primaryImage.url alt=pick.primaryImage.altText|default:pick.name widths="600,900,1400" sizes="(min-width: 1440px) 664px, (min-width: 900px) 46vw, 94vw" priority=True %}{% else %}{% seo_responsive_image pick.primaryImage.url alt=pick.primaryImage.altText|default:pick.name widths="600,900,1400" sizes="(min-width: 1440px) 664px, (min-width: 900px) 46vw, 94vw" %}{% endif %}
-        <span class="h-panel__cap"><strong>{{ pick.name }}</strong><span>{% if pick.priceStartsFrom %}{% translate "From" %} {% endif %}{{ pick.price|money }}</span></span>
+        <span class="h-panel__cap"><strong>{{ pick.name }}</strong><span>{% sold_by_quote pick as by_quote %}{% if by_quote %}{% price_on_request pick %}{% else %}{% if pick.priceStartsFrom %}{% translate "From" %} {% endif %}{{ pick.price|money }}{% endif %}</span></span>
       </a>
       {% endif %}{% endfor %}
     </div>
@@ -208,7 +208,7 @@ show, so an empty catalogue still reads as a finished page.
         <div class="h-bundle__foot">
           <span class="h-bundle__price">{% if bundle_price %}{{ bundle_price|money }}{% endif %}</span>
           {% sold_by_quote product as by_quote %}{% if by_quote %}
-          <a class="meta" href="/products/{{ product.slug }}/#quote-request">{% translate "Price on request" %}</a>
+          <a class="meta" href="/products/{{ product.slug }}/#quote-request">{% price_on_request product %}</a>
           {% elif product.noindex %}
           <span class="meta">{% translate "Irving Survival demo collection" %}</span>
           {% else %}

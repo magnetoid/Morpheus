@@ -1,5 +1,5 @@
 {% extends "storefront/base.html" %}
-{% load i18n %}
+{% load i18n morph pricing %}
 
 {% block content %}
 <section style="padding: 4rem 0 5rem;">
@@ -17,7 +17,7 @@
           <p style="font-family: var(--serif); font-size: 1.1rem;">
             <a href="/products/{{ item.product.slug }}/">{{ item.product.name }}</a>
           </p>
-          <p class="meta" style="margin-top: .25rem;">{{ item.product.price }}</p>
+          <p class="meta" style="margin-top: .25rem;">{% sold_by_quote item.product as by_quote %}{% if by_quote %}{% price_on_request item.product %}{% else %}{% storefront_price item.product as shown %}{% if shown %}{{ shown|money }}{% endif %}{% endif %}</p>
         </div>
         <form method="post" action="/wishlist/remove/{{ item.id }}/">
           {% csrf_token %}

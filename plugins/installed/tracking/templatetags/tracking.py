@@ -322,12 +322,8 @@ def dl_view_item(context, product):
         _, params = view_item(product)
     except Exception:  # noqa: BLE001
         return ''
-    ecommerce = {
-        'currency': params.get('currency', 'USD'),
-        'value': params.get('value', 0),
-        'items': params.get('items', []),
-    }
-    return _datalayer_push(context, 'view_item', ecommerce)
+    # A product sold by quote with no price on the page: neither value nor currency.
+    return _datalayer_push(context, 'view_item', params)
 
 
 @register.simple_tag(takes_context=True)

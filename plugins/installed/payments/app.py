@@ -173,6 +173,18 @@ class PaymentsPlugin(Plugin):
                 template='payments/blocks/express_cart.html',
                 priority=10,
             ),
+            # Installments, in Stripe's own words, while the merchant offers them.
+            StorefrontBlock(
+                slot='pdp_below_price',
+                template='payments/blocks/pay_over_time_product.html',
+                priority=30,
+                context_keys=['product', 'request'],
+            ),
+            StorefrontBlock(
+                slot='cart_summary_extra',
+                template='payments/blocks/pay_over_time_cart.html',
+                priority=5,
+            ),
         ]
 
     def contribute_agent_tools(self) -> list:
@@ -499,6 +511,12 @@ class PaymentsPlugin(Plugin):
                     'default': True,
                     'title': 'Show express checkout on the cart page',
                     'description': "Apple Pay, Google Pay and Link buttons above the cart's checkout button, while Stripe is set up. The shopper pays from their wallet without filling in the checkout form.",
+                },
+                'pay_over_time': {
+                    'type': 'boolean',
+                    'default': False,
+                    'title': 'Show paying in installments beside prices',
+                    'description': 'On product pages and the cart, while Stripe is set up. Stripe writes the message and shows it only for amounts and countries the lender takes. It names the ones switched on in your Stripe account (Klarna, Affirm, Afterpay), which the payment step offers too.',
                 },
                 'cod_enabled': {
                     'type': 'boolean',

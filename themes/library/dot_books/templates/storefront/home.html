@@ -1,5 +1,5 @@
 {% extends "storefront/base.html" %}
-{% load morph %}{% load seo %}{% load caching %}{% load i18n %}
+{% load morph %}{% load seo %}{% load caching %}{% load i18n %}{% load pricing %}
 {% comment %}The home page is the one page whose copy is the theme's own: there is no
 product or category to describe it. Everything else resolves centrally, so this block
 passes only the fallbacks — a merchant who fills in Settings → SEO overrides them.{% endcomment %}
@@ -361,7 +361,7 @@ geometry, so the dots and cover never move between books.
               <span class="window__cat">{{ pick.category.name }}</span>
               <span class="window__sep" aria-hidden="true">·</span>
               {% endif %}
-              <span class="window__price">{% if pick.priceStartsFrom %}<span class="window__from">{% translate "From" %}</span> {% endif %}{{ pick.price|money }}</span>
+              <span class="window__price">{% sold_by_quote pick as by_quote %}{% if by_quote %}{% price_on_request pick %}{% else %}{% if pick.priceStartsFrom %}<span class="window__from">{% translate "From" %}</span> {% endif %}{{ pick.price|money }}{% endif %}</span>
               {% if pick.isOnSale %}<span class="window__save">&minus;{{ pick.discountPercentage }}%</span>{% endif %}
             </p>
             <div class="window__actions" style="--d: 180ms;">

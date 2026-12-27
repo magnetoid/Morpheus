@@ -1,5 +1,5 @@
 {% extends "storefront/base.html" %}
-{% load static morph %}
+{% load static morph pricing %}
 
 {% block content %}
 <!-- Hero Section -->
@@ -56,7 +56,7 @@
                 </h3>
                 <p class="text-sm text-gray-400 mb-4 truncate">{{ product.category.name|default:"Uncategorized" }}</p>
                 <div class="flex items-center justify-between">
-                    <p class="text-lg font-bold text-white">{{ product.price|money }}</p>
+                    <p class="text-lg font-bold text-white">{% sold_by_quote product as by_quote %}{% if by_quote %}{% price_on_request product %}{% else %}{{ product.price|money }}{% endif %}</p>
                     <button class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 hover:bg-brand-500" aria-label="Add to cart">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
                     </button>

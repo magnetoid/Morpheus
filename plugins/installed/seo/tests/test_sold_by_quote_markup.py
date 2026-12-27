@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import importlib
 
+from django.http import QueryDict
 from django.test import TestCase
 from djmoney.money import Money
 
@@ -76,6 +77,104 @@ class SoldByQuoteMarkupTests(TestCase):
         for row in _related_products('mug', request=RequestFactory().get('/')):
             if row['slug'] == 'oxy-chamber':
                 self.assertIsNone(row['price'])
+
+    def test_the_files_for_ai_tools_say_it_is_by_quote(self):
+        page = self.client.get('/md/products/oxy-chamber').content.decode()
+        self.assertIn('Price: on request', page)
+        self.assertNotIn('7777', page)
+        for path in ('/llms.txt', '/llms-full.txt'):
+            text = self.client.get(path).content.decode()
+            self.assertIn('oxy-chamber', text)
+            self.assertNotIn('7777', text)
+
+    def test_a_shopper_reads_no_price_over_the_api(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        query = '{ product(slug: "%s") { price { amount } compareAtPrice { amount } } }'
+        Product.objects.filter(pk=self.chamber.pk).update(compare_at_price=Money(8888, 'USD'))
+        body = {'query': query % 'oxy-chamber'}
+        row = self.client.post('/graphql/', body, content_type='application/json').json()
+        self.assertEqual(row['data']['product'], {'price': {'amount': '0'}, 'compareAtPrice': None})
+        body = {'query': query % 'mug'}
+        row = self.client.post('/graphql/', body, content_type='application/json').json()
+        self.assertEqual(row['data']['product']['price'], {'amount': '8.00'})
+
+    def test_a_guide_price_is_named_as_one(self):
+        from django.core.cache import cache
+
+        from plugins.registry import app_registry
+
+        quotes = app_registry.get('quote_requests')
+        self.addCleanup(quotes.invalidate_config_cache)
+        quotes.set_config('show_prices', True)
+        cache.clear()
+        self.assertIn(
+            'Guide price: 7777', self.client.get('/md/products/oxy-chamber').content.decode()
+        )
+        self.assertIn('guide price 7777', self.client.get('/llms-full.txt').content.decode())
+        body = {'query': '{ product(slug: "oxy-chamber") { soldByQuote price { amount } } }'}
+        row = self.client.post('/graphql/', body, content_type='application/json').json()
+        self.assertEqual(
+            row['data']['product'], {'soldByQuote': True, 'price': {'amount': '7777.00'}}
+        )
+        self.assertNotIn('offers', product_jsonld({'slug': 'oxy-chamber'}, model=self.chamber))
+        self.assertNotIn(self.chamber, list(without_by_quote(Product.objects.shoppable())))
+        # A variable product keeps 0 on itself: the guide is its cheapest edition.
+        from plugins.installed.catalog.models import ProductVariant
+
+        Product.objects.filter(pk=self.chamber.pk).update(product_type='variable', price=0)
+        ProductVariant.objects.create(
+            product=self.chamber, name='Large', sku='OXY-L', price=Money(6100, 'USD')
+        )
+        page = self.client.get('/md/products/oxy-chamber').content.decode()
+        self.assertIn('Guide price: 6100', page)
+
+    def test_no_other_field_or_door_tells_it(self):
+        from django.core.cache import cache
+
+        from plugins.installed.affiliates.widgets import serialize_product
+        from plugins.installed.catalog.listing import narrow
+
+        cache.clear()
+        Product.objects.filter(pk=self.chamber.pk).update(
+            compare_at_price=Money(8888, 'USD'), localized_prices={'EUR': '7100'}
+        )
+        chamber = Product.objects.get(pk=self.chamber.pk)
+        fields = 'isOnSale discountPercentage localizedPrices lowestPriorPrice { amount }'
+        body = {'query': f'{{ product(slug: "oxy-chamber") {{ {fields} }} }}'}
+        row = self.client.post('/graphql/', body, content_type='application/json').json()
+        self.assertEqual(
+            row['data']['product'],
+            {
+                'isOnSale': False,
+                'discountPercentage': 0,
+                'localizedPrices': {},
+                'lowestPriorPrice': None,
+            },
+        )
+        self.assertNotIn('7777', self.client.get('/v1/products/').content.decode())
+        self.assertEqual(serialize_product(chamber, 'ref')['price'], '')
+        listing = narrow(Product.objects.shoppable(), QueryDict('price_min=5000'))
+        self.assertNotIn(chamber, list(listing.queryset))
+
+    def test_the_product_page_still_reports_the_view(self):
+        from plugins.installed.tracking.services.event_mapping import view_item
+
+        for seen in (self.chamber, {'id': str(self.chamber.pk), 'name': 'Oxy', 'price': None}):
+            _, params = view_item(seen)
+            self.assertEqual(len(params['items']), 1)
+            self.assertNotIn('value', params)
+            self.assertNotIn('price', params['items'][0])
+        self.assertEqual(view_item(self.mug)[1]['value'], 8.0)
+
+    def test_the_analytics_item_has_none(self):
+        from plugins.installed.tracking.services.event_mapping import _product_item
+
+        self.assertNotIn('price', _product_item(self.chamber))
+        self.assertEqual(_product_item(self.mug)['price'], 8.0)
+        # A quote's own order was priced: that is what was sold.
+        self.assertEqual(_product_item(self.chamber, unit_price=Money(7000, 'USD'))['price'], 7000)
 
     def test_the_book_markup_has_no_price(self):
         html = self.client.get('/products/oxy-chamber/').content.decode()

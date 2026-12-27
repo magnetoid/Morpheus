@@ -16,12 +16,36 @@ from __future__ import annotations
 import logging
 
 from core.hooks import MorpheusEvents, hook_registry
+from core.quote_only import by_quote
 from core.utils.site import store_name
 
-from ._helpers import _site_base_url, site_settings
+from ._helpers import _site_base_url, guide_price, site_settings
 from .jsonld import product_jsonld
 
 logger = logging.getLogger('morpheus.seo')
+
+
+def _price_lines(product) -> list[str]:
+    """The price and availability line; for a product sold by quote, that, or its guide price."""
+    if by_quote(product):
+        guide = guide_price(product)
+        if guide is None:
+            return ['', 'Price: on request (sold by quote)']
+        return ['', f'Guide price: {guide.amount} {guide.currency} (sold by quote)']
+    price = getattr(product, 'price', None)
+    if price is None:
+        return []
+    try:
+        from plugins.feed_mapping import availability_to_schema
+
+        # The same answer the page's markup gives (inventory's count), not a
+        # `stock_quantity` the Product model does not have: every product used
+        # to read "in stock" here.
+        state = availability_to_schema(product).rsplit('/', 1)[-1]
+        avail = _AVAILABILITY_WORDS.get(state, 'in stock')
+        return ['', f'Price: {price.amount} {price.currency} · {avail}']
+    except Exception:  # noqa: BLE001
+        return []
 
 
 def render_product_markdown(product) -> str:
@@ -45,22 +69,7 @@ def render_product_markdown(product) -> str:
     short = (getattr(product, 'short_description', '') or '').strip()
     if short:
         parts.extend(['', f'> {short}'])
-    # Price + availability.
-    price = getattr(product, 'price', None)
-    if price is not None:
-        try:
-            from plugins.feed_mapping import availability_to_schema
-
-            amount = price.amount
-            currency = str(price.currency)
-            # The same answer the page's markup gives (inventory's count), not
-            # a `stock_quantity` the Product model does not have: every
-            # product used to read "in stock" here.
-            state = availability_to_schema(product).rsplit('/', 1)[-1]
-            avail = _AVAILABILITY_WORDS.get(state, 'in stock')
-            parts.extend(['', f'Price: {amount} {currency} · {avail}'])
-        except Exception:  # noqa: BLE001
-            pass
+    parts.extend(_price_lines(product))
     desc = (getattr(product, 'description', '') or '').strip()
     if desc:
         # Strip HTML if any — naive but adequate for the editorial copy

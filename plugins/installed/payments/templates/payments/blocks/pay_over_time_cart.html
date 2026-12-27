@@ -1,0 +1,1 @@
+{% load payments_over_time %}{% pay_over_time "cart" as offer %}{% if offer %}{% include "payments/blocks/pay_over_time.html" %}{% endif %}

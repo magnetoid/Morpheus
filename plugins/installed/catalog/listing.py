@@ -16,6 +16,7 @@ from django.db.models import Q
 from django.utils.translation import gettext
 
 from core.hooks import MorpheusEvents, hook_registry
+from core.quote_only import prices_shown, without_by_quote
 
 DEFAULT_SORT = 'for_you'
 
@@ -98,10 +99,17 @@ def narrow(qs, params) -> Listing:
         tag_profile = TagProfile.for_tag(tag_slug)
 
     try:
-        if params.get('price_min'):
-            qs = qs.filter(price__gte=Decimal(params.get('price_min')))
-        if params.get('price_max'):
-            qs = qs.filter(price__lte=Decimal(params.get('price_max')))
+        low, high = (
+            Decimal(params.get(key)) if params.get(key) else None
+            for key in ('price_min', 'price_max')
+        )
+        if (low is not None or high is not None) and not prices_shown():
+            # A price nobody is shown must not answer "is it under 5,000?".
+            qs = without_by_quote(qs)
+        if low is not None:
+            qs = qs.filter(price__gte=low)
+        if high is not None:
+            qs = qs.filter(price__lte=high)
     except (InvalidOperation, TypeError):
         pass
 

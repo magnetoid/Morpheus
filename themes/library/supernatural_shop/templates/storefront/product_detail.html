@@ -1,5 +1,5 @@
 {% extends "storefront/base.html" %}
-{% load morph %}{% load tracking %}{% load cache %}{% load caching %}{% load i18n %}{% load breadcrumbs %}
+{% load morph %}{% load pricing %}{% load tracking %}{% load cache %}{% load caching %}{% load i18n %}{% load breadcrumbs %}
 
 {% block extra_head %}
 {# No <link rel=preload> of the raw original — the hero renders through the responsive proxy. #}
@@ -343,7 +343,7 @@ stays discoverable via its own embed block + the sitemap.{% endcomment %}
         </div>
         {% endif %}
 
-        {% if sold_by_quote %}<p class="price-on-request" style="margin: 1.25rem 0; font-weight: 600;"><a href="#quote-request">{% translate "Price on request" %}</a></p>{% else %}<form method="post" action="/cart/add/{{ product.id }}/" style="display:flex; gap: 0.6rem; align-items:center; margin: 1.5rem 0 1rem;" toolname="add_this_product_to_cart" tooldescription="Add the product on this page to the cart" toolautosubmit>
+        {% if sold_by_quote %}<p class="price-on-request" style="margin: 1.25rem 0; font-weight: 600;"><a href="#quote-request">{% price_on_request product %}</a></p>{% else %}<form method="post" action="/cart/add/{{ product.id }}/" style="display:flex; gap: 0.6rem; align-items:center; margin: 1.5rem 0 1rem;" toolname="add_this_product_to_cart" tooldescription="Add the product on this page to the cart" toolautosubmit>
           {% csrf_token %}
           {% with product.variants|first as first_v %}
           <input type="hidden" name="variant_id" value="{{ first_v.id|default:'' }}" data-pdp-variant-input>

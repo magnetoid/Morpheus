@@ -46,6 +46,37 @@ def storefront_price(context, product):
     return shown_price(product, customer=signed_in(context.get('request')))
 
 
+@register.simple_tag(takes_context=True)
+def price_on_request(context, product) -> str:
+    """What stands in the price's place on a product sold by quote: "Price on request", or
+    the price the store keeps on it as a guide, when it shows those (core/quote_only.py)."""
+    from django.utils.translation import gettext
+
+    from core.quote_only import prices_shown
+
+    price = _guide_price(context, product) if prices_shown() else None
+    if not priced(price):
+        return gettext('Price on request')
+    from core.templatetags.morph import money_filter
+
+    return gettext('Guide price %(price)s') % {'price': money_filter(price)}
+
+
+def _guide_price(context, product):
+    from plugins.installed.catalog.models import Product
+    from plugins.installed.catalog.shopper_price import shopper_price, signed_in
+
+    if isinstance(product, dict):
+        if priced(product.get('price')):
+            return product['price']
+        # The product page's dict has had its prices taken out.
+        pk = product.get('id') or product.get('_id')
+        product = Product.objects.filter(pk=pk).first() if pk else None
+    if product is None:
+        return None
+    return shopper_price(product, customer=signed_in(context.get('request')))
+
+
 @register.filter
 def priced(price) -> bool:
     """True for a price above 0, given as ``Money`` or the GraphQL dict

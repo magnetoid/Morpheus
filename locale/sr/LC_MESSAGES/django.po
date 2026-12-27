@@ -6661,6 +6661,10 @@ msgstr "Odgovor prodavnice %(store)s"
 msgid "Price on request"
 msgstr "Cijena na upit"
 
+#, python-format
+msgid "Guide price %(price)s"
+msgstr "Okvirna cijena %(price)s"
+
 msgid "There is nothing to pay: your order goes straight through."
 msgstr "Nema šta da se plati: porudžbina ide odmah dalje."
 

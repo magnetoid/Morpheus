@@ -17,7 +17,7 @@ from __future__ import annotations
 SEARCH_QUERY = """
 query WebMcpSearch($first: Int!, $search: String) {
   products(first: $first, search: $search) {
-    id name slug price { amount currency } primaryImage { url } isOnSale
+    id name slug price { amount currency } soldByQuote primaryImage { url } isOnSale
   }
 }
 """

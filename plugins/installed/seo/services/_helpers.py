@@ -298,3 +298,16 @@ def _return_window_days() -> int:
         return int(rp.get_config_value('return_window_days', 0) or 0)
     except Exception:  # noqa: BLE001
         return 0
+
+
+def guide_price(product):
+    """The price a store shows as a guide on a product sold by quote, else None: a file for
+    AI tools names what the page names, the cheapest edition of a variable product too."""
+    from core.quote_only import prices_shown
+
+    if not prices_shown():
+        return None
+    from plugins.installed.catalog.shopper_price import shopper_price
+
+    price = shopper_price(product)
+    return price if price is not None and price.amount > 0 else None

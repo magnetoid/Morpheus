@@ -1,0 +1,9 @@
+{% load static %}{% comment %}
+Stripe writes the words and the terms link, and shows nothing for an amount no lender
+takes. The line's height is held so the page does not move when the message arrives.
+{% endcomment %}
+<div data-pay-over-time style="min-height: 1.75rem; margin: .5rem 0 1rem;">
+  <div data-pay-over-time-mount></div>
+  {{ offer|json_script:"pay-over-time-config" }}
+</div>
+<script nonce="{{ csp_nonce }}" src="{% static 'payments/pay-over-time.js' %}" defer></script>

@@ -15,7 +15,7 @@ from __future__ import annotations
 import logging
 from urllib.parse import urljoin
 
-from ._helpers import _seo_plugin, _site_base_url, site_settings
+from ._helpers import _seo_plugin, _site_base_url, site_settings, guide_price
 
 logger = logging.getLogger('morpheus.seo')
 
@@ -306,6 +306,8 @@ def render_llms_txt(*, full: bool = False) -> str:  # noqa: PLR0912, PLR0915 —
         if rows:
             out.extend(['## Categories', *rows, ''])
 
+        from core.quote_only import by_quote
+
         qs = Product.objects.shoppable().order_by('-created_at')
         limit = 200 if full else 50
         # A heading with no rows under it is worse than no heading: it tells a
@@ -323,7 +325,14 @@ def render_llms_txt(*, full: bool = False) -> str:  # noqa: PLR0912, PLR0915 —
             # Optional pricing — improves AI citation accuracy in
             # ChatGPT / Perplexity / AI Overviews when they answer
             # "how much is X" queries.
-            if include_price and p.price:
+            if include_price and by_quote(p):
+                guide = guide_price(p)
+                line += (
+                    f' — guide price {guide.amount} {guide.currency}'
+                    if guide
+                    else ' — price on request'
+                )
+            elif include_price and p.price:
                 line += f' — {p.price.amount} {p.price.currency}'
 
             # Optional stock signal — off by default because
