@@ -7,6 +7,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from core.staff_alerts import tell_staff
 from morph.celery import app
 
 logger = logging.getLogger('morpheus.webhooks_ui')
@@ -33,6 +34,49 @@ def _mark_refused(d, error) -> None:
     d.status = 'failed'
     d.response_body = f'refused: {error}'
     d.save(update_fields=['status', 'response_body'])
+    _tell_staff(d, 'its address was refused, so it was not tried again. Check the endpoint')
+
+
+#: What a failed attempt writes.
+_FAILED_FIELDS = [
+    'status',
+    'response_status',
+    'response_body',
+    'error_message',
+    'next_retry_at',
+]
+
+
+def _tell_staff(d, why: str) -> None:
+    tell_staff(
+        'webhooks.failed',
+        'A webhook could not be delivered',
+        f'{d.event_name}: {why}. Send it again from the webhook log once that is fixed.',
+        url='/dashboard/webhooks/deliveries/',
+        subject=f'endpoint:{d.endpoint_id}',
+    )
+
+
+def _after_failure(d) -> None:
+    """Schedule another attempt, or give up and tell the staff."""
+    waits = _retry_waits()
+    if d.attempts <= len(waits):
+        # Never a Celery countdown: Redis hands out an unacknowledged task again
+        # after its visibility timeout (an hour), and the receiver gets it twice.
+        d.status = 'retrying'
+        d.next_retry_at = timezone.now() + waits[d.attempts - 1]
+        d.save(update_fields=_FAILED_FIELDS)
+    else:
+        d.status = 'dlq'
+        d.next_retry_at = None
+        d.save(update_fields=_FAILED_FIELDS)
+        logger.warning(
+            'webhooks_ui: %s delivery %s moved to DLQ after %d attempts',
+            d.event_name,
+            d.id,
+            d.attempts,
+        )
+        _tell_staff(d, f'tried {d.attempts} times without an answer that counts, then given up')
 
 
 @app.task(name='webhooks_ui.deliver', acks_late=True, time_limit=20, soft_time_limit=10)
@@ -121,40 +165,7 @@ def deliver_webhook(delivery_id: str) -> None:
         )
         return
 
-    # Failure: either schedule another attempt or DLQ.
-    waits = _retry_waits()
-    if d.attempts <= len(waits):
-        # Never a Celery countdown: Redis hands out an unacknowledged task again
-        # after its visibility timeout (an hour), and the receiver gets it twice.
-        d.status = 'retrying'
-        d.next_retry_at = timezone.now() + waits[d.attempts - 1]
-        d.save(
-            update_fields=[
-                'status',
-                'response_status',
-                'response_body',
-                'error_message',
-                'next_retry_at',
-            ]
-        )
-    else:
-        d.status = 'dlq'
-        d.next_retry_at = None
-        d.save(
-            update_fields=[
-                'status',
-                'response_status',
-                'response_body',
-                'error_message',
-                'next_retry_at',
-            ]
-        )
-        logger.warning(
-            'webhooks_ui: %s delivery %s moved to DLQ after %d attempts',
-            d.event_name,
-            d.id,
-            d.attempts,
-        )
+    _after_failure(d)
 
 
 #: Rows one sweep sends; the next minute takes the rest.

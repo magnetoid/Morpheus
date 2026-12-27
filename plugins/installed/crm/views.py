@@ -6,6 +6,7 @@ import logging
 import re
 
 from core.authz import require_capability
+from core.plain_errors import explain
 from morpheus.app.views import render, staff_member_required
 from plugins import dashboard_search as ds
 
@@ -316,7 +317,7 @@ def inbox_message(request, message_id):
                 )
                 return HttpResponseRedirect(f'/dashboard/crm/inbox/{msg.pk}/')
             except Exception as e:  # noqa: BLE001
-                error = f'Send failed: {e}'
+                error = explain(e, 'The email was not sent')
 
     # Same-thread messages, oldest first; a message without a thread is its own.
     thread = [msg]
@@ -436,7 +437,7 @@ def inbox_compose(request):
                 )
                 return HttpResponseRedirect(f'/dashboard/crm/inbox/{sent.pk}/')
             except Exception as e:  # noqa: BLE001
-                error = f'Send failed: {e}'
+                error = explain(e, 'The email was not sent')
     return render(
         request,
         'crm/inbox_compose.html',

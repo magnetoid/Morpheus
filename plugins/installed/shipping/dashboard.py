@@ -17,6 +17,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from core.authz import require_capability
+from core.plain_errors import explain
 from core.utils.countries import country_choices
 from morpheus.app import dashboard_trail
 
@@ -51,7 +52,7 @@ def _create_zone(request) -> None:
         )
         messages.success(request, f'Zone "{name}" created.')
     except Exception as exc:  # noqa: BLE001
-        messages.error(request, f'Could not create zone: {exc}')
+        messages.error(request, explain(exc, 'Could not create the zone'))
 
 
 def _edit_zone(request, zone_id: str) -> None:
@@ -68,7 +69,7 @@ def _edit_zone(request, zone_id: str) -> None:
     except ShippingZone.DoesNotExist:
         messages.error(request, 'Zone not found.')
     except Exception as exc:  # noqa: BLE001
-        messages.error(request, f'Could not save zone: {exc}')
+        messages.error(request, explain(exc, 'Could not save the zone'))
 
 
 def _delete_zone(request, zone_id: str) -> None:

@@ -14,6 +14,8 @@ import logging
 from celery import shared_task
 from django.core.management import call_command
 
+from core.staff_alerts import tell_staff
+
 logger = logging.getLogger('morpheus.backups')
 
 
@@ -74,4 +76,11 @@ def run_backup(self) -> dict:
             )
         except Exception:  # noqa: BLE001 — observability write must not mask the original
             logger.error('backups.run_backup: could not record error event', exc_info=True)
+        tell_staff(
+            'system.backup_failed',
+            'The nightly backup failed',
+            'The store has no backup from last night. The reason is in the error log.',
+            url='/dashboard/errors/',
+            subject='nightly',
+        )
         raise

@@ -13,6 +13,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from core.authz import enforce, require_capability
+from core.plain_errors import explain
 from core.pricing import store_currency
 from morpheus.app.views import staff_member_required
 from plugins.installed.markets import rates
@@ -208,8 +209,7 @@ def rates_refresh(request: HttpRequest) -> HttpResponse:
     try:
         result = rates.fetch_ecb()
     except Exception as e:  # noqa: BLE001 — shown to the merchant, not a crash
-        logger.warning('rate fetch failed: %s', e, exc_info=True)
-        messages.error(request, f'Could not fetch the rates just now: {e}')
+        messages.error(request, explain(e, 'Could not fetch the rates', say=(ValueError,)))
     else:
         text = f'Fetched {result["written"]} exchange rates dated {result["date"] or "today"}.'
         if result['kept_manual']:

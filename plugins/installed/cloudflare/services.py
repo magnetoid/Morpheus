@@ -71,7 +71,8 @@ class CloudflareClient:
         body = resp.json() if resp.content else {}
         if not body.get('success', False):
             errors = body.get('errors') or [{'message': f'HTTP {resp.status_code}'}]
-            raise CloudflareError(f'Cloudflare API error ({resp.status_code}): {errors}')
+            said = '; '.join(str(e.get('message') or e) for e in errors if isinstance(e, dict))
+            raise CloudflareError(said or f'HTTP {resp.status_code}')
         return body
 
     def _get(self, path: str, params: dict | None = None) -> dict:

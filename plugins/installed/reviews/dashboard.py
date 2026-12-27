@@ -131,7 +131,7 @@ def review_action(request, review_id):
         decide(review, approved=False)
         messages.success(request, f'Hid review on {review.product.name}.')
     else:
-        messages.error(request, f'Unknown action: {action}')
+        messages.error(request, 'Nothing was changed: reload the page and try again.')
     next_url = request.POST.get('next') or request.META.get('HTTP_REFERER') or '/dashboard/reviews/'
     return redirect(next_url)
 

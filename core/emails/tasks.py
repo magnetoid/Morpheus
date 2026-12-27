@@ -16,6 +16,8 @@ from celery import shared_task
 from django.core.mail import EmailMultiAlternatives
 
 from core.log_formatters import redact_email
+from core.plain_errors import reason
+from core.staff_alerts import tell_staff
 
 logger = logging.getLogger('morpheus.emails')
 
@@ -52,6 +54,15 @@ def deliver_email(self, *, subject, text_body, html_body, from_email, to, header
             self.request.retries,
             e,
         )
+        if self.request.retries >= self.max_retries:
+            tell_staff(
+                'system.email_failed',
+                'An email could not be sent',
+                f'"{subject}" to {redact_email(to)} was tried {self.request.retries + 1} times: '
+                f'{reason(e)}. Check the mail server under Settings, Notifications.',
+                url='/dashboard/settings/notifications/',
+                subject='delivery',
+            )
         raise
     if tag:
         _announce(tag)

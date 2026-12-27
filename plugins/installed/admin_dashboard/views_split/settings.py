@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from core.authz import require_capability
+from core.plain_errors import explain
 from morpheus.app.views import (
     HttpRequest,
     HttpResponse,
@@ -386,7 +387,7 @@ def settings_caching(request: HttpRequest) -> HttpResponse:
                 cache.clear()
                 messages.success(request, 'App cache cleared.')
             except Exception as e:  # noqa: BLE001
-                messages.error(request, f'Cache clear failed: {e}')
+                messages.error(request, explain(e, 'Could not clear the cache'))
         elif action == 'save_storefront' and sf is not None:
             try:
                 sf.set_config(
@@ -454,7 +455,7 @@ def settings_caching(request: HttpRequest) -> HttpResponse:
                     'background. Refresh in a minute for the result.',
                 )
             except Exception as e:  # noqa: BLE001 — broker down: report, don't 500
-                messages.error(request, f'Could not start image optimization: {e}')
+                messages.error(request, explain(e, 'Could not start preparing the images'))
         elif action == 'cf_patch_setting' and app_registry.is_active('cloudflare'):
             # Edit one Cloudflare cache setting (cache_level, browser_cache_ttl,
             # brotli, early_hints, polish, mirage) for a zone — ADR 0005. Only
@@ -481,9 +482,9 @@ def settings_caching(request: HttpRequest) -> HttpResponse:
             except (ValueError, TypeError):
                 messages.error(request, 'Browser cache TTL must be an integer.')
             except CloudflareError as e:
-                messages.error(request, f'Cloudflare API error: {e}')
+                messages.error(request, explain(e, 'Cloudflare did not make the change'))
             except Exception as e:  # noqa: BLE001
-                messages.error(request, f'Could not update Cloudflare setting: {e}')
+                messages.error(request, explain(e, 'Could not change the Cloudflare setting'))
         elif action == 'cf_purge_all' and app_registry.is_active('cloudflare'):
             zone_id = (request.POST.get('zone_id') or '').strip()
             try:
@@ -497,9 +498,9 @@ def settings_caching(request: HttpRequest) -> HttpResponse:
                 purge_everything(zone=zone, triggered_by=str(request.user))
                 messages.success(request, f'Purged everything for {zone.domain}.')
             except CloudflareError as e:
-                messages.error(request, f'Cloudflare API error: {e}')
+                messages.error(request, explain(e, 'Cloudflare did not make the change'))
             except Exception as e:  # noqa: BLE001
-                messages.error(request, f'Could not purge Cloudflare cache: {e}')
+                messages.error(request, explain(e, 'Could not clear the Cloudflare cache'))
         return HttpResponseRedirect(request.path)
 
     # ── Django cache backend status ────────────────────────────────────────

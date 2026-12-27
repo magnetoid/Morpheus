@@ -6,6 +6,7 @@ from decimal import Decimal
 from typing import Any
 
 from core.authz import require_capability
+from core.plain_errors import explain
 from morpheus.app.views import (
     Http404,
     HttpRequest,
@@ -609,10 +610,9 @@ def order_action(request: HttpRequest, order_number: str) -> HttpResponse:
             order.log_event('TRACKING_UPDATED', message=tracking)
             messages.success(request, 'Tracking updated.')
         else:
-            messages.error(request, f'Unknown action "{action}".')
+            messages.error(request, 'Nothing was changed: reload the page and try again.')
     except Exception as e:  # noqa: BLE001 — FSM rejects illegal transitions
-        logger.warning('order_action %s on %s failed: %s', action, order_number, e)
-        messages.error(request, f'Action failed: {e}')
+        messages.error(request, explain(e, f'Order #{order.order_number} was not changed'))
 
     return ajax_or_redirect(request, _order_url(request, order_number))
 
@@ -1029,7 +1029,7 @@ def orders_bulk(request: HttpRequest) -> HttpResponse:
         query = urlencode({'orders': ','.join(numbers)}, safe=',')
         return redirect(f'{reverse("admin_dashboard:orders_packing_slips")}?{query}')
     else:
-        messages.warning(request, f'Unknown action: {action!r}.')
+        messages.warning(request, 'Choose what to do with the selected orders.')
     return redirect(_list_url(request))
 
 

@@ -412,7 +412,7 @@ def tokens_view(request):
         elif action == 'save_scopes':
             _save_scopes(request)
         else:
-            messages.error(request, f'Unknown action {action!r}.')
+            messages.error(request, 'Nothing was changed: reload the page and try again.')
         # The secret is shown once, on this response; otherwise POST/redirect/GET.
         if kit is None:
             return redirect(request.path)

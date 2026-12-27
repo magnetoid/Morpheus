@@ -21,6 +21,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods
 
+from core.plain_errors import explain
 from morpheus.app.views import staff_member_required
 from plugins.installed.media.models import MediaAsset
 from core.authz import require_capability
@@ -564,8 +565,7 @@ def upload(request: HttpRequest) -> HttpResponse:
             MediaAsset.from_upload(uploaded_file=f, uploaded_by=user)
             created += 1
         except Exception as e:  # noqa: BLE001 — log + keep going
-            logger.warning('media: upload failed for %s: %s', f.name, e, exc_info=True)
-            messages.error(request, f'Failed to upload {f.name}: {e}')
+            messages.error(request, explain(e, f'Could not upload {f.name}'))
     if created:
         messages.success(request, f'Uploaded {created} file(s).')
     return redirect('media:library')
@@ -587,8 +587,7 @@ def api_upload(request: HttpRequest) -> JsonResponse:
     try:
         asset = MediaAsset.from_upload(uploaded_file=f, uploaded_by=user)
     except Exception as e:  # noqa: BLE001
-        logger.warning('media: api upload failed: %s', e, exc_info=True)
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': explain(e, 'Could not upload the file')}, status=500)
     return JsonResponse(
         {
             'id': str(asset.id),

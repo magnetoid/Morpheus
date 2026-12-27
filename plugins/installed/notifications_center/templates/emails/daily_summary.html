@@ -1,0 +1,40 @@
+{% extends "emails/_layout.html" %}
+{% block title %}Your summary for {{ summary.day|date:"l, j F" }}{% endblock %}
+{% block preheader %}{% for n in summary.numbers|slice:":2" %}{{ n.label }} {{ n.value }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endblock %}
+{% block body %}
+  <h2 style="margin-top:0;">{{ summary.day|date:"l, j F" }}</h2>
+  {% if summary.numbers %}
+  <table class="items" role="presentation">
+    {% for n in summary.numbers %}
+    <tr>
+      <td>{{ n.label }}</td>
+      <td class="right"><strong>{{ n.value }}</strong>{% if n.delta %} <span class="muted">{{ n.delta }} from the day before</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+
+  {% if summary.problems %}
+  <h2>What went wrong</h2>
+  <table class="items" role="presentation">
+    {% for p in summary.problems %}
+    <tr><td><a href="{{ p.url }}" style="color:#1a1a1a;text-decoration:underline;">{{ p.title }}</a></td></tr>
+    {% endfor %}
+    {% if summary.more_problems %}<tr><td><a href="{{ summary.notifications_url }}" style="color:#1a1a1a;text-decoration:underline;">And {{ summary.more_problems }} more</a></td></tr>{% endif %}
+  </table>
+  {% endif %}
+
+  <h2>Waiting for you</h2>
+  {% if summary.waiting %}
+  <table class="items" role="presentation">
+    {% for w in summary.waiting %}
+    <tr><td><a href="{{ w.url }}" style="color:#1a1a1a;text-decoration:underline;">{{ w.label }}</a></td></tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p>Nothing is waiting.</p>
+  {% endif %}
+
+  <p><a href="{{ summary.dashboard_url }}" class="btn">Open the dashboard</a></p>
+{% endblock %}
+{% block footer %}You get this once a day. <a href="{{ summary.settings_url }}">Change the hour or switch it off</a>.{% endblock %}

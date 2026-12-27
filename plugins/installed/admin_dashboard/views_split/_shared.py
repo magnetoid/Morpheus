@@ -11,6 +11,7 @@ from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.http import JsonResponse, QueryDict
 from django.utils import timezone
 
+from core.plain_errors import explain
 from morpheus.app.views import (
     HttpRequest,
     HttpResponse,
@@ -414,13 +415,13 @@ def call_llm(
 
             logging.getLogger('morpheus.admin').debug('brand voice unavailable: %s', e)
     if not app_registry.is_active('ai_assistant'):
-        return ('', 'AI provider not configured: the AI assistant app is disabled')
+        return ('', 'AI provider not configured: the AI assistant app is switched off')
     try:
         from plugins.installed.ai_assistant.services.llm import AIPaused, get_llm
 
         gateway = get_llm()
     except Exception as e:  # noqa: BLE001 — provider not wired
-        return ('', f'AI provider not configured: {e}')
+        return ('', explain(e, 'The AI provider is not set up', say=(ValueError, RuntimeError)))
     try:
         text = gateway.complete(
             prompt=prompt,
@@ -432,7 +433,7 @@ def call_llm(
     except AIPaused as e:  # the merchant's guardrails: say so, not "provider error"
         return ('', str(e))
     except Exception as e:  # noqa: BLE001
-        return ('', f'AI provider error: {e}')
+        return ('', explain(e, 'The AI provider did not write the text'))
     return (text or '').strip(), ''
 
 

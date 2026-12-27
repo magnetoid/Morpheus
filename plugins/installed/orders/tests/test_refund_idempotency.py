@@ -10,6 +10,7 @@ resolve to distinct rows while a true retry (identical args) still resumes.
 from __future__ import annotations
 
 from decimal import Decimal
+from unittest import mock
 
 from django.test import TestCase
 from djmoney.money import Money
@@ -36,6 +37,18 @@ class RefundIdempotencyTests(TestCase):
         # Two distinct refunds — the second used to silently reuse the first.
         self.assertNotEqual(r1.id, r2.id)
         self.assertEqual(order.refunds.count(), 2)
+
+    def test_staff_are_told_only_when_a_provider_did_not_pay_it_back(self):
+        order, _ = _setup_order()
+        for gateway, told in (('manual', 0), ('stripe', 1)):
+            with self.subTest(gateway=gateway):
+                order.payment_gateway = gateway
+                order.save(update_fields=['payment_gateway'])
+                with mock.patch('plugins.installed.orders.refunds.tell_staff') as tell:
+                    RefundService.process(
+                        order=order, amount=Money(Decimal('5'), 'USD'), notes=gateway
+                    )
+                self.assertEqual(tell.call_count, told)
 
     def test_same_notes_resumes_same_refund(self):
         order, _ = _setup_order()

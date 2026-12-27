@@ -34,6 +34,7 @@ from decimal import ROUND_UP, Decimal, InvalidOperation
 from django.db import transaction
 from django.utils import timezone
 
+from core.staff_alerts import tell_staff
 from plugins.installed.shipping.parcels import parcel_size_cm
 
 logger = logging.getLogger('morpheus.shipping')
@@ -412,6 +413,18 @@ def _plan(order, provider: str | None) -> dict:
     }
 
 
+def _tell_unconfirmed(label) -> None:
+    number = label.order.order_number
+    tell_staff(
+        'shipping.label_unconfirmed',
+        f'Check a shipping label: order #{number}',
+        f'{NAMES.get(label.provider, label.provider)} did not confirm the label, so it may have '
+        'been charged. Look in your account there before buying again.',
+        url=f'/dashboard/orders/{number}/',
+        subject=f'order:{label.order_id}',
+    )
+
+
 def _buy(label, plan: dict, lines, *, hold: bool = False) -> dict:
     """Step 2 and 3: ask the carrier for the label the *purchasing* row
     ``label`` stands for, then store its answer and commit. With ``hold`` the
@@ -425,6 +438,7 @@ def _buy(label, plan: dict, lines, *, hold: bool = False) -> dict:
         data = buy(plan['api_key'], plan['origin'], plan['dest'], lines, order=label.order)
     except LabelUnconfirmed as exc:
         rows.update(status='unconfirmed', fulfillment=None, provider_id=exc.provider_id[:120])
+        _tell_unconfirmed(label)
         raise
     except LabelError:
         rows.delete()  # refused before anything was charged
@@ -433,6 +447,7 @@ def _buy(label, plan: dict, lines, *, hold: bool = False) -> dict:
         # Not known whether the carrier charged: keep the row for the merchant to check.
         logger.exception('shipping: label purchase for order %s failed', label.order_id)
         rows.update(status='unconfirmed', fulfillment=None)
+        _tell_unconfirmed(label)
         raise LabelUnconfirmed(
             f'Something went wrong while buying the label. Check your {NAMES[plan["provider"]]} '
             'account before buying again; the details are in the error log.'
@@ -444,6 +459,7 @@ def _buy(label, plan: dict, lines, *, hold: bool = False) -> dict:
         # Paid for, but its answer cannot be stored (a URL too long for its column).
         logger.exception('shipping: label for order %s could not be stored', label.order_id)
         rows.update(status='unconfirmed', fulfillment=None, provider_id=data['provider_id'])
+        _tell_unconfirmed(label)
         raise LabelUnconfirmed(
             f'{NAMES[plan["provider"]]} sold the label (reference {data["provider_id"]}), but '
             'it could not be stored here. Open it in your account; do not buy it again.'

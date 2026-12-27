@@ -120,7 +120,10 @@ class HookRegistry:
         """
         results: list[Any] = []
 
-        self._dispatch_remote(event, kwargs)
+        # A staff alert is for the store's own staff. One can be about a webhook that
+        # failed, and telling an endpoint subscribed to '*' would fail again, for ever.
+        if event != MorpheusEvents.STAFF_ALERT:
+            self._dispatch_remote(event, kwargs)
 
         for entry in self._handlers.get(event, []):
             _priority, handler, mode, plugin = self._unpack(entry)
@@ -1032,6 +1035,12 @@ class MorpheusEvents:
     #   Linda's store.today read it. orders, inventory, crm, reviews, quote_requests,
     #   booking_marketplace, shipping and webhooks_ui answer.
     DASHBOARD_TODAY = 'dashboard.today'  # filter
+    # STAFF_ALERT — fire, kwargs: kind, title, body, url, subject (all str).
+    #   Something failed that a person at the store has to act on. Send it with
+    #   core.staff_alerts.tell_staff (after commit, secrets removed), never directly;
+    #   notifications_center puts it in the bell and the daily summary. It never
+    #   leaves the store: no webhook and no outbox row.
+    STAFF_ALERT = 'staff.alert'  # fire
     # DASHBOARD_HOME_PANELS — filter, value=dict of home-template context
     #   keys, kwargs: date_range. Each plugin folds ITS OWN panel data —
     #   orders: recent_orders and sales_days (the bars of the chosen days, drawn

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from core.authz import require_capability
+from core.plain_errors import explain
 from morpheus.app.views import messages, render, staff_member_required
 
 
@@ -38,7 +39,7 @@ def demo_data_index(request):
                 last_summary = seed_random_products(count=count, topic=topic)
                 messages.success(request, f'Generated random products: {last_summary.counts}')
         except Exception as e:  # noqa: BLE001
-            messages.error(request, f'Seed failed: {e}')
+            messages.error(request, explain(e, 'Could not add the demo data'))
 
     return render(
         request,

@@ -18,6 +18,7 @@ from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 
 from core.authz import require_capability
+from core.plain_errors import explain
 from morpheus.app import dashboard_trail
 
 logger = logging.getLogger('morpheus.cloudflare')
@@ -99,7 +100,7 @@ def overview(request):
             try:
                 CloudflareClient(api_token=token).verify_token()
             except CloudflareError as e:
-                messages.error(request, f'Token verify failed: {e}')
+                messages.error(request, explain(e, 'Cloudflare did not accept the token'))
                 return HttpResponseRedirect(request.path)
             CloudflareAccount.objects.create(
                 label=label,
@@ -147,7 +148,7 @@ def account_sync(request, account_id):
             f'({summary["created"]} new, {summary["updated"]} updated).',
         )
     except CloudflareError as e:
-        messages.error(request, f'Cloudflare sync failed: {e}')
+        messages.error(request, explain(e, 'Could not read the zones from Cloudflare'))
     return HttpResponseRedirect('/dashboard/cloudflare/')
 
 
@@ -223,7 +224,7 @@ def zone_detail(request, zone_id):
                     'Cache Rule installed — anonymous POST /graphql/ is now cached at the edge.',
                 )
         except CloudflareError as e:
-            messages.error(request, f'CF API error: {e}')
+            messages.error(request, explain(e, 'Cloudflare did not make the change'))
         return HttpResponseRedirect(request.path)
 
     # Pull live settings + analytics; fall through gracefully on API errors
@@ -235,7 +236,7 @@ def zone_detail(request, zone_id):
     except CloudflareError as e:
         settings_error = str(e)
     except Exception as e:  # noqa: BLE001
-        settings_error = f'{type(e).__name__}: {e}'
+        settings_error = explain(e, 'Could not read the settings from Cloudflare')
 
     summary = analytics_summary(zone, days=7) if not settings_error else {}
 
@@ -401,7 +402,7 @@ def purge_form(request, zone_id):
                     )
                     messages.success(request, f'Purged host(s): {", ".join(hosts)}.')
         except CloudflareError as e:
-            messages.error(request, f'CF API error: {e}')
+            messages.error(request, explain(e, 'Cloudflare did not make the change'))
         return HttpResponseRedirect(f'/dashboard/cloudflare/zones/{zone.id}/')
 
     return render(
@@ -444,7 +445,7 @@ def analytics(request, zone_id):
     except CloudflareError as e:
         error = str(e)
     except Exception as e:  # noqa: BLE001
-        error = f'{type(e).__name__}: {e}'
+        error = explain(e, 'Could not read the numbers from Cloudflare')
 
     # Derived metrics
     cache_hit_ratio = 0
@@ -528,7 +529,7 @@ def dns_records(request, zone_id):
                     cf.delete_dns_record(zone.zone_id, rid)
                     messages.success(request, 'DNS record deleted.')
         except CloudflareError as e:
-            messages.error(request, f'Cloudflare error: {e}')
+            messages.error(request, explain(e, 'Cloudflare did not make the change'))
         return HttpResponseRedirect(request.path)
 
     records = []

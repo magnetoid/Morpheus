@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 
 from core.authz import require_capability
+from core.plain_errors import explain
 from morpheus.app.views import HttpResponse, render, staff_member_required
 
 logger = logging.getLogger('morpheus.importers.views')
@@ -50,8 +51,7 @@ def csv_index(request):
             rows, context['unknown'] = csv_products.read_rows(request.FILES['csv'].read())
             summary = csv_products.CsvProductImporter(rows=rows).run(started_by=request.user.email)
         except Exception as e:  # noqa: BLE001
-            logger.warning('csv import failed: %s', e)
-            context['error'] = str(e)
+            context['error'] = explain(e, 'The file was not imported', say=(ValueError,))
         else:
             context['summary'] = summary
             context['outcome'] = _outcome(summary.counts) or 'The file has no products.'
@@ -132,8 +132,7 @@ def shopify_index(request):
                     ),
                 )
             except Exception as e:  # noqa: BLE001 — surface everything in the UI
-                logger.warning('shopify import failed: %s', e, exc_info=True)
-                error = str(e)
+                error = explain(e, 'The import stopped', say=(ValueError,))
     return render(
         request,
         'importers/shopify.html',

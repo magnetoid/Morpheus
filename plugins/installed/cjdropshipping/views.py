@@ -13,6 +13,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from core.authz import require_capability
+from core.plain_errors import explain
 from morpheus.app.views import render, staff_member_required
 
 logger = logging.getLogger('morpheus.cjdropshipping.views')
@@ -127,7 +128,7 @@ def import_product_view(request):
     try:
         result = import_cj_product(pid)
     except (CJError, ValueError) as e:
-        messages.error(request, f'Import failed: {getattr(e, "message", str(e))}')
+        messages.error(request, explain(e, 'The product was not imported', say=(ValueError,)))
         return redirect(PAGE)
     note = (
         f' {len(result.image_errors)} photo(s) could not be fetched.' if result.image_errors else ''

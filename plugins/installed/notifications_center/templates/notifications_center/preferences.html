@@ -12,6 +12,19 @@
     <a href="{% url 'notifications_center:list' %}" class="btn"><i data-lucide="bell" class="h-4 w-4"></i> Notifications</a>
   </div>
 
+  {% if summary %}
+  <section class="card card-padded flex flex-wrap items-center justify-between gap-3">
+    <div class="min-w-0">
+      <h2 class="font-semibold">Daily summary by email</h2>
+      <p class="text-sm text-[color:var(--text-muted)]">{% if summary.on %}Sent every day at {{ summary.hour }}:00 on the store's clock: yesterday's sales and visits, what went wrong, what waits for you.{% else %}Switched off. When on, one email each morning says what sold yesterday, what went wrong and what waits for you.{% endif %}</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a href="{% url 'notifications_center:summary' %}" class="btn" target="_blank" rel="noopener" hx-boost="false">See today's</a>
+      <a href="{% url 'admin_dashboard:settings_category' 'notifications' %}" class="btn">{% if summary.on %}Change{% else %}Set it up{% endif %}</a>
+    </div>
+  </section>
+  {% endif %}
+
   <form method="post" class="card overflow-hidden">
     {% csrf_token %}
     <ul style="list-style: none; margin: 0; padding: 0;">
@@ -34,6 +47,6 @@
     </div>
   </form>
 
-  <p class="text-xs text-[color:var(--text-muted)]">Repeats of the same thing — the same product running low again, the same automatic task failing again — stack into one notification with a count until you read it.</p>
+  <p class="text-xs text-[color:var(--text-muted)]">Repeats of the same thing (the same product running low again, the same automatic task failing again) stack into one notification with a count until you read it.</p>
 </div>
 {% endblock %}

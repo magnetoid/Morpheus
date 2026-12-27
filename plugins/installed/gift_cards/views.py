@@ -12,6 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from djmoney.money import Money
 
 from core.authz import require_capability
+from core.plain_errors import explain
 from plugins.installed.gift_cards.forms import IssueGiftCardForm
 
 AGENT_TOOLS = {
@@ -70,8 +71,7 @@ def gift_card_new(request: HttpRequest) -> HttpResponse:
                 )
                 return redirect('gift_cards:detail', card_id=card.id)
             except Exception as e:  # noqa: BLE001
-                logger.warning('gift_cards: issue failed: %s', e, exc_info=True)
-                messages.error(request, f'Could not issue card: {e}')
+                messages.error(request, explain(e, 'Could not issue the card'))
     else:
         form = IssueGiftCardForm()
     return render(

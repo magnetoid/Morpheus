@@ -17,6 +17,7 @@ from django.http import HttpResponseRedirect
 from django.shortcuts import render
 
 from core.authz import require_capability
+from core.plain_errors import explain
 from morpheus.app import dashboard_trail
 
 logger = logging.getLogger('morpheus.tax')
@@ -69,7 +70,7 @@ def regions(request):  # noqa: PLR0912, PLR0915 — flat region+rate dispatch vi
                         )
                         messages.success(request, f'Region "{name}" created.')
                     except Exception as exc:  # noqa: BLE001
-                        messages.error(request, f'Could not create region: {exc}')
+                        messages.error(request, explain(exc, 'Could not create the region'))
             elif action == 'edit' and region_id:
                 try:
                     obj = TaxRegion.objects.get(pk=region_id)
@@ -82,7 +83,7 @@ def regions(request):  # noqa: PLR0912, PLR0915 — flat region+rate dispatch vi
                 except TaxRegion.DoesNotExist:
                     messages.error(request, 'Region not found.')
                 except Exception as exc:  # noqa: BLE001
-                    messages.error(request, f'Could not save region: {exc}')
+                    messages.error(request, explain(exc, 'Could not save the region'))
             elif action == 'delete' and region_id:
                 try:
                     obj = TaxRegion.objects.get(pk=region_id)
@@ -156,7 +157,7 @@ def _save_config(request) -> None:
         config.save()
         messages.success(request, 'Tax settings saved.')
     except Exception as exc:  # noqa: BLE001
-        messages.error(request, f'Could not save tax settings: {exc}')
+        messages.error(request, explain(exc, 'Could not save the tax settings'))
 
 
 def _save_category(request, action: str) -> None:
@@ -203,7 +204,7 @@ def _create_rate(request) -> None:
     except (InvalidOperation, ValueError):
         messages.error(request, 'Rate must be a decimal; priority must be an integer.')
     except Exception as exc:  # noqa: BLE001
-        messages.error(request, f'Could not create rate: {exc}')
+        messages.error(request, explain(exc, 'Could not create the rate'))
 
 
 def _edit_rate(request, rate_id: str) -> None:
@@ -230,7 +231,7 @@ def _edit_rate(request, rate_id: str) -> None:
     except (InvalidOperation, ValueError):
         messages.error(request, 'Rate must be a decimal; priority must be an integer.')
     except Exception as exc:  # noqa: BLE001
-        messages.error(request, f'Could not save rate: {exc}')
+        messages.error(request, explain(exc, 'Could not save the rate'))
 
 
 def _delete_rate(request, rate_id: str) -> None:

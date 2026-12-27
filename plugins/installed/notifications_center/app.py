@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from morpheus.app import DashboardPage, Plugin
+from morpheus.app import DashboardPage, Plugin, SettingsPanel
 from morpheus.core import MorpheusEvents
 
 logger = logging.getLogger('morpheus.notifications_center')
@@ -13,14 +13,16 @@ logger = logging.getLogger('morpheus.notifications_center')
 class NotificationsCenterPlugin(Plugin):
     name = 'notifications_center'
     label = 'Notifications center'
-    version = '0.1.0'
+    version = '0.2.0'
     description = (
-        'Persistent staff inbox for events that need follow-up — pending '
-        'RMAs, low-stock crossings, agent-run failures. Repeats stack, each '
-        'notification has a level, staff snooze, archive and mute kinds. '
-        'Bell badge in the topbar, full list page in the dashboard.'
+        'Persistent staff inbox for events that need follow-up: orders, returns, '
+        'low stock, and payments, refunds, labels, emails or backups that failed. '
+        'Repeats stack, each notification has a level, staff snooze, archive and '
+        'mute kinds. A daily summary goes out by email when switched on.'
     )
     has_models = True
+    # The worker reads the summary's settings, which a web process saves.
+    config_fresh_s = 30.0
 
     def ready(self) -> None:
         self.register_hook(MorpheusEvents.DASHBOARD_SEARCH, self.on_dashboard_search)
@@ -41,6 +43,12 @@ class NotificationsCenterPlugin(Plugin):
             self.register_hook(events.PRODUCT_OUT_OF_STOCK, self._on_out_of_stock, priority=80)
         except Exception as e:  # noqa: BLE001
             logger.debug('notifications_center: inventory events unavailable: %s', e)
+        self.register_hook(MorpheusEvents.STAFF_ALERT, self._on_staff_alert, priority=80)
+        self.register_hook(MorpheusEvents.PAYMENT_FAILED, self._on_payment_failed, priority=80)
+        self.register_celery_beat(
+            'notifications_center:daily_summary',
+            {'task': 'notifications_center.send_daily_summary', 'schedule': 15 * 60},
+        )
         try:
             from core.agents.events import AgentEvents
 
@@ -91,81 +99,155 @@ class NotificationsCenterPlugin(Plugin):
         value.append('notifications_center/_bell_assets.html')
         return value
 
+    # The bus runs each handler on its own and logs one that fails, and
+    # notify_all_staff never raises: nothing here swallows an error unseen.
+
+    @staticmethod
+    def _on_staff_alert(kind='', title='', body='', url='', subject='', **kwargs):
+        """STAFF_ALERT: an app says something failed (core/staff_alerts.py)."""
+        from plugins.installed.notifications_center.services import notify_all_staff
+
+        notify_all_staff(
+            kind=kind,
+            title=title,
+            body=body,
+            action_url=url,
+            icon='alert-triangle',
+            subject=subject,
+        )
+
+    @staticmethod
+    def _on_payment_failed(order=None, **kwargs):
+        """A declined card. All of them share one stack: a run of declines is one thing
+        to look at, and the count says how many."""
+        if order is None:
+            return
+        from plugins.installed.notifications_center.services import notify_all_staff
+
+        notify_all_staff(
+            kind='payments.declined',
+            title=f'Payment declined: order #{order.order_number}',
+            body=f'{order.total} from {order.email} was not paid. The reason is on the order.',
+            action_url=f'/dashboard/orders/{order.order_number}/',
+            icon='credit-card',
+            subject='card',
+        )
+
     @staticmethod
     def _on_order_received(order=None, **kwargs):
         if order is None:
             return
-        try:
-            from plugins.installed.notifications_center.services import notify_all_staff
+        from plugins.installed.notifications_center.services import notify_all_staff
 
-            notify_all_staff(
-                kind='orders.new',
-                title=f'New order #{order.order_number}',
-                body=f'{order.total} from {order.email}',
-                action_url=f'/dashboard/orders/{order.order_number}/',
-                icon='shopping-bag',
-            )
-        except Exception:  # noqa: BLE001, S110
-            pass
+        notify_all_staff(
+            kind='orders.new',
+            title=f'New order #{order.order_number}',
+            body=f'{order.total} from {order.email}',
+            action_url=f'/dashboard/orders/{order.order_number}/',
+            icon='shopping-bag',
+        )
+
+    @staticmethod
+    def _stock_alert(stock_level, kind: str, title: str, body: str, icon: str) -> None:
+        from plugins.installed.notifications_center.services import notify_all_staff
+
+        variant = getattr(stock_level, 'variant', None)
+        product = getattr(variant, 'product', None) if variant else None
+        name = getattr(product, 'name', '') or getattr(variant, 'sku', '') or 'item'
+        notify_all_staff(
+            kind=kind,
+            title=f'{title}: {name}',
+            body=body,
+            # The product itself: its Stock card is where the count is changed.
+            action_url=f'/dashboard/products/{product.pk}/'
+            if product is not None
+            else '/dashboard/products/',
+            icon=icon,
+            subject=f'variant:{getattr(variant, "pk", "") or name}',
+        )
 
     @staticmethod
     def _on_low_stock(stock_level=None, **kwargs):
         if stock_level is None:
             return
-        try:
-            from plugins.installed.notifications_center.services import notify_all_staff
-
-            variant = getattr(stock_level, 'variant', None)
-            product = getattr(variant, 'product', None) if variant else None
-            name = getattr(product, 'name', '') or getattr(variant, 'sku', '') or 'item'
-            avail = getattr(stock_level, 'available_quantity', getattr(stock_level, 'quantity', 0))
-            notify_all_staff(
-                kind='inventory.low_stock',
-                title=f'Low stock — {name}',
-                body=f'Available: {avail}. Re-order soon to avoid going out of stock.',
-                action_url='/dashboard/products/?status=active',
-                icon='alert-triangle',
-                subject=f'variant:{getattr(variant, "pk", "") or name}',
-            )
-        except Exception:  # noqa: BLE001, S110
-            pass
+        left = getattr(stock_level, 'available_quantity', getattr(stock_level, 'quantity', 0))
+        NotificationsCenterPlugin._stock_alert(
+            stock_level,
+            'inventory.low_stock',
+            'Low stock',
+            f'{left} left. Order more soon to avoid running out.',
+            'alert-triangle',
+        )
 
     @staticmethod
     def _on_out_of_stock(stock_level=None, **kwargs):
         if stock_level is None:
             return
-        try:
-            from plugins.installed.notifications_center.services import notify_all_staff
-
-            variant = getattr(stock_level, 'variant', None)
-            product = getattr(variant, 'product', None) if variant else None
-            name = getattr(product, 'name', '') or getattr(variant, 'sku', '') or 'item'
-            notify_all_staff(
-                kind='inventory.out_of_stock',
-                title=f'Out of stock — {name}',
-                body='This variant is now unavailable to shoppers. Re-stock or hide it.',
-                action_url='/dashboard/products/?status=active',
-                icon='x-octagon',
-                subject=f'variant:{getattr(variant, "pk", "") or name}',
-            )
-        except Exception:  # noqa: BLE001, S110
-            pass
+        NotificationsCenterPlugin._stock_alert(
+            stock_level,
+            'inventory.out_of_stock',
+            'Out of stock',
+            'Shoppers can no longer buy it. Add stock or hide it.',
+            'x-octagon',
+        )
 
     @staticmethod
     def _on_agent_failed(agent=None, run_id=None, error=None, **kwargs):
-        try:
-            from plugins.installed.notifications_center.services import notify_all_staff
+        from core.errors.services import redact_secrets
+        from plugins.installed.notifications_center.services import notify_all_staff
 
-            notify_all_staff(
-                kind='agents.run_failed',
-                title=f'Agent run failed — {agent or "unknown"}',
-                body=str(error or '')[:500],
-                action_url=f'/dashboard/agents/{run_id}/' if run_id else '/dashboard/agents/',
-                icon='alert-octagon',
-                subject=f'agent:{agent or "unknown"}',
-            )
-        except Exception:  # noqa: BLE001, S110
-            pass
+        notify_all_staff(
+            kind='agents.run_failed',
+            title=f'Automatic task failed: {agent or "unknown"}',
+            body=redact_secrets(str(error or ''))[:500],
+            action_url=f'/dashboard/agents/{run_id}/' if run_id else '/dashboard/agents/',
+            icon='alert-octagon',
+            subject=f'agent:{agent or "unknown"}',
+        )
+
+    def get_config_schema(self) -> dict:
+        return {
+            'type': 'object',
+            'properties': {
+                'daily_summary': {
+                    'type': 'boolean',
+                    'default': False,
+                    'title': 'Email a daily summary',
+                    'description': (
+                        "One email each morning: yesterday's sales and visits, what waits "
+                        'for you today, and what went wrong.'
+                    ),
+                },
+                'daily_summary_hour': {
+                    'type': 'integer',
+                    'default': 8,
+                    'minimum': 0,
+                    'maximum': 23,
+                    'title': 'Hour to send it',
+                    'description': "On the store's clock (Settings, General), from 0 to 23.",
+                },
+                'daily_summary_emails': {
+                    'type': 'string',
+                    'default': '',
+                    'maxLength': 500,
+                    'title': 'Send it to',
+                    'description': (
+                        'One address, or several with commas between them. Blank sends it to '
+                        "the store's owners (superuser accounts)."
+                    ),
+                    # Sales figures leave the store to whoever is named here.
+                    'x-agent-writable': False,
+                },
+            },
+        }
+
+    def contribute_settings_panel(self):
+        return SettingsPanel(
+            label='Daily summary',
+            description='What happened yesterday and what needs you today, by email.',
+            schema=self.get_config_schema(),
+            category='notifications',
+        )
 
     def contribute_dashboard_pages(self) -> list:
         return [

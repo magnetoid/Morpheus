@@ -34,6 +34,18 @@ def _run_with(config: dict) -> list:
 
 
 class BackupTaskConfigTests(SimpleTestCase):
+    def test_a_failed_backup_reaches_the_staff_bell(self):
+        config = dict.fromkeys(('include_media', 'backup_dir', 'retention_count'))
+        with (
+            patch.object(tasks, '_config', return_value=config),
+            patch.object(tasks, 'call_command', side_effect=OSError('disk full')),
+            patch.object(tasks, 'tell_staff') as told,
+            patch('core.errors.services.record_message'),
+            self.assertRaises(OSError),
+        ):
+            tasks.run_backup.run()
+        self.assertEqual(told.call_args.args[0], 'system.backup_failed')
+
     def test_configured_directory_and_retention_reach_the_command(self):
         args = _run_with({'backup_dir': '/srv/backups', 'retention_count': 3})
         self.assertEqual(args[args.index('--dest') + 1], '/srv/backups')

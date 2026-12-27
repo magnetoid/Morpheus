@@ -10,6 +10,7 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from core.authz import require_capability
+from core.plain_errors import explain
 from morpheus.app.views import staff_member_required
 from plugins.installed.workflows.engine import run_workflow
 from plugins.installed.workflows.models import (
@@ -20,6 +21,16 @@ from plugins.installed.workflows.models import (
 )
 
 logger = logging.getLogger('morpheus.workflows.views')
+
+
+def _not_json(what: str, exc: ValueError) -> str:
+    """Where the typed JSON stops making sense, for the person who typed it."""
+    if isinstance(exc, json.JSONDecodeError):
+        return (
+            f'The {what} could not be read as JSON: look at line {exc.lineno}, '
+            f'character {exc.colno}.'
+        )
+    return f'The {what} could not be used: {exc}.'
 
 
 @staff_member_required
@@ -52,7 +63,7 @@ def workflow_form(request: HttpRequest, workflow_id=None) -> HttpResponse:
         try:
             condition = json.loads(condition_raw) if condition_raw else {}
         except json.JSONDecodeError as e:
-            messages.error(request, f'Condition JSON invalid: {e}')
+            messages.error(request, _not_json('condition', e))
             return (
                 redirect('workflows:edit', workflow_id=workflow_id)
                 if wf
@@ -62,9 +73,9 @@ def workflow_form(request: HttpRequest, workflow_id=None) -> HttpResponse:
         try:
             actions = json.loads(actions_raw) if actions_raw else []
             if not isinstance(actions, list):
-                raise ValueError('actions must be a JSON list')
-        except (json.JSONDecodeError, ValueError) as e:
-            messages.error(request, f'Actions JSON invalid: {e}')
+                raise ValueError('the actions must be a list: [ … ]')
+        except ValueError as e:
+            messages.error(request, _not_json('actions', e))
             return (
                 redirect('workflows:edit', workflow_id=workflow_id)
                 if wf
@@ -92,8 +103,7 @@ def workflow_form(request: HttpRequest, workflow_id=None) -> HttpResponse:
                 messages.success(request, f'Saved workflow "{wf.name}".')
                 return redirect('workflows:index')
             except Exception as e:  # noqa: BLE001
-                logger.warning('workflow save failed: %s', e, exc_info=True)
-                messages.error(request, f'Save failed: {e}')
+                messages.error(request, explain(e, 'Could not save the workflow'))
 
     return render(
         request,
@@ -148,9 +158,9 @@ def dry_run_view(request: HttpRequest, workflow_id) -> HttpResponse:
                 'duration_ms': run.duration_ms,
             }
         except json.JSONDecodeError as e:
-            messages.error(request, f'Payload JSON invalid: {e}')
+            messages.error(request, _not_json('sample data', e))
         except Exception as e:  # noqa: BLE001
-            messages.error(request, f'Dry-run failed: {e}')
+            messages.error(request, explain(e, 'The test run stopped'))
     return render(
         request,
         'workflows/test.html',
