@@ -1,5 +1,5 @@
 {% load i18n %}{% load seo %}<a class="hx-linecard" href="{{ c.url }}" data-line="{{ c.slug }}">
-  <span class="hx-linecard__img">{% if c.image %}{% seo_responsive_image c.image alt="" widths="400,800" sizes="(min-width: 1100px) 22vw, (min-width: 640px) 45vw, 92vw" %}{% endif %}</span>
+  <span class="hx-linecard__img">{% if c.image %}{% seo_responsive_image c.image alt="" widths="400,800" sizes="(min-width: 1100px) 29vw, (min-width: 640px) 45vw, 92vw" %}{% endif %}</span>
   <span class="hx-linecard__body">
     <span class="hx-linecard__count">{% blocktranslate count counter=c.count %}{{ counter }} product{% plural %}{{ counter }} products{% endblocktranslate %}</span>
     <span class="hx-linecard__name">{{ c.name }}</span>
