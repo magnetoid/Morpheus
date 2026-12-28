@@ -168,10 +168,17 @@ def key_specs(product) -> list[dict]:
     return product_specs(product)[:count] if count else []
 
 
+def _alike(one: dict, other: dict) -> bool:
+    shared = len(one.keys() & other.keys())
+    return shared > 0 and shared * 2 >= min(len(one), len(other))
+
+
 def comparison(product) -> dict | None:
     """This product beside the ones of its category closest to it in price:
     ``{'products': [Product, …], 'rows': [{'label', 'values'}, …]}``, this product first.
-    None while the setting is 0, or when no other product shares a specification."""
+    Only a product of the same kind is one: it shares half of the specifications of
+    whichever of the two states fewer, so a mat is not compared with its cover. None while
+    the setting is 0, or when there is no such product."""
     from django.apps import apps
     from django.db.models import DecimalField, ExpressionWrapper, F, Value
     from django.db.models.functions import Abs
@@ -201,7 +208,7 @@ def comparison(product) -> dict | None:
         specs = {
             key: {r['label'].casefold(): r for r in lists[key].get(NAMESPACE, [])} for key in lists
         }
-        chosen = [key for key in order if specs[key].keys() & specs[pk].keys()][:limit]
+        chosen = [key for key in order if _alike(specs[key], specs[pk])][:limit]
         if not chosen:
             return None
         found = Product.objects.filter(pk__in=[pk, *chosen]).prefetch_related('images')

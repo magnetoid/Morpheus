@@ -106,6 +106,15 @@ class ProductPageListTests(TestCase):
             [('Pressure', ['1.3 ATA', '2.0 ATA']), ('People', ['1', '1'])],
         )
 
+    def test_a_thing_of_another_kind_is_not_compared(self):
+        # A cover shares one row with the chamber it is cheaper than, not its kind.
+        self.setting('compare_products', 3)
+        cover = product('Dust cover', self.line, 4900)
+        rows(cover, 'specs', ('People', 'None'), ('Fabric', 'Cotton'), ('Washing', '40 °C'))
+        names = [item.name for item in comparison(self.soft)['products']]
+        self.assertEqual(names, ['Soft chamber', 'Hard chamber'])
+        self.assertIsNone(comparison(cover))
+
     def test_a_draft_or_a_product_without_specifications_is_not_compared(self):
         self.setting('compare_products', 3)
         draft = product('Draft chamber', self.line, status='draft')

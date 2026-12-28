@@ -154,7 +154,11 @@ def size_drawing(product) -> dict | None:
     size = read(product_specs(product))
     if size is None:
         return None
-    inches = ' × '.join(_n(round(s / 2.54, 1 if max(size) < SMALL else 0)) for s in size)
+    small = max(size) < SMALL
+    # A thin side of a large thing keeps its decimal, or a one centimetre mat is 0 inches.
+    inches = ' × '.join(
+        _n(round(side, 1 if small or side < 10 else 0)) for side in (s / 2.54 for s in size)
+    )
     return {
         **draw(*size),
         'cm': ' × '.join(_cm(side)[:-3] for side in size) + ' cm',
