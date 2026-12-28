@@ -50,10 +50,12 @@ module.exports = {
       '!../../*/migrations/**',
       '!../../../../core/**/tests/**',
       '!../../../../core/**/migrations/**',
-      // Scripts that add classes in the browser. Built bundles are left out.
+      // Scripts that add classes in the browser. Built bundles and other people's
+      // libraries are left out: their minified words read as classes nobody uses.
       '../../*/static/**/*.js',
       '../../../../core/**/static/**/*.js',
       '!../../*/static/**/*.bundle.js',
+      '!../../*/static/**/vendor/**',
     ],
   },
 };

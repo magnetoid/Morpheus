@@ -87,6 +87,9 @@ ADMIN_REGISTRY_TOOLS = {
     'cms.remove_menu_item',
     # What a product page shows beside its text: specifications, box, needs.
     'metafields.set_product_list',
+    # A product's 3D model, made in a modelling program outside the store.
+    'products.3d_models',
+    'products.set_3d_model',
 }
 
 

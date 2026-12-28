@@ -33,7 +33,6 @@
     "feedback:models.has_models_flag",
     "markets:structure.apps",
     "media:structure.apps",
-    "media_3d:tests.missing",
     "metafields:structure.apps",
     "notifications_center:structure.apps",
     "personalisation:models.has_models_flag",
