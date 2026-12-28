@@ -240,6 +240,8 @@ stays discoverable via its own embed block + the sitemap.{% endcomment %}
 @media (max-width: 767px) {
   .pdp-sticky-cart { display: flex; }
   body.has-pdp-sticky main { padding-bottom: 5rem; }
+  /* What floats in the corner (the support chat) stands above the bar, not on its button. */
+  body.has-pdp-sticky { --floating-bottom: calc(4rem + env(safe-area-inset-bottom, 0px)); }
   /* Slide the bar up after the page settles, so it registers as an
      arrival rather than pre-existing chrome. */
   @media (prefers-reduced-motion: no-preference) {

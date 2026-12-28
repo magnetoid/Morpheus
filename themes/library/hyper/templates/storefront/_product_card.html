@@ -36,7 +36,7 @@ both shapes.
         {% comment %}if/elif, NOT firstof-as — firstof-as stores an escaped string that
            then escapes again on output. first_sentence normalises markup to text.{% endcomment %}
         {% product_card_meta product as card_meta %}
-        {% if card_meta.specs %}<p class="card__spec" data-card-specs>{% for spec in card_meta.specs %}{{ spec.label }} {{ spec.value }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+        {% if card_meta.specs %}{# under the row, at the card's full width #}
         {% elif product.short_description %}<p class="card__spec">{{ product.short_description|first_sentence }}</p>
         {% elif product.shortDescription %}<p class="card__spec">{{ product.shortDescription|first_sentence }}</p>{% endif %}
       </div>
@@ -44,6 +44,7 @@ both shapes.
          so the shelf can never quote a different number than the PDP and the cart.{% endcomment %}
       <p class="price">{% if product.price_starts_from or product.priceStartsFrom %}<span class="meta">{% translate "From" %} </span>{% endif %}{% if card_price %}{{ card_price|money }}{% endif %}</p>
     </div>
+    {% if card_meta.specs %}<p class="card__facts" data-card-specs>{% for spec in card_meta.specs %}<span title="{{ spec.label }}: {{ spec.value }}">{{ spec.label }}: {{ spec.value }}</span>{% endfor %}</p>{% endif %}
   </a>
   <div class="book__body">
     <div class="book__actions">

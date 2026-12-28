@@ -8,6 +8,7 @@ facts band and the WhatsApp line show only what the merchant typed.
 
 from __future__ import annotations
 
+import io
 import re
 from pathlib import Path
 
@@ -147,7 +148,7 @@ class HyperPageTests(TestCase):
         self.assertEqual(html.count('<dialog id="quote-dialog"'), 1)
         self.assertIn('Oxy chamber', html)
         self.assertIn('Price on request', html)
-        self.assertIn('Pressure 1.5 ATA', html)  # the card's first two specifications
+        self.assertIn('Pressure: 1.5 ATA', html)  # the card's first two specifications
         self.assertIn('/category/home-use/', html)
         self.assertNotIn('data-fact', html)
         self.assertNotIn('data-whatsapp', html)
@@ -174,6 +175,61 @@ class HyperPageTests(TestCase):
         self.assertIn('data-product-specs', html)
         self.assertNotIn('7,777', html)
         self.assertNotIn(f'/cart/add/{self.chamber.pk}/', html)
+
+    def test_a_shop_with_prices_never_speaks_of_a_quote(self):
+        """`Request a quote` on every page of a shop that sells at a price sent shoppers to
+        ask for what the page already said."""
+        self.assertIn('Request a quote', self.client.get('/').content.decode())
+        mark(self.chamber, False)
+        Category.objects.create(name='Empty', slug='empty')
+        Product.objects.filter(pk=self.chamber.pk).update(description='<p>One seat.</p>')
+        for path in (
+            '/', '/about/', '/contact/', '/shipping/', '/products/', '/products/?q=nothing',
+            '/category/home-use/', '/category/empty/', '/products/oxy-chamber/',
+        ):  # fmt: skip
+            with self.subTest(path=path):
+                html = self.client.get(path).content.decode()
+                body = re.sub(r'<(style|script)\b.*?</\1>', ' ', html, flags=re.S)
+                text = re.sub(r'<[^>]+>', ' ', body)
+                self.assertIsNone(re.search(r'\bquot(e|es|ed)\b', text, re.I), path)
+                self.assertIn('Ask a question', text)
+
+    def test_the_product_page_sets_the_text_out_in_parts(self):
+        from django.core.files.base import ContentFile
+        from PIL import Image as Pillow
+
+        from plugins.installed.catalog.models import ProductImage
+
+        mark(self.chamber, False)
+        Product.objects.filter(pk=self.chamber.pk).update(
+            description=(
+                '<p>Opening words.</p><h2>How it runs</h2><p>Air first.</p>'
+                '<h2>Questions buyers ask</h2><h3>Is it loud?</h3><p>Quiet.</p>'
+                '<h3>Is it heavy?</h3><p>Two people lift it.</p>'
+            )
+        )
+        for n in range(3):
+            file = io.BytesIO()
+            Pillow.new('RGB', (60, 60), 'white').save(file, 'JPEG')
+            ProductImage.objects.create(
+                product=self.chamber, alt_text=f'Photo {n}', sort_order=n, is_primary=n == 0,
+                image=ContentFile(file.getvalue(), name=f'oxy-{n}.jpg'),
+            )  # fmt: skip
+        html = self.client.get('/products/oxy-chamber/').content.decode()
+        page = html[html.index('class="pdp-page"') :]
+        order = [
+            page.index(mark_)
+            for mark_ in (
+                'Opening words.', 'alt="Photo 1"', 'data-product-specs', 'How it runs',
+                'alt="Photo 2"', 'id="questions"', '<summary>Is it loud?</summary>',
+            )
+        ]  # fmt: skip
+        self.assertEqual(order, sorted(order))
+        self.assertNotIn('alt="Photo 0"', page)
+        self.assertEqual(page.count('<details>'), 2)
+        # The bar that stays with the reader submits the page's own cart form.
+        self.assertIn('id="pdp-cart"', html)
+        self.assertIn('form="pdp-cart"', html[html.index('data-pdp-nav') :])
 
     def test_a_chamber_page_points_at_the_accessories(self):
         Category.objects.create(name='Accessories', slug='accessories')

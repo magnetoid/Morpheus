@@ -1,0 +1,16 @@
+{% load metafields_specs i18n %}{% product_rows product 'box' as box %}{% product_rows product 'needs' as needs %}{% if box or needs %}<style>
+.product-lists{display:grid;gap:2rem 3rem;margin:2rem 0}
+@media (min-width:800px){.product-lists{grid-template-columns:repeat(auto-fit,minmax(20rem,1fr))}}
+.product-lists h2{font-size:1.25rem;margin:0 0 .75rem}
+.product-lists ul,.product-lists dl{margin:0;padding:0;list-style:none}
+.product-lists li{display:flex;justify-content:space-between;gap:1rem}
+.product-lists dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.5fr);gap:1rem}
+.product-lists li,.product-lists dl div{padding:.7rem 0;border-top:1px solid color-mix(in srgb,currentColor 15%,transparent)}
+.product-lists dt{opacity:.75}.product-lists dd{margin:0}
+</style>
+<div class="product-lists">
+{% if box %}<section data-product-box aria-labelledby="product-box-title"><h2 id="product-box-title">{% translate "What’s in the box" %}</h2>
+<ul>{% for row in box %}<li>{% if row.label %}<span>{{ row.label }}</span> <span>{{ row.value }}</span>{% else %}{{ row.value }}{% endif %}</li>{% endfor %}</ul></section>{% endif %}
+{% if needs %}<section data-product-needs aria-labelledby="product-needs-title"><h2 id="product-needs-title">{% translate "What it needs" %}</h2>
+<dl>{% for row in needs %}<div><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div>{% endfor %}</dl></section>{% endif %}
+</div>{% endif %}

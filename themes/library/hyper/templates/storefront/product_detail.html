@@ -1,5 +1,5 @@
 {% extends "storefront/base.html" %}
-{% load morph %}{% load pricing %}{% load breadcrumbs %}{% load tracking %}{% load cache %}{% load caching %}{% load i18n %}
+{% load morph %}{% load pricing %}{% load breadcrumbs %}{% load tracking %}{% load cache %}{% load caching %}{% load i18n %}{% load product_text %}{% load seo %}
 
 {% block extra_head %}
 {# No <link rel=preload> of the raw original — the hero renders through the responsive proxy. #}
@@ -240,6 +240,8 @@ stays discoverable via its own embed block + the sitemap.{% endcomment %}
 @media (max-width: 767px) {
   .pdp-sticky-cart { display: flex; }
   body.has-pdp-sticky main { padding-bottom: 5rem; }
+  /* What floats in the corner (the support chat) stands above the bar, not on its button. */
+  body.has-pdp-sticky { --floating-bottom: calc(4rem + env(safe-area-inset-bottom, 0px)); }
   /* Slide the bar up after the page settles, so it registers as an
      arrival rather than pre-existing chrome. */
   @media (prefers-reduced-motion: no-preference) {
@@ -260,18 +262,122 @@ stays discoverable via its own embed block + the sitemap.{% endcomment %}
 /* Hyper product page: a wide gallery, the details and the quote form beside it,
    the specifications above the long description. */
 @media (min-width: 900px) { .pdp-grid { grid-template-columns: 1.35fr 1fr !important; gap: 3.5rem !important; } }
-.pdp-grid h1.display { font-size: clamp(2.4rem, 4.4vw, 3.75rem); letter-spacing: -.04em; line-height: 1; margin: .5rem 0 1rem !important; }
+.pdp-grid h1.display { font-size: clamp(2.1rem, 3.4vw, 3rem); letter-spacing: -.035em; line-height: 1.05; margin: .5rem 0 1rem !important; }
 .pdp-grid .lede { font-size: 1.125rem; }
 [data-pdp-price] { font-family: var(--sans) !important; font-size: 2.5rem !important; font-weight: 600 !important; letter-spacing: -.02em; }
 .pdp-variant { background: var(--surface); border-radius: 16px; }
 .pdp-variant__name, .pdp-variant__price { font-family: var(--sans); }
 .pdp-variant__name { font-weight: 500; }
 form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; font-size: 1.0625rem; }
-.pdp-facts { display: flex; flex-wrap: wrap; gap: .35rem 1.5rem; font: 400 .8125rem var(--mono); color: var(--ink2); margin: 1rem 0 1.5rem; }
+.pdp-facts { display: grid; gap: .5rem; font: 400 .9375rem/1.45 var(--sans); color: var(--ink2); margin: 1.25rem 0 1.5rem; padding: 0; list-style: none; }
 .pdp-facts a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .pdp-long-desc h2, .pdp-long-desc h3 { font-family: var(--sans); font-weight: 600; letter-spacing: -.02em; }
 .pdp-long-desc a { color: var(--accentText); text-decoration: underline; text-underline-offset: .15em; }
-.pdp-about { max-width: 46rem; }
+/* The gallery is white with a thin edge, so a cut-out photo has no bands beside it. */
+.pdp-grid .pdp-hero, .pdp-grid .pgal-main { --paper-2: #fff; }
+.pdp-grid .pdp-hero__track { border-radius: var(--r-lg); border: 1px solid var(--line); }
+.pdp-grid .pdp-hero__slide { box-shadow: none; border-radius: 0; }
+.pdp-grid .pgal-main { max-width: none; }
+.pdp-grid .pgal-main .cover-wrap { box-shadow: none; border-radius: var(--r-lg); border: 1px solid var(--line); }
+.pdp-grid .pgal-main img { object-fit: contain; }
+.pdp-kind { display: inline-block; font-size: .9375rem; color: var(--ink2); }
+.pdp-grid .key-specs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.5rem; margin: 1.5rem 0; }
+.pdp-grid .key-specs div { border-color: var(--line); }
+.pdp-grid .key-specs dt { opacity: 1; color: var(--ink2); }
+.pdp-grid .key-specs dd { font-size: 1.125rem; letter-spacing: -.01em; }
+.pdp-facts li { display: flex; gap: .6rem; align-items: baseline; }
+.pdp-facts li::before { content: ''; flex: none; width: .5rem; height: .5rem; border-radius: 50%; border: 2px solid var(--accent); transform: translateY(-.05rem); }
+
+/* The bar that stays while the page is read: where things are, and the button. */
+.pdp-nav { border-block: 1px solid var(--line); background: var(--bg); }
+.pdp-nav [hidden] { display: none !important; }
+.pdp-nav__row { display: flex; align-items: center; gap: 1.75rem; min-height: 60px; overflow-x: auto; scrollbar-width: none; }
+.pdp-nav__row::-webkit-scrollbar { display: none; }
+.pdp-nav__row > a { flex: none; padding: 1rem 0; color: var(--ink2); font-size: .9375rem; box-shadow: inset 0 -2px transparent; transition: color var(--motion-fast), box-shadow var(--motion-fast); }
+.pdp-nav__row > a:hover, .pdp-nav__row > a[aria-current="true"] { color: var(--ink); box-shadow: inset 0 -2px var(--accent); }
+.pdp-nav__buy { display: none; margin-left: auto; align-items: center; gap: 1rem; white-space: nowrap; font-weight: 600; }
+@media (min-width: 900px) {
+  .pdp-nav { position: sticky; top: 76px; z-index: 40; }
+  body.has-admin-bar .pdp-nav { top: 108px; }
+  .pdp-nav__buy { display: flex; }
+}
+.pdp-page { scroll-margin-top: 150px; }
+.pdp-page section, .pdp-page > div[id], .pdp-page [data-product-specs], .pdp-page [data-product-box], .pdp-page [data-product-needs], .pdp-page [data-product-compare], .pdp-page h2[id] { scroll-margin-top: 150px; }
+
+/* Parts: the heading on the left, the words on the right; with a photo, words and photo. */
+.pdp-part { padding: 3rem 0; border-top: 1px solid var(--line); }
+.pdp-part:first-child { border-top: 0; }
+.pdp-part__row { display: grid; gap: 1.25rem; }
+.pdp-part h2, .pdp-tech h2, .pdp-more h2 { font: 600 clamp(1.5rem, 2.4vw, 2.125rem)/1.12 var(--sans) !important; letter-spacing: -.03em !important; margin: 0; text-wrap: balance; }
+.pdp-part .pdp-long-desc > :first-child { margin-top: 0; font-size: inherit; }
+.pdp-part .pdp-long-desc { max-width: 42rem; line-height: 1.65; }
+.pdp-part .pdp-long-desc ul { list-style: none; margin: 0 0 1.1em; padding: 0; }
+.pdp-part .pdp-long-desc li { padding: .8rem 0; border-top: 1px solid var(--line); }
+.pdp-part .pdp-long-desc li:last-child { border-bottom: 1px solid var(--line); }
+.pdp-part .pdp-long-desc em { color: var(--ink2); }
+.pdp-part figure { margin: 0; background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+.pdp-part figure img { width: 100%; height: auto; }
+.pdp-part--open { padding-top: 4rem; }
+.pdp-part--open .pdp-long-desc { font-size: clamp(1.25rem, 1.9vw, 1.625rem); line-height: 1.45; letter-spacing: -.012em; text-wrap: pretty; }
+@media (min-width: 900px) {
+  .pdp-part { padding: 4.5rem 0; }
+  .pdp-part__row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 4rem; }
+  .pdp-part--open .pdp-part__row { grid-template-columns: minmax(0, 1fr); }
+  .pdp-part--picture .pdp-part__row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+  .pdp-part--picture .pdp-part__words h2 { margin-bottom: 1.5rem; }
+  .pdp-part--turned figure { order: -1; }
+}
+.pdp-part--picture h2 { margin-bottom: 1.25rem; }
+
+/* Figures on the cool grey ground: the table, and beside it the box and what it needs. */
+.pdp-tech { background: var(--surface); padding: 3.5rem 0; }
+.pdp-tech:not(:has(.pdp-tech__row > *)) { display: none; }
+.pdp-tech__row { display: grid; gap: 3rem 4.5rem; align-items: start; }
+.pdp-tech__row > * { margin: 0 !important; padding: 0; min-width: 0; }
+.pdp-tech section { padding: 0; }
+.pdp-tech h2 { margin: 0 0 1.25rem !important; font-size: clamp(1.35rem, 2vw, 1.75rem) !important; }
+.pdp-tech th, .pdp-tech dt { opacity: 1 !important; color: var(--ink2); font-weight: 400 !important; }
+.pdp-tech td, .pdp-tech dd, .pdp-tech li { font-weight: 500; }
+.pdp-tech th, .pdp-tech td, .pdp-tech li, .pdp-tech dl div { border-color: var(--line-strong) !important; }
+.pdp-tech .product-lists { grid-template-columns: minmax(0, 1fr); }
+.pdp-tech .product-size figcaption { opacity: 1; color: var(--ink2); }
+@media (min-width: 900px) {
+  .pdp-tech { padding: 5rem 0; }
+  .pdp-tech__row:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Three parts: the drawing beside the table, and the two lists in the row below. */
+  .pdp-tech__row:has(> .product-size) > .product-lists { grid-column: 1 / -1; }
+  .pdp-tech__row:has(> .product-size) > .product-lists:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem 4.5rem; }
+}
+/* The drawing is traced as it comes into view. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes pdp-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    .pdp-tech .product-size [data-item] { stroke-dasharray: 1; animation: pdp-trace linear both; animation-timeline: view(); animation-range: entry 10% cover 40%; }
+  }
+}
+
+/* Questions open on a click. */
+.pdp-ask { display: grid; }
+.pdp-ask details { border-top: 1px solid var(--line); }
+.pdp-ask details:last-of-type { border-bottom: 1px solid var(--line); }
+.pdp-ask summary { display: flex; justify-content: space-between; gap: 1.5rem; padding: 1.15rem 0; cursor: pointer; list-style: none; font-weight: 500; font-size: 1.0625rem; }
+.pdp-ask summary::-webkit-details-marker { display: none; }
+.pdp-ask { interpolate-size: allow-keywords; }
+@media (prefers-reduced-motion: no-preference) {
+  .pdp-ask details::details-content { block-size: 0; overflow: clip; transition: block-size var(--motion-med) var(--ease-out), content-visibility var(--motion-med) allow-discrete; }
+  .pdp-ask details[open]::details-content { block-size: auto; }
+}
+.pdp-ask summary:hover { color: var(--accentText); }
+.pdp-ask summary::after { content: '+'; font-weight: 300; font-size: 1.5rem; line-height: 1; color: var(--ink2); transition: transform var(--motion-med) var(--ease-out); }
+.pdp-ask details[open] summary::after { transform: rotate(45deg); }
+.pdp-ask .pdp-long-desc { padding-bottom: 1.25rem; color: var(--ink2); }
+.pdp-ask .pdp-long-desc > :last-child { margin-bottom: 0; }
+.pdp-ask__after { margin-top: 1.5rem; font-size: .9375rem; }
+.pdp-more { padding-bottom: 3rem; }
+.pdp-more section { padding: 0; }
+.pdp-more .product-compare th a { color: var(--accentText); }
+.pdp-more .product-compare tbody th { opacity: 1; color: var(--ink2); font-weight: 400; }
+.pdp-more .pdp-webstory__heading, .pdp-more .pdp-webstory__lede { font-family: var(--sans); }
 </style>
 {% endblock %}
 
@@ -296,7 +402,7 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
 
       <!-- Details -->
       <div>
-        <p class="eyebrow">{% firstof product.category.name "Chambers" %}</p>
+        {% if product.category.slug %}<a class="pdp-kind" href="/category/{{ product.category.slug }}/">{{ product.category.name }}</a>{% endif %}
         <h1 class="display display-l" style="margin: 1rem 0 0.75rem;">{{ product.name }}</h1>
 
         {% if review_summary %}
@@ -316,21 +422,19 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
           <span data-pdp-price style="display:inline-block; font-family: var(--serif); font-size: 1.75rem; font-weight: 600;">{% if product.priceStartsFrom %}<span style="font-family: var(--sans); font-size: .85rem; font-weight: 400; color: var(--muted);">{% translate "From" %} </span>{% endif %}{{ product.price|money }}</span>
           <span data-pdp-compare class="meta" style="text-decoration: line-through;{% if not product.isOnSale %} display:none;{% endif %}">{% if product.isOnSale %}{{ product.compareAtPrice|money }}{% endif %}</span>
         </div>
-        {% if last_reviewed %}<p class="meta" style="margin: 0 0 1rem; color: var(--muted); font-size: .75rem;">Last reviewed <time datetime="{{ last_reviewed|date:'c' }}">{{ last_reviewed|date:"M j, Y" }}</time></p>{% endif %}
-
         {% storefront_blocks "pdp_below_price" %}
 
         {% if product.variants and not product.hasOnlyDefaultVariant %}
         {# Variant picker: card shows name+size+badge+price+desc, selecting one swaps the price + hidden variant_id sent to /cart/add/. #}
         <div class="pdp-variants-wrap" data-pdp-variant-picker style="margin: 1.5rem 0;">
-          <p class="eyebrow" style="margin-bottom: 0.75rem;" id="pdp-variants-label">Choose a size</p>
+          <p class="eyebrow" style="margin-bottom: 0.75rem;" id="pdp-variants-label">{% translate "Choose an option" %}</p>
           <div class="pdp-variants" role="radiogroup" aria-labelledby="pdp-variants-label">
             {% for v in product.variants %}{% if v.isActive %}
             <button type="button"
-                    class="pdp-variant{% if forloop.first %} is-selected{% endif %}{% if v.isOnSale %} is-on-sale{% endif %}"
+                    class="pdp-variant{% if v.id == product.defaultVariantId %} is-selected{% endif %}{% if v.isOnSale %} is-on-sale{% endif %}"
                     role="radio"
-                    aria-checked="{% if forloop.first %}true{% else %}false{% endif %}"
-                    tabindex="{% if forloop.first %}0{% else %}-1{% endif %}"
+                    aria-checked="{% if v.id == product.defaultVariantId %}true{% else %}false{% endif %}"
+                    tabindex="{% if v.id == product.defaultVariantId %}0{% else %}-1{% endif %}"
                     data-variant-id="{{ v.id }}"
                     data-variant-type="{{ v.variantType|default:'physical' }}"
                     data-variant-price="{% if v.price %}{{ v.price|money }}{% endif %}"
@@ -367,11 +471,9 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
           <strong>{% translate "Coming soon." %}</strong> {% translate "This product is not on sale yet. Ask us for details." %}
         </p>
         {% else %}
-        <form method="post" action="/cart/add/{{ product.id }}/" style="display:flex; gap: 0.6rem; align-items:center; margin: 1.5rem 0 1rem;" toolname="add_this_product_to_cart" tooldescription="Add the product on this page to the cart" toolautosubmit>
+        <form id="pdp-cart" method="post" action="/cart/add/{{ product.id }}/" style="display:flex; gap: 0.6rem; align-items:center; margin: 1.5rem 0 1rem;" toolname="add_this_product_to_cart" tooldescription="Add the product on this page to the cart" toolautosubmit>
           {% csrf_token %}
-          {% with product.variants|first as first_v %}
-          <input type="hidden" name="variant_id" value="{{ first_v.id|default:'' }}" data-pdp-variant-input>
-          {% endwith %}
+          <input type="hidden" name="variant_id" value="{{ product.defaultVariantId|default:'' }}" data-pdp-variant-input>
           <label for="pdp-qty" class="sr-only">Quantity</label>
           <input id="pdp-qty" type="number" name="quantity" value="1" min="1" max="20" toolparamdescription="Number of units to add (1-20)"
                  inputmode="numeric" autocomplete="off"
@@ -401,14 +503,15 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
 
         {% storefront_blocks "pdp_below_form" %}
 
-        {% comment %}Facts near the CTA (direction 1a's mono line). Delivery is shown at checkout;
-           the two return rights are the customer's in UK law. Never a rate or a
-           threshold this template cannot know.{% endcomment %}
-        <p class="pdp-facts">
-          <span>{% if sold_by_quote %}{% translate "Delivery priced in your quote" %}{% else %}{% translate "Delivery shown at checkout" %}{% endif %}</span>
-          <span><a href="/returns/">{% translate "14 days to change your mind" %}</a></span>
-          <span>{% translate "Faulty? 30 days to reject" %}</span>
-        </p>
+        {% comment %}Beside the button. Delivery is shown at checkout; the two return rights are
+           the customer's own in the UK and the EU. Never a rate or a threshold this
+           template cannot know.{% endcomment %}
+        <ul class="pdp-facts">
+          <li>{% if sold_by_quote %}{% translate "Delivery priced in your quote" %}{% else %}{% translate "Delivery for your address is shown at checkout, before you pay" %}{% endif %}</li>
+          <li><a href="/returns/">{% translate "14 days to change your mind" %}</a></li>
+          <li>{% translate "Faulty? 30 days to reject" %}</li>
+          <li><a href="/contact/">{% translate "Ask us before you order" %}</a></li>
+        </ul>
 
         {% if pdp_vendor %}
         <div style="margin: 1.25rem 0; padding: .9rem 1rem; background: var(--surface-2, rgba(0,0,0,.025)); border-radius: 8px; display: flex; align-items: center; gap: .85rem;">
@@ -472,37 +575,110 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
       </div>
     </div>
 
-    {% storefront_blocks "pdp_above_long_description" %}
-
-    {# PDP TOC removed (10762f1) — position:fixed math overlapped the wrap; #about / #reviews / #faqs / #related anchors below still work. #}
-
-    {% if product.description %}
-    <section class="pdp-about wrap-narrow" id="about" style="scroll-margin-top: 80px;">
-      <p class="eyebrow" style="margin-bottom: 0.75rem;">About this product</p>
-      <hr class="rule" style="margin-bottom: 1.5rem;">
-      <div itemprop="description" class="pdp-long-desc">
-        {# description is HTML from the TipTap editor; render unescaped. #}
-        {{ product.description|safe }}
-      </div>
-    </section>
-    {% endif %}
-
-    {% if 'chamber' in product.category.slug %}
-    {# The maker names no chamber its accessories fit, so this names none either. #}
-    <section class="wrap-narrow" data-goes-with style="margin-top: 2.5rem;">
-      <p class="eyebrow" style="margin-bottom: 0.75rem;">{% translate "Goes with this chamber" %}</p>
-      <hr class="rule" style="margin-bottom: 1.5rem;">
-      <p style="max-width: 44rem; color: var(--ink2);">{% translate "An oxygen concentrator and an air cooler and dryer are sold on their own. Tell us which chamber you are looking at and we confirm what fits before you order." %}</p>
-      <p style="margin-top: 1rem;"><a class="btn-link" href="/category/accessories/">{% translate "See the accessories" %} <span aria-hidden="true">→</span></a></p>
-    </section>
-    {% endif %}
-
-    {# Story (web-story player) renders here — below the long description. #}
-    {% storefront_blocks "pdp_below_long_description" %}
   </div>
 </section>
 
+{% description_sections product.description images as about %}
+{% comment %}The links are written for every part and shown by the script below once it finds
+   the part on the page: which figures a product has is the metafields app's to say.{% endcomment %}
+<nav class="pdp-nav" aria-label="{% translate "On this page" %}" data-pdp-nav>
+  <div class="wrap pdp-nav__row">
+    {% if product.description %}<a href="#about">{% translate "Overview" %}</a>{% endif %}
+    <a href="#product-specs-title" hidden>{% translate "Specifications" %}</a>
+    <a href="#product-box-title" hidden>{% translate "In the box" %}</a>
+    <a href="#product-needs-title" hidden>{% translate "What it needs" %}</a>
+    <a href="#product-compare-title" hidden>{% translate "Compare" %}</a>
+    <a href="#questions" hidden>{% translate "Questions" %}</a>
+    {% if not sold_by_quote and not product.noindex and not seo_object.noindex %}<span class="pdp-nav__buy"><span data-pdp-nav-price>{% if product.defaultVariantId %}{% for v in product.variants %}{% if v.id == product.defaultVariantId %}{{ v.price|default:product.price|money }}{% endif %}{% endfor %}{% else %}{{ product.price|money }}{% endif %}</span><button type="submit" form="pdp-cart" class="btn btn-primary btn-sm">{% translate "Add to cart" %}</button></span>{% endif %}
+  </div>
+</nav>
 
+<div class="pdp-page">
+{% if about.intro or about.picture %}
+<div class="pdp-part pdp-part--open{% if about.picture %} pdp-part--picture{% endif %}" id="about">
+  <div class="wrap pdp-part__row">
+    <div class="pdp-part__words"><div class="pdp-long-desc">{{ about.intro }}</div></div>
+    {% if about.picture %}<figure>{% seo_responsive_image about.picture.url alt=about.picture.altText widths="600,900,1200" sizes="(min-width: 900px) 45vw, 92vw" %}</figure>{% endif %}
+  </div>
+</div>
+{% elif product.description %}<div id="about"></div>{% endif %}
+
+<div class="pdp-tech"><div class="wrap pdp-tech__row">{% storefront_blocks "pdp_above_long_description" %}</div></div>
+
+{% for part in about.sections %}{% if not part.questions %}
+<div class="pdp-part{% if part.picture %} pdp-part--picture{% cycle ' pdp-part--turned' '' %}{% endif %}">
+  <div class="wrap pdp-part__row">
+    {% if part.picture %}<div class="pdp-part__words"><h2>{{ part.title }}</h2><div class="pdp-long-desc">{{ part.html }}</div></div>
+    <figure>{% seo_responsive_image part.picture.url alt=part.picture.altText widths="600,900,1200" sizes="(min-width: 900px) 45vw, 92vw" %}</figure>
+    {% else %}<h2>{{ part.title }}</h2><div class="pdp-long-desc">{{ part.html }}</div>{% endif %}
+  </div>
+</div>
+{% endif %}{% endfor %}
+
+<div class="wrap pdp-more">
+  {% comment %}The comparison, the story card and an app's notices about the text.{% endcomment %}
+  {% storefront_blocks "pdp_below_long_description" %}
+</div>
+
+{% for part in about.sections %}{% if part.questions %}
+<div class="pdp-part"{% if part.anchor %} id="{{ part.anchor }}"{% endif %}>
+  <div class="wrap pdp-part__row">
+    <h2>{{ part.title }}</h2>
+    <div class="pdp-ask">
+      {% for question in part.questions %}<details><summary>{{ question.title }}</summary><div class="pdp-long-desc">{{ question.html }}</div></details>{% endfor %}
+      {% if part.after %}<div class="pdp-long-desc pdp-ask__after">{{ part.after }}</div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}{% endfor %}
+
+{% if 'chamber' in product.category.slug %}
+{% comment %}No product is named: the maker lists no chamber its accessories fit, and an oxygen
+   concentrator must never be offered as the partner of a soft chamber (a fire risk).{% endcomment %}
+<div class="pdp-part" data-goes-with>
+  <div class="wrap pdp-part__row">
+    <h2>{% translate "Accessories" %}</h2>
+    <div class="pdp-long-desc"><p>{% translate "Sold on their own. Not every one suits every chamber: tell us which chamber you are looking at and we confirm what fits before you order." %}</p>
+      <p><a class="btn-link" href="/category/accessories/">{% translate "See the accessories" %}</a></p></div>
+  </div>
+</div>
+{% endif %}
+{% if last_reviewed %}<p class="wrap meta pdp-reviewed">{% translate "Last reviewed" %} <time datetime="{{ last_reviewed|date:'c' }}">{{ last_reviewed|date:"M j, Y" }}</time></p>{% endif %}
+</div>
+
+<script nonce="{{ csp_nonce }}">
+/* The page's own links: shown for the parts this product has, and marked as they are read. */
+(function () {
+  var nav = document.querySelector('[data-pdp-nav]');
+  if (!nav) return;
+  var links = [].slice.call(nav.querySelectorAll('a[href^="#"]')), parts = [];
+  links.forEach(function (link) {
+    var part = document.getElementById(link.getAttribute('href').slice(1));
+    link.hidden = !part;
+    if (part) parts.push([part, link]);
+  });
+  var price = document.querySelector('[data-pdp-price]'), mine = nav.querySelector('[data-pdp-nav-price]');
+  if (price && mine) {
+    new MutationObserver(function () { mine.textContent = price.textContent.trim(); })
+      .observe(price, { childList: true, characterData: true, subtree: true });
+  }
+  if (!('IntersectionObserver' in window)) return;
+  function mark() {
+    var line = window.innerHeight * 0.35, now = null;
+    parts.forEach(function (pair) { if (pair[0].getBoundingClientRect().top < line) now = pair[1]; });
+    links.forEach(function (link) {
+      if (link === now) link.setAttribute('aria-current', 'true'); else link.removeAttribute('aria-current');
+    });
+  }
+  var waiting = false;
+  window.addEventListener('scroll', function () {
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(function () { waiting = false; mark(); });
+  }, { passive: true });
+  mark();
+})();
+</script>
 
 <script>
 /* Variant picker — swaps the displayed price, the hidden variant_id sent
@@ -629,7 +805,6 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
 {% if pdp_faqs %}
 <section class="pdp-faqs" id="faqs" style="scroll-margin-top: 80px;">
   <div class="wrap-narrow">
-    <p class="eyebrow" style="margin-bottom: 0.75rem;">Common questions</p>
     <h2 class="display display-m" style="margin: 0 0 1.5rem;">Frequently asked<span class="text-accent">.</span></h2>
     <p class="meta" style="margin-bottom: 1.5rem; color: var(--muted);">Distilled from customer reviews. Not editorial.</p>
     <div class="faq-list">
@@ -687,14 +862,13 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
 {% if related_products %}
 <section id="related" style="padding: 3rem 0 4rem; scroll-margin-top: 80px;">
   <div class="wrap">
-    <p class="eyebrow">You might also like</p>
-    <h2 class="display display-m" style="margin: .75rem 0 2rem;">You may also enjoy<span class="text-accent">.</span></h2>
+    <h2 class="display display-m" style="margin: 0 0 2rem;">{% translate "See also" %}</h2>
     <div class="grid-books">
-      {% for p in related_products %}
+      {% for p in related_products|slice:":4" %}
       <a href="/products/{{ p.slug }}/" class="book">
         <div class="cover-wrap">
           {% if p.primaryImage and p.primaryImage.url %}
-            <img src="{{ p.primaryImage.url }}" alt="{{ p.primaryImage.altText|default:p.name }}" loading="{% caching_img_loading_attr %}" decoding="async">
+            {% seo_responsive_image p.primaryImage.url alt="" widths="400,600,800" sizes="(min-width: 1280px) 320px, (min-width: 768px) 33vw, 50vw" %}
           {% elif PRODUCT_PLACEHOLDER_IMAGE %}
             <img src="{{ PRODUCT_PLACEHOLDER_IMAGE }}" alt="{{ p.name }}" loading="{% caching_img_loading_attr %}" decoding="async">
           {% else %}
@@ -716,8 +890,7 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
 {# Recently Viewed — localStorage; rendered empty server-side; JS hydrates a horizontal carousel from the visitor's last 20 PDP visits. #}
 <section class="recently-viewed-section" data-recently-viewed-section hidden>
   <div class="wrap">
-    <p class="eyebrow">Picking up where you left off</p>
-    <h2 class="display display-m" style="margin: .5rem 0 2rem;">Recently viewed<span class="text-accent">.</span></h2>
+    <h2 class="display display-m" style="margin: 0 0 2rem;">{% translate "Recently viewed" %}</h2>
     <div class="grid-books grid-books--rail" data-recently-viewed-list></div>
   </div>
 </section>
@@ -737,6 +910,7 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
     name:  '{{ product.name|escapejs }}',
     image: '{% if hero_image and hero_image.url %}{{ hero_image.url|escapejs }}{% endif %}',
     price: '{% if product.price %}{{ product.price.amount|escapejs }}{% endif %}',
+    shown: '{% if product.price %}{{ product.price|money|escapejs }}{% endif %}',
     currency: '{% if product.price %}{{ product.price.currency|escapejs }}{% else %}USD{% endif %}'
   };
   var PH = '{{ PRODUCT_PLACEHOLDER_IMAGE|escapejs }}';  // merchant default cover
@@ -750,10 +924,11 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
   var ul   = document.querySelector('[data-recently-viewed-list]');
   if (wrap && ul && others.length) {
     ul.innerHTML = others.map(function (p) {
-      var price = p.price ? (
+      // An entry kept before `shown` has the bare number only.
+      var price = p.shown || (p.price ? (
         (p.currency === 'USD' ? '$' : (p.currency + ' '))
-        + parseFloat(p.price).toFixed(2)
-      ) : '';
+        + parseFloat(p.price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      ) : '');
       var src = p.image || PH;
       var imgHtml = src
         ? '<img src="' + src.replace(/"/g, '&quot;') + '" alt="" loading="lazy" decoding="async">'

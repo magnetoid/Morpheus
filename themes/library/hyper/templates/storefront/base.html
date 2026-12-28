@@ -1,4 +1,5 @@
-{% load morph %}{% load caching %}{% load i18n %}<!DOCTYPE html>
+{% load morph %}{% load caching %}{% load i18n %}{% comment %}What a link to the contact page says: a shop with a price on every page has no quote to
+give (`sells_by_quote`, core). Set here, so every page below reads `quotes_on` and `ask_label`.{% endcomment %}{% sells_by_quote as quotes_on %}{% if quotes_on %}{% translate "Request a quote" as ask_label %}{% else %}{% translate "Ask a question" as ask_label %}{% endif %}<!DOCTYPE html>
 <html lang="{% get_current_language as LANG %}{{ LANG|default:'en' }}">
 <head>
 <meta charset="UTF-8">
@@ -148,8 +149,8 @@ this template never needs to know what kind of page it is rendering. Do NOT add 
   .eyebrow, .label { font: 500 .8rem/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); margin: 0; }
   .eyebrow--signal { color: var(--accentText); }
   .meta { font-size: .875rem; color: var(--ink2); }
-  /* The breadcrumb trail (storefront/_breadcrumb_trail.html), in mono, on every page that has one. */
-  .plp-crumbs { font: 400 .8125rem var(--mono); color: var(--ink2); margin: 0 0 .75rem; }
+  /* The breadcrumb trail (storefront/_breadcrumb_trail.html), on every page that has one. */
+  .plp-crumbs { font: 400 .875rem var(--sans); color: var(--ink2); margin: 0 0 .75rem; }
   .plp-crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; }
   .plp-crumbs a { color: var(--ink2); }
   .plp-crumbs span[aria-hidden] { margin: 0 .4rem; }
@@ -271,7 +272,7 @@ this template never needs to know what kind of page it is rendering. Do NOT add 
   .book .cover-wrap {
     position: relative; overflow: hidden; width: 100%;
     aspect-ratio: var(--img-ratio, 1 / 1);
-    border-radius: 24px; background: var(--surface);
+    border-radius: 24px; background: #fff; border: 1px solid var(--line);
   }
   .book .cover-wrap img { width: 100%; height: 100%; object-fit: contain; padding: 6%; transition: transform 600ms var(--ease-out); }
   @media (hover: hover) { .book:hover .cover-wrap img { transform: scale(1.03); } }
@@ -283,13 +284,17 @@ this template never needs to know what kind of page it is rendering. Do NOT add 
   }
   .card__tag, .book .ribbon {
     position: absolute; top: 14px; left: 14px; z-index: 1;
-    font: 500 .6875rem/1 var(--mono); letter-spacing: .06em; text-transform: uppercase;
-    border: 1px solid var(--line-strong); border-radius: 999px; padding: .4rem .65rem;
-    background: var(--surface); color: var(--ink);
+    font: 500 .75rem/1 var(--sans);
+    border: 1px solid var(--line); border-radius: 999px; padding: .4rem .65rem;
+    background: var(--bg); color: var(--ink2);
   }
   .book .ribbon { left: auto; right: 14px; background: var(--ink); color: var(--inv); border-color: var(--ink); }
   .card__row { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
   .card__text { min-width: 0; }
+  .card__facts { margin: .15rem 0 0; font-size: .875rem; line-height: 1.45; color: var(--ink2); }
+  .card__facts span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A narrow card: the price goes under the name, and a fact may take two lines. */
+  @media (max-width: 600px) { .card__row { flex-direction: column; gap: .35rem; } .card__text { width: 100%; } .card__facts span { white-space: normal; } }
   .book .title { margin: 0; font-size: 1.0625rem; font-weight: 500; line-height: 1.3; letter-spacing: -.01em; }
   .book .author, .card__spec { margin: .15rem 0 0; font-size: .875rem; line-height: 1.4; color: var(--ink2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .book__excerpt { display: none; }
@@ -512,7 +517,7 @@ the theme's own defaults.
           {% endif %}
         </div>
       </div>
-      <a href="/contact/" class="btn btn-signal btn-sm topbar__quote" data-quote-link>{% translate "Request a quote" %}</a>
+      <a href="/contact/" class="btn {% if quotes_on %}btn-signal{% else %}btn-ghost{% endif %} btn-sm topbar__quote" data-quote-link>{{ ask_label }}</a>
       <a href="/cart/" class="icons__link cart-icon" id="cart-icon-link">{% translate "Cart" %} <span class="cart-badge" id="cart-badge" hidden></span></a>
       <button id="drawer-open" class="icon-btn nav-burger" aria-label="{% translate 'Menu' %}" aria-controls="drawer" aria-expanded="false">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="7" x2="21" y2="7"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="17" x2="21" y2="17"/></svg>
@@ -795,7 +800,7 @@ the theme's own defaults.
       <a href="/products/">{% translate "Products" %}</a>{% for c in shop_lines %}<a class="nav-mobile__line" href="{{ c.url }}">{{ c.name }}</a>{% endfor %}
       <a href="/about/">{% translate "About" %}</a>
       <a href="/journal/">{% translate "Journal" %}</a>
-      <a href="/contact/">{% translate "Request a quote" %}</a>
+      <a href="/contact/">{{ ask_label }}</a>
       {% plugin_enabled "marketplace" as marketplace_on %}{% plugin_enabled "affiliates" as affiliates_on %}
       {% if marketplace_on %}<a href="/marketplace/">{% translate "Suppliers" %}</a>{% endif %}
       {% if affiliates_on %}<a href="/affiliates/">{% translate "Affiliates" %}</a>{% endif %}
@@ -857,7 +862,7 @@ the theme's own defaults.
       <h2>{% translate "Products" %}</h2>
       <a href="/products/">{% translate "All products" %}</a>
       {% for c in shop_lines %}<a href="{{ c.url }}">{{ c.name }}</a>
-      {% endfor %}<a href="/contact/">{% translate "Request a quote" %}</a>
+      {% endfor %}{% if quotes_on %}<a href="/contact/">{{ ask_label }}</a>{% endif %}
       {% storefront_blocks "footer_extra" %}
     </div>
     <div class="col">

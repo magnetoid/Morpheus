@@ -39,7 +39,11 @@ def metafields_list_for_tool(*, model: str, object_id: str) -> ToolResult:
     except (ValueError, LookupError) as e:
         raise ToolError(f'unknown model: {model}') from e
     ct = ContentType.objects.get_for_model(m)
-    rows = list(Metafield.objects.filter(content_type=ct, object_id=str(object_id)))
+    rows = list(
+        Metafield.objects.filter(content_type=ct, object_id=str(object_id)).order_by(
+            'namespace', 'created_at', 'key'
+        )
+    )
     return ToolResult(
         output={
             'model': f'{app_label}.{model_name}',
@@ -243,4 +247,66 @@ def metafields_delete_tool(
     n = Metafield.objects.delete_for(instance, namespace=namespace, key=key)
     return ToolResult(
         output={'deleted': n}, display=f'deleted {n} metafield(s) on {model}#{object_id}'
+    )
+
+
+@tool(
+    name='metafields.set_product_list',
+    description=(
+        "Write one of the lists a product's page shows, whole and in order. `list` is `specs` "
+        '(the specifications table; the first rows matter most), `box` (what comes with it) or '
+        '`needs` (space, power, floor). `rows` is a list of {label, value}; a `box` row needs '
+        'only its value. It replaces the list that was there, and an empty one clears it. '
+        'Pass the product as `id`, `sku` or `slug`.'
+    ),
+    scopes=['catalog.write'],
+    schema={
+        'type': 'object',
+        'properties': {
+            'id': {'type': 'string'},
+            'sku': {'type': 'string'},
+            'slug': {'type': 'string'},
+            'list': {'type': 'string', 'enum': ['specs', 'box', 'needs']},
+            'rows': {
+                'type': 'array',
+                'maxItems': 40,
+                'items': {
+                    'type': 'object',
+                    'properties': {'label': {'type': 'string'}, 'value': {'type': 'string'}},
+                    'required': ['value'],
+                },
+            },
+        },
+        'required': ['list', 'rows'],
+    },
+)
+def metafields_set_product_list_tool(
+    *, list: str, rows: list, id: str = '', sku: str = '', slug: str = ''
+) -> ToolResult:
+    from django.apps import apps
+    from django.core.exceptions import ValidationError
+
+    from plugins.installed.metafields.specs import ListError, set_product_rows
+
+    Product = apps.get_model('catalog', 'Product')
+    product = None
+    for field, value in (('pk', id), ('sku', sku), ('slug', slug)):
+        if value and product is None:
+            try:
+                product = Product.objects.filter(**{field: value}).first()
+            except ValidationError:  # an id that is no UUID
+                product = None
+    if product is None:
+        raise ToolError('product not found — pass id, sku, or slug')
+    if any(not isinstance(row, dict) for row in rows):
+        raise ToolError('each row is {label, value}')
+    try:
+        count = set_product_rows(
+            product, list, [(row.get('label'), row.get('value')) for row in rows]
+        )
+    except ListError as e:
+        raise ToolError(str(e)) from None
+    return ToolResult(
+        output={'slug': product.slug, 'list': list, 'rows': count},
+        display=f'{product.name}: {list} now holds {count} row(s)',
     )

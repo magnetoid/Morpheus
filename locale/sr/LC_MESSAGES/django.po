@@ -6686,3 +6686,34 @@ msgstr "Kod poklon kartice nije važeći ili na kartici više nema sredstava."
 #, python-format
 msgid "Balance %(balance)s %(currency)s, taken off the total."
 msgstr "Stanje %(balance)s %(currency)s, oduzima se od ukupnog iznosa."
+
+msgid "Compare with the others"
+msgstr "Poređenje sa ostalima"
+
+msgid "How big it is"
+msgstr "Koliko je veliko"
+
+msgid "Not stated"
+msgstr "Nije navedeno"
+
+msgid "What it needs"
+msgstr "Šta je potrebno"
+
+msgid "What’s in the box"
+msgstr "Šta je u kutiji"
+
+msgid "To scale, beside a person 175 cm tall. Below, the same from above."
+msgstr "U razmeri, pored osobe visoke 175 cm. Ispod, isto odozgo."
+
+msgid "To scale, beside an A4 sheet of paper. Below, the same from above."
+msgstr "U razmeri, pored lista papira A4. Ispod, isto odozgo."
+
+msgid "To scale, seen from above, with a person 175 cm tall."
+msgstr "U razmeri, gledano odozgo, sa osobom visokom 175 cm."
+
+msgid "To scale, seen from above, with an A4 sheet of paper."
+msgstr "U razmeri, gledano odozgo, sa listom papira A4."
+
+#, python-format
+msgid "Drawing to scale: %(cm)s, or %(inches)s"
+msgstr "Crtež u razmeri: %(cm)s, odnosno %(inches)s"

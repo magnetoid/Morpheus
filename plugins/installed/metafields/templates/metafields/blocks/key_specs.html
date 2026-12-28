@@ -1,0 +1,7 @@
+{% load metafields_specs %}{% key_specs product as specs %}{% if specs %}<style>
+.key-specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr));gap:.75rem 1.25rem;margin:1.25rem 0;padding:0}
+.key-specs div{border-top:1px solid color-mix(in srgb,currentColor 15%,transparent);padding-top:.5rem}
+.key-specs dt{font-size:.8125rem;opacity:.75}
+.key-specs dd{margin:.1rem 0 0;font-weight:600;font-variant-numeric:tabular-nums}
+</style>
+<dl class="key-specs" data-key-specs>{% for spec in specs %}<div><dt>{{ spec.label }}</dt><dd>{{ spec.value }}</dd></div>{% endfor %}</dl>{% endif %}
