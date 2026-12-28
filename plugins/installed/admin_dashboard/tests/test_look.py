@@ -17,6 +17,7 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
+from django.contrib.staticfiles import finders
 from django.test import SimpleTestCase, TestCase
 from djmoney.money import Money
 
@@ -101,9 +102,32 @@ class ColourTests(SimpleTestCase):
 class SizeTests(SimpleTestCase):
     def test_the_whole_panel_is_sized_from_one_line(self):
         css = shell_source()
-        self.assertIn('html { font-size: 100%; }', css)
+        self.assertRegex(css, r'html \{ font-size: 100%; --air: [\d.]+; \}')
         # Nothing in the shell sizes body text in pixels again.
         self.assertNotRegex(css, r'body \{[^}]*font-size:\s*\d+px')
+
+    def test_one_number_sets_the_space_between_things(self):
+        # The shell's own parts and every app's Tailwind classes read the same `--air`, so
+        # a card in one app never sits closer than a card in the next.
+        css = shell_source()
+        for rule in (
+            r'\.card-padded \{ padding: calc\([\d.]+rem \* var\(--air\)\)',
+            r'\.home-grid \{[^}]*gap: calc\(1rem \* var\(--air\)\)',
+            r'table\.morph-table td \{ padding:calc\([\d.]+rem \* var\(--air\)\)',
+        ):
+            with self.subTest(rule=rule):
+                self.assertRegex(css, rule)
+        built = finders.find('admin_dashboard/tailwind.css')
+        utilities = Path(built).read_text(encoding='utf-8')
+        self.assertIn('.gap-4{gap:calc(1rem*var(--air, 1))}', utilities)
+        self.assertIn('.p-4{padding:calc(1rem*var(--air, 1))}', utilities)
+        # A label stays with its field.
+        self.assertIn('.mb-1{margin-bottom:.25rem}', utilities)
+
+    def test_no_type_in_the_shell_is_too_small_to_read(self):
+        sizes = [float(x) for x in re.findall(r'font-size:\s*(\d*\.\d+)rem', shell_source())]
+        self.assertGreater(len(sizes), 40)
+        self.assertEqual([x for x in sizes if x < 0.72], [])
 
     def test_a_field_does_not_zoom_the_page_on_a_phone(self):
         # iOS zooms into a field whose text is under 16px. The element in the
