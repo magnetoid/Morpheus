@@ -249,6 +249,7 @@ def product_quick_price(request: HttpRequest, product_id: str) -> HttpResponse:
     from django.db import transaction
     from django.http import HttpResponseNotAllowed, JsonResponse
 
+    from core.hooks import MorpheusEvents, hook_registry
     from core.templatetags.morph import money_filter
     from plugins.installed.catalog.models import Product
 
@@ -280,6 +281,11 @@ def product_quick_price(request: HttpRequest, product_id: str) -> HttpResponse:
         if str(amount) != now:
             product.price = amount  # the field keeps the currency it has
             product.save(update_fields=['price', 'updated_at'])
+            # The save told everyone before the commit, so a cache cleared then could fill
+            # again with the old price: tell them once more after it (catalog/bulk_edit.py).
+            transaction.on_commit(
+                lambda: hook_registry.fire(MorpheusEvents.PRODUCT_UPDATED, product=product)
+            )
     shown = money_filter(product.price)
     return JsonResponse(
         {

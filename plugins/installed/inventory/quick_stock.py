@@ -2,8 +2,9 @@
 (PRODUCT_LIST_COLUMNS, ``quick-edit.js``). The write is ``InventoryService.set_quantity``,
 the one the Stock page, the product's Stock card and Linda's ``inventory.set_stock`` use.
 
-A product counted in one place has its number to change here. One counted per size or in
-several warehouses shows the sum and links to the Stock page, where each has its own box.
+A product sold in one form and counted in one place has its number to change here. One sold
+in sizes or counted in several warehouses shows the sum and links to the Stock page, where
+each has its own box. A bundle counts what is in it, so its own number is never shown.
 """
 
 from __future__ import annotations
@@ -26,16 +27,36 @@ _WHOLE_NUMBER = re.compile(r'\d{1,9}')
 STOCK_PAGE = '/dashboard/apps/inventory/stock/'
 
 
-def _countable(product) -> bool:
+def _takes_a_count(product) -> bool:
     """Whether the list takes a first count for a product that has none: one that is
     counted, sold in one form, and is something on a shelf."""
     from plugins.installed.catalog.variants import UNSTOCKED_TYPES  # noqa: PLC0415
+    from plugins.installed.inventory.stock_card import _stocked_variants  # noqa: PLC0415
 
-    return (
-        product.track_inventory
-        and product.product_type not in UNSTOCKED_TYPES
-        and product.product_type not in ('variable', 'bundle')
-    )
+    if not product.track_inventory or product.product_type in (*UNSTOCKED_TYPES, 'variable'):
+        return False
+    sold = [v for v in product.variants.all() if v.is_active]
+    return not sold or (len(sold) == 1 and _stocked_variants(product) == sold)
+
+
+def _one_number(product, rows) -> bool:
+    """Whether the one stock row is the whole product's: with S and L not counted, M's
+    number is not the shirt's."""
+    from plugins.installed.inventory.stock_card import _stocked_variants  # noqa: PLC0415
+
+    return len(rows) == 1 and [v.pk for v in _stocked_variants(product)] == [rows[0].variant_id]
+
+
+def _filled_bundles(products) -> set:
+    """The bundles among ``products`` with something in them: the shop counts that and
+    never reads a row of their own, kept from before they were filled."""
+    from plugins.installed.catalog.models import BundleComponent  # noqa: PLC0415
+
+    bundles = [p.pk for p in products if p.product_type == 'bundle']
+    if not bundles:
+        return set()
+    found = BundleComponent.objects.filter(bundle_id__in=bundles)
+    return set(found.values_list('bundle_id', flat=True))
 
 
 def _rows_of(product_ids) -> dict:
@@ -51,10 +72,11 @@ def _rows_of(product_ids) -> dict:
 
 def annotate(products, *, can_write: bool) -> bool:
     """Set ``stock_cell`` on each product; True when the page has anything to count.
-    One query for the whole page."""
+    One query for the whole page, and one more when it lists a bundle."""
     from plugins.installed.inventory.services import low_stock_threshold  # noqa: PLC0415
 
-    levels = _rows_of([p.pk for p in products])
+    filled = _filled_bundles(products)
+    levels = _rows_of([p.pk for p in products if p.pk not in filled])
     low = low_stock_threshold()
     any_counted = False
     for p in products:
@@ -67,20 +89,34 @@ def annotate(products, *, can_write: bool) -> bool:
                 on_hand=on_hand,
                 held=sum(r.reserved_quantity for r in rows),
                 tone='danger' if free <= 0 else 'warn' if free <= low else '',
-                places=len(rows),
-                editable=can_write and len(rows) == 1,
+                editable=can_write and _one_number(p, rows),
             )
-            if len(rows) > 1:
+            if not _one_number(p, rows):
                 cell['url'] = f'{STOCK_PAGE}?{urlencode({"q": p.sku or p.name})}'
-        elif _countable(p):
+        elif p.pk not in filled and _takes_a_count(p):
             cell.update(on_hand=None, editable=can_write)
         else:
-            cell['uncounted'] = True
+            cell['uncounted'] = (
+                'Counted by what is in it'
+                if p.pk in filled
+                else 'No stock is counted for this product'
+            )
         if cell['editable']:
             cell['save'] = reverse('inventory_dashboard:quick_stock', args=[p.pk])
         any_counted = any_counted or 'uncounted' not in cell
         p.stock_cell = cell
     return any_counted
+
+
+def _not_here(product, rows) -> str:
+    """Why this product's stock is not one number on the list, '' when it is."""
+    if _filled_bundles([product]):
+        return 'A bundle counts what is in it. Set the stock of those products.'
+    if rows and not _one_number(product, rows):
+        return 'This product is counted per size or in several places. Set each on the Stock page.'
+    if not rows and not _takes_a_count(product):
+        return 'This product’s stock is not counted here. Look on its own page.'
+    return ''
 
 
 def _refuse(message: str, status: int = 400, **more) -> JsonResponse:
@@ -108,16 +144,14 @@ def quick_stock(request, product_id):
     product = get_object_or_404(Product, pk=product_id)
     with transaction.atomic():
         rows = _rows_of([product.pk]).get(product.pk, [])
-        if len(rows) > 1:
-            return _refuse('This product is counted in several places. Set each on the Stock page.')
+        if reason := _not_here(product, rows):
+            return _refuse(reason)
         if rows:
             level = StockLevel.objects.select_for_update().get(pk=rows[0].pk)
             was, variant, warehouse = str(level.quantity), rows[0].variant, rows[0].warehouse
-        elif _countable(product):
+        else:
             was, variant = '', ensure_stock_variant(product)
             warehouse = default_warehouse(create=True)
-        else:
-            return _refuse('This product does not count stock.')
         if variant is None or warehouse is None:
             return _refuse('Enter this product’s stock on its own page.')
         if (request.POST.get('was') or '').strip() != was:

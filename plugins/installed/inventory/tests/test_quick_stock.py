@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
@@ -93,6 +94,65 @@ class QuickStockTests(TestCase):
         self.assertIn('>7<', cell)
         answer = self.client.post(_url(product), {'value': '9', 'was': '7'})
         self.assertEqual(answer.status_code, 400)
+
+    def variants(self, product, *kinds):
+        return [
+            ProductVariant.objects.create(
+                product=product, name=f'{kind} {n}', sku=f'{product.slug}-{n}', variant_type=kind
+            )
+            for n, kind in enumerate(kinds)
+        ]
+
+    def test_one_counted_size_is_not_the_whole_product(self):
+        shirt = self.product('shirt', product_type='variable')
+        medium = self.variants(shirt, 'physical', 'physical', 'physical')[1]
+        StockLevel.objects.create(variant=medium, warehouse=self.main, quantity=14)
+        cell = self.cell(shirt)
+        self.assertNotIn('data-quick', cell)
+        self.assertIn('/dashboard/apps/inventory/stock/?q=SHIRT', cell)
+        answer = self.client.post(_url(shirt), {'value': '0', 'was': '14'})
+        self.assertEqual(answer.status_code, 400)
+        self.assertEqual(StockLevel.objects.get().quantity, 14)
+
+    def test_a_download_or_several_editions_take_no_first_count(self):
+        """A stock row on a download would sell it out."""
+        self.product('lamp', 1)
+        ebook, both, book = (self.product(s) for s in ('ebook', 'both', 'book'))
+        self.variants(ebook, 'digital')
+        self.variants(both, 'physical', 'physical')
+        self.variants(book, 'physical')
+        for product in (ebook, both):
+            self.assertNotIn('data-quick', self.cell(product))
+            answer = self.client.post(_url(product), {'value': '9', 'was': ''})
+            self.assertEqual(answer.status_code, 400, product.slug)
+        self.assertEqual(StockLevel.objects.count(), 1)
+        self.assertIn('data-quick', self.cell(book))
+
+    def test_a_bundle_is_counted_by_what_is_in_it(self):
+        from plugins.installed.catalog.bundles import set_components  # noqa: PLC0415
+
+        part = self.product('candle', 3)
+        kit = self.product('kit', 14, product_type='bundle')
+        self.assertIn('data-quick-value="14"', self.cell(kit))  # nothing in it yet
+        set_components(kit, [{'code': part.sku, 'quantity': 1}])
+        cell = self.cell(kit)
+        self.assertNotIn('data-quick', cell)
+        self.assertNotIn('14', cell)
+        answer = self.client.post(_url(kit), {'value': '0', 'was': '14'})
+        self.assertEqual(answer.status_code, 400)
+        self.assertEqual(StockLevel.objects.get(variant__product=kit).quantity, 14)
+
+    def test_a_role_the_stock_page_is_closed_to_has_no_column(self):
+        self.product('axe', 5)
+        with (
+            patch('core.authz.enforcement_mode', return_value='enforce'),
+            patch(
+                'core.authz.has_capability', side_effect=lambda user, c, **k: c != 'inventory.read'
+            ),
+        ):
+            body = self.client.get(LIST).content.decode()
+        self.assertIn('data-quick-column="price"', body)
+        self.assertNotIn('data-col="stock"', body)
 
     def test_what_counts_no_stock_has_nothing_to_change(self):
         self.product('lamp', 1)  # so the page has the column

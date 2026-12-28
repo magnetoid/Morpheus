@@ -138,10 +138,14 @@ def dashboard_home(request: HttpRequest) -> HttpResponse:
                 'system': can(_SYSTEM),
                 'manage': can('system.write'),
                 'orders': can('orders.read'),
+                'ship': can('orders.write'),
             },
             'recent_orders': panels.get('recent_orders', []),
             'sales_days': panels.get('sales_days', []),
-            'best_sellers': panels.get('best_sellers', []),
+            'best_sellers': [
+                row if can('catalog.write') else {**row, 'url': ''}
+                for row in panels.get('best_sellers', [])
+            ],
             'visit_sources': panels.get('visit_sources', []),
             'ai_summary': ai_summary,
             'setup_steps': setup_steps,

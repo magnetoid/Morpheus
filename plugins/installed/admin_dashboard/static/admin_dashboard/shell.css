@@ -263,11 +263,15 @@
   .nav-link:hover { background: var(--nav-hover-bg); }
   /* Where you are: a white row with an edge, its words in the accent. */
   .nav-link.active { color: var(--brand); font-weight: 640; isolation: isolate; }
-  /* The row itself is drawn behind the words, so a page change can slide it to the
-     next section (motion.css) and the words never move with it. */
+  /* The row is drawn behind the words. The bar at its edge is what a page change slides to
+     the next section (motion.css): the row itself would cover the words on its way. */
   .nav-link.active::before {
     content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
     background: var(--nav-active-bg); box-shadow: 0 0 0 1px var(--border);
+  }
+  .nav-link.active::after {
+    content: ''; position: absolute; left: 0; top: 28%; bottom: 28%; width: 3px; border-radius: 3px;
+    background: var(--brand);
   }
   .nav-link.active:hover { background: none; }
   /* A section folds open to its pages (navigation.build, the same list
@@ -509,8 +513,8 @@
   @keyframes mc-vt-out { to { opacity: 0; } }
   @keyframes mc-vt-in  { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) {
-    ::view-transition-old(dashboard-main),
-    ::view-transition-new(dashboard-main) { animation: none; }
+    /* `*` reaches no such pseudo-element, so they are named here, whatever they mark. */
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
   }
   /* Body class toggled by Morph.dirty so the sticky save bar doesn't
      overlap the last form rows when it's visible. */
@@ -838,7 +842,11 @@
   .home-list__bar { grid-column: 1 / -1; height: 3px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
   .home-list__bar i { display: block; height: 100%; border-radius: 3px; background: var(--chart-bar); }
   .home-list .img-frame { width: 2rem; height: 2rem; }
-  .home-order { display: block; max-width: 22rem; font-size: .8rem; color: var(--text-muted); }
+  /* The order's cell takes what the others leave, so a long name is cut there and never
+     pushes the total and Ship out of the card. */
+  table.home-orders { min-width: 0; }
+  .home-orders td:first-child { width: 100%; max-width: 0; }
+  .home-order { display: block; font-size: .8rem; color: var(--text-muted); }
   .home-sales__rest { display: flex; border-top: 1px solid var(--border); margin-top: .9rem; }
   .home-sales__rest > * { flex: 1; min-width: 0; padding: .6rem .5rem .7rem 1.1rem; color: inherit; }
   .home-sales__rest > * + * { border-left: 1px solid var(--border); }
@@ -879,6 +887,9 @@
     table.list-stack td.list-stack__status { grid-column: 2; grid-row: 2; align-self: start; text-align: right; }
     table.list-stack td:last-child { grid-column: 3; grid-row: 1 / 3; padding: 0; width: auto !important; }
     table.list-stack td[data-col] { grid-column: 1 / -1; padding-top: 0; font-size: .85rem; }
+    .home-orders tr { grid-template-columns: minmax(0, 1fr) auto auto; }
+    table.home-orders td:first-child { width: auto; max-width: none; }
+    table.home-orders td:last-child:not(:empty) { padding-right: 1rem; }
   }
   /* Other apps' numbers above a list, one linked line each (_cards.html, compact). */
   .dash-notes { display: flex; flex-wrap: wrap; gap: .5rem; }

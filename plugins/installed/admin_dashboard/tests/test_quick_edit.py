@@ -80,6 +80,27 @@ class QuickPriceTests(TestCase):
         self.mug.refresh_from_db()
         self.assertEqual(self.mug.price, Money('12.00', 'EUR'))
 
+    def test_the_others_hear_of_it_once_the_new_price_is_kept(self):
+        """A cache cleared inside the transaction may fill again with the old price."""
+        from django.db import connection
+
+        from core.hooks import MorpheusEvents, hook_registry
+
+        kept = list(hook_registry._handlers[MorpheusEvents.PRODUCT_UPDATED])
+        self.addCleanup(hook_registry._handlers.__setitem__, MorpheusEvents.PRODUCT_UPDATED, kept)
+        told = []
+        hook_registry.register(
+            MorpheusEvents.PRODUCT_UPDATED,
+            lambda product, **kw: told.append(
+                (product.price.amount, len(connection.savepoint_ids))
+            ),
+        )
+        depth = len(connection.savepoint_ids)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self._post('15').status_code, 200)
+        self.assertEqual(told[-1], (Decimal('15.00'), depth))
+        self.assertGreater(len(told), 1)
+
     def test_what_is_priced_per_edition_is_changed_on_its_own_page(self):
         shirt = Product.objects.create(
             name='Shirt',
@@ -186,10 +207,39 @@ class HomePanelTests(TestCase):
         from plugins.installed.orders.reports import best_sellers
 
         self.order((self.lamp, 1, '30.00'))
-        self.lamp.name = 'Table lamp'
+        self.lamp.name = 'Desk lamp'  # sorts before the old one
         self.lamp.save()
         self.order((self.lamp, 1, '30.00'))
-        self.assertEqual([(r['name'], r['units']) for r in best_sellers()], [('Table lamp', 2)])
+        self.assertEqual([(r['name'], r['units']) for r in best_sellers()], [('Desk lamp', 2)])
+
+    def test_a_free_download_counts_by_units_and_a_gift_does_not(self):
+        from plugins.installed.orders.reports import best_sellers
+
+        guide = Product.objects.create(
+            name='Guide', slug='guide', sku='GUIDE', product_type='digital', price=Money(0, 'EUR')
+        )
+        self.order((guide, 4, '0.00'))
+        self.order((self.lamp, 1, '30.00'))
+        gift = {'gift_lines': [{'product': str(guide.pk), 'quantity': 1}]}
+        self.order((self.lamp, 1, '30.00'), (guide, 1, '0.00'), metadata=gift)
+        self.assertEqual(
+            [(r['name'], r['units']) for r in best_sellers(by='units')], [('Guide', 4), ('Lamp', 2)]
+        )
+        self.assertEqual([r['name'] for r in best_sellers()], ['Lamp'])
+
+    def test_a_role_is_shown_no_link_it_may_not_open(self):
+        from unittest.mock import patch
+
+        order = self.order((self.lamp, 2, '30.00'))
+        reads = {'system.read', 'orders.read', 'catalog.read', 'analytics.read'}
+        with (
+            patch('core.authz.enforcement_mode', return_value='enforce'),
+            patch('core.authz.has_capability', side_effect=lambda user, c, **k: c in reads),
+        ):
+            body = self.client.get('/dashboard/').content.decode()
+        self.assertIn('id="home-best"', body)
+        self.assertNotIn(f'href="/dashboard/products/{self.lamp.pk}/"', body)
+        self.assertNotIn(f'/dashboard/orders/{order.order_number}/fulfill/', body)
 
     def test_visits_say_where_they_came_from(self):
         from core.utils.site import store_today
@@ -240,6 +290,11 @@ class MovementContractTests(TestCase):
         """htmx keeps the page's markup for the Back button."""
         for name in ('quick-edit.js', 'dashboard.js'):
             self.assertIn('htmx:beforeHistorySave', (STATIC / name).read_text(), name)
+
+    def test_no_page_change_moves_when_the_reader_asks_for_less_movement(self):
+        """`*` does not reach the browser's own pseudo-elements for a page change."""
+        css = (STATIC / 'shell.css').read_text()
+        self.assertRegex(css, r'::view-transition-group\(\*\)[^{]*\{ animation: none !important')
 
     def test_figures_stand_still_when_the_reader_asks_for_less_movement(self):
         js = (STATIC / 'dashboard.js').read_text()

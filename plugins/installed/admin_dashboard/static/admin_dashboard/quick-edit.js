@@ -23,17 +23,15 @@
   const UNDO_MS = 8000;
   let undo = null;
 
-  function say(text) {
-    let live = document.getElementById('morph-quick-said');
-    if (!live) {
-      live = document.createElement('div');
-      live.id = 'morph-quick-said';
-      live.className = 'sr-only';
-      live.setAttribute('role', 'status');
-      document.body.appendChild(live);
-    }
-    live.textContent = text;
-  }
+  // In the page before it has anything to say: a screen reader misses the first words of
+  // a region that arrives with them.
+  const live = document.createElement('div');
+  live.className = 'sr-only';
+  live.setAttribute('role', 'status');
+  if (document.body) document.body.appendChild(live);
+  else document.addEventListener('DOMContentLoaded', function () { document.body.appendChild(live); });
+
+  function say(text) { live.textContent = text; }
 
   function dropUndo() {
     if (!undo) return;
@@ -103,7 +101,11 @@
   }
 
   function open(btn) {
-    if (btn._morphQuick) return;
+    if (btn._morphQuick) {
+      btn._morphQuick.input.focus();
+      btn._morphQuick.input.select();
+      return;
+    }
     dropUndo();
     const box = document.createElement('span');
     box.className = 'quick-box';
@@ -126,12 +128,19 @@
     const state = (btn._morphQuick = { box: box, input: input, busy: false });
 
     function close(focus) {
+      // Taking the box away blurs its field, which asks to close it once more.
+      if (btn._morphQuick !== state) return;
+      btn._morphQuick = null;
       box.remove();
       btn.hidden = false;
-      btn._morphQuick = null;
       if (focus) btn.focus();
     }
     state.close = close;
+
+    // An answer may arrive while another row is being typed in: it leaves the focus there.
+    function here() {
+      return box.contains(document.activeElement) || document.activeElement === document.body;
+    }
 
     function refuse(message) {
       box.querySelectorAll('.field-refusal').forEach(function (n) { n.remove(); });
@@ -146,7 +155,7 @@
       input.classList.remove('is-refused');
       void input.offsetWidth; // the nudge again for a second refusal
       input.classList.add('is-refused');
-      input.focus();
+      if (here()) input.focus();
     }
 
     function save(step) {
@@ -169,11 +178,12 @@
           state.busy = ok.disabled = input.readOnly = false;
           return refuse(answer.error);
         }
-        close(!next);
+        const mine = here();
+        close(mine && !next);
         show(btn, answer);
         say(answer.said);
         offerUndo(btn, was);
-        if (next) {
+        if (next && mine) {
           const kept = undo;
           undo = null; // opening the next row must not take this row's Undo away
           open(next);
@@ -215,5 +225,16 @@
     });
   });
 
-  Morph.quick = { open: open };
+  // A number typed and not saved, on any row: leaving the page asks first (dashboard.js).
+  function unsaved() {
+    return Array.prototype.some.call(document.querySelectorAll('[data-quick]'), function (btn) {
+      const q = btn._morphQuick;
+      return !!q && q.input.value.trim() !== btn.dataset.quickValue;
+    });
+  }
+  window.addEventListener('beforeunload', function (e) {
+    if (unsaved()) { e.preventDefault(); e.returnValue = ''; }
+  });
+
+  Morph.quick = { open: open, unsaved: unsaved };
 })();

@@ -105,33 +105,55 @@ def net_sales(qs=None) -> Sales:
     )
 
 
-def best_sellers(qs=None, *, limit: int = 5, by: str = 'revenue') -> list[dict]:
-    """The products the counted orders in ``qs`` sold most of, by what their lines came
-    to (``by='units'``: by units): ``[{product_id, name, units, revenue, currency}]``.
-    A line's price is before the order's discounts and refunds, since neither names a
-    product. A product renamed since is one row, under the name it sold as last; one
-    deleted since is told apart by its name. Only the currency most lines carry."""
-    from django.db.models import Case, F, Max, Value, When  # noqa: PLC0415
+def _sold_lines(qs, by: str):
+    """The lines that say what sold. By revenue one that cost nothing says nothing; by
+    units a free download counts, and only what a promotion gave away does not."""
+    from django.db.models import Q  # noqa: PLC0415
 
     from plugins.installed.orders.models import OrderItem  # noqa: PLC0415
 
-    lines = OrderItem.objects.filter(order__in=counted(qs).values('pk'), total_price__gt=0)
-    currency = (
-        lines.order_by()
+    paid = Q(total_price__gt=0)
+    if by == 'units':
+        paid |= Q(order__metadata__gift_lines__isnull=True)
+    return OrderItem.objects.filter(paid, order__in=counted(qs).values('pk'))
+
+
+def sold_currencies(qs=None, *, by: str = 'revenue') -> list[str]:
+    """The currencies of the lines ``best_sellers`` ranks, the commonest first: it lists
+    the first one's products, and whoever shows the list names the others."""
+    return list(
+        _sold_lines(qs, by)
+        .order_by()
         .values('total_price_currency')
         .annotate(n=Count('id'))
         .order_by('-n', 'total_price_currency')
         .values_list('total_price_currency', flat=True)
-        .first()
     )
+
+
+def best_sellers(qs=None, *, limit: int = 5, by: str = 'revenue') -> list[dict]:
+    """The products the counted orders in ``qs`` sold most of, by what their lines came
+    to (``by='units'``: by units): ``[{product_id, name, units, revenue, currency}]``.
+    A line's price is before the order's discounts and refunds, since neither names a
+    product. A product renamed since is one row, under its name today; one deleted since
+    is told apart by its name. Only the currency most lines carry."""
+    from django.db.models import Case, F, Max, Value, When  # noqa: PLC0415
+    from django.db.models.functions import Coalesce  # noqa: PLC0415
+
+    currency = next(iter(sold_currencies(qs, by=by)), None)
     if not currency:
         return []
+    lines = _sold_lines(qs, by)
     rows = (
         lines.filter(total_price_currency=currency)
         .annotate(gone=Case(When(product__isnull=True, then=F('product_name')), default=Value('')))
         .order_by()
         .values('product_id', 'gone')
-        .annotate(name=Max('product_name'), units=Sum('quantity'), revenue=Sum('total_price'))
+        .annotate(
+            name=Coalesce(Max('product__name'), Max('product_name')),
+            units=Sum('quantity'),
+            revenue=Sum('total_price'),
+        )
         .order_by('-units' if by == 'units' else '-revenue', 'name')[:limit]
     )
     return [

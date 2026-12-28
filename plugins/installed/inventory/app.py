@@ -100,10 +100,14 @@ class InventoryPlugin(Plugin):
         )
 
     def on_product_list_columns(self, value, products=None, request=None, **kwargs):
-        """The Products list's Stock column, its number changed on the row."""
+        """The Products list's Stock column, its number changed on the row; not for a role
+        the Stock page is closed to."""
+        from core.authz import viewer  # noqa: PLC0415
         from plugins.installed.inventory import quick_stock, stock_card  # noqa: PLC0415
 
         user = getattr(request, 'user', None)
+        if not viewer(user)('inventory.read'):
+            return value
         if quick_stock.annotate(products or [], can_write=stock_card.may_change_stock(user)):
             value.append(
                 {

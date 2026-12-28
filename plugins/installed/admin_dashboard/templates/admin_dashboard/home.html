@@ -137,26 +137,26 @@
         <a href="{% url 'admin_dashboard:orders' %}" class="btn">All orders</a>
       </div>
       {% if recent_orders %}
-      <table class="morph-table">
+      <table class="morph-table list-stack home-orders">
         <thead>
           <tr><th>Order</th><th>Status</th><th class="text-right">Total</th><th><span class="sr-only">Actions</span></th></tr>
         </thead>
         <tbody>
           {% for o in recent_orders %}
           <tr>
-            <td>
+            <td class="list-stack__main">
               <a href="{% url 'admin_dashboard:order_detail' o.order_number %}" class="font-medium hover:underline">#{{ o.order_number }}</a>
               <span class="hide-sm text-[color:var(--text-muted)]">{% firstof o.email o.customer.email "" %}</span>
               <span class="home-order truncate" title="{{ o.contents }}">{% if o.contents %}{{ o.contents }} · {% endif %}{{ o.placed_at|date:"M j, H:i" }}</span>
             </td>
-            <td>
+            <td class="list-stack__status">
               {% if o.status == 'paid' or o.status == 'fulfilled' or o.status == 'delivered' %}<span class="pill pill-success">{{ o.get_status_display }}</span>
               {% elif o.status == 'pending' or o.status == 'processing' or o.status == 'confirmed' %}<span class="pill pill-warn">{{ o.get_status_display }}</span>
               {% elif o.status == 'cancelled' or o.status == 'refunded' %}<span class="pill pill-danger">{{ o.get_status_display }}</span>
               {% else %}<span class="pill pill-neutral">{{ o.get_status_display }}</span>{% endif %}
             </td>
-            <td class="text-right font-medium whitespace-nowrap">{{ o.total|money }}</td>
-            <td class="text-right">{% if o.ready_to_ship %}<a href="{% url 'admin_dashboard:order_fulfill' o.order_number %}" class="btn text-xs" data-modal aria-label="Ship order #{{ o.order_number }}">Ship</a>{% endif %}</td>
+            <td class="text-right font-medium whitespace-nowrap list-stack__amount">{{ o.total|money }}</td>
+            <td class="text-right">{% if o.ready_to_ship and can.ship %}<a href="{% url 'admin_dashboard:order_fulfill' o.order_number %}" class="btn text-xs" data-modal aria-label="Ship order #{{ o.order_number }}">Ship</a>{% endif %}</td>
           </tr>
           {% endfor %}
         </tbody>

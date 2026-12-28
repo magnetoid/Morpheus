@@ -84,7 +84,7 @@ class AnalyticsCurrencyTests(TestCase):
             analytics_summary_tool,
             analytics_top_products_tool,
         )
-        from plugins.installed.orders.models import Order
+        from plugins.installed.orders.models import Order, OrderItem
 
         # Placed with cash on delivery: an order left unpaid at checkout is no sale.
         Order.objects.create(
@@ -94,7 +94,7 @@ class AnalyticsCurrencyTests(TestCase):
             status='confirmed',
         )
         self.assertEqual(analytics_summary_tool.invoke({}).output['currency'], 'EUR')
-        self.assertIn('currency', analytics_top_products_tool.invoke({}).output)
+        self.assertEqual(analytics_top_products_tool.invoke({}).output['currencies_left_out'], [])
         Order.objects.create(
             email='b@example.com',
             subtotal=Money(5, 'USD'),
@@ -102,6 +102,18 @@ class AnalyticsCurrencyTests(TestCase):
             status='confirmed',
         )
         self.assertTrue(analytics_summary_tool.invoke({}).output['currency'].startswith('mixed'))
+        for order, n in zip(Order.objects.order_by('total_currency'), (2, 1), strict=True):
+            for _ in range(n):
+                OrderItem.objects.create(
+                    order=order,
+                    product_name=f'Lamp {order.total_currency}',
+                    quantity=1,
+                    unit_price=order.total,
+                    total_price=order.total,
+                )
+        top = analytics_top_products_tool.invoke({}).output
+        self.assertEqual((top['currency'], top['currencies_left_out']), ('EUR', ['USD']))
+        self.assertEqual([p['name'] for p in top['products']], ['Lamp EUR'])
 
 
 class OrdersGetLineProductTests(TestCase):

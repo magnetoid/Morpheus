@@ -842,7 +842,8 @@
     // request; we intercept link navigations only (not the dirty form's own
     // submit, nor htmx widgets) and ask before leaving.
     document.body.addEventListener('htmx:confirm', function (e) {
-      if (!Morph.dirty || !Morph.dirty._activeForm) return;
+      var form = Morph.dirty && Morph.dirty._activeForm;
+      if (!form && !(Morph.quick && Morph.quick.unsaved())) return;
       var elt = e.detail.elt;
       if (!elt || elt.tagName !== 'A') return;  // only guard link navigations
       e.preventDefault();
@@ -853,7 +854,7 @@
         danger: true,
       }).then(function (ok) {
         if (ok) {
-          Morph.dirty.reset();
+          if (form) Morph.dirty.reset();
           e.detail.issueRequest(true);  // skip re-confirmation, proceed
         }
       });

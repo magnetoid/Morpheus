@@ -343,15 +343,18 @@ Guarded by `admin_dashboard/tests/test_look.py` and `orders/tests/test_sales_bar
 count on a Products row is a `<button class="quick" data-quick="<url>">` (`quick-edit.js`, bound once on the document):
 Enter saves, Escape puts it back, an arrow saves and goes on to the next row, a changed box never closes by itself, and a
 saved number offers Undo. Its view answers JSON `{ok, value, text, said}` and is sent `was`, the number the row showed: when
-that moved meanwhile it writes nothing and answers 409 with the new one. Only a product with ONE price or ONE counted place
-gets a button; the rest link to the page that has them all. inventory brings the Stock column (`PRODUCT_LIST_COLUMNS`,
+that moved meanwhile it writes nothing and answers 409 with the new one. An answer never takes the focus from another row,
+and leaving the page with a typed number asks first. Only a product with ONE price, or sold in ONE form and counted in ONE
+place, gets a button; the rest link to the page that has them all, and a filled bundle shows no number of its own. inventory brings the Stock column (`PRODUCT_LIST_COLUMNS`,
 `default: True` shows it before a browser has chosen columns). The top bar's New menu is `DASHBOARD_CREATE`, each app its own
 entry; rarer "New …" pages stay in the search. Home's best sellers and Linda's `analytics.top_products` are one function,
 `orders.reports.best_sellers`, over `counted()` orders. Movement (`motion.css`):
 - `Morph.roll(el, before)` turns a figure's digits; `[data-roll="<name>"]` does it on a page load only when the figure
   differs from the last one this visit saw. The element holds plain text again afterwards, also before htmx keeps the page.
-- The page you are on is marked by a `::before` / `::after` with a `view-transition-name`, so the browser slides it. One
-  element per name: a second one makes the browser drop the whole transition.
+- The page you are on is marked by an `::after` with a `view-transition-name`, so the browser slides it. One element per
+  name: a second one makes the browser drop the whole transition. A named element is painted above the page meanwhile, so
+  name a thin bar, never the row behind the words. Reduced motion needs its own `::view-transition-group(*)` rule: `*`
+  does not reach it.
 - A grid item's column needs `minmax(0, 1fr)`: a label wider than its bar widened the bar.
 Guarded by `admin_dashboard/tests/test_quick_edit.py` and `inventory/tests/test_quick_stock.py`.
 
