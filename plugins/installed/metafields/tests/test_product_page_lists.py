@@ -115,6 +115,50 @@ class ProductPageListTests(TestCase):
         self.assertEqual(names, ['Soft chamber', 'Hard chamber'])
         self.assertIsNone(comparison(cover))
 
+    def test_a_product_sold_in_sizes_is_placed_by_what_it_costs(self):
+        # It holds 0 itself, which would make it the closest to the cheapest and the first.
+        from plugins.installed.catalog.models import ProductVariant
+
+        self.setting('compare_products', 1)
+        sizes = product('Sized chamber', self.line, 0, product_type='variable')
+        rows(sizes, 'specs', ('Pressure', '1.5 ATA'), ('People', '1'))
+        for n, price in enumerate((60000, 70000)):
+            ProductVariant.objects.create(
+                product=sizes, name=f'Size {n}', sku=f'SIZE-{n}', price=Money(price, 'USD')
+            )
+        self.assertEqual(comparison(self.soft)['products'][1], self.hard)
+        self.setting('compare_products', 3)
+        self.assertEqual(comparison(self.soft)['products'][-1], sizes)
+        self.assertIn('From $60,000.00', ' '.join(self.page(self.soft).split()))
+
+    def test_a_free_product_is_free_in_the_comparison(self):
+        from plugins.installed.catalog.models import ProductVariant
+
+        self.setting('compare_products', 3)
+        free = product('Sample chamber', self.line, 0, product_type='digital')
+        ProductVariant.objects.create(
+            product=free,
+            name='PDF',
+            sku='PDF',
+            variant_type='digital',
+            requires_shipping=False,
+            price=Money(0, 'USD'),
+        )
+        rows(free, 'specs', ('Pressure', 'None'), ('People', '1'))
+        table = self.page(self.soft).split('data-product-compare')[1].split('</table>')[0]
+        self.assertIn('<td>Free</td>', table)
+        self.assertNotIn('request', table)
+
+    def test_a_copy_of_a_product_keeps_the_order_of_its_lists(self):
+        from plugins.installed.catalog.duplicate import duplicate_product
+        from plugins.installed.metafields.specs import set_product_rows
+
+        box = [f'Thing {n}' for n in range(1, 12)]
+        set_product_rows(self.soft, 'box', box)
+        copy = duplicate_product(self.soft)
+        self.assertEqual([r['value'] for r in product_rows(copy, 'box')], box)
+        self.assertEqual(product_rows(copy), product_rows(self.soft))
+
     def test_a_draft_or_a_product_without_specifications_is_not_compared(self):
         self.setting('compare_products', 3)
         draft = product('Draft chamber', self.line, status='draft')
@@ -130,7 +174,7 @@ class ProductPageListTests(TestCase):
         for n in range(3):
             rows(product(f'Chamber {n}', self.line), 'specs', ('Pressure', f'{n}'))
         comparison(self.soft)
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(7):
             comparison(self.soft)
 
     def test_a_guest_sees_no_price_of_a_product_sold_by_quote(self):

@@ -138,6 +138,7 @@ class MetafieldsPlugin(Plugin):
             )
             .exclude(namespace__in=('identifiers', 'seo'))
             .exclude(namespace='book', key='isbn')
+            .order_by('created_at', 'key')  # a list is shown in the order it was written
         )
         with transaction.atomic():
             for row in rows:

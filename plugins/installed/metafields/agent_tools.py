@@ -39,7 +39,11 @@ def metafields_list_for_tool(*, model: str, object_id: str) -> ToolResult:
     except (ValueError, LookupError) as e:
         raise ToolError(f'unknown model: {model}') from e
     ct = ContentType.objects.get_for_model(m)
-    rows = list(Metafield.objects.filter(content_type=ct, object_id=str(object_id)))
+    rows = list(
+        Metafield.objects.filter(content_type=ct, object_id=str(object_id)).order_by(
+            'namespace', 'created_at', 'key'
+        )
+    )
     return ToolResult(
         output={
             'model': f'{app_label}.{model_name}',

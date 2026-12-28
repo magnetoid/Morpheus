@@ -9,5 +9,5 @@
 </style>
 <h2 id="product-size-title">{% translate "How big it is" %}</h2>
 <figure role="img" aria-label="{% blocktranslate trimmed with cm=size.cm inches=size.inches %}Drawing to scale: {{ cm }}, or {{ inches }}{% endblocktranslate %}">{{ size.side }}{{ size.top }}
-<figcaption>{% if size.reference == 'person' and size.flat %}{% translate "To scale, seen from above, with a person 175 cm tall." %}{% elif size.reference == 'person' %}{% translate "To scale, beside a person 175 cm tall. Below, the same from above." %}{% elif size.flat %}{% translate "To scale, seen from above, with an A4 sheet of paper on it." %}{% else %}{% translate "To scale, beside an A4 sheet of paper. Below, the same from above." %}{% endif %} {{ size.inches }}.</figcaption></figure>
+<figcaption>{% if size.reference == 'person' and size.flat %}{% translate "To scale, seen from above, with a person 175 cm tall." %}{% elif size.reference == 'person' %}{% translate "To scale, beside a person 175 cm tall. Below, the same from above." %}{% elif size.flat %}{% translate "To scale, seen from above, with an A4 sheet of paper." %}{% else %}{% translate "To scale, beside an A4 sheet of paper. Below, the same from above." %}{% endif %} {{ size.inches }}.</figcaption></figure>
 </section>{% endif %}
