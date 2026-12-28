@@ -8,7 +8,7 @@
 # integrations + PLR0912 on the hot-path catalog editing flows.
 from __future__ import annotations
 
-from core.authz import require_capability
+from core.authz import require_capability, viewer
 
 import uuid
 from decimal import Decimal
@@ -52,6 +52,7 @@ from plugins.installed.admin_dashboard.views_split._shared import (
 
 AGENT_TOOLS = {
     'product_duplicate': 'products.duplicate',
+    'product_quick_price': 'products.update_price',
     'products_bulk_edit': 'products.bulk_edit',
     'variant_options': 'products.create_variants',
 }
@@ -85,7 +86,7 @@ def products_list(request: HttpRequest) -> HttpResponse:
             row['status']: row['c'] for row in unfiltered.values('status').annotate(c=Count('id'))
         }
         qs = Product.objects.select_related('category', 'vendor').prefetch_related(
-            'images', 'additional_categories', 'collections'
+            'images', 'additional_categories', 'collections', 'variants'
         )
         if status:
             qs = qs.filter(status=status)
@@ -98,8 +99,10 @@ def products_list(request: HttpRequest) -> HttpResponse:
             allowed_sorts=('name', 'created_at', 'status', 'price'),
         )
         products = list(page_obj.object_list)
+        can_price = viewer(request.user)('catalog.write')
         for p in products:
             _annotate_list_row(p)
+            p.quick_price = can_price and _one_price(p)
         load_error = False
     except Exception:  # noqa: BLE001
         # An honest failure state — NOT the first-run empty state. A DB
@@ -131,7 +134,10 @@ def products_list(request: HttpRequest) -> HttpResponse:
             'extra_product_columns': extra_product_columns,
             'extra_bulk_actions': extra_bulk_actions,
             'list_columns': _list_columns(extra_product_columns),
-            'default_columns': _DEFAULT_COLUMNS,
+            'default_columns': (
+                *_DEFAULT_COLUMNS,
+                *(c['key'] for c in extra_product_columns if c.get('default')),
+            ),
             **_list_head(paging_ctx.get('page_obj')),
             'active_nav': 'products',
             'breadcrumb_trail': [
@@ -212,6 +218,82 @@ def _annotate_list_row(product) -> None:
         product.publish_at.astimezone(store_timezone()).replace(tzinfo=None)
         if product.publish_at
         else None
+    )
+
+
+def _one_price(product) -> bool:
+    """Whether the product sells at its own price alone, so the list can change it. One
+    sold in sizes or editions priced by themselves is priced on its page."""
+    return product.product_type != 'variable' and not any(
+        v.price is not None and v.price.amount > 0 for v in product._active_variants()
+    )
+
+
+def _typed_amount(raw: str) -> Decimal | None:
+    """An amount typed as 12.50, 12,50 or 1 250, None for anything else: a list is no
+    place to guess whether 1.250 is a thousand or one and a quarter."""
+    import re
+
+    text = re.sub(r'[\s\u00a0]', '', raw or '')
+    if not re.fullmatch(r'\d{1,9}([.,]\d{1,2})?', text):
+        return None
+    return Decimal(text.replace(',', '.')).quantize(Decimal('0.01'))
+
+
+@staff_member_required
+@require_capability('catalog.write')
+def product_quick_price(request: HttpRequest, product_id: str) -> HttpResponse:
+    """POST: the price typed on the product's row of the list (``quick-edit.js``). ``was``
+    is the price the row showed; when it moved meanwhile nothing is written and the row
+    is told the price it has now."""
+    from django.db import transaction
+    from django.http import HttpResponseNotAllowed, JsonResponse
+
+    from core.hooks import MorpheusEvents, hook_registry
+    from core.templatetags.morph import money_filter
+    from plugins.installed.catalog.models import Product
+
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['POST'])
+
+    def refuse(message, status=400, **more):
+        return JsonResponse({'ok': False, 'error': message, **more}, status=status)
+
+    amount = _typed_amount(request.POST.get('value', ''))
+    if amount is None:
+        return refuse('Type the price as a number, like 12.50.')
+    with transaction.atomic():
+        product = get_object_or_404(
+            Product.objects.select_for_update(of=('self',)).prefetch_related('variants'),
+            pk=product_id,
+        )
+        if not _one_price(product):
+            return refuse('This product is priced per size or edition, on its own page.')
+        now = str(product.price.amount.quantize(Decimal('0.01')))
+        if (request.POST.get('was') or '').strip() != now:
+            return refuse(
+                f'The price changed meanwhile: it is {money_filter(product.price)} now. '
+                'Save again to use yours.',
+                409,
+                value=now,
+                text=money_filter(product.price),
+            )
+        if str(amount) != now:
+            product.price = amount  # the field keeps the currency it has
+            product.save(update_fields=['price', 'updated_at'])
+            # The save told everyone before the commit, so a cache cleared then could fill
+            # again with the old price: tell them once more after it (catalog/bulk_edit.py).
+            transaction.on_commit(
+                lambda: hook_registry.fire(MorpheusEvents.PRODUCT_UPDATED, product=product)
+            )
+    shown = money_filter(product.price)
+    return JsonResponse(
+        {
+            'ok': True,
+            'value': str(amount),
+            'text': shown,
+            'said': f'{product.name} costs {shown} now.',
+        }
     )
 
 

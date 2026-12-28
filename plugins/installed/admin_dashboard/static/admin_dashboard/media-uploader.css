@@ -110,7 +110,7 @@
 .muploader-tile:hover .muploader-tile__overlay,
 .muploader-tile:focus-within .muploader-tile__overlay { opacity: 1; }
 .muploader-tile__slot {
-  font-size: .68rem;
+  font-size: .72rem;
   text-transform: uppercase;
   letter-spacing: .08em;
   opacity: .9;
@@ -155,7 +155,7 @@
      in dark mode, which made the white COVER label unreadable. */
   background: var(--primary);
   color: var(--primary-fg);
-  font-size: .6rem;
+  font-size: .72rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: .08em;

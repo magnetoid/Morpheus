@@ -22,6 +22,7 @@ class CatalogPlugin(Plugin):
 
     def ready(self):
         self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
+        self.register_hook(events.DASHBOARD_CREATE, self.on_dashboard_create)
         self.register_hook(events.STORE_FACTS, self.on_store_facts, priority=20)
         self.register_graphql_extension('plugins.installed.catalog.graphql.queries')
         # GDPR slice: contribute this plugin's data to the export/erasure.
@@ -167,6 +168,19 @@ class CatalogPlugin(Plugin):
         if not seen:  # every one is free: the price still names a currency
             seen = Counter(str(p.price.currency) for p in products if p.price is not None)
         return [*value, fact('currency', 'Prices in', seen.most_common(1)[0][0])] if seen else value
+
+    def on_dashboard_create(self, value, **kwargs):
+        """The top bar's New menu (DASHBOARD_CREATE)."""
+        value.append(
+            {
+                'label': 'Product',
+                'url': '/dashboard/products/new/',
+                'icon': 'package',
+                'order': 20,
+                'capability': 'catalog.write',
+            }
+        )
+        return value
 
     def on_dashboard_search(self, value, query='', words=None, **kwargs):
         """Products (by name, SKU, slug, or a variant's SKU or barcode), categories

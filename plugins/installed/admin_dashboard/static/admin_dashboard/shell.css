@@ -10,7 +10,7 @@
     /* Height of the pinned top bar. Anything else that sticks inside the
        content area must offset by this or it slides underneath and is hidden —
        table headers and the per-page filter bars all key off it. */
-    --dash-topbar-h: 3.4rem;
+    --dash-topbar-h: 3.15rem;
     /* ── Colour tokens, light and dark in ONE declaration each (v0.106.0).
        light-dark() picks a value from the element's colour scheme, which
        `color-scheme` below sets: the OS preference by default, or the
@@ -91,14 +91,15 @@
       scroll-behavior: auto !important;
     }
   }
-  /* Everything is sized in rem, so the whole panel grows with this one line
-     (17px at the usual browser size; it was 16px, and read small). */
-  html { font-size: 106.25%; }
+  /* Everything is sized in rem, so the whole panel grows with this one line.
+     16px at the usual browser size: it was 17px for a week and the owner asked for
+     it a little smaller (2026-12-28). Nothing below goes under .72rem (11.5px). */
+  html { font-size: 100%; }
   body {
     background: var(--bg);
     color: var(--text);
     font-family: 'Inter', 'InterVariable', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    font-size: .8825rem;         /* 15px */
+    font-size: .885rem;          /* 14px */
     line-height: 1.5;
     font-feature-settings: 'cv11', 'ss01', 'tnum';   /* Inter tabular nums */
     -webkit-font-smoothing: antialiased;
@@ -107,11 +108,11 @@
   /* Modern type scale — explicit for headings so plugins don't drift */
   /* A page has one title and it reads as one: page titles are written
      `text-xl font-semibold` in every app, so the size is set past that class. */
-  h1, .h1, h1.text-xl { font-size: 1.75rem; line-height: 1.15; font-weight: 680; letter-spacing: -.028em; color: var(--text); }
+  h1, .h1, h1.text-xl { font-size: 1.5rem; line-height: 1.2; font-weight: 680; letter-spacing: -.024em; color: var(--text); }
   h2, .h2 { font-size: 1.125rem; line-height: 1.3;  font-weight: 600; letter-spacing: -.01em; color: var(--text); }
   /* A card's heading, whatever small text class its template gave it. */
-  h2.font-semibold { font-size: 1.06rem; font-weight: 640; letter-spacing: -.012em; }
-  h3, .h3 { font-size: 1rem;     line-height: 1.35; font-weight: 600; color: var(--text); }
+  h2.font-semibold { font-size: 1rem; font-weight: 640; letter-spacing: -.012em; }
+  h3, .h3 { font-size: .95rem;   line-height: 1.35; font-weight: 600; color: var(--text); }
   .meta, small, .text-meta { font-size: .8125rem; color: var(--text-muted); }
   .card {
     background: var(--surface);
@@ -120,9 +121,9 @@
     box-shadow: var(--shadow-card);
     transition: box-shadow var(--motion-fast) var(--ease-out);
   }
-  .card-padded { padding: 1rem 1.25rem; }
+  .card-padded { padding: .9rem 1.1rem; }
   .card-hoverable:hover { box-shadow: var(--shadow-card-hover); }
-  .btn { display:inline-flex; align-items:center; gap:.4rem; min-height:2.35rem; padding:.3rem .95rem; font-size:.875rem; font-weight:560; border-radius: var(--radius-sm); border:1px solid var(--border-strong); background:var(--surface); color:var(--text); transition:background var(--motion-fast), border-color var(--motion-fast), box-shadow var(--motion-fast), transform var(--motion-fast) var(--ease-out); cursor: pointer; }
+  .btn { display:inline-flex; align-items:center; gap:.4rem; min-height:2.15rem; padding:.25rem .85rem; font-size:.86rem; font-weight:560; border-radius: var(--radius-sm); border:1px solid var(--border-strong); background:var(--surface); color:var(--text); transition:background var(--motion-fast), border-color var(--motion-fast), box-shadow var(--motion-fast), transform var(--motion-fast) var(--ease-out); cursor: pointer; }
   .btn:hover { background: var(--surface-2); }
   /* A button label never breaks onto two lines ("Create order" did on a phone);
      on a phone, a row of buttons wraps instead, with no template edits. */
@@ -134,14 +135,14 @@
   /* (Press feedback lives in ONE rule further down: .btn:active scale(.97).) */
   /* The small size step. Was referenced by templates but never defined —
      also absorbs the ad-hoc `btn text-xs` hacks. */
-  .btn-sm { min-height: 1.9rem; padding: .2rem .6rem; font-size: .78rem; gap: .3rem; }
+  .btn-sm { min-height: 1.8rem; padding: .2rem .6rem; font-size: .78rem; gap: .3rem; }
   /* Templates also shrink buttons ad-hoc via Tailwind (`btn text-xs`,
      ~50 call sites). Give those combos the matching padding step so a small
      label never sits inside full-size padding — one visual size system. */
-  .btn.text-xs { min-height: 1.9rem; padding: .2rem .6rem; gap: .3rem; }
+  .btn.text-xs { min-height: 1.8rem; padding: .2rem .6rem; gap: .3rem; }
   /* A button that is only an icon is as wide as it is tall. */
-  .btn:is(.p-1, .p-1\.5) { min-width: 2.35rem; justify-content: center; }
-  .input-sm { height: 1.9rem; padding: 0 .5rem; font-size: .8125rem; }
+  .btn:is(.p-1, .p-1\.5) { min-width: 2.15rem; justify-content: center; }
+  .input-sm { height: 1.8rem; padding: 0 .5rem; font-size: .8125rem; }
   /* Focus rings use the brand accent — visible against both light + dark
      bg, satisfies WCAG 2.2 AA on the new neutral palette. One rule covers
      every focusable control, incl. dropdown items, selects and summaries. */
@@ -168,11 +169,11 @@
   .text-info    { color: var(--info); }
   .field-error  { color: var(--danger); font-size: .75rem; margin-top: .25rem; }
   .form-error-banner { border-color: var(--danger); color: var(--danger); }
-  .pill { display:inline-flex; align-items:center; padding:.16rem .6rem; border:1px solid transparent; border-radius:9999px; font-size:.78rem; font-weight:600; line-height:1.4; transition: background var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out), filter var(--motion-fast) var(--ease-out); }
+  .pill { display:inline-flex; align-items:center; padding:.16rem .6rem; border:1px solid transparent; border-radius:9999px; font-size:.76rem; font-weight:600; line-height:1.4; transition: background var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out), filter var(--motion-fast) var(--ease-out); }
   a.pill:hover, button.pill:hover { filter: brightness(.95); }
   :root[data-theme="dark"] a.pill:hover, :root[data-theme="dark"] button.pill:hover { filter: brightness(1.15); }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(a, button).pill:hover { filter: brightness(1.15); } }
-  .pill-xs { font-size: .7rem; padding: .05rem .42rem; }
+  .pill-xs { font-size: .72rem; padding: .05rem .42rem; }
   /* The thin edge keeps a pill a pill in dark mode, where its fill nearly
      matches the row. */
   .pill-success { background: var(--success-bg); color: var(--success); border-color: color-mix(in srgb, var(--success) 30%, transparent); }
@@ -213,16 +214,16 @@
      first row (measured: card top 219, row top 258, th top 267 — the header
      covering the row it labels). Only page-level sticky bars, whose scrollport
      is the window, take the topbar offset. */
-  table.morph-table th { text-align:left; font-size:.82rem; text-transform:none; letter-spacing:0; font-weight:560; color: var(--text-muted); padding:.65rem .9rem; background: var(--surface); border-bottom:1px solid var(--border); position: sticky; top: 0; z-index: 1; }
+  table.morph-table th { text-align:left; font-size:.8rem; text-transform:none; letter-spacing:0; font-weight:560; color: var(--text-muted); padding:.5rem .85rem; background: var(--surface); border-bottom:1px solid var(--border); position: sticky; top: 0; z-index: 1; }
   table.morph-table th.num, table.morph-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
-  table.morph-table td { padding:.62rem .9rem; font-size:.92rem; border-bottom:1px solid var(--border); vertical-align: middle; transition: background var(--motion-fast) var(--ease-out); }
+  table.morph-table td { padding:.48rem .85rem; font-size:.885rem; border-bottom:1px solid var(--border); vertical-align: middle; transition: background var(--motion-fast) var(--ease-out); }
   table.morph-table tbody tr:hover td { background: var(--surface-2); }
   table.morph-table tr:last-child td { border-bottom: none; }
   /* A table starts on the same line as its card's heading. */
-  table.morph-table :is(th, td):first-child { padding-left: 1.25rem; }
-  table.morph-table :is(th, td):last-child { padding-right: 1.25rem; }
+  table.morph-table :is(th, td):first-child { padding-left: 1.1rem; }
+  table.morph-table :is(th, td):last-child { padding-right: 1.1rem; }
   table.morph-table th.text-right { text-align: right; }
-  table.morph-table .btn { min-height: 2rem; }
+  table.morph-table .btn { min-height: 1.85rem; }
   table.morph-table .btn-ghost i[data-lucide] { font-size: 1.15rem; }
   table.morph-table.morph-table-zebra tbody tr:nth-child(2n) td { background: var(--surface-2); }
   table.morph-table.morph-table-zebra tbody tr:nth-child(2n):hover td { background: var(--surface-3); }
@@ -249,28 +250,37 @@
   .sidebar-nav > .nav-group + .nav-group,
   .sidebar-nav > .nav-group + .nav-link { margin-top: 2px; }
   #sidebar .sidebar-nav { padding-inline: .7rem; }
-  #sidebar > .h-12 { height: var(--dash-topbar-h); border-bottom-color: transparent; font-size: 1.02rem; }
+  #sidebar > .h-12 { height: var(--dash-topbar-h); border-bottom-color: transparent; font-size: 1rem; }
   .nav-link {
     display: flex; align-items: center; gap: .75rem;
-    min-height: 2.55rem; padding: .3rem .75rem; border-radius: 9px;
-    color: var(--text); font-size: .93rem; font-weight: 520;
+    min-height: 2.2rem; padding: .25rem .7rem; border-radius: 8px;
+    color: var(--text); font-size: .885rem; font-weight: 520;
     line-height: 1.25; position: relative;
   }
-  .sidebar-nav .nav-link > i[data-lucide] { font-size: 1.12rem; }
-  #user-menu-panel .nav-link { min-height: 2.2rem; }
+  .sidebar-nav .nav-link > i[data-lucide] { font-size: 1.05rem; }
+  #user-menu-panel .nav-link { min-height: 2rem; }
   .nav-link { transition: background var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
   .nav-link:hover { background: var(--nav-hover-bg); }
   /* Where you are: a white row with an edge, its words in the accent. */
-  .nav-link.active { background: var(--nav-active-bg); color: var(--brand); font-weight: 640; box-shadow: 0 0 0 1px var(--border); }
-  /* Its edge is a shadow, and so is the focus ring: keep the ring when both apply. */
-  .nav-link.active:focus-visible { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--brand); }
+  .nav-link.active { color: var(--brand); font-weight: 640; isolation: isolate; }
+  /* The row is drawn behind the words. The bar at its edge is what a page change slides to
+     the next section (motion.css): the row itself would cover the words on its way. */
+  .nav-link.active::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+    background: var(--nav-active-bg); box-shadow: 0 0 0 1px var(--border);
+  }
+  .nav-link.active::after {
+    content: ''; position: absolute; left: 0; top: 28%; bottom: 28%; width: 3px; border-radius: 3px;
+    background: var(--brand);
+  }
+  .nav-link.active:hover { background: none; }
   /* A section folds open to its pages (navigation.build, the same list
      as its tabs): the chevron toggles the group, the section you are
      in opens by itself, and the others keep the state you left them in. */
   .nav-group { position: relative; }
   .nav-group.has-children > .nav-link { padding-right: 2.3rem; }
   .nav-chev-btn {
-    position: absolute; top: .425rem; right: .35rem; width: 1.7rem; height: 1.7rem;
+    position: absolute; top: .275rem; right: .35rem; width: 1.65rem; height: 1.65rem;
     display: inline-flex; align-items: center; justify-content: center;
     border: 0; background: none; color: var(--text-muted); border-radius: var(--radius-sm); cursor: pointer;
   }
@@ -287,8 +297,8 @@
   .nav-group.is-open > .nav-children { display: block; }
   .nav-sublink {
     display: flex; align-items: center; gap: .4rem; position: relative;
-    padding: .36rem .6rem; border-radius: var(--radius-sm);
-    color: var(--text-muted); font-size: .86rem; font-weight: 500; line-height: 1.25;
+    padding: .3rem .6rem; border-radius: var(--radius-sm);
+    color: var(--text-muted); font-size: .84rem; font-weight: 500; line-height: 1.25;
   }
   .nav-sublink + .nav-sublink { margin-top: 1px; }
   .nav-sublink > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -298,7 +308,7 @@
     content: ''; position: absolute; left: calc(-.5rem - 1px); top: .3rem; bottom: .3rem;
     width: 2px; border-radius: 2px; background: var(--text);
   }
-  .nav-subheader { padding: .55rem .55rem .2rem; font-size: .68rem; font-weight: 600; letter-spacing: .02em; color: var(--text-subtle, var(--text-muted)); }
+  .nav-subheader { padding: .55rem .55rem .2rem; font-size: .72rem; font-weight: 600; letter-spacing: .02em; color: var(--text-subtle, var(--text-muted)); }
   .nav-subdivider { height: 1px; margin: .4rem .55rem; background: var(--border); }
   /* The brand row: the name gives way before the close button does. */
   #sidebar > .h-12 > a { min-width: 0; }
@@ -326,7 +336,7 @@
   }
   .sidebar-nav { transition: transform .25s ease, opacity .15s ease; }
   .sidebar-nav.slide-out-left { transform: translateX(-12px); opacity: 0; pointer-events: none; }
-  .input { width:100%; height:2.35rem; padding:0 .75rem; font-size:.9rem; border-radius: var(--radius-sm); border:1px solid var(--border-strong); background: var(--surface); color: var(--text); transition: border-color var(--motion-fast), box-shadow var(--motion-fast); }
+  .input { width:100%; height:2.15rem; padding:0 .7rem; font-size:.875rem; border-radius: var(--radius-sm); border:1px solid var(--border-strong); background: var(--surface); color: var(--text); transition: border-color var(--motion-fast), box-shadow var(--motion-fast); }
   /* One focus language everywhere: inputs get the same brand ring as the
      global :focus-visible rule (the old gray 2px ring was a second, weaker
      focus system — low contrast in dark mode). */
@@ -503,8 +513,8 @@
   @keyframes mc-vt-out { to { opacity: 0; } }
   @keyframes mc-vt-in  { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) {
-    ::view-transition-old(dashboard-main),
-    ::view-transition-new(dashboard-main) { animation: none; }
+    /* `*` reaches no such pseudo-element, so they are named here, whatever they mark. */
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
   }
   /* Body class toggled by Morph.dirty so the sticky save bar doesn't
      overlap the last form rows when it's visible. */
@@ -629,8 +639,8 @@
     color: var(--text-muted);
   }
   .kpi__value {
-    font-size: 1.65rem;
-    font-weight: 600;
+    font-size: 1.45rem;
+    font-weight: 640;
     line-height: 1.1;
     color: var(--text);
     font-variant-numeric: tabular-nums;
@@ -702,8 +712,8 @@
   }
   .tab {
     display: inline-flex; align-items: center; gap: .4rem; flex: none;
-    min-height: 2.1rem; padding: 0 .75rem; border-radius: 8px;
-    font-size: .89rem; font-weight: 500; color: var(--text-muted);
+    min-height: 1.95rem; padding: 0 .7rem; border-radius: 8px;
+    font-size: .86rem; font-weight: 500; color: var(--text-muted);
     text-decoration: none; white-space: nowrap;
   }
   .tab:hover { color: var(--text); background: var(--nav-hover-bg); }
@@ -715,7 +725,7 @@
      section: words on a rule, the page you are on underlined in the accent.
      Tabs that do not fit go into a More menu (Morph.tabs, dashboard.js);
      without scripts the row scrolls sideways. */
-  .hub-tabs { margin: 0 0 1.25rem; }
+  .hub-tabs { margin: 0 0 1.1rem; }
   /* The menu's first entry, the breadcrumb and the tabs share one line. */
   .page-crumbs { min-height: 37px; margin: 0 0 .5rem; }
   @media (min-width: 1024px) { #nav-main, #nav-settings { padding-top: 22px; } }
@@ -724,7 +734,7 @@
     scrollbar-width: none; -webkit-overflow-scrolling: touch;
   }
   .hub-tabs__row::-webkit-scrollbar, .hub-subtabs::-webkit-scrollbar { display: none; }
-  .hub-tabs__row { gap: 1.55rem; box-shadow: inset 0 -1px 0 var(--border); }
+  .hub-tabs__row { gap: 1.4rem; box-shadow: inset 0 -1px 0 var(--border); }
   .hub-tabs__row.is-fitted { overflow: hidden; }
   @media (max-width: 639px) {
     .hub-tabs__row:not(.is-fitted) {
@@ -735,20 +745,24 @@
   }
   .hub-tab {
     display: inline-flex; align-items: center; gap: .35rem; flex: none;
-    padding: .35rem 0 .7rem; white-space: nowrap; border-bottom: 2.5px solid transparent;
-    font-size: .93rem; font-weight: 500; color: var(--text-muted); text-decoration: none;
+    position: relative; padding: .3rem 0 .6rem; white-space: nowrap;
+    font-size: .89rem; font-weight: 500; color: var(--text-muted); text-decoration: none;
     background: none; cursor: pointer;
   }
   .hub-tab:hover { color: var(--text); }
-  .hub-tab.is-active { color: var(--text); font-weight: 640; border-bottom-color: var(--brand); }
+  .hub-tab.is-active { color: var(--text); font-weight: 640; }
+  /* The line under the page you are on, an element of its own so a page change can
+     slide it to the next tab (motion.css). */
+  .hub-tab.is-active::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; border-radius: 2px 2px 0 0; background: var(--brand); }
   /* The row clips what is drawn outside it, so a tab's focus ring is inside. */
   .hub-tab:focus-visible { box-shadow: inset 0 0 0 2px var(--brand); border-radius: 4px; }
   .hub-tabs__more { flex: none; }
   .hub-tabs__more[hidden] { display: none; }
   .hub-tabs__more .dropdown-menu .hub-tab {
-    display: flex; padding: .45rem .65rem; border: 0; border-radius: var(--radius-sm);
+    display: flex; padding: .45rem .65rem; border-radius: var(--radius-sm);
     font-size: .85rem; color: var(--text);
   }
+  .hub-tabs__more .hub-tab::after { content: none; }
   .hub-tabs__more .dropdown-menu .hub-tab:hover { background: var(--surface-2); }
   .hub-subtabs { gap: 1.1rem; margin-top: .7rem; }
   /* A section whose page is centred (Linda's chat) centres its tabs too. */
@@ -766,49 +780,79 @@
      drawn alike: headline, caption, a few rows, a link to the app's page. */
   /* A page's head (_page_head.html): the title, one line, ONE main action. */
   .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .75rem 1rem; }
-  .page-head__sub { font-size: .92rem; color: var(--text-muted); margin: .1rem 0 0; }
+  .page-head__sub { font-size: .875rem; color: var(--text-muted); margin: .1rem 0 0; }
   .page-head__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 
   /* Home: what waits beside how it is going. */
-  .home-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 1.15rem; align-items: stretch; }
+  .home-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 1rem; align-items: stretch; }
   @media (max-width: 1100px) { .home-grid { grid-template-columns: minmax(0, 1fr); } }
-  .home-card__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: 1rem 1.25rem .8rem; }
+  .home-card__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .85rem 1.1rem .7rem; }
   .home-card__head h2 { white-space: nowrap; }
-  .home-card__head .btn { min-height: 2.1rem; font-size: .86rem; }
+  .home-card__head .btn { min-height: 1.95rem; font-size: .84rem; }
   .home-today { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
   .home-today li + li { border-top: 1px solid var(--border); }
-  .home-today__row { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto; align-items: center; gap: .9rem; padding: .8rem 1.25rem; color: inherit; }
+  .home-today__row { display: grid; grid-template-columns: 2.1rem minmax(0, 1fr) auto; align-items: center; gap: .8rem; padding: .6rem 1.1rem; color: inherit; }
   .home-today__row:hover { background: var(--surface-2); }
-  .home-today__count { font-size: 1.85rem; font-weight: 680; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .home-today__count { font-size: 1.45rem; font-weight: 680; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
   .home-today__count[data-tone=danger] { color: var(--danger); }
   .home-today__count[data-tone=info] { color: var(--text-muted); }
-  .home-today__label { display: block; font-size: 1rem; font-weight: 600; }
-  .home-today__hint { display: block; font-size: .85rem; color: var(--text-muted); margin-top: .05rem; }
-  .home-today__go { font-size: 1.35rem; color: var(--brand); transition: transform var(--motion-fast) var(--ease-out); }
+  .home-today__label { display: block; font-size: .92rem; font-weight: 600; }
+  .home-today__hint { display: block; font-size: .8rem; color: var(--text-muted); margin-top: .05rem; }
+  .home-today__go { font-size: 1.15rem; color: var(--brand); transition: transform var(--motion-fast) var(--ease-out); }
   .home-today__row:hover .home-today__go { transform: translateX(2px); }
-  .home-today__row .btn { min-height: 2.2rem; }
+  .home-today__row .btn { min-height: 1.95rem; }
   .home-sales { display: flex; flex-direction: column; }
-  .home-sales__lead { padding: .1rem 1.25rem 0; }
-  .home-sales__figure { display: block; font-size: 2.55rem; font-weight: 680; letter-spacing: -.045em; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--text); }
-  .home-sales__delta { font-size: .88rem; color: var(--text-muted); }
+  .home-sales__lead { padding: .1rem 1.1rem 0; }
+  .home-sales__figure { display: block; font-size: 2.05rem; font-weight: 680; letter-spacing: -.04em; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--text); }
+  .home-sales__delta { font-size: .84rem; color: var(--text-muted); }
   .home-sales__delta b { font-weight: 600; }
   .home-sales__delta b[data-trend=up] { color: var(--success); }
   .home-sales__delta b[data-trend=down] { color: var(--danger); }
-  .home-sales__none { margin: auto 0 0; padding: 1.5rem 1.25rem .5rem; font-size: .88rem; color: var(--text-muted); }
-  .home-bars { display: flex; align-items: flex-end; gap: 5px; height: 7.4rem; padding: .9rem 1.25rem 0; list-style: none; margin: auto 0 0; }
+  .home-sales__none { margin: auto 0 0; padding: 1.4rem 1.1rem .5rem; font-size: .85rem; color: var(--text-muted); }
+  .home-bars { display: flex; align-items: flex-end; gap: 4px; height: 6.9rem; padding: .85rem 1.1rem 0; list-style: none; margin: auto 0 0; }
   /* A bar's height is a share of the room above its label (the 1fr row); as a
-     flex item it shrank, and every tall bar came out as tall as the tallest. */
-  .home-bars li { flex: 1; min-width: 0; height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: .3rem; text-align: center; font-size: .72rem; color: var(--text-muted); white-space: nowrap; }
+     flex item it shrank, and every tall bar came out as tall as the tallest. One
+     column as wide as the item: a label wider than its bar once widened the bar. */
+  .home-bars li { flex: 1; min-width: 0; height: 100%; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: .3rem; text-align: center; font-size: .72rem; color: var(--text-muted); white-space: nowrap; }
+  .home-bars li > span[aria-hidden] { justify-self: center; }
   .home-bars i { display: block; align-self: end; min-height: 3px; border-radius: 4px 4px 0 0; background: var(--chart-bar); }
   /* The bar today falls in is not over yet: an outline, and its label in ink. */
   .home-bars li[data-open] i { background: transparent; border: 2px solid var(--chart-bar); border-bottom-width: 0; }
   .home-bars li[data-open] { color: var(--text); font-weight: 640; }
+  /* What a bar stands for, at once under the pointer: a title waits a second. */
+  .home-bars li { position: relative; }
+  .home-bars li i { transition: opacity var(--motion-fast) var(--ease-out); }
+  .home-bars:hover li i { opacity: .45; }
+  .home-bars li:hover i { opacity: 1; }
+  .home-bars li:hover::after {
+    content: attr(data-tip); position: absolute; bottom: calc(100% + .1rem); left: 50%; translate: -50% 0; z-index: 5;
+    padding: .25rem .5rem; border-radius: var(--radius-sm); background: var(--text); color: var(--bg);
+    font-size: .78rem; font-weight: 500; font-variant-numeric: tabular-nums; pointer-events: none;
+  }
+  .home-bars li:nth-child(-n+3):hover::after { left: 0; translate: 0 0; }
+  .home-bars li:nth-last-child(-n+3):hover::after { left: auto; right: 0; translate: 0 0; }
+  /* Below: the newest orders beside what sold and who came. */
+  .home-side { display: grid; gap: 1rem; align-content: start; }
+  .home-list { list-style: none; margin: 0; padding: 0 0 .35rem; }
+  .home-list__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .1rem .7rem; padding: .4rem 1.1rem; color: inherit; }
+  a.home-list__row:hover { background: var(--surface-2); }
+  .home-list__name { font-size: .885rem; font-weight: 520; }
+  .home-list__value { font-size: .885rem; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  .home-list__note { display: block; font-size: .78rem; font-weight: 400; color: var(--text-muted); }
+  .home-list__bar { grid-column: 1 / -1; height: 3px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+  .home-list__bar i { display: block; height: 100%; border-radius: 3px; background: var(--chart-bar); }
+  .home-list .img-frame { width: 2rem; height: 2rem; }
+  /* The order's cell takes what the others leave, so a long name is cut there and never
+     pushes the total and Ship out of the card. */
+  table.home-orders { min-width: 0; }
+  .home-orders td:first-child { width: 100%; max-width: 0; }
+  .home-order { display: block; font-size: .8rem; color: var(--text-muted); }
   .home-sales__rest { display: flex; border-top: 1px solid var(--border); margin-top: .9rem; }
-  .home-sales__rest > * { flex: 1; min-width: 0; padding: .75rem .5rem .85rem 1.25rem; color: inherit; }
+  .home-sales__rest > * { flex: 1; min-width: 0; padding: .6rem .5rem .7rem 1.1rem; color: inherit; }
   .home-sales__rest > * + * { border-left: 1px solid var(--border); }
   .home-sales__rest > a:hover { background: var(--surface-2); }
-  .home-sales__rest b { display: block; font-size: 1.22rem; font-weight: 660; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
-  .home-sales__rest span { font-size: .82rem; color: var(--text-muted); }
+  .home-sales__rest b { display: block; font-size: 1.08rem; font-weight: 660; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+  .home-sales__rest span { font-size: .8rem; color: var(--text-muted); }
   @media (max-width: 639px) {
     .home-card__head { padding: .9rem 1rem .7rem; }
     .home-today__row { grid-template-columns: 2.5rem minmax(0, 1fr) auto; gap: .8rem; padding: .85rem 1rem; }
@@ -818,7 +862,7 @@
 
   /* A list's own tools on the list itself: its filter chips, then search, columns
      and order (products.html, orders.html, customers.html). */
-  .list-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .7rem .9rem; border-bottom: 1px solid var(--border); }
+  .list-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; padding: .55rem .8rem; border-bottom: 1px solid var(--border); }
   .list-bar .tab-list { margin: 0; flex: 0 1 auto; min-width: 0; max-width: 100%; }
   .list-bar__tools { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; flex: 1 1 15rem; margin: 0; }
   .list-bar__search { flex: 1 1 auto; min-width: 0; max-width: 20rem; }
@@ -843,11 +887,14 @@
     table.list-stack td.list-stack__status { grid-column: 2; grid-row: 2; align-self: start; text-align: right; }
     table.list-stack td:last-child { grid-column: 3; grid-row: 1 / 3; padding: 0; width: auto !important; }
     table.list-stack td[data-col] { grid-column: 1 / -1; padding-top: 0; font-size: .85rem; }
+    .home-orders tr { grid-template-columns: minmax(0, 1fr) auto auto; }
+    table.home-orders td:first-child { width: auto; max-width: none; }
+    table.home-orders td:last-child:not(:empty) { padding-right: 1rem; }
   }
   /* Other apps' numbers above a list, one linked line each (_cards.html, compact). */
   .dash-notes { display: flex; flex-wrap: wrap; gap: .5rem; }
   .dash-notes:empty { display: none; }
-  .dash-note { display: inline-flex; align-items: center; gap: .55rem; min-height: 2.35rem; padding: .3rem .85rem; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: .9rem; color: var(--text); }
+  .dash-note { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.05rem; padding: .25rem .75rem; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: .86rem; color: var(--text); }
   a.dash-note:hover { background: var(--surface-2); }
   .dash-note > i { color: var(--text-muted); }
   .dash-note b { font-weight: 660; font-variant-numeric: tabular-nums; }

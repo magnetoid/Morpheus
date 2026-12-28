@@ -29,6 +29,8 @@ _SYSTEM = 'system.read'
 _PANEL_CAPABILITY = {
     'recent_orders': 'orders.read',
     'sales_days': 'orders.read',
+    'best_sellers': 'orders.read',
+    'visit_sources': 'analytics.read',
 }
 
 
@@ -58,7 +60,7 @@ def dashboard_home(request: HttpRequest) -> HttpResponse:
     row and tile is contributed by its owning plugin through filters (see
     core/hooks.py): DASHBOARD_TODAY (core/today.py, which Linda reads too),
     DASHBOARD_KPIS (metric row), DASHBOARD_HOME_PANELS (recent orders /
-    sales per day / pulse / ai_summary) and DASHBOARD_SETUP_STEPS — so a
+    sales per day / best sellers / visit sources / pulse / ai_summary) and DASHBOARD_SETUP_STEPS — so a
     disabled plugin's tile simply never renders and this view imports
     no plugin models. ACTIVITY_FEED feeds the activity column the same
     way.
@@ -136,9 +138,15 @@ def dashboard_home(request: HttpRequest) -> HttpResponse:
                 'system': can(_SYSTEM),
                 'manage': can('system.write'),
                 'orders': can('orders.read'),
+                'ship': can('orders.write'),
             },
             'recent_orders': panels.get('recent_orders', []),
             'sales_days': panels.get('sales_days', []),
+            'best_sellers': [
+                row if can('catalog.write') else {**row, 'url': ''}
+                for row in panels.get('best_sellers', [])
+            ],
+            'visit_sources': panels.get('visit_sources', []),
             'ai_summary': ai_summary,
             'setup_steps': setup_steps,
             'setup_done': setup_done,

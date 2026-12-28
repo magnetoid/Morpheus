@@ -15,6 +15,18 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.250.0 — 2026-12-28
+
+**A smaller, handier dashboard that shows what changed**
+
+- Type, buttons and rows are a little smaller, so more fits on a screen; nothing went below a readable size.
+- Change a price or a stock count right in the Products list: click the number, type, press Enter. The arrow keys go on to the next row and Undo waits a few seconds. If someone changed it meanwhile, you are told and nothing is overwritten.
+- Products now has a Stock column, coloured when little or nothing is left.
+- The home page shows what is in your newest orders with a Ship button beside each, your best sellers and where your visits came from.
+- New in the top bar starts an order, a product, a discount code, a campaign or a page from anywhere.
+- Movement that says something: figures roll to their new value, the mark in the menu and under the tabs slides to where you went, and the sales bars rise when the range changes. It all stands still if your device asks for less movement.
+- Linda's list of best sellers no longer counts orders that were never paid.
+
 ## v0.249.0 — 2026-12-28
 
 **Product pages that answer a buyer's questions**

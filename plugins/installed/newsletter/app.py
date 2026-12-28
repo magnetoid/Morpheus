@@ -35,6 +35,7 @@ class NewsletterPlugin(Plugin):
         self.register_hook(events.CUSTOMER_ANONYMISE, gdpr.on_customer_anonymise, priority=50)
 
         self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
+        self.register_hook(events.DASHBOARD_CREATE, self.on_dashboard_create)
         # Public capture + one-click confirm/unsubscribe endpoints.
         self.register_urls('plugins.installed.newsletter.urls', prefix='', namespace='newsletter')
         # Merchant dashboard (subscribers + popups + campaign sending), under Marketing.
@@ -61,6 +62,19 @@ class NewsletterPlugin(Plugin):
             'newsletter:send_due_campaigns',
             {'task': 'newsletter.send_due_campaigns', 'schedule': 300},
         )
+
+    def on_dashboard_create(self, value, **kwargs):
+        """The top bar's New menu (DASHBOARD_CREATE)."""
+        value.append(
+            {
+                'label': 'Email campaign',
+                'url': '/dashboard/newsletter/campaigns/new/',
+                'icon': 'mail',
+                'order': 40,
+                'capability': 'marketing.write',
+            }
+        )
+        return value
 
     def on_dashboard_search(self, value, query='', words=None, **kwargs):
         """Sign-up popups (by name or headline) in the dashboard's search box."""

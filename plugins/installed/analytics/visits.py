@@ -304,6 +304,31 @@ def sources_report(*, days: int = 30, by: str = 'channel', limit: int = 50) -> d
     }
 
 
+def top_sources(first: date, last: date, *, limit: int = 5) -> list[dict]:
+    """Where the visits of store days ``first`` to ``last`` came from, the biggest first:
+    ``[{label, visits, share}]``, the Sources page's rows for the home page."""
+    from plugins.installed.analytics.models import AnalyticsVisit  # noqa: PLC0415
+
+    columns = DIMENSIONS['source'][1]
+    rows = AnalyticsVisit.objects.filter(day__gte=first, day__lte=last)
+    total = rows.count()
+    if not total:
+        return []
+    groups = (
+        rows.values(*columns)
+        .annotate(visits=Count('id'))
+        .order_by('-visits', *columns)[: max(1, limit)]
+    )
+    return [
+        {
+            'label': _label('source', tuple(group[c] for c in columns)),
+            'visits': group['visits'],
+            'share': _pct(group['visits'], total),
+        }
+        for group in groups
+    ]
+
+
 def landing_traffic(
     *, paths, since: date, until: date, channel: str = '', source: str = ''
 ) -> dict:

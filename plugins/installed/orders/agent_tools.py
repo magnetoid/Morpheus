@@ -1036,41 +1036,33 @@ def analytics_summary_tool(*, days_back: int = 7) -> ToolResult:
 def analytics_top_products_tool(
     *, days_back: int = 30, by: str = 'revenue', limit: int = 10
 ) -> ToolResult:
-    from django.db.models import Sum
     from django.utils import timezone
 
-    from plugins.installed.orders.models import OrderItem
+    from plugins.installed.orders.models import Order
+    from plugins.installed.orders.reports import best_sellers, sold_currencies
 
     days = max(1, min(int(days_back or 30), 365))
     since = timezone.now() - timedelta(days=days)
-    qs = (
-        OrderItem.objects.filter(order__placed_at__gte=since)
-        .values('product_id', 'product_name')
-        .annotate(units=Sum('quantity'), revenue=Sum('total_price'))
-    )
-    sort_key = '-revenue' if by != 'units' else '-units'
-    qs = qs.order_by(sort_key)[: max(1, min(int(limit or 10), 50))]
+    # The home page's list: orders that count as sales, never one left unpaid at checkout.
+    orders = Order.objects.filter(placed_at__gte=since)
+    by = 'units' if by == 'units' else 'revenue'
+    sold = best_sellers(orders, limit=max(1, min(int(limit or 10), 50)), by=by)
     rows = [
         {
-            'product_id': str(r['product_id']) if r['product_id'] else '',
-            'name': r['product_name'] or '',
-            'units': int(r['units'] or 0),
-            'revenue': str(r['revenue'] or 0),
+            'product_id': str(r['product_id'] or ''),
+            'name': r['name'],
+            'units': r['units'],
+            'revenue': str(r['revenue']),
         }
-        for r in qs
+        for r in sold
     ]
-    currencies = sorted(
-        set(
-            OrderItem.objects.filter(order__placed_at__gte=since).values_list(
-                'total_price_currency', flat=True
-            )
-        )
-    )
     return ToolResult(
         output={
             'window_days': days,
             'sort': by,
-            'currency': _currency_label(currencies),
+            'currency': sold[0]['currency'] if sold else '',
+            # Sales in these are not in the list: their totals do not add up with it.
+            'currencies_left_out': sold_currencies(orders, by=by)[1:],
             'products': rows,
         },
         display=f'top {len(rows)} by {by}',

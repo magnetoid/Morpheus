@@ -72,9 +72,54 @@ table.morph-table tbody tr:has([data-bulk-row]:checked) td { background: var(--b
 @keyframes motion-nudge { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
 .field-refusal { margin-top: .25rem; font-size: .78rem; color: var(--danger); animation: motion-from-above var(--motion-fast) var(--ease-out); }
 
+/* ── Where you are ───────────────────────────────────────────────────────
+   A page change is a view transition already (shell.css). Naming the mark of the
+   page you are on makes the browser slide it from the old place to the new one, and
+   naming the tab row keeps the row still while the page under it changes. One element
+   on a page may carry a name, or the browser skips the whole transition. */
+@supports (view-transition-name: none) {
+  #main-content .hub-tabs { view-transition-name: section-tabs; }
+  #main-content .hub-tabs__row > .hub-tab.is-active::after { view-transition-name: section-tab-here; }
+  #nav-main .nav-link.active::after { view-transition-name: menu-here; }
+  ::view-transition-group(section-tabs),
+  ::view-transition-group(section-tab-here),
+  ::view-transition-group(menu-here) { animation-duration: var(--motion-med); animation-timing-function: var(--ease-out); }
+}
+
+/* ── Menus ───────────────────────────────────────────────────────────────── */
+.dropdown-menu[data-placed] { transform-origin: top right; animation: motion-menu var(--motion-fast) var(--ease-out); }
+.dropdown-menu[data-placed][data-menu-align=start] { transform-origin: top left; }
+@keyframes motion-menu { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+
 /* ── Figures ─────────────────────────────────────────────────────────────── */
+/* A number that changed turns like an odometer (Morph.roll): each digit is a strip
+   from the one it was to the one it is, seen through a slot one line high. */
+.roll { display: inline-block; height: 1lh; overflow: hidden; vertical-align: top; }
+.roll__col { display: block; animation: motion-roll .6s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 25ms); }
+.roll__col > span { display: block; height: 1lh; }
+@keyframes motion-roll { from { transform: none; } to { transform: translateY(calc(var(--n, 0) * -1lh)); } }
+/* A row of bars rises from its floor, one after the other. */
+.home-bars i { transform-origin: bottom; animation: motion-rise .45s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 12ms); }
+@keyframes motion-rise { from { transform: scaleY(0); } }
 /* A chart's line is uncovered left to right; a bar grows from its start. */
 [data-draw] { animation: motion-uncover .6s var(--ease-out) both; }
 @keyframes motion-uncover { from { clip-path: inset(-12px 100% -12px -12px); } to { clip-path: inset(-12px -12px -12px -12px); } }
 [data-grow] { transform-origin: left; animation: motion-grow .5s var(--ease-out) both; }
 @keyframes motion-grow { from { transform: scaleX(0); } }
+
+/* ── A number changed on its row (quick-edit.js) ─────────────────────────── */
+.quick { display: inline-flex; align-items: center; gap: .3rem; margin: -.2rem -.45rem; padding: .2rem .45rem; border-radius: var(--radius-sm); font: inherit; color: inherit; background: none; border: 1px solid transparent; cursor: text; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.quick[data-tone=warn] { color: var(--warn); font-weight: 600; }
+.quick[data-tone=danger] { color: var(--danger); font-weight: 600; }
+.quick[data-quick-value=""] { color: var(--text-muted); }
+tr:hover .quick { border-color: var(--border); }
+#main-content .quick:hover { border-color: var(--border-strong); background: var(--surface); }
+.quick-box { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .3rem; margin: -.35rem 0; animation: motion-open var(--motion-fast) var(--ease-out); }
+@keyframes motion-open { from { opacity: .4; transform: scaleX(.92); } }
+.quick-box .input { width: auto; min-width: 5rem; text-align: right; font-variant-numeric: tabular-nums; }
+.quick-box .btn { padding-inline: .45rem; }
+/* In the row's own flow: the table's card clips whatever hangs below its last row. */
+.quick-box .field-refusal { flex: 0 0 100%; width: 0; min-width: 100%; margin: 0; white-space: normal; text-align: left; font-weight: 500; }
+.quick-saved { display: inline-flex; align-items: center; gap: .35rem; margin-right: 1.1rem; color: var(--success); animation: motion-from-above var(--motion-fast) var(--ease-out); }
+.quick-saved button { font-size: .8rem; font-weight: 500; color: var(--text-muted); text-decoration: underline; text-underline-offset: 2px; }
+.quick-saved button:hover { color: var(--text); }

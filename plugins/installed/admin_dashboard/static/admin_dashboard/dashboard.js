@@ -741,11 +741,81 @@
     return { init: init };
   })();
 
+  // ── Figures that roll ─────────────────────────────────────────────────
+  // A number that changed turns like an odometer, each digit from the one it was
+  // (`from`, the text before; nothing means from 0). Afterwards the element holds
+  // plain text again, so nothing that reads it, htmx's Back copy included, ever
+  // finds the pieces.
+  Morph.roll = function (el, from) {
+    const text = (el.textContent || '').trim();
+    if (el._morphRoll) el._morphRoll();
+    if (!/\d/.test(text) || text.length > 24 || text === (from || '').trim()) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const before = String(from || '').replace(/\D/g, '');
+    const count = text.replace(/\D/g, '').length;
+    const drawn = document.createElement('span');
+    drawn.setAttribute('aria-hidden', 'true');
+    let nth = 0;
+    Array.prototype.forEach.call(text, function (ch) {
+      if (!/\d/.test(ch)) { drawn.appendChild(document.createTextNode(ch)); return; }
+      // Digits line up from the right: 95 to 105 turns the 5, not the 1.
+      const old = Number(before[before.length - (count - nth)] || 0);
+      const now = Number(ch);
+      const slot = document.createElement('span');
+      const col = document.createElement('span');
+      slot.className = 'roll';
+      col.className = 'roll__col';
+      for (let d = old; ; d += old < now ? 1 : -1) {
+        const row = document.createElement('span');
+        row.textContent = String(d);
+        col.appendChild(row);
+        if (d === now) break;
+      }
+      col.style.setProperty('--n', String(col.children.length - 1));
+      col.style.setProperty('--i', String(nth));
+      slot.appendChild(col);
+      drawn.appendChild(slot);
+      nth += 1;
+    });
+    const read = document.createElement('span');
+    read.className = 'sr-only';
+    read.textContent = text;
+    el.textContent = '';
+    el.appendChild(read);
+    el.appendChild(drawn);
+    const done = function () {
+      clearTimeout(timer);
+      el._morphRoll = null;
+      el.textContent = text;
+    };
+    const timer = setTimeout(done, 620 + 25 * count);
+    el._morphRoll = done;
+  };
+
+  // A page's own figures ([data-roll="<name>"]) turn when they differ from what this
+  // visit saw last, so coming back to an unchanged page moves nothing.
+  const seenFigures = {};
+  function rollFigures() {
+    document.querySelectorAll('[data-roll]').forEach(function (el) {
+      if (el._morphRoll) return;
+      const text = el.textContent.trim();
+      const last = seenFigures[el.dataset.roll];
+      seenFigures[el.dataset.roll] = text;
+      if (last !== text) Morph.roll(el, last || '');
+    });
+  }
+  document.addEventListener('htmx:beforeHistorySave', function () {
+    document.querySelectorAll('[data-roll], [data-quick]').forEach(function (el) {
+      if (el._morphRoll) el._morphRoll();
+    });
+  });
+
   // ── Bootstrap on DOMContentLoaded ─────────────────────────────────────
   function boot() {
     Morph.menus.wire();
     Morph.menus.upgrade(document);
     Morph.tabs.init();
+    rollFigures();
     attachConfirmDelegation();
     Morph.bulk.init();
     drainToasts();
@@ -772,7 +842,8 @@
     // request; we intercept link navigations only (not the dirty form's own
     // submit, nor htmx widgets) and ask before leaving.
     document.body.addEventListener('htmx:confirm', function (e) {
-      if (!Morph.dirty || !Morph.dirty._activeForm) return;
+      var form = Morph.dirty && Morph.dirty._activeForm;
+      if (!form && !(Morph.quick && Morph.quick.unsaved())) return;
       var elt = e.detail.elt;
       if (!elt || elt.tagName !== 'A') return;  // only guard link navigations
       e.preventDefault();
@@ -783,7 +854,7 @@
         danger: true,
       }).then(function (ok) {
         if (ok) {
-          Morph.dirty.reset();
+          if (form) Morph.dirty.reset();
           e.detail.issueRequest(true);  // skip re-confirmation, proceed
         }
       });
@@ -856,6 +927,7 @@
     // hands over the old, detached element. A bound menu is skipped.
     Morph.menus.upgrade(document);
     Morph.tabs.init();
+    rollFigures();
     // A boosted navigation swaps #main-content, so any form that was dirty is
     // now gone — clear stale save-bar state, then wire the save bar to any
     // dirty-tracked form in the freshly-swapped content (otherwise the save

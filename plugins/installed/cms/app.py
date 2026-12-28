@@ -31,6 +31,7 @@ class CmsPlugin(Plugin):
         self.register_hook(events.CUSTOMER_ANONYMISE, gdpr.on_customer_anonymise, priority=50)
 
         self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
+        self.register_hook(events.DASHBOARD_CREATE, self.on_dashboard_create)
         # "Edit this page" in the shop's staff bar.
         self.register_hook(events.STOREFRONT_STAFF_BAR, _on_staff_bar, priority=20)
         self.register_urls('plugins.installed.cms.urls', prefix='', namespace='cms')
@@ -75,6 +76,19 @@ class CmsPlugin(Plugin):
             importlib.import_module(f'themes.library.{theme}.sections')
         except Exception as exc:  # noqa: BLE001 — theme may not ship sections
             logger.debug('cms: no sections module for theme: %s', exc)
+
+    def on_dashboard_create(self, value, **kwargs):
+        """The top bar's New menu (DASHBOARD_CREATE)."""
+        value.append(
+            {
+                'label': 'Page',
+                'url': '/dashboard/cms/pages/new/',
+                'icon': 'file-text',
+                'order': 50,
+                'capability': 'cms.write',
+            }
+        )
+        return value
 
     def on_dashboard_search(self, value, query='', words=None, **kwargs):
         """Pages (by title, address or excerpt) and menus in the dashboard's search box."""

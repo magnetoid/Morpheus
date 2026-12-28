@@ -1,5 +1,5 @@
 {% extends "admin_dashboard/base.html" %}
-{% load morph morph_dashboard %}
+{% load morph morph_dashboard l10n %}
 {% block title %}Products · Morpheus{% endblock %}
 
 {% block content %}
@@ -118,7 +118,7 @@
             {% elif p.status == 'draft' %}<span class="pill pill-warn">Draft</span>{% if p.publish_local %}<div class="text-xs whitespace-nowrap text-[color:var(--text-muted)] mt-0.5" title="Goes live by itself">{{ p.publish_local|date:"j M Y, H:i" }}</div>{% endif %}
             {% else %}<span class="pill pill-neutral">{{ p.get_status_display }}</span>{% endif %}
           </td>
-          <td class="text-right font-medium list-stack__amount">{{ p.price }}</td>
+          <td class="text-right font-medium list-stack__amount">{% if p.quick_price %}<button type="button" class="quick" data-quick="{% url 'admin_dashboard:product_quick_price' product_id=p.id %}" data-quick-column="price" data-quick-value="{{ p.price.amount|unlocalize }}" data-quick-name="Price of {{ p.name }}" title="Price of {{ p.name }}, click to change">{{ p.price|money }}</button>{% elif p.product_type == 'variable' %}<span class="text-[color:var(--text-muted)] font-normal">from</span> {{ p.display_price|money }}{% else %}{{ p.price|money }}{% endif %}</td>
           {% product_row_actions p %}
         </tr>
         {% endfor %}

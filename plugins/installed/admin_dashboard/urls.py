@@ -169,6 +169,9 @@ urlpatterns = [
         'products/<uuid:product_id>/duplicate/', views.product_duplicate, name='product_duplicate'
     ),
     path('products/<uuid:product_id>/archive/', views.product_archive, name='product_archive'),
+    path(
+        'products/<uuid:product_id>/price/', views.product_quick_price, name='product_quick_price'
+    ),
     path('products/<uuid:product_id>/variants/new/', views.variant_new, name='variant_new'),
     path(
         'products/<uuid:product_id>/variants/options/',

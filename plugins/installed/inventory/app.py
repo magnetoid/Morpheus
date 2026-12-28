@@ -45,6 +45,7 @@ class InventoryPlugin(Plugin):
         self.register_hook(events.VARIANT_STOCK_SUMMARY, self.on_variant_stock_summary, priority=50)
         # The "Stock" card on the product form (stock_card.py).
         self.register_hook(events.PRODUCT_FORM_CARDS, self.on_product_form_cards, priority=45)
+        self.register_hook(events.PRODUCT_LIST_COLUMNS, self.on_product_list_columns, priority=20)
         self.register_hook(events.PRODUCT_FORM_SAVED, self.on_product_form_saved, priority=45)
         # A CSV import's `stock` column (importers fire it, this app answers).
         self.register_hook(events.INVENTORY_SET_STOCK, self.on_set_stock, priority=50)
@@ -97,6 +98,27 @@ class InventoryPlugin(Plugin):
                 'schedule': crontab(hour=6, minute=0),  # 06:00 UTC daily
             },
         )
+
+    def on_product_list_columns(self, value, products=None, request=None, **kwargs):
+        """The Products list's Stock column, its number changed on the row; not for a role
+        the Stock page is closed to."""
+        from core.authz import viewer  # noqa: PLC0415
+        from plugins.installed.inventory import quick_stock, stock_card  # noqa: PLC0415
+
+        user = getattr(request, 'user', None)
+        if not viewer(user)('inventory.read'):
+            return value
+        if quick_stock.annotate(products or [], can_write=stock_card.may_change_stock(user)):
+            value.append(
+                {
+                    'label': 'Stock',
+                    'key': 'stock',
+                    'cell_template': 'inventory/dashboard/_list_cell.html',
+                    'order': 10,
+                    'default': True,
+                }
+            )
+        return value
 
     def on_product_form_cards(self, value, product=None, request=None, **kwargs):
         """The "Stock" card, on a saved product that has stock to count."""

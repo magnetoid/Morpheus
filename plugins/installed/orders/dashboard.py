@@ -205,8 +205,62 @@ def _sales_days(first=None, last=None) -> list[dict]:
     return rows
 
 
+def _recent_orders() -> list:
+    """The eight newest orders, each with what was bought in a few words (``contents``)
+    and whether it waits to be shipped, which gives its row a Ship button."""
+    from plugins.installed.orders.batch import waiting  # noqa: PLC0415
+    from plugins.installed.orders.models import Order  # noqa: PLC0415
+
+    out = []
+    newest = Order.objects.select_related('customer', 'channel').order_by('-placed_at')[:8]
+    for row in waiting(newest):
+        order = row['order']
+        order.ready_to_ship = row['ready']
+        items = list(order.items.all())
+        order.contents = ''
+        if items:
+            first = items[0]
+            many = f'{first.quantity} × ' if first.quantity > 1 else ''
+            rest = f' and {len(items) - 1} more' if len(items) > 1 else ''
+            order.contents = f'{many}{first.product_name}{rest}'
+        out.append(order)
+    return out
+
+
+def _best_sellers(placed) -> list[dict]:
+    """The five products that sold most in the chosen days, with their picture and their
+    share of the first one's sales (the bar beside each)."""
+    from djmoney.money import Money  # noqa: PLC0415
+
+    from core.templatetags.morph import money_filter  # noqa: PLC0415
+    from plugins.installed.catalog.models import Product  # noqa: PLC0415
+    from plugins.installed.orders.reports import best_sellers  # noqa: PLC0415
+
+    rows = best_sellers(placed, limit=5)
+    products = {
+        p.pk: p
+        for p in Product.objects.filter(
+            pk__in=[r['product_id'] for r in rows if r['product_id']]
+        ).prefetch_related('images')
+    }
+    top = rows[0]['revenue'] if rows else None
+    return [
+        {
+            'name': product.name if product else row['name'],
+            'url': f'/dashboard/products/{product.pk}/' if product else '',
+            'image': product.primary_image if product else None,
+            'units': row['units'],
+            'amount': money_filter(Money(row['revenue'], row['currency'])),
+            'percent': f'{row["revenue"] / top * 100:.1f}',
+        }
+        for row in rows
+        for product in (products.get(row['product_id']),)
+    ]
+
+
 def on_dashboard_panels(value, date_range=None, **kwargs):
-    """Fold the newest orders and the chosen days' sales into the home context."""
+    """Fold the newest orders, the chosen days' sales and what sold best in them into
+    the home context."""
     from core.utils.site import store_timezone  # noqa: PLC0415
     from plugins.installed.orders.models import Order  # noqa: PLC0415
 
@@ -216,12 +270,13 @@ def on_dashboard_panels(value, date_range=None, **kwargs):
             date_range.start.astimezone(tz).date(),
             (date_range.end - timedelta(microseconds=1)).astimezone(tz).date(),
         )
+        value['best_sellers'] = _best_sellers(
+            Order.objects.filter(placed_at__gte=date_range.start, placed_at__lt=date_range.end)
+        )
     else:
         value['sales_days'] = _sales_days()
 
-    value['recent_orders'] = list(
-        Order.objects.select_related('customer', 'channel').order_by('-placed_at')[:6]
-    )
+    value['recent_orders'] = _recent_orders()
     return value
 
 

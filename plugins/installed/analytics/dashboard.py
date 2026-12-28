@@ -96,6 +96,15 @@ def on_dashboard_kpis(value, date_range=None, **kwargs):
     return value
 
 
+def on_dashboard_panels(value, date_range=None, **kwargs):
+    """Where the chosen days' visits came from, for the home page."""
+    from plugins.installed.analytics.visits import top_sources  # noqa: PLC0415
+
+    (first, last), _before = _window(date_range)
+    value['visit_sources'] = top_sources(first, last)
+    return value
+
+
 def on_activity_feed(value, limit=20, **kwargs):
     """Recent metric anomalies (analytics.anomaly events from the nightly
     detector) as activity items."""
