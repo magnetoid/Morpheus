@@ -25,6 +25,12 @@ class SplitSectionsTests(SimpleTestCase):
         )
         self.assertEqual(again, text.replace('<em>d</em>', 'd'))
 
+    def test_a_separator_pasted_from_a_design_tool_moves_no_cut(self):
+        text = '<p>One\u2028two\x85</p>\n<h2>First</h2><p>a</p>\n<h2>Second</h2><p>b</p>'
+        found = split_sections(text)
+        self.assertEqual(found['intro'], '<p>One\u2028two\x85</p>\n')
+        self.assertEqual([s['html'] for s in found['sections']], ['<p>a</p>\n', '<p>b</p>'])
+
     def test_a_section_of_questions_is_told_apart(self):
         text = (
             '<h2>Questions</h2><h3>Is it loud?</h3><p>No.</p><h3>Is it heavy?</h3><p>Yes.</p>'

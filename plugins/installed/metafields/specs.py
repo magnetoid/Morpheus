@@ -180,9 +180,10 @@ def comparison(product) -> dict | None:
     whichever of the two states fewer, so a mat is not compared with its cover. None while
     the setting is 0, or when there is no such product."""
     from django.apps import apps
-    from django.db.models import DecimalField, ExpressionWrapper, F, Value
-    from django.db.models.functions import Abs
+    from django.db.models import Case, DecimalField, ExpressionWrapper, F, Min, Q, Value, When
+    from django.db.models.functions import Abs, Coalesce
 
+    from core.i18n.services import overlay_translation
     from plugins.registry import app_registry
 
     limit = _setting('compare_products', MAX_COMPARED)
@@ -191,17 +192,25 @@ def comparison(product) -> dict | None:
         return None
     try:
         Product = apps.get_model('catalog', 'Product')
-        this = Product.objects.filter(pk=pk).values('category_id', 'price', 'price_currency')
-        this = this.first()
-        if this is None or this['category_id'] is None:
+        this = Product.objects.filter(pk=pk).prefetch_related('variants').first()
+        if this is None or this.category_id is None:
             return None
-        away = ExpressionWrapper(F('price') - Value(this['price']), output_field=DecimalField())
+        own = this.display_price
+        # A variable product holds 0 itself: it costs what its cheapest variant does.
+        cheapest = Min('variants__price', filter=Q(variants__is_active=True, variants__price__gt=0))
+        shown = Case(
+            When(product_type='variable', then=Coalesce(cheapest, F('price'))),
+            default=F('price'),
+            output_field=DecimalField(),
+        )
+        away = ExpressionWrapper(shown - Value(own.amount), output_field=DecimalField())
         order = [
             str(other)
             for other in Product.objects.shoppable()
-            .filter(category_id=this['category_id'], price_currency=this['price_currency'])
+            .filter(category_id=this.category_id, price_currency=str(this.price_currency))
             .exclude(pk=pk)
-            .order_by(Abs(away), 'pk')
+            .annotate(away=Abs(away))
+            .order_by('away', 'pk')
             .values_list('pk', flat=True)[:CANDIDATES]
         ]
         lists = _read_many([pk, *order])
@@ -211,9 +220,11 @@ def comparison(product) -> dict | None:
         chosen = [key for key in order if _alike(specs[key], specs[pk])][:limit]
         if not chosen:
             return None
-        found = Product.objects.filter(pk__in=[pk, *chosen]).prefetch_related('images')
+        found = Product.objects.filter(pk__in=[pk, *chosen])
+        found = found.prefetch_related('images', 'variants')
         found = {str(row.pk): row for row in found}
-        shown = [found[pk], *sorted((found[key] for key in chosen), key=lambda row: row.price)]
+        others = sorted((found[key] for key in chosen), key=lambda row: row.display_price)
+        shown = overlay_translation([found[pk], *others])
     except Exception:  # noqa: BLE001 — a product page never breaks on its comparison
         logger.exception('specs: could not compare the products')
         return None

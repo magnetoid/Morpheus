@@ -84,6 +84,9 @@ class DrawingTests(SimpleTestCase):
             (7, 7, 23),
             (180, 60, 3),
             (40, 50, 2),
+            (90, 30, 6),
+            (125, 20, 1),
+            (12, 9, 1),
         ):
             with self.subTest(size=size):
                 found = sd.draw(*size)
@@ -98,6 +101,14 @@ class DrawingTests(SimpleTestCase):
                     self.assertGreaterEqual(min(x, y), 0)
                     self.assertLess(x + w, width)
                     self.assertLess(y + h, height)
+                    lying = re.search(r'translate\((\S+) (\S+)\) rotate\(90\)', svg)
+                    if lying:  # the reference reaches as far as it is tall
+                        across, up = sd.SHEET if found['reference'] == 'sheet' else sd.PERSON
+                        left, middle = map(float, lying.groups())
+                        self.assertGreaterEqual(left, 0)
+                        self.assertLess(left + up, width)
+                        self.assertGreaterEqual(middle - across / 2, 0)
+                        self.assertLess(middle + across / 2, height)
 
 
 class SizeBlockTests(TestCase):

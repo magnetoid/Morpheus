@@ -3,7 +3,8 @@
 "Outside size: 185 × 122 × 165 cm" (length × width × height) becomes a side view beside a
 person and, under it at the same scale, the view from above, so a buyer sees how much of a
 room it takes. A small thing stands beside an A4 sheet of paper instead, and a flat one (a
-mat, a pad) is drawn from above only, with the person or the sheet lying on it.
+mat, a pad) is drawn from above only, with the person or the sheet lying on it, or below it
+when the thing is too small to lie on.
 
 The coordinates are written here rather than in a template: a template localises a number
 ("42,5"), and an SVG cannot read that.
@@ -98,7 +99,7 @@ def _reference(small: bool, x: float, y: float) -> str:
 
 
 def _lying(small: bool, x: float, y: float) -> str:
-    """The reference on a flat thing whose middle is x, y."""
+    """The reference lying down, its middle at x, y."""
     width, height = SHEET if small else PERSON
     shape = (
         f'<rect x="{_n(-width / 2)}" y="{_n(-height)}" width="{_n(width)}" height="{_n(height)}"/>'
@@ -116,8 +117,10 @@ def draw(length: float, width: float, height: float) -> dict:
     flat = height <= 15 and height <= 0.12 * max(length, width)
     beside, tall = SHEET if small else PERSON
     before = 0.0 if flat else beside * 1.6
+    fits = length >= tall and width >= beside
+    along = max(length, tall) if flat else length
     # The text is a 28th of the picture's width, so it reads the same whatever the size.
-    total = (before + length) / (1 - 6.6 / 28)
+    total = (before + along) / (1 - 6.6 / 28)
     text = total / 28
     x = text * 0.6 + before
     side = ''
@@ -132,11 +135,15 @@ def draw(length: float, width: float, height: float) -> dict:
         )
     y = text * 0.6
     top = _item(x, y, length, width, text, _cm(length), _cm(width))
-    if flat:
+    deep = y + width + text * 2.6
+    if flat and fits:
         top += _lying(small, x + length / 2, y + width / 2)
+    elif flat:
+        top += _lying(small, x + tall / 2, deep + beside / 2)
+        deep += beside + text * 0.6
     return {
         'side': side,
-        'top': _svg(total, y + width + text * 2.6, top),
+        'top': _svg(total, deep, top),
         'reference': 'sheet' if small else 'person',
         'flat': flat,
     }

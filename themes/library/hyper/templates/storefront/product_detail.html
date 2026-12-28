@@ -431,10 +431,10 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
           <div class="pdp-variants" role="radiogroup" aria-labelledby="pdp-variants-label">
             {% for v in product.variants %}{% if v.isActive %}
             <button type="button"
-                    class="pdp-variant{% if forloop.first %} is-selected{% endif %}{% if v.isOnSale %} is-on-sale{% endif %}"
+                    class="pdp-variant{% if v.id == product.defaultVariantId %} is-selected{% endif %}{% if v.isOnSale %} is-on-sale{% endif %}"
                     role="radio"
-                    aria-checked="{% if forloop.first %}true{% else %}false{% endif %}"
-                    tabindex="{% if forloop.first %}0{% else %}-1{% endif %}"
+                    aria-checked="{% if v.id == product.defaultVariantId %}true{% else %}false{% endif %}"
+                    tabindex="{% if v.id == product.defaultVariantId %}0{% else %}-1{% endif %}"
                     data-variant-id="{{ v.id }}"
                     data-variant-type="{{ v.variantType|default:'physical' }}"
                     data-variant-price="{% if v.price %}{{ v.price|money }}{% endif %}"
@@ -473,9 +473,7 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
         {% else %}
         <form id="pdp-cart" method="post" action="/cart/add/{{ product.id }}/" style="display:flex; gap: 0.6rem; align-items:center; margin: 1.5rem 0 1rem;" toolname="add_this_product_to_cart" tooldescription="Add the product on this page to the cart" toolautosubmit>
           {% csrf_token %}
-          {% with product.variants|first as first_v %}
-          <input type="hidden" name="variant_id" value="{{ first_v.id|default:'' }}" data-pdp-variant-input>
-          {% endwith %}
+          <input type="hidden" name="variant_id" value="{{ product.defaultVariantId|default:'' }}" data-pdp-variant-input>
           <label for="pdp-qty" class="sr-only">Quantity</label>
           <input id="pdp-qty" type="number" name="quantity" value="1" min="1" max="20" toolparamdescription="Number of units to add (1-20)"
                  inputmode="numeric" autocomplete="off"
@@ -591,7 +589,7 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
     <a href="#product-needs-title" hidden>{% translate "What it needs" %}</a>
     <a href="#product-compare-title" hidden>{% translate "Compare" %}</a>
     <a href="#questions" hidden>{% translate "Questions" %}</a>
-    {% if not sold_by_quote and not product.noindex and not seo_object.noindex %}<span class="pdp-nav__buy"><span data-pdp-nav-price>{{ product.price|money }}</span><button type="submit" form="pdp-cart" class="btn btn-primary btn-sm">{% translate "Add to cart" %}</button></span>{% endif %}
+    {% if not sold_by_quote and not product.noindex and not seo_object.noindex %}<span class="pdp-nav__buy"><span data-pdp-nav-price>{% if product.defaultVariantId %}{% for v in product.variants %}{% if v.id == product.defaultVariantId %}{{ v.price|default:product.price|money }}{% endif %}{% endfor %}{% else %}{{ product.price|money }}{% endif %}</span><button type="submit" form="pdp-cart" class="btn btn-primary btn-sm">{% translate "Add to cart" %}</button></span>{% endif %}
   </div>
 </nav>
 

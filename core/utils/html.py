@@ -69,8 +69,9 @@ class _Headings(HTMLParser):
     def __init__(self, html: str) -> None:
         super().__init__(convert_charrefs=True)
         self._starts = [0]
-        for line in html.splitlines(keepends=True):
-            self._starts.append(self._starts[-1] + len(line))
+        # Only \n ends a line for the parser; splitlines() also breaks at U+2028 and the like.
+        for line in html.split('\n'):
+            self._starts.append(self._starts[-1] + len(line) + 1)
         self._depth = 0
         self._open: dict | None = None
         self.found: list[dict] = []
