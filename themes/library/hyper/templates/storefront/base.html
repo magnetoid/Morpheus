@@ -291,6 +291,10 @@ this template never needs to know what kind of page it is rendering. Do NOT add 
   .book .ribbon { left: auto; right: 14px; background: var(--ink); color: var(--inv); border-color: var(--ink); }
   .card__row { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
   .card__text { min-width: 0; }
+  .card__facts { margin: .15rem 0 0; font-size: .875rem; line-height: 1.45; color: var(--ink2); }
+  .card__facts span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A narrow card: the price goes under the name, and a fact may take two lines. */
+  @media (max-width: 600px) { .card__row { flex-direction: column; gap: .35rem; } .card__text { width: 100%; } .card__facts span { white-space: normal; } }
   .book .title { margin: 0; font-size: 1.0625rem; font-weight: 500; line-height: 1.3; letter-spacing: -.01em; }
   .book .author, .card__spec { margin: .15rem 0 0; font-size: .875rem; line-height: 1.4; color: var(--ink2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .book__excerpt { display: none; }
