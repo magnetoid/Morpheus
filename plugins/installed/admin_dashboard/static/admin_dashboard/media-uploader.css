@@ -93,7 +93,8 @@
 .muploader-tile__videoph {
   display: flex; flex-direction: column;
   align-items: center; justify-content: center;
-  gap: .25rem; height: 100%; width: 100%;
+  /* min-width: a long file name is cut inside the tile instead of widening it. */
+  gap: .25rem; height: 100%; width: 100%; min-width: 0;
   padding: .5rem;
   color: var(--text-muted);
   background: linear-gradient(135deg, rgba(60,60,60,.06), rgba(60,60,60,.18));

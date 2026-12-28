@@ -1,17 +1,36 @@
-{% load i18n %}{% if asset %}
-<section class="morpheus-media3d"
-         data-product="{{ product.slug }}"
-         data-budget-mb="{{ settings.max_glb_size_mb|default:12 }}"
-         aria-label="3D / AR preview">
-  <button type="button"
-          class="morpheus-media3d__launch"
-          data-glb="{{ asset.glb_url }}"
-          data-usdz="{{ asset.usdz_url }}"
-          data-poster="{{ asset.poster_url }}">
-    {% trans 'View in your space' %}
+{% load i18n static media_3d %}{% product_3d product as model %}{% if model %}
+<link rel="stylesheet" href="{% static 'media_3d/viewer.css' %}">
+<p class="m3d-open">
+  <button type="button" data-m3d-open="m3d-dialog">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.3v9.4l-8 4.5-8-4.5V7.3z"/><path d="M4 7.3l8 4.6 8-4.6M12 11.9v9.3"/></svg>
+    {% translate "View in 3D" %}
   </button>
-  <p class="morpheus-media3d__hint" aria-hidden="true">
-    {% trans 'AR-ready · tap to launch' %}
-  </p>
-</section>
+</p>
+<dialog class="m3d" id="m3d-dialog" aria-labelledby="m3d-title"
+        data-library="{% static 'media_3d/vendor/model-viewer-4.4.0.min.js' %}"
+        data-model="{{ model.url }}"{% if model.in_room %} data-room{% endif %}
+        data-alt="{% blocktranslate with name=product.name %}{{ name }}, a 3D model{% endblocktranslate %}"
+        data-failed="{% translate "The 3D view did not open. Close it and try again." %}">
+  <div class="m3d__in">
+    <div class="m3d__head">
+      <h2 id="m3d-title">{{ product.name }}</h2>
+      <button type="button" class="m3d__close" data-m3d-close aria-label="{% translate "Close" %}">&times;</button>
+    </div>
+    <div class="m3d__stage" data-m3d-stage>
+      <p class="m3d__wait" data-m3d-wait role="status">{% translate "Opening the 3D view…" %}</p>
+      {% if model.in_room %}<button type="button" class="m3d__room" slot="ar-button" data-m3d-room hidden>{% translate "See it in your room" %}</button>{% endif %}
+    </div>
+    <div class="m3d__foot">
+      <div class="m3d__sides" role="group" aria-label="{% translate "Look at it from" %}">
+        <button type="button" data-m3d-side="0deg 82deg 105%">{% translate "Front" %}</button>
+        <button type="button" data-m3d-side="90deg 82deg 105%">{% translate "Side" %}</button>
+        <button type="button" data-m3d-side="180deg 82deg 105%">{% translate "Back" %}</button>
+        <button type="button" data-m3d-side="0deg 8deg 105%">{% translate "Above" %}</button>
+      </div>
+      <p>{% translate "Drag to turn it. Pinch or scroll to come closer." %}{% if model.in_room %} <span data-m3d-phone hidden>{% translate "Open this page on a phone to see it in your own room, at its real size." %}</span>{% endif %}</p>
+      {% if model.note %}<p>{{ model.note }}</p>{% endif %}
+    </div>
+  </div>
+</dialog>
+<script src="{% static 'media_3d/viewer.js' %}" defer nonce="{{ csp_nonce }}"></script>
 {% endif %}

@@ -1392,6 +1392,16 @@ scrolls sideways is `position: relative` (a hidden `sr-only` word escapes it oth
 by `metafields/tests/test_product_page_lists.py`, `test_size_drawing.py`, `core/tests/test_html_sections.py`,
 `themes/test_product_page_fits_a_phone.py` and `themes/test_hyper_theme.py`.
 
+**Convention — a product's 3D view costs its page nothing until it is opened (v0.252.0).** A product carries one `.glb`
+(`media_3d`, `Asset3D.glb_file`; card on the editor, Linda's `products.set_3d_model`), and every door stores it through
+`media_3d/glb.py:save`, which reads the file's header and contents: a renamed or cut-off file, or one that keeps its
+pictures at another address, is refused with the reason. The block in `pdp_below_gallery` writes a button and an empty
+`<dialog>`; `viewer.js` imports the viewer (Google's model-viewer 4.4.0, kept in the app's `static/`, its
+`sourceMappingURL` line taken out because the hashed storage would look for the map) and the model only on the first
+click. A `.glb` is measured in metres, and the phone's room view shows it at that size (`ar-scale="fixed"`), so a model is
+drawn to the product's real outside size. `viewer_note` is where a store says its models are simplified. The app
+shipped as an empty shell until then. Guarded by `media_3d/tests/test_models.py`.
+
 **Convention — a product is sold only where its rule allows, through one seam (v0.205.0).** Public
 domain is decided country by country, so a book that is free in the US may be protected in the EU.
 An app answers `PRODUCT_SALE_COUNTRIES` with a `core.sale_countries.SaleRule` (`everywhere` | `only` |

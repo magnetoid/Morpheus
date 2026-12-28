@@ -15,6 +15,16 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.252.0 — 2026-12-28
+
+**Products can be seen in 3D**
+
+- A product can carry a 3D model. Its page then shows a "View in 3D" button under the photos: a large window where a shopper turns the product, comes closer and looks at it from the front, the side, the back or above.
+- On a phone that can do it, "See it in your room" places the product in the room through the camera, at its real size. The room view and a note under the 3D view are settings of the 3D view app.
+- Add the model (one .glb file) on the product's edit page, or ask Linda. A file that is not a whole model is refused with the reason, and the product keeps the model it had.
+- The viewer is fetched only when a shopper presses the button, so product pages open as fast as before.
+- On the dashboard's upload cards, a long file name stays inside its tile.
+
 ## v0.251.0 — 2026-12-28
 
 **The dashboard has smaller type and more room between things**

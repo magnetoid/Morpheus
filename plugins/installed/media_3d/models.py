@@ -1,13 +1,20 @@
-"""3D / AR assets attached to a product.
-
-Two concrete asset URLs (one for Android Scene Viewer, one for iOS
-Quick Look) and a `ShoppableVideo` for time-marker product cards.
-The viewer template picks the correct one at render time.
-"""
+"""A product's 3D model: one ``.glb`` file shoppers turn on its page and, on a phone,
+see in their own room at its real size."""
 
 from __future__ import annotations
 
+import uuid
+
+from django.utils.text import slugify
+
 from morpheus.app import models
+
+
+def model_upload_to(instance, filename: str) -> str:
+    """``products/3d/<product name>-<6 random hex>.glb``. The random part gives every upload
+    an address no file had before: browsers and a CDN remember one for a month."""
+    name = slugify(instance.product.name)[:60] or 'model'
+    return f'products/3d/{name}-{uuid.uuid4().hex[:6]}.glb'
 
 
 class Asset3D(models.Model):
@@ -16,14 +23,14 @@ class Asset3D(models.Model):
         on_delete=models.CASCADE,
         related_name='asset_3d',
     )
+    glb_file = models.FileField(upload_to=model_upload_to, blank=True, null=True)
+    # The three addresses below were never written or shown by any release.
     glb_url = models.URLField(blank=True, help_text='.glb for Android Scene Viewer')
     usdz_url = models.URLField(blank=True, help_text='.usdz for iOS Quick Look')
     poster_url = models.URLField(
         blank=True, help_text='Static poster shown when the device cannot render AR'
     )
-    glb_size_bytes = models.PositiveIntegerField(
-        default=0, help_text='Set on upload; reader template fast-fails over the budget'
-    )
+    glb_size_bytes = models.PositiveIntegerField(default=0, help_text='Size of the stored file')
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -35,6 +42,8 @@ class Asset3D(models.Model):
 
 
 class ShoppableVideo(models.Model):
+    """Kept for its table only: no release ever wrote or showed one."""
+
     product = models.ForeignKey(
         'catalog.Product',
         on_delete=models.CASCADE,

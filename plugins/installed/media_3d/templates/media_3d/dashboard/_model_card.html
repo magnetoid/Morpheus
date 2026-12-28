@@ -1,0 +1,7 @@
+{% load i18n %}
+<div class="card card-padded" id="model-3d">
+  {% translate "3D model" as card_label %}{% translate "Add 3D model" as add_text %}{% translate "Replace 3D model" as replace_text %}
+  {% translate "Shoppers turn it on the product's page and, on a phone, see it in their room at its real size." as card_help %}
+  {% blocktranslate asvar card_note %}One .glb file drawn in metres, up to {{ max_mb }} MB. Saved with the product.{% endblocktranslate %}
+  {% include "admin_dashboard/_media_field.html" with name="model_3d" field=None current=asset.glb_file current_document=asset current_name=file_name label=card_label help=card_help accept=".glb,model/gltf-binary" max_mb=max_mb note=card_note add_text=add_text replace_text=replace_text bare=True %}
+</div>

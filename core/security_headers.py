@@ -76,7 +76,8 @@ _CSP_REPORT_ONLY = '; '.join(
         'https://cdn.jsdelivr.net https://cdn.ampproject.org https://unpkg.com',
         "img-src 'self' data: blob: https:",
         "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net",
-        "connect-src 'self' "
+        # blob: a 3D model's own pictures are read out of its file (media_3d).
+        "connect-src 'self' blob: "
         # The service worker caches the storefront's Google Fonts stylesheet and
         # files; its fetches are connect-src, and each one filed a violation.
         'https://fonts.googleapis.com https://fonts.gstatic.com '

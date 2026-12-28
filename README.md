@@ -221,7 +221,7 @@ You would find these on day two, so here they are now:
   - B2B has company price lists, quotes a customer accepts as an order, payment terms with a credit limit, and quick reorder from a list of SKUs. Each is off until you switch it on (the reorder page always works). It has no VAT ID check and no reminders for overdue orders.
 - **Travel bookings:** the travel marketplace takes enquiries, not payment for a booking.
 - **Apps that do less than their names suggest** (each one says so in its own guide):
-  - `rails`, `media_3d`, `ai_stylist`, `discovery_quiz` and `drops` show nothing to shoppers yet.
+  - `rails`, `ai_stylist`, `discovery_quiz` and `drops` show nothing to shoppers yet.
   - `lookbook` has no editor.
   - `zendrop` leaves placing orders to staff.
   - A subscription box is modelled but cannot be started from the storefront.
@@ -348,7 +348,7 @@ Each app below is described by the one-line summary in its own guide (`help.md`)
 | `product_gallery` | Builds the photo slider and extra views strip on a product's page from its uploaded photos. |
 | `product_stories` | Adds a row of short panels to a product page making the case for why a shopper should buy it. |
 | `product_videos` | Shows one or more videos on a product's page, added by pasting a link on the product's edit page. |
-| `media_3d` | Meant to show a 3D or augmented-reality preview, or a shoppable video, on a product's page; neither does anything yet. |
+| `media_3d` | Shows a product in 3D on its page: shoppers turn it, zoom in and, on a phone, see it in their own room. |
 | `bookstore_3d` | Adds a 3D, first-person storefront page where shoppers browse real products on virtual shelves. |
 | `immersive_pdp` | Adds a sticky add-to-cart bar that follows shoppers down a product page. |
 | `flipbook` | Adds a 3D page-flipping preview of a digital product's PDF to its product page. |
