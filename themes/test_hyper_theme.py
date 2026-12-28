@@ -148,7 +148,7 @@ class HyperPageTests(TestCase):
         self.assertEqual(html.count('<dialog id="quote-dialog"'), 1)
         self.assertIn('Oxy chamber', html)
         self.assertIn('Price on request', html)
-        self.assertIn('Pressure 1.5 ATA', html)  # the card's first two specifications
+        self.assertIn('Pressure: 1.5 ATA', html)  # the card's first two specifications
         self.assertIn('/category/home-use/', html)
         self.assertNotIn('data-fact', html)
         self.assertNotIn('data-whatsapp', html)
