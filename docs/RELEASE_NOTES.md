@@ -15,6 +15,16 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.249.0 — 2026-12-28
+
+**Product pages that answer a buyer's questions**
+
+- A product page can show its specifications in a table, what is in the box and what the product needs where it goes. All three are lists you fill in as custom fields.
+- New under Settings: the first few specifications beside the price, a drawing of the product to scale beside a person or a sheet of paper, and a comparison with the closest products of the same kind. All three start switched off.
+- The Hyper theme sets a long description out in parts beside the photos, with a small menu of the page's sections and questions that open on a click. It speaks of a quote only in a shop that sells by quote.
+- Linda and outside tools can write a product's whole list of specifications in one go.
+- On a phone the support chat button no longer covers Add to cart in the bar at the bottom.
+
 ## v0.248.1 — 2026-12-27
 
 **Hyper: the home page shows each product whole**

@@ -135,3 +135,10 @@ class SizeBlockTests(TestCase):
         self.assertIn('role="img"', drawing)
         # The same in inches, for a buyer who thinks in them.
         self.assertIn('73 × 48 × 65 in', drawing)
+
+    def test_a_thin_side_is_never_nothing_in_inches(self):
+        app_registry.get('metafields').set_config('size_drawing', True)
+        Metafield.objects.filter(namespace='specs', key='outside_size').update(
+            value='180 × 60 × 1 cm'
+        )
+        self.assertIn('71 × 24 × 0.4 in', self.page())

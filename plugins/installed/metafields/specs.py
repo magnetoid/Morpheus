@@ -24,6 +24,7 @@ CARD_SPECS = 2
 MAX_KEY_SPECS = 6
 MAX_COMPARED = 4
 COMPARED_ROWS = 10
+MAX_ROWS = 40
 # How many products of the category are looked at to find the closest ones to compare.
 CANDIDATES = 24
 
@@ -104,6 +105,49 @@ def product_rows(product, namespace: str = NAMESPACE) -> list[dict]:
         return []
 
 
+class ListError(ValueError):
+    """A list as sent cannot be shown; the message says what to change."""
+
+
+def set_product_rows(product, namespace: str, rows) -> int:
+    """Make ``rows`` the whole list of a product, in this order: ``[(label, value), …]``,
+    or for ``box`` ``[value, …]``. The rows it had are replaced, so a list sent twice is
+    the same list. Returns how many it holds now."""
+    import re
+
+    from django.db import transaction
+
+    from plugins.installed.metafields.models import Metafield
+
+    if namespace not in PAGE_LISTS:
+        raise ListError(f'The lists are {", ".join(PAGE_LISTS)}.')
+    if len(rows) > MAX_ROWS:
+        raise ListError(f'A list holds at most {MAX_ROWS} rows.')
+    clean, keys = [], set()
+    for n, row in enumerate(rows, 1):
+        label, value = ('', row) if isinstance(row, str) else row
+        label, value = str(label or '').strip(), str(value or '').strip()
+        if not value:
+            raise ListError(f'Row {n} has no text.')
+        if not label and namespace != 'box':
+            raise ListError(f'Row {n} needs a label.')
+        if len(label) > 200:
+            raise ListError(f'The label of row {n} is longer than 200 characters.')
+        key = re.sub(r'\W+', '_', label.casefold()).strip('_')[:80] or f'row_{n}'
+        if key in keys:
+            raise ListError(f'"{label or value}" is in the list twice.')
+        keys.add(key)
+        clean.append((key, label, value))
+    with transaction.atomic():
+        _rows().filter(namespace=namespace, object_id=str(product.pk)).delete()
+        for key, label, value in clean:  # one at a time: the page shows them by age
+            row = Metafield.objects.set(product, namespace=namespace, key=key, value=value)
+            if label:
+                row.description = label
+                row.save(update_fields=['description'])
+    return len(clean)
+
+
 def product_specs(product) -> list[dict]:
     return product_rows(product, NAMESPACE)
 
@@ -124,10 +168,17 @@ def key_specs(product) -> list[dict]:
     return product_specs(product)[:count] if count else []
 
 
+def _alike(one: dict, other: dict) -> bool:
+    shared = len(one.keys() & other.keys())
+    return shared > 0 and shared * 2 >= min(len(one), len(other))
+
+
 def comparison(product) -> dict | None:
     """This product beside the ones of its category closest to it in price:
     ``{'products': [Product, …], 'rows': [{'label', 'values'}, …]}``, this product first.
-    None while the setting is 0, or when no other product shares a specification."""
+    Only a product of the same kind is one: it shares half of the specifications of
+    whichever of the two states fewer, so a mat is not compared with its cover. None while
+    the setting is 0, or when there is no such product."""
     from django.apps import apps
     from django.db.models import DecimalField, ExpressionWrapper, F, Value
     from django.db.models.functions import Abs
@@ -157,7 +208,7 @@ def comparison(product) -> dict | None:
         specs = {
             key: {r['label'].casefold(): r for r in lists[key].get(NAMESPACE, [])} for key in lists
         }
-        chosen = [key for key in order if specs[key].keys() & specs[pk].keys()][:limit]
+        chosen = [key for key in order if _alike(specs[key], specs[pk])][:limit]
         if not chosen:
             return None
         found = Product.objects.filter(pk__in=[pk, *chosen]).prefetch_related('images')

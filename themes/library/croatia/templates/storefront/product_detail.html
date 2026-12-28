@@ -359,7 +359,9 @@ POST: /cart/add/{{ product.id }}/  ·  /back-in-stock/subscribe/{{ product.id }}
 .pdp-variant__thumb { grid-row: 1 / span 3; width: 48px; height: 64px; border-radius: 6px; overflow: hidden; background: hsl(var(--muted)); border: 1px solid hsl(var(--border)); }
 .prose-pdp h2 { font-family: 'Playfair Display', Georgia, serif; font-size: 1.35rem; font-weight: 500; line-height: 1.25; margin: 2rem 0 .75rem; }
 .prose-pdp h3 { font-family: 'Playfair Display', Georgia, serif; font-size: 1.15rem; font-weight: 500; line-height: 1.3; margin: 1.5rem 0 .5rem; }
-@media (max-width: 767px) { .pdp-sticky-cart { display: flex; } body.has-pdp-sticky main { padding-bottom: 5rem; } }
+@media (max-width: 767px) { .pdp-sticky-cart { display: flex; } body.has-pdp-sticky main { padding-bottom: 5rem; }
+  /* What floats in the corner (the support chat) stands above the bar, not on its button. */
+  body.has-pdp-sticky { --floating-bottom: calc(4rem + env(safe-area-inset-bottom, 0px)); } }
 @media (prefers-reduced-motion: reduce) { .pdp-variant, .group-open\:rotate-45 { transition: none; } }
 </style>
 

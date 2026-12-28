@@ -240,6 +240,8 @@ stays discoverable via its own embed block + the sitemap.{% endcomment %}
 @media (max-width: 767px) {
   .pdp-sticky-cart { display: flex; }
   body.has-pdp-sticky main { padding-bottom: 5rem; }
+  /* What floats in the corner (the support chat) stands above the bar, not on its button. */
+  body.has-pdp-sticky { --floating-bottom: calc(4rem + env(safe-area-inset-bottom, 0px)); }
   /* Slide the bar up after the page settles, so it registers as an
      arrival rather than pre-existing chrome. */
   @media (prefers-reduced-motion: no-preference) {
@@ -910,6 +912,7 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
     name:  '{{ product.name|escapejs }}',
     image: '{% if hero_image and hero_image.url %}{{ hero_image.url|escapejs }}{% endif %}',
     price: '{% if product.price %}{{ product.price.amount|escapejs }}{% endif %}',
+    shown: '{% if product.price %}{{ product.price|money|escapejs }}{% endif %}',
     currency: '{% if product.price %}{{ product.price.currency|escapejs }}{% else %}USD{% endif %}'
   };
   var PH = '{{ PRODUCT_PLACEHOLDER_IMAGE|escapejs }}';  // merchant default cover
@@ -923,10 +926,11 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
   var ul   = document.querySelector('[data-recently-viewed-list]');
   if (wrap && ul && others.length) {
     ul.innerHTML = others.map(function (p) {
-      var price = p.price ? (
+      // An entry kept before `shown` has the bare number only.
+      var price = p.shown || (p.price ? (
         (p.currency === 'USD' ? '$' : (p.currency + ' '))
-        + parseFloat(p.price).toFixed(2)
-      ) : '';
+        + parseFloat(p.price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      ) : '');
       var src = p.image || PH;
       var imgHtml = src
         ? '<img src="' + src.replace(/"/g, '&quot;') + '" alt="" loading="lazy" decoding="async">'
