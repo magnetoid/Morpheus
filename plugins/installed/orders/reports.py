@@ -108,14 +108,29 @@ def net_sales(qs=None) -> Sales:
 def _sold_lines(qs, by: str):
     """The lines that say what sold. By revenue one that cost nothing says nothing; by
     units a free download counts, and only what a promotion gave away does not."""
-    from django.db.models import Q  # noqa: PLC0415
-
     from plugins.installed.orders.models import OrderItem  # noqa: PLC0415
 
-    paid = Q(total_price__gt=0)
-    if by == 'units':
-        paid |= Q(order__metadata__gift_lines__isnull=True)
-    return OrderItem.objects.filter(paid, order__in=counted(qs).values('pk'))
+    lines = OrderItem.objects.filter(order__in=counted(qs).values('pk'))
+    if by != 'units':
+        return lines.filter(total_price__gt=0)
+    return lines.exclude(pk__in=_gift_lines(lines))
+
+
+def _gift_lines(lines) -> list:
+    """The ids of the lines a promotion gave. An order names its gifts by product, so one
+    free line of that product is taken for each; what the buyer chose for nothing stays."""
+    free = lines.filter(total_price=0, order__metadata__gift_lines__isnull=False)
+    left: dict = {}
+    found = []
+    for pk, order, product, metadata in free.values_list(
+        'pk', 'order_id', 'product_id', 'order__metadata'
+    ):
+        if order not in left:
+            left[order] = Counter(str(g.get('product_id') or '') for g in metadata['gift_lines'])
+        if left[order][str(product)] > 0:
+            left[order][str(product)] -= 1
+            found.append(pk)
+    return found
 
 
 def sold_currencies(qs=None, *, by: str = 'revenue') -> list[str]:

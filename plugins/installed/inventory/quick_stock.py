@@ -141,8 +141,9 @@ def quick_stock(request, product_id):
     raw = (request.POST.get('value') or '').strip()
     if not _WHOLE_NUMBER.fullmatch(raw):
         return _refuse('Enter the units on hand as a whole number, 0 or more.')
-    product = get_object_or_404(Product, pk=product_id)
     with transaction.atomic():
+        # Held until the count is written: two first counts would both find no stock row.
+        product = get_object_or_404(Product.objects.select_for_update(of=('self',)), pk=product_id)
         rows = _rows_of([product.pk]).get(product.pk, [])
         if reason := _not_here(product, rows):
             return _refuse(reason)

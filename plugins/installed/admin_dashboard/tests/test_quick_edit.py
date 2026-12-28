@@ -220,10 +220,12 @@ class HomePanelTests(TestCase):
         )
         self.order((guide, 4, '0.00'))
         self.order((self.lamp, 1, '30.00'))
-        gift = {'gift_lines': [{'product': str(guide.pk), 'quantity': 1}]}
-        self.order((self.lamp, 1, '30.00'), (guide, 1, '0.00'), metadata=gift)
+        pen = Product.objects.create(name='Pen', slug='pen', sku='PEN', price=Money(2, 'EUR'))
+        gift = {'gift_lines': [{'product_id': str(pen.pk), 'name': 'Pen', 'promotion': 'x'}]}
+        # The buyer took two guides for nothing; only the pen was the promotion's.
+        self.order((self.lamp, 1, '30.00'), (guide, 2, '0.00'), (pen, 1, '0.00'), metadata=gift)
         self.assertEqual(
-            [(r['name'], r['units']) for r in best_sellers(by='units')], [('Guide', 4), ('Lamp', 2)]
+            [(r['name'], r['units']) for r in best_sellers(by='units')], [('Guide', 6), ('Lamp', 2)]
         )
         self.assertEqual([r['name'] for r in best_sellers()], ['Lamp'])
 
