@@ -44,7 +44,7 @@
         {% include "admin_dashboard/_date_range_picker.html" %}
       </div>
       <div class="home-sales__lead" title="{{ lead.hint }}">
-        {% if lead.url %}<a href="{{ lead.url }}" class="home-sales__figure">{{ lead.value }}</a>{% else %}<span class="home-sales__figure">{{ lead.value }}</span>{% endif %}
+        {% if lead.url %}<a href="{{ lead.url }}" class="home-sales__figure" data-roll="home.lead">{{ lead.value }}</a>{% else %}<span class="home-sales__figure" data-roll="home.lead">{{ lead.value }}</span>{% endif %}
         {% if lead.delta == '—' %}
         {# No earlier period to compare with: say so instead of a bare dash. #}
         <span class="home-sales__delta">No earlier days to compare with</span>
@@ -56,7 +56,7 @@
       {% if sales_days|length > 1 %}
       <ol class="home-bars" id="home-sales-days" aria-label="Sales, {{ date_range.label }}">
         {% for d in sales_days %}
-        <li title="{{ d.label }}: {{ d.amount }}, {{ d.orders }} order{{ d.orders|pluralize }}"{% if d.open %} data-open{% endif %}>
+        <li data-tip="{{ d.label }}: {{ d.amount }}, {{ d.orders }} order{{ d.orders|pluralize }}" style="--i:{{ forloop.counter0 }}"{% if d.open %} data-open{% endif %}>
           <i style="height:{{ d.percent|unlocalize }}%;" aria-hidden="true"></i>
           <span aria-hidden="true">{% if d.mark %}{{ d.short }}{% else %}&nbsp;{% endif %}</span>
           <span class="sr-only">{{ d.label }}: {{ d.amount }}, {{ d.orders }} order{{ d.orders|pluralize }}</span>
@@ -128,44 +128,77 @@
   </div>
   {% endif %}
 
-  {% if can.orders %}
-  <div class="card overflow-hidden">
-    <div class="card-padded flex items-center justify-between">
-      <div>
-        <h2 class="font-semibold">Recent orders</h2>
-        <p class="text-xs text-[color:var(--text-muted)]">The six newest.</p>
+  {% if can.orders or visit_sources %}
+  <div class="home-grid">
+    {% if can.orders %}
+    <section class="card overflow-hidden" aria-labelledby="home-orders">
+      <div class="home-card__head">
+        <h2 id="home-orders" class="font-semibold">Newest orders</h2>
+        <a href="{% url 'admin_dashboard:orders' %}" class="btn">All orders</a>
       </div>
-      <a href="{% url 'admin_dashboard:orders' %}" class="btn">View all <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i></a>
-    </div>
-    {% if recent_orders %}
-    <table class="morph-table">
-      <thead>
-        <tr>
-          <th>Order</th><th class="hide-sm">Customer</th><th>Status</th><th class="text-right">Total</th><th class="hide-sm">Placed</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for o in recent_orders %}
-        <tr>
-          <td>
-            <a href="{% url 'admin_dashboard:order_detail' o.order_number %}" class="font-medium hover:underline">#{{ o.order_number }}</a>
-          </td>
-          <td class="hide-sm text-[color:var(--text-muted)]">{% firstof o.email o.customer.email "—" %}</td>
-          <td>
-            {% if o.status == 'paid' or o.status == 'fulfilled' or o.status == 'delivered' %}<span class="pill pill-success">{{ o.get_status_display }}</span>
-            {% elif o.status == 'pending' or o.status == 'processing' %}<span class="pill pill-warn">{{ o.get_status_display }}</span>
-            {% elif o.status == 'cancelled' or o.status == 'refunded' %}<span class="pill pill-danger">{{ o.get_status_display }}</span>
-            {% else %}<span class="pill pill-neutral">{{ o.get_status_display }}</span>{% endif %}
-          </td>
-          <td class="text-right font-medium">{{ o.total }}</td>
-          <td class="hide-sm text-[color:var(--text-muted)] whitespace-nowrap">{{ o.placed_at|date:"M j, H:i" }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <div class="card-padded text-center text-sm text-[color:var(--text-muted)]">No orders yet — once a customer checks out, you'll see it here.</div>
+      {% if recent_orders %}
+      <table class="morph-table">
+        <thead>
+          <tr><th>Order</th><th>Status</th><th class="text-right">Total</th><th><span class="sr-only">Actions</span></th></tr>
+        </thead>
+        <tbody>
+          {% for o in recent_orders %}
+          <tr>
+            <td>
+              <a href="{% url 'admin_dashboard:order_detail' o.order_number %}" class="font-medium hover:underline">#{{ o.order_number }}</a>
+              <span class="hide-sm text-[color:var(--text-muted)]">{% firstof o.email o.customer.email "" %}</span>
+              <span class="home-order truncate" title="{{ o.contents }}">{% if o.contents %}{{ o.contents }} · {% endif %}{{ o.placed_at|date:"M j, H:i" }}</span>
+            </td>
+            <td>
+              {% if o.status == 'paid' or o.status == 'fulfilled' or o.status == 'delivered' %}<span class="pill pill-success">{{ o.get_status_display }}</span>
+              {% elif o.status == 'pending' or o.status == 'processing' or o.status == 'confirmed' %}<span class="pill pill-warn">{{ o.get_status_display }}</span>
+              {% elif o.status == 'cancelled' or o.status == 'refunded' %}<span class="pill pill-danger">{{ o.get_status_display }}</span>
+              {% else %}<span class="pill pill-neutral">{{ o.get_status_display }}</span>{% endif %}
+            </td>
+            <td class="text-right font-medium whitespace-nowrap">{{ o.total|money }}</td>
+            <td class="text-right">{% if o.ready_to_ship %}<a href="{% url 'admin_dashboard:order_fulfill' o.order_number %}" class="btn text-xs" data-modal aria-label="Ship order #{{ o.order_number }}">Ship</a>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="card-padded text-center text-sm text-[color:var(--text-muted)]">No orders yet. The first one shows up here.</div>
+      {% endif %}
+    </section>
     {% endif %}
+    <div class="home-side">
+      {% if best_sellers %}
+      <section class="card" aria-labelledby="home-best">
+        <div class="home-card__head"><h2 id="home-best" class="font-semibold">Best sellers</h2><span class="text-sm text-[color:var(--text-muted)]">{{ date_range.label }}</span></div>
+        <ol class="home-list">
+          {% for p in best_sellers %}
+          <li>
+            {% if p.url %}<a href="{{ p.url }}" class="home-list__row">{% else %}<div class="home-list__row">{% endif %}
+              <span class="img-frame rounded border border-[color:var(--border)]">{% if p.image and p.image.image %}<img src="{{ p.image.image.url }}" alt="" loading="lazy">{% else %}<i data-lucide="package" class="h-4 w-4 text-[color:var(--text-muted)]" aria-hidden="true"></i>{% endif %}</span>
+              <span class="home-list__name min-w-0 truncate" title="{{ p.name }}">{{ p.name }}</span>
+              <span class="home-list__value">{{ p.amount }}<span class="home-list__note">{{ p.units }} sold</span></span>
+              <span class="home-list__bar" aria-hidden="true"><i style="width:{{ p.percent|unlocalize }}%;" data-grow></i></span>
+            {% if p.url %}</a>{% else %}</div>{% endif %}
+          </li>
+          {% endfor %}
+        </ol>
+      </section>
+      {% endif %}
+      {% if visit_sources %}
+      <section class="card" aria-labelledby="home-sources">
+        <div class="home-card__head"><h2 id="home-sources" class="font-semibold">Where visits came from</h2><span class="text-sm text-[color:var(--text-muted)]">{{ date_range.label }}</span></div>
+        <ol class="home-list">
+          {% for s in visit_sources %}
+          <li class="home-list__row">
+            <span class="home-list__name min-w-0 truncate" style="grid-column: 1 / 3;">{{ s.label }}</span>
+            <span class="home-list__value">{{ s.visits }}</span>
+            <span class="home-list__bar" aria-hidden="true"><i style="width:{{ s.share|unlocalize }}%;" data-grow></i></span>
+          </li>
+          {% endfor %}
+        </ol>
+      </section>
+      {% endif %}
+    </div>
   </div>
   {% endif %}
 

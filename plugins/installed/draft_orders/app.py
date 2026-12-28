@@ -30,11 +30,26 @@ class DraftOrdersPlugin(Plugin):
         self.register_hook(events.CUSTOMER_ANONYMISE, gdpr.on_customer_anonymise, priority=50)
 
         self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
+        self.register_hook(events.DASHBOARD_CREATE, self.on_dashboard_create)
         self.register_urls(
             'plugins.installed.draft_orders.urls',
             prefix='dashboard/draft-orders/',
             namespace='draft_orders',
         )
+
+    def on_dashboard_create(self, value, **kwargs):
+        """The top bar's New menu (DASHBOARD_CREATE)."""
+        value.append(
+            {
+                'label': 'Order',
+                'url': '/dashboard/orders/new/',
+                'icon': 'shopping-bag',
+                'order': 10,
+                'capability': 'orders.write',
+                'modal': 'follow',
+            }
+        )
+        return value
 
     def on_dashboard_search(self, value, query='', words=None, **kwargs):
         """Draft orders (by number or the customer's email) in the dashboard's search box."""

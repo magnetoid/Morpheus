@@ -101,7 +101,7 @@ class ColourTests(SimpleTestCase):
 class SizeTests(SimpleTestCase):
     def test_the_whole_panel_is_sized_from_one_line(self):
         css = shell_source()
-        self.assertIn('html { font-size: 106.25%; }', css)
+        self.assertIn('html { font-size: 100%; }', css)
         # Nothing in the shell sizes body text in pixels again.
         self.assertNotRegex(css, r'body \{[^}]*font-size:\s*\d+px')
 
@@ -125,13 +125,13 @@ class FocusTests(SimpleTestCase):
     a box-shadow too (the shell's one :focus-visible rule sets outline: none)."""
 
     def test_the_page_you_are_on_keeps_its_focus_ring_in_the_menu(self):
+        # The row's edge is drawn by its ::before (which a page change slides to the next
+        # section), so nothing on the link itself competes with the shell's ring.
         css = shell_source()
-        active = css.index('.nav-link.active {')
-        ring = css.index('.nav-link.active:focus-visible {')
-        self.assertLess(active, ring)
-        self.assertRegex(
-            css, r'\.nav-link\.active:focus-visible \{ box-shadow: [^}]*var\(--brand\)'
-        )
+        own = re.search(r'\.nav-link\.active \{([^}]*)\}', css).group(1)
+        self.assertNotIn('box-shadow', own)
+        self.assertNotIn('outline', own)
+        self.assertRegex(css, r'\.nav-link\.active::before \{[^}]*box-shadow')
 
     def test_a_section_tabs_ring_is_drawn_inside_the_row_that_clips(self):
         css = shell_source()
@@ -400,7 +400,7 @@ class ListToolbarTests(TestCase):
         html = self.client.get('/dashboard/products/').content.decode()
         menu = re.search(r'data-column-chooser.*?</div>\s*</div>', html, flags=re.S).group(0)
         shown = re.findall(r'value="([^"]+)" data-default', menu)
-        self.assertEqual(shown, ['category'])
+        self.assertEqual(shown, ['category', 'stock'])
         self.assertIn("hasAttribute('data-default')", html)
 
     def test_the_sku_is_on_the_products_own_line(self):

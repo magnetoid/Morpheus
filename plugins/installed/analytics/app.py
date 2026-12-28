@@ -187,6 +187,7 @@ class AnalyticsPlugin(Plugin):
         from plugins.installed.analytics import dashboard  # noqa: PLC0415
 
         self.register_hook(events.DASHBOARD_KPIS, dashboard.on_dashboard_kpis, priority=30)
+        self.register_hook(events.DASHBOARD_HOME_PANELS, dashboard.on_dashboard_panels, priority=30)
         self.register_hook(events.ACTIVITY_FEED, dashboard.on_activity_feed, priority=50)
         # Visits and sales per landing page, for seo's Search performance page.
         self.register_hook(events.LANDING_PAGE_TRAFFIC, self._landing_traffic, priority=50)

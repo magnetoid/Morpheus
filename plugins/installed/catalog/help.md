@@ -13,14 +13,15 @@ In [](settings:catalog), choose each photo's frame ([](field:catalog.image_aspec
 ## Common tasks
 
 - Add, edit, archive or delete a product, its photos and its variants, from [](section:products).
-- See each product's categories, collections, type and date added in the list, and hide columns with Columns.
+- Choose what the list shows with Columns.
 - Give a product sizes and colours at once: make it Variable, then choose From options on the Variants card. Each combination becomes a variant with its own SKU, price and stock.
 - Duplicate a product from its page; the copy is a draft.
-- Sell several products as one: choose the type Bundle and list them under In this bundle. It keeps its own price and sells out when one of them does.
-- Change many at once: tick them in the list and choose Edit… to move prices by a percentage, or change tags and categories.
+- Sell several products as one: choose the type Bundle and list them. It keeps its own price and sells out when one of them does.
+- Click a price in the list, type the new one and press Enter; Undo shows for a moment.
+- Change many at once: tick them and choose Edit… to move prices by a percentage, or change tags and categories.
 - Set a date and time on a draft, and it publishes itself.
 - Build a category tree; opening a category also lists every product in the categories beneath it.
-- Group products into a collection to feature together.
+- Group products into a collection to feature.
 - Ask Linda to do any of this.
 
 ## Good to know

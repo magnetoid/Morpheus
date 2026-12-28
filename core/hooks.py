@@ -889,7 +889,8 @@ class MorpheusEvents:
     #   products=list[Product], request=HttpRequest. A plugin appends
     #   {'label': str, 'cell_template': '<path>', 'order': int, optional 'key'
     #   (what the list's Columns menu remembers it by; the label slugified when
-    #   absent) and 'bulk_action': {'label', 'url', 'field', 'icon'}} to add a
+    #   absent), 'default' (True: shown before the browser's owner has chosen
+    #   columns) and 'bulk_action': {'label', 'url', 'field', 'icon'}} to add a
     #   column to the dashboard product list without admin_dashboard importing
     #   it (ADR 0023 — the disable-safe replacement for the hardcoded bookvault
     #   column). The subscriber may annotate `products` in place for its cell
@@ -1063,6 +1064,13 @@ class MorpheusEvents:
     #   (release_notes shows the running version). Fired by admin_dashboard's
     #   context processor; feedback and release_notes subscribe.
     DASHBOARD_USER_MENU = 'dashboard.user_menu'  # filter
+    # DASHBOARD_CREATE — filter, value=list[dict] ({label, url, icon, order,
+    #   capability, modal}), kwargs: request. The top bar's New menu: what a store
+    #   makes most days (an order, a product, a discount code, a page), each from the
+    #   app whose page it opens, so an entry leaves with its app. `modal` opens a
+    #   short form over the page ('follow' goes on to the saved record). Rarer
+    #   "New …" pages stay in the search box (`dashboard_search.create`).
+    DASHBOARD_CREATE = 'dashboard.create'  # filter
     # DASHBOARD_BODY_END — filter, value=list[str] of template paths,
     #   kwargs: request. Rendered at the end of the dashboard <body> — the
     #   shell's equivalent of the storefront's `global_below_body` slot, and

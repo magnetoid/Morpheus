@@ -137,7 +137,7 @@
     container.innerHTML = '';
     const fields = (def.schema && def.schema.fields) || [];
     if (!fields.length) {
-      container.innerHTML = '<p style="font-size:.7rem; color: var(--text-muted); margin: 0;">This section has no configurable fields.</p>';
+      container.innerHTML = '<p style="font-size:.72rem; color: var(--text-muted); margin: 0;">This section has no configurable fields.</p>';
       return;
     }
     fields.forEach(f => {
@@ -184,7 +184,7 @@
         input = document.createElement('textarea');
         input.rows = 5;
         input.className = 'input font-mono';
-        input.style.cssText = 'font-size:.7rem;';
+        input.style.cssText = 'font-size:.72rem;';
         try { input.value = JSON.stringify(value || [], null, 2); }
         catch (_) { input.value = '[]'; }
       } else {
@@ -201,7 +201,7 @@
       if (f.help) {
         const hint = document.createElement('p');
         hint.className = 'text-xs';
-        hint.style.cssText = 'font-size:.65rem; color:var(--text-muted); margin:.2rem 0 0;';
+        hint.style.cssText = 'font-size:.72rem; color:var(--text-muted); margin:.2rem 0 0;';
         hint.textContent = f.help;
         wrap.appendChild(hint);
       }

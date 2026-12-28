@@ -43,6 +43,7 @@ class BookingMarketplacePlugin(Plugin):
         self.register_hook(events.DASHBOARD_TODAY, on_today, priority=15)
 
         self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
+        self.register_hook(events.DASHBOARD_CREATE, self.on_dashboard_create)
         # "Edit this listing" in the shop's staff bar.
         self.register_hook(events.STOREFRONT_STAFF_BAR, _on_staff_bar, priority=20)
         # Storefront /bookings/ surface — only wired while the plugin is enabled.
@@ -137,6 +138,19 @@ class BookingMarketplacePlugin(Plugin):
             uid = f'booking_search_{model._meta.label_lower}'
             post_save.connect(booking_search.bump, sender=model, dispatch_uid=uid)
             post_delete.connect(booking_search.bump, sender=model, dispatch_uid=uid)
+
+    def on_dashboard_create(self, value, **kwargs):
+        """The top bar's New menu (DASHBOARD_CREATE)."""
+        value.append(
+            {
+                'label': 'Experience',
+                'url': '/dashboard/listings/new/',
+                'icon': 'map',
+                'order': 15,
+                'capability': 'catalog.write',
+            }
+        )
+        return value
 
     def on_dashboard_search(self, value, query='', words=None, **kwargs):
         """Experiences and stays (by name, address, place or region) in the

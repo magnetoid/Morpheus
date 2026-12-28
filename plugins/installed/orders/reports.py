@@ -105,6 +105,47 @@ def net_sales(qs=None) -> Sales:
     )
 
 
+def best_sellers(qs=None, *, limit: int = 5, by: str = 'revenue') -> list[dict]:
+    """The products the counted orders in ``qs`` sold most of, by what their lines came
+    to (``by='units'``: by units): ``[{product_id, name, units, revenue, currency}]``.
+    A line's price is before the order's discounts and refunds, since neither names a
+    product. A product renamed since is one row, under the name it sold as last; one
+    deleted since is told apart by its name. Only the currency most lines carry."""
+    from django.db.models import Case, F, Max, Value, When  # noqa: PLC0415
+
+    from plugins.installed.orders.models import OrderItem  # noqa: PLC0415
+
+    lines = OrderItem.objects.filter(order__in=counted(qs).values('pk'), total_price__gt=0)
+    currency = (
+        lines.order_by()
+        .values('total_price_currency')
+        .annotate(n=Count('id'))
+        .order_by('-n', 'total_price_currency')
+        .values_list('total_price_currency', flat=True)
+        .first()
+    )
+    if not currency:
+        return []
+    rows = (
+        lines.filter(total_price_currency=currency)
+        .annotate(gone=Case(When(product__isnull=True, then=F('product_name')), default=Value('')))
+        .order_by()
+        .values('product_id', 'gone')
+        .annotate(name=Max('product_name'), units=Sum('quantity'), revenue=Sum('total_price'))
+        .order_by('-units' if by == 'units' else '-revenue', 'name')[:limit]
+    )
+    return [
+        {
+            'product_id': row['product_id'],
+            'name': row['name'] or '',
+            'units': int(row['units'] or 0),
+            'revenue': Decimal(str(row['revenue'] or 0)).quantize(_ZERO),
+            'currency': str(currency),
+        }
+        for row in rows
+    ]
+
+
 def net_by_order(order_ids, *, currency: str = '') -> dict[str, Decimal]:
     """Net sales of each listed order that counts, keyed by its id as text;
     only the orders in ``currency`` when one is given."""

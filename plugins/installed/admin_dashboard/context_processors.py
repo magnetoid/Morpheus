@@ -211,15 +211,32 @@ def dashboard_shell(request) -> dict:
     if not path.startswith('/dashboard/'):
         return {}
     try:
+        from core.authz import viewer  # noqa: PLC0415
         from morpheus.core import MorpheusEvents, hook_registry  # noqa: PLC0415
 
         items = hook_registry.filter(MorpheusEvents.DASHBOARD_USER_MENU, value=[], request=request)
         items = [i for i in (items or []) if isinstance(i, dict) and i.get('label')]
         items.sort(key=lambda i: i.get('order', 100))
+        can = viewer(request.user)
+        create = hook_registry.filter(MorpheusEvents.DASHBOARD_CREATE, value=[], request=request)
+        create = [
+            i
+            for i in (create or [])
+            if isinstance(i, dict)
+            and i.get('label')
+            and i.get('url')
+            # Whoever may not open the page is not offered it.
+            and can(i.get('capability') or 'system.read')
+        ]
+        create.sort(key=lambda i: i.get('order', 100))
         body_end = hook_registry.filter(
             MorpheusEvents.DASHBOARD_BODY_END, value=[], request=request
         )
         body_end = [t for t in (body_end or []) if isinstance(t, str) and t]
-        return {'dashboard_user_menu': items, 'dashboard_body_end': body_end}
+        return {
+            'dashboard_user_menu': items,
+            'dashboard_create': create,
+            'dashboard_body_end': body_end,
+        }
     except Exception:  # noqa: BLE001 — a bad subscriber must not 500 the shell
         return {}

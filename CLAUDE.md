@@ -299,7 +299,8 @@ the store's clock (`_shared._resolve_date_range`), never UTC's. Guarded by `admi
 
 **Convention — the dashboard has one look, and a page has one main action (v0.246.0).** The owner called the
 panel small and grey (2026-12-27) and chose the look from mock-ups, so its parts are decisions, not defaults:
-- Size comes from one line, `html { font-size: 106.25% }` in `shell.css`; everything else is rem. Never size
+- Size comes from one line, `html { font-size: 100% }` in `shell.css`; everything else is rem, and nothing goes
+  under .72rem. It was 106.25% for a week, and the owner asked for it a little smaller (2026-12-28). Never size
   shell text in px, except a field's 16px on a phone (iOS zooms below that).
 - One accent. `--primary` (the main button) and `--brand` (focus, links, the chosen tab, progress) are the same
   plum; red, amber and green only mean a state. A new token pair goes into `test_look.py`'s `_PAIRS` with the
@@ -337,6 +338,22 @@ Three traps the review of this release found, each invisible in a screenshot:
   bar over about 80% came out as tall as the tallest. `.home-bars li` is a grid with a `minmax(0, 1fr)` row.
 
 Guarded by `admin_dashboard/tests/test_look.py` and `orders/tests/test_sales_bars.py`.
+
+**Convention — a number is changed where it is read, and movement shows what changed (v0.250.0).** A price or a stock
+count on a Products row is a `<button class="quick" data-quick="<url>">` (`quick-edit.js`, bound once on the document):
+Enter saves, Escape puts it back, an arrow saves and goes on to the next row, a changed box never closes by itself, and a
+saved number offers Undo. Its view answers JSON `{ok, value, text, said}` and is sent `was`, the number the row showed: when
+that moved meanwhile it writes nothing and answers 409 with the new one. Only a product with ONE price or ONE counted place
+gets a button; the rest link to the page that has them all. inventory brings the Stock column (`PRODUCT_LIST_COLUMNS`,
+`default: True` shows it before a browser has chosen columns). The top bar's New menu is `DASHBOARD_CREATE`, each app its own
+entry; rarer "New …" pages stay in the search. Home's best sellers and Linda's `analytics.top_products` are one function,
+`orders.reports.best_sellers`, over `counted()` orders. Movement (`motion.css`):
+- `Morph.roll(el, before)` turns a figure's digits; `[data-roll="<name>"]` does it on a page load only when the figure
+  differs from the last one this visit saw. The element holds plain text again afterwards, also before htmx keeps the page.
+- The page you are on is marked by a `::before` / `::after` with a `view-transition-name`, so the browser slides it. One
+  element per name: a second one makes the browser drop the whole transition.
+- A grid item's column needs `minmax(0, 1fr)`: a label wider than its bar widened the bar.
+Guarded by `admin_dashboard/tests/test_quick_edit.py` and `inventory/tests/test_quick_stock.py`.
 
 **Convention — a failure a merchant must act on goes to the bell, and a page never shows an exception (v0.248.0).**
 The app where it failed calls `core.staff_alerts.tell_staff(kind, title, body, url=, subject=)`: after commit,

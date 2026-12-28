@@ -12,10 +12,25 @@ class MarketingPlugin(Plugin):
 
     def ready(self):
         self.register_hook(events.DASHBOARD_SEARCH, self.on_dashboard_search)
+        self.register_hook(events.DASHBOARD_CREATE, self.on_dashboard_create)
         self.register_graphql_extension('plugins.installed.marketing.graphql.queries')
         self.register_graphql_extension('plugins.installed.marketing.graphql.mutations')
         # Cart-recovery email is owned solely by the cart_abandonment plugin's
         # consent-checked drip — marketing no longer subscribes to cart.abandoned.
+
+    def on_dashboard_create(self, value, **kwargs):
+        """The top bar's New menu (DASHBOARD_CREATE)."""
+        value.append(
+            {
+                'label': 'Discount code',
+                'url': '/dashboard/marketing/coupons/new/',
+                'icon': 'ticket',
+                'order': 30,
+                'capability': 'marketing.write',
+                'modal': '1',
+            }
+        )
+        return value
 
     def on_dashboard_search(self, value, query='', words=None, **kwargs):
         """Coupons (by code or name) in the dashboard's search box."""
