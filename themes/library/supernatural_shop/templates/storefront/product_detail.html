@@ -268,7 +268,7 @@ stays discoverable via its own embed block + the sitemap.{% endcomment %}
   <div class="wrap">
     {% breadcrumb_trail %}
 
-    <div style="display:grid; gap: 3.5rem; grid-template-columns: 1fr;" class="pdp-grid">
+    <div style="display:grid; gap: 3.5rem; grid-template-columns: minmax(0, 1fr);" class="pdp-grid">
       <!-- Cover hero — PDP slider (Phase 1 of docs/plans/product-slider.md).
            Renders every ProductImage (up to 15) as a horizontal slider with
            arrows, thumbnail strip, and keyboard nav. CSS scroll-snap is the

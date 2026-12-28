@@ -1380,9 +1380,13 @@ template localises a number and an SVG cannot read "42,5". A long text is cut at
 `core.utils.html.split_sections` (a section of only `h3`s with answers is a list of questions), and Hyper's product
 page sets the parts beside the photos after the first (`{% description_sections %}`). A theme that offers "Request a
 quote" asks `{% sells_by_quote %}` first: a shop with a price on every page has none to give. Hyper names no accessory
-as a chamber's partner: the maker lists none, and an oxygen concentrator beside a soft chamber is a fire risk. Guarded
-by `metafields/tests/test_product_page_lists.py`, `test_size_drawing.py`, `core/tests/test_html_sections.py` and
-`themes/test_hyper_theme.py`.
+as a chamber's partner: the maker lists none, and an oxygen concentrator beside a soft chamber is a fire risk. A page is
+never wider than the phone it is on: a grid column that holds a gallery or a rail is `minmax(0, 1fr)` (a bare `fr` is
+held open by its content, and every Supernatural product page was 1,640px wide on a phone until v0.250.1), a box that
+scrolls sideways is `position: relative` (a hidden `sr-only` word escapes it otherwise), and a select has a
+`max-width`. Guarded
+by `metafields/tests/test_product_page_lists.py`, `test_size_drawing.py`, `core/tests/test_html_sections.py`,
+`themes/test_product_page_fits_a_phone.py` and `themes/test_hyper_theme.py`.
 
 **Convention — a product is sold only where its rule allows, through one seam (v0.205.0).** Public
 domain is decided country by country, so a book that is free in the US may be protected in the EU.

@@ -44,7 +44,7 @@ stays discoverable via its own embed block + the sitemap.{% endcomment %}
      so they earn a bigger share of the page: a 50/50 split, image column
      flush-left with the breadcrumb line. (The book theme's 2fr/3fr was sized
      for a cover that "doesn't need half the page".) */
-  .pdp-grid { grid-template-columns: 1fr 1fr !important; gap: 3rem !important; align-items: start !important; }
+  .pdp-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 3rem !important; align-items: start !important; }
   /* Fill that column and left-align. The product_gallery plugin caps the hero
      at (100svh − reserve)/1.5 and centres it with margin:0 auto — the /1.5 is a
      2/3 book-cover ratio that under-sizes a square image, and the auto margins
@@ -261,7 +261,7 @@ stays discoverable via its own embed block + the sitemap.{% endcomment %}
 
 /* Irving — direction 1a product page: wide gallery, a tall buy box, one
    full-width pill for the cart, facts in mono under it. */
-@media (min-width: 900px) { .pdp-grid { grid-template-columns: 1.35fr 1fr !important; gap: 3.5rem !important; } }
+@media (min-width: 900px) { .pdp-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) !important; gap: 3.5rem !important; } }
 .pdp-grid h1.display { font-size: clamp(2.4rem, 4.4vw, 3.75rem); letter-spacing: -.04em; line-height: 1; margin: .5rem 0 1rem !important; }
 .pdp-grid .lede { font-size: 1.125rem; }
 [data-pdp-price] { font-family: var(--sans) !important; font-size: 2.5rem !important; font-weight: 600 !important; letter-spacing: -.02em; }
@@ -281,7 +281,7 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
   <div class="wrap">
     {% breadcrumb_trail %}
 
-    <div style="display:grid; gap: 3.5rem; grid-template-columns: 1fr;" class="pdp-grid">
+    <div style="display:grid; gap: 3.5rem; grid-template-columns: minmax(0, 1fr);" class="pdp-grid">
       <!-- Cover hero — PDP slider (Phase 1 of docs/plans/product-slider.md).
            Renders every ProductImage (up to 15) as a horizontal slider with
            arrows, thumbnail strip, and keyboard nav. CSS scroll-snap is the

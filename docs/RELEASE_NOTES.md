@@ -15,6 +15,14 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.250.1 — 2026-12-28
+
+**Product pages fit the phone they are on**
+
+- On a phone, the product pages of the Hyper, Irving Survival and Supernatural themes were wider than the screen: the photo, the price and Add to cart could run off the side. They fit now.
+- Supernatural's product list fits a phone too, whatever the length of its category names.
+- The comparison under a product no longer widens the page when a product has nothing to show in a row.
+
 ## v0.250.0 — 2026-12-28
 
 **A smaller, handier dashboard that shows what changed**

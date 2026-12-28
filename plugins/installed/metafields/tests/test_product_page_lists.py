@@ -106,6 +106,13 @@ class ProductPageListTests(TestCase):
             [('Pressure', ['1.3 ATA', '2.0 ATA']), ('People', ['1', '1'])],
         )
 
+    def test_an_empty_cell_never_widens_the_page(self):
+        # "Not stated" is a hidden, absolutely placed word: unless the box that scrolls is its
+        # container it escapes that box, and the whole page was 461px wide on a 390px phone.
+        self.setting('compare_products', 3)
+        body = self.page(self.soft)
+        self.assertIn('.product-compare__scroll{position:relative;overflow-x:auto}', body)
+
     def test_a_thing_of_another_kind_is_not_compared(self):
         # A cover shares one row with the chamber it is cheaper than, not its kind.
         self.setting('compare_products', 3)
