@@ -11,7 +11,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from djmoney.money import Money
 
-from morpheus.core import ToolError
+from morpheus.core import MorpheusEvents, ToolError, hook_registry
 from plugins.installed.catalog.models import Product
 from plugins.installed.media_3d import glb
 from plugins.installed.media_3d.agent_tools import (
@@ -195,6 +195,42 @@ class ToolTests(TestCase):
         from plugins.installed.agent_mcp.servers import ADMIN_REGISTRY_TOOLS
 
         self.assertLessEqual({'products.3d_models', 'products.set_3d_model'}, ADMIN_REGISTRY_TOOLS)
+
+
+class CachedPageTests(TestCase):
+    """A page kept at the edge names the model's file, which a new model replaces."""
+
+    def purged(self, change) -> list[str]:
+        paths = []
+
+        def answer(urls=None, **kwargs):
+            paths.extend(urls)
+
+        hook_registry.register(MorpheusEvents.EDGE_PURGE_URLS, answer)
+        self.addCleanup(hook_registry.unregister, MorpheusEvents.EDGE_PURGE_URLS, answer)
+        with self.captureOnCommitCallbacks(execute=True):
+            change()
+            self.assertEqual(paths, [], 'only once the change is saved')
+        return paths
+
+    def test_a_new_model_drops_the_page_once(self):
+        item = product()
+        self.assertEqual(self.purged(lambda: glb.save(item, make_glb())), ['/products/chamber/'])
+
+    def test_another_model_drops_it_again(self):
+        item = product()
+        glb.save(item, make_glb())
+        self.assertEqual(self.purged(lambda: glb.save(item, make_glb())), ['/products/chamber/'])
+
+    def test_a_removed_model_drops_it_too(self):
+        item = product()
+        glb.save(item, make_glb())
+        self.assertEqual(self.purged(lambda: glb.remove(item)), ['/products/chamber/'])
+
+    def test_deleting_the_product_is_not_held_up(self):
+        item = product()
+        glb.save(item, make_glb())
+        self.assertEqual(self.purged(item.delete), ['/products/chamber/'])
 
 
 class PageTests(TestCase):

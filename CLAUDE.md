@@ -1399,8 +1399,10 @@ pictures at another address, is refused with the reason. The block in `pdp_below
 `<dialog>`; `viewer.js` imports the viewer (Google's model-viewer 4.4.0, kept in the app's `static/`, its
 `sourceMappingURL` line taken out because the hashed storage would look for the map) and the model only on the first
 click. A `.glb` is measured in metres, and the phone's room view shows it at that size (`ar-scale="fixed"`), so a model is
-drawn to the product's real outside size. `viewer_note` is where a store says its models are simplified. The app
-shipped as an empty shell until then. Guarded by `media_3d/tests/test_models.py`.
+drawn to the product's real outside size. `viewer_note` is where a store says its models are simplified. A saved or
+removed model drops the product's page from the edge (`EDGE_PURGE_URLS`): the page names a file that is gone, and no
+product row changed to say so. A library kept under `static/**/vendor/` is left out of the Tailwind build, whose scan
+read minified words as classes. The app shipped as an empty shell until then. Guarded by `media_3d/tests/test_models.py`.
 
 **Convention — a product is sold only where its rule allows, through one seam (v0.205.0).** Public
 domain is decided country by country, so a book that is free in the US may be protected in the EU.

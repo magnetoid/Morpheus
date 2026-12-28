@@ -1394,7 +1394,8 @@ class MorpheusEvents:
     # EDGE_PURGE_URLS — fire, kwargs: urls=list[str] (absolute paths, e.g.
     #   ['/products/x/', '/sitemap.xml']), reason=str. "These URLs just changed
     #   at the origin; drop them from the CDN." Fired by seo when a SeoMeta
-    #   override, a Redirect or a sitemap is written — the changes that alter a
+    #   override, a Redirect or a sitemap is written, and by media_3d when a
+    #   product's 3D model changes: the changes that alter a
     #   cached HTML response without touching the product/category rows the
     #   existing PRODUCT_UPDATED/CATEGORY_UPDATED purges cover. cloudflare
     #   subscribes. Fail-soft and fire-and-forget: a CDN that refuses a purge
