@@ -280,6 +280,12 @@
     .context-help:focus-within .context-help-tooltip,
     .context-help.is-open .context-help-tooltip { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); }
     .context-help-tooltip::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 5px solid transparent; border-top-color: var(--surface-2); }
+    /* On a phone it is a note above the page's foot: beside its icon it ran past the screen, and
+       even unseen it made the whole page wider than the phone. */
+    @media (max-width: 639px) {
+      .context-help .context-help-tooltip { position: fixed; inset: auto 1rem 5.5rem; width: auto; max-width: none; transform: none !important; }
+      .context-help-tooltip::after { display: none; }
+    }
   </style>
   <script>
     /* Click/tap toggles a context-help tooltip open (hover works via CSS).

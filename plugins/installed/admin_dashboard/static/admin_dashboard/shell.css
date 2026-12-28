@@ -92,14 +92,18 @@
     }
   }
   /* Everything is sized in rem, so the whole panel grows with this one line.
-     16px at the usual browser size: it was 17px for a week and the owner asked for
-     it a little smaller (2026-12-28). Nothing below goes under .72rem (11.5px). */
-  html { font-size: 100%; }
+     The type is a step under the usual 14px and the space between things 1.4
+     times what it was (the owner, 2026-12-28): `--air` is that space, read here and by
+     every padding, margin and gap of the Tailwind build (frontend/tailwind.config.js),
+     so one number opens or closes the whole panel. A control keeps its own inside.
+     Nothing goes under .72rem (11.5px). */
+  html { font-size: 100%; --air: 1.4; }
+  @media (max-width: 639px) { html { --air: 1.15; } }
   body {
     background: var(--bg);
     color: var(--text);
     font-family: 'Inter', 'InterVariable', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    font-size: .885rem;          /* 14px */
+    font-size: .83rem;          /* 13.3px */
     line-height: 1.5;
     font-feature-settings: 'cv11', 'ss01', 'tnum';   /* Inter tabular nums */
     -webkit-font-smoothing: antialiased;
@@ -108,12 +112,12 @@
   /* Modern type scale — explicit for headings so plugins don't drift */
   /* A page has one title and it reads as one: page titles are written
      `text-xl font-semibold` in every app, so the size is set past that class. */
-  h1, .h1, h1.text-xl { font-size: 1.5rem; line-height: 1.2; font-weight: 680; letter-spacing: -.024em; color: var(--text); }
-  h2, .h2 { font-size: 1.125rem; line-height: 1.3;  font-weight: 600; letter-spacing: -.01em; color: var(--text); }
+  h1, .h1, h1.text-xl { font-size: 1.41rem; line-height: 1.2; font-weight: 680; letter-spacing: -.024em; color: var(--text); }
+  h2, .h2 { font-size: 1.06rem; line-height: 1.3;  font-weight: 600; letter-spacing: -.01em; color: var(--text); }
   /* A card's heading, whatever small text class its template gave it. */
-  h2.font-semibold { font-size: 1rem; font-weight: 640; letter-spacing: -.012em; }
-  h3, .h3 { font-size: .95rem;   line-height: 1.35; font-weight: 600; color: var(--text); }
-  .meta, small, .text-meta { font-size: .8125rem; color: var(--text-muted); }
+  h2.font-semibold { font-size: .94rem; font-weight: 640; letter-spacing: -.012em; }
+  h3, .h3 { font-size: .89rem;   line-height: 1.35; font-weight: 600; color: var(--text); }
+  .meta, small, .text-meta { font-size: .76rem; color: var(--text-muted); }
   .card {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -121,9 +125,9 @@
     box-shadow: var(--shadow-card);
     transition: box-shadow var(--motion-fast) var(--ease-out);
   }
-  .card-padded { padding: .9rem 1.1rem; }
+  .card-padded { padding: calc(.9rem * var(--air)) calc(1.1rem * var(--air)); }
   .card-hoverable:hover { box-shadow: var(--shadow-card-hover); }
-  .btn { display:inline-flex; align-items:center; gap:.4rem; min-height:2.15rem; padding:.25rem .85rem; font-size:.86rem; font-weight:560; border-radius: var(--radius-sm); border:1px solid var(--border-strong); background:var(--surface); color:var(--text); transition:background var(--motion-fast), border-color var(--motion-fast), box-shadow var(--motion-fast), transform var(--motion-fast) var(--ease-out); cursor: pointer; }
+  .btn { display:inline-flex; align-items:center; gap:.4rem; min-height:2.15rem; padding:.25rem .85rem; font-size:.81rem; font-weight:560; border-radius: var(--radius-sm); border:1px solid var(--border-strong); background:var(--surface); color:var(--text); transition:background var(--motion-fast), border-color var(--motion-fast), box-shadow var(--motion-fast), transform var(--motion-fast) var(--ease-out); cursor: pointer; }
   .btn:hover { background: var(--surface-2); }
   /* A button label never breaks onto two lines ("Create order" did on a phone);
      on a phone, a row of buttons wraps instead, with no template edits. */
@@ -135,14 +139,14 @@
   /* (Press feedback lives in ONE rule further down: .btn:active scale(.97).) */
   /* The small size step. Was referenced by templates but never defined —
      also absorbs the ad-hoc `btn text-xs` hacks. */
-  .btn-sm { min-height: 1.8rem; padding: .2rem .6rem; font-size: .78rem; gap: .3rem; }
+  .btn-sm { min-height: 1.8rem; padding: .2rem .6rem; font-size: .76rem; gap: .3rem; }
   /* Templates also shrink buttons ad-hoc via Tailwind (`btn text-xs`,
      ~50 call sites). Give those combos the matching padding step so a small
      label never sits inside full-size padding — one visual size system. */
   .btn.text-xs { min-height: 1.8rem; padding: .2rem .6rem; gap: .3rem; }
   /* A button that is only an icon is as wide as it is tall. */
   .btn:is(.p-1, .p-1\.5) { min-width: 2.15rem; justify-content: center; }
-  .input-sm { height: 1.8rem; padding: 0 .5rem; font-size: .8125rem; }
+  .input-sm { height: 1.8rem; padding: 0 .5rem; font-size: .76rem; }
   /* Focus rings use the brand accent — visible against both light + dark
      bg, satisfies WCAG 2.2 AA on the new neutral palette. One rule covers
      every focusable control, incl. dropdown items, selects and summaries. */
@@ -214,14 +218,14 @@
      first row (measured: card top 219, row top 258, th top 267 — the header
      covering the row it labels). Only page-level sticky bars, whose scrollport
      is the window, take the topbar offset. */
-  table.morph-table th { text-align:left; font-size:.8rem; text-transform:none; letter-spacing:0; font-weight:560; color: var(--text-muted); padding:.5rem .85rem; background: var(--surface); border-bottom:1px solid var(--border); position: sticky; top: 0; z-index: 1; }
+  table.morph-table th { text-align:left; font-size:.76rem; text-transform:none; letter-spacing:0; font-weight:560; color: var(--text-muted); padding:calc(.5rem * var(--air)) calc(.85rem * var(--air)); background: var(--surface); border-bottom:1px solid var(--border); position: sticky; top: 0; z-index: 1; }
   table.morph-table th.num, table.morph-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
-  table.morph-table td { padding:.48rem .85rem; font-size:.885rem; border-bottom:1px solid var(--border); vertical-align: middle; transition: background var(--motion-fast) var(--ease-out); }
+  table.morph-table td { padding:calc(.48rem * var(--air)) calc(.85rem * var(--air)); font-size:.83rem; border-bottom:1px solid var(--border); vertical-align: middle; transition: background var(--motion-fast) var(--ease-out); }
   table.morph-table tbody tr:hover td { background: var(--surface-2); }
   table.morph-table tr:last-child td { border-bottom: none; }
   /* A table starts on the same line as its card's heading. */
-  table.morph-table :is(th, td):first-child { padding-left: 1.1rem; }
-  table.morph-table :is(th, td):last-child { padding-right: 1.1rem; }
+  table.morph-table :is(th, td):first-child { padding-left: calc(1.1rem * var(--air)); }
+  table.morph-table :is(th, td):last-child { padding-right: calc(1.1rem * var(--air)); }
   table.morph-table th.text-right { text-align: right; }
   table.morph-table .btn { min-height: 1.85rem; }
   table.morph-table .btn-ghost i[data-lucide] { font-size: 1.15rem; }
@@ -231,12 +235,12 @@
      icon + heading + sub-line + optional CTA. The default Tailwind
      muted-text class doesn't read well at the small size we want, so
      this gets its own scoped styling. */
-  .empty-state { text-align: center; padding: 3rem 1.5rem; max-width: 32rem; margin: 0 auto; }
-  .empty-state--compact { padding: 2rem 1.5rem; }
-  .empty-state .empty-icon { width: 3rem; height: 3rem; margin: 0 auto 1rem; display:flex; align-items:center; justify-content:center; border-radius: 999px; background: var(--brand-soft); color: var(--brand); }
-  .empty-state h3 { margin: 0 0 .35rem; font-size: 1rem; font-weight: 600; color: var(--text); }
-  .empty-state p  { margin: 0 0 1rem; font-size: .875rem; color: var(--text-muted); line-height: 1.5; }
-  .empty-state .actions { display:flex; gap:.5rem; justify-content:center; }
+  .empty-state { text-align: center; padding: calc(3rem * var(--air)) calc(1.5rem * var(--air)); max-width: 32rem; margin: 0 auto; }
+  .empty-state--compact { padding: calc(2rem * var(--air)) calc(1.5rem * var(--air)); }
+  .empty-state .empty-icon { width: 3rem; height: 3rem; margin: 0 auto calc(1rem * var(--air)); display:flex; align-items:center; justify-content:center; border-radius: 999px; background: var(--brand-soft); color: var(--brand); }
+  .empty-state h3 { margin: 0 0 calc(.35rem * var(--air)); font-size: .94rem; font-weight: 600; color: var(--text); }
+  .empty-state p  { margin: 0 0 calc(1rem * var(--air)); font-size: .82rem; color: var(--text-muted); line-height: 1.5; }
+  .empty-state .actions { display:flex; gap:calc(.5rem * var(--air)); justify-content:center; }
   /* Sidebar — Shopify-style: tight, subtle, with an arrow indicator
      for the active item and indented submenu links under each parent. */
   .sidebar { background: var(--sidebar-bg); }
@@ -248,13 +252,13 @@
      separator keeps its larger gap. */
   .sidebar-nav > .nav-link + .nav-link,
   .sidebar-nav > .nav-group + .nav-group,
-  .sidebar-nav > .nav-group + .nav-link { margin-top: 2px; }
+  .sidebar-nav > .nav-group + .nav-link { margin-top: calc(.2rem * var(--air)); }
   #sidebar .sidebar-nav { padding-inline: .7rem; }
-  #sidebar > .h-12 { height: var(--dash-topbar-h); border-bottom-color: transparent; font-size: 1rem; }
+  #sidebar > .h-12 { height: var(--dash-topbar-h); border-bottom-color: transparent; font-size: .94rem; }
   .nav-link {
     display: flex; align-items: center; gap: .75rem;
     min-height: 2.2rem; padding: .25rem .7rem; border-radius: 8px;
-    color: var(--text); font-size: .885rem; font-weight: 520;
+    color: var(--text); font-size: .83rem; font-weight: 520;
     line-height: 1.25; position: relative;
   }
   .sidebar-nav .nav-link > i[data-lucide] { font-size: 1.05rem; }
@@ -291,14 +295,14 @@
      the row's .75rem padding plus half its icon), and the current page
      is marked on that line. */
   .nav-children {
-    display: none; margin: 2px 0 8px 1.3rem; padding-left: .5rem;
+    display: none; margin: calc(.2rem * var(--air)) 0 calc(.5rem * var(--air)) 1.3rem; padding-left: .5rem;
     border-left: 1px solid var(--border-strong);
   }
   .nav-group.is-open > .nav-children { display: block; }
   .nav-sublink {
     display: flex; align-items: center; gap: .4rem; position: relative;
-    padding: .3rem .6rem; border-radius: var(--radius-sm);
-    color: var(--text-muted); font-size: .84rem; font-weight: 500; line-height: 1.25;
+    padding: calc(.3rem * var(--air)) .6rem; border-radius: var(--radius-sm);
+    color: var(--text-muted); font-size: .79rem; font-weight: 500; line-height: 1.25;
   }
   .nav-sublink + .nav-sublink { margin-top: 1px; }
   .nav-sublink > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -332,11 +336,11 @@
      screen. Fifty apps' rows did not, and on a phone the buttons crushed the
      heading into a column one word wide. */
   @media (max-width: 767px) {
-    #main-content .justify-between:has(> h1, > div > h1) { flex-wrap: wrap; row-gap: .75rem; }
+    #main-content .justify-between:has(> h1, > div > h1) { flex-wrap: wrap; row-gap: calc(.75rem * var(--air)); }
   }
   .sidebar-nav { transition: transform .25s ease, opacity .15s ease; }
   .sidebar-nav.slide-out-left { transform: translateX(-12px); opacity: 0; pointer-events: none; }
-  .input { width:100%; height:2.15rem; padding:0 .7rem; font-size:.875rem; border-radius: var(--radius-sm); border:1px solid var(--border-strong); background: var(--surface); color: var(--text); transition: border-color var(--motion-fast), box-shadow var(--motion-fast); }
+  .input { width:100%; height:2.15rem; padding:0 .7rem; font-size:.82rem; border-radius: var(--radius-sm); border:1px solid var(--border-strong); background: var(--surface); color: var(--text); transition: border-color var(--motion-fast), box-shadow var(--motion-fast); }
   /* One focus language everywhere: inputs get the same brand ring as the
      global :focus-visible rule (the old gray 2px ring was a second, weaker
      focus system — low contrast in dark mode). */
@@ -374,12 +378,12 @@
      browser's rule that hides a closed popover. */
   .dropdown-menu[popover]:not(:popover-open) { display: none !important; }
   /* The account menu: wide enough that no entry wraps. */
-  #user-menu-panel { min-width: 15rem; padding: .35rem; border-radius: 8px; }
+  #user-menu-panel { min-width: 15rem; padding: calc(.35rem * var(--air)); border-radius: 8px; }
   #user-menu-panel .nav-link { white-space: nowrap; }
   .dropdown-item, button.dropdown-item, a.dropdown-item {
-    display: flex; align-items: center; gap: .55rem;
+    display: flex; align-items: center; gap: calc(.55rem * var(--air));
     width: 100%; text-align: left;
-    padding: .45rem .65rem; font-size: .85rem; font-weight: 500;
+    padding: calc(.45rem * var(--air)) calc(.65rem * var(--air)); font-size: .80rem; font-weight: 500;
     color: var(--text); background: transparent; border: none; border-radius: var(--radius-sm);
     cursor: pointer;
   }
@@ -479,7 +483,7 @@
       justify-content: center; gap: 0; padding-left: 0; padding-right: 0; font-size: 0;
     }
     body.sidebar-collapsed #sidebar .nav-link > i,
-    body.sidebar-collapsed #sidebar .nav-link > svg { font-size: 1rem; }
+    body.sidebar-collapsed #sidebar .nav-link > svg { font-size: .94rem; }
     body.sidebar-collapsed #sidebar .nav-link .pill,
     body.sidebar-collapsed #sidebar .h-12 a span { display: none; }
     body.sidebar-collapsed #sidebar .nav-children,
@@ -535,9 +539,9 @@
   .morph-modal::backdrop { background: rgba(14,14,14,.4); backdrop-filter: blur(2px); }
   .morph-modal__head {
     display: flex; justify-content: space-between; align-items: center;
-    padding: .9rem 1.2rem; border-bottom: 1px solid var(--border);
+    padding: calc(.9rem * var(--air)) calc(1.2rem * var(--air)); border-bottom: 1px solid var(--border);
   }
-  .morph-modal__body { padding: 1.1rem 1.2rem; margin: 0; }
+  .morph-modal__body { padding: calc(1.1rem * var(--air)) calc(1.2rem * var(--air)); margin: 0; }
   /* Morph.modal (modal.js): a form page over the page it was opened from, as large as
      its form needs (modal.js sets data-size), with that page in sight around it. */
   .morph-modal--form {
@@ -547,39 +551,39 @@
   .morph-modal--form[data-size=medium] { max-width: 66rem; }
   .morph-modal--form[data-size=small] { max-width: 44rem; }
   .morph-modal--form[open] { display: flex; flex-direction: column; }
-  .morph-modal--form > .morph-modal__head { flex: none; gap: 1rem; padding: .6rem 1.2rem; }
+  .morph-modal--form > .morph-modal__head { flex: none; gap: calc(1rem * var(--air)); padding: calc(.6rem * var(--air)) calc(1.2rem * var(--air)); }
   .morph-modal--form > .morph-modal__head h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .morph-modal__tools { display: flex; align-items: center; gap: .25rem; flex: none; }
   .morph-modal__tools[hidden], .morph-modal__outline[hidden] { display: none; }
   .morph-modal__place { font-size: .75rem; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .morph-modal__main { flex: 1; min-height: 0; display: flex; background: var(--bg); transition: opacity var(--motion-fast); }
   .is-loading > .morph-modal__main { opacity: .45; pointer-events: none; }
-  .morph-modal__slot { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.5rem; scroll-padding-top: 1.25rem; }
+  .morph-modal__slot { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: calc(1.5rem * var(--air)); scroll-padding-top: 1.25rem; }
   .morph-modal__page { max-width: 64rem; margin-inline: auto; }
   .morph-modal__page:has(.morph-modal__cols), .morph-modal__page:has(table) { max-width: 96rem; }
   .morph-modal__page > .mx-auto { max-width: none !important; padding: 0; }
-  .morph-modal__cols { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .morph-modal__cols { display: grid; gap: calc(1rem * var(--air)); grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .morph-modal__slot select[multiple] { min-height: 10rem; }
   /* Messages clear of the head's and the foot's buttons. */
   .morph-modal--form > #morph-toast-container { top: auto; bottom: 4.5rem; }
   .morph-modal__outline {
-    flex: none; width: 13rem; overflow-y: auto; padding: 1.25rem .75rem;
+    flex: none; width: 13rem; overflow-y: auto; padding: calc(1.25rem * var(--air)) calc(.75rem * var(--air));
     border-right: 1px solid var(--border); background: var(--sidebar-bg);
     display: flex; flex-direction: column; gap: .125rem;
   }
-  .morph-modal__outline button { text-align: left; padding: .4rem .6rem; border-radius: var(--radius-sm); font-size: .8125rem; color: var(--text-muted); }
+  .morph-modal__outline button { text-align: left; padding: calc(.4rem * var(--air)) calc(.6rem * var(--air)); border-radius: var(--radius-sm); font-size: .76rem; color: var(--text-muted); }
   .morph-modal__outline button:hover { background: var(--nav-hover-bg); color: var(--text); }
   .morph-modal__outline button.has-error { color: var(--danger); font-weight: 600; }
   .morph-modal__foot {
-    display: flex; justify-content: flex-end; gap: .5rem;
-    padding-top: 1rem; margin-top: .25rem; border-top: 1px dashed var(--border);
+    display: flex; justify-content: flex-end; gap: calc(.5rem * var(--air));
+    padding-top: calc(1rem * var(--air)); margin-top: .25rem; border-top: 1px dashed var(--border);
   }
   .morph-modal--form > .morph-modal__foot {
-    margin: 0; flex: none; display: flex; align-items: center; justify-content: flex-end; gap: .5rem;
-    padding: .7rem 1.2rem; border-top: 1px solid var(--border); background: var(--surface);
+    margin: 0; flex: none; display: flex; align-items: center; justify-content: flex-end; gap: calc(.5rem * var(--air));
+    padding: calc(.7rem * var(--air)) calc(1.2rem * var(--air)); border-top: 1px solid var(--border); background: var(--surface);
   }
-  .morph-modal__note { margin-right: auto; font-size: .8125rem; color: var(--warn); }
-  .morph-modal__after { display: flex; align-items: center; gap: .4rem; font-size: .8125rem; color: var(--text-muted); white-space: nowrap; margin-right: .5rem; }
+  .morph-modal__note { margin-right: auto; font-size: .76rem; color: var(--warn); }
+  .morph-modal__after { display: flex; align-items: center; gap: calc(.4rem * var(--air)); font-size: .76rem; color: var(--text-muted); white-space: nowrap; margin-right: .5rem; }
   .morph-modal__after select { width: auto; padding-block: .3rem; }
   @media (max-width: 1100px) {
     .morph-modal__outline { display: none; }
@@ -587,10 +591,10 @@
   }
   @media (max-width: 767px) {
     .morph-modal--form { width: 100vw; max-width: none !important; height: 100dvh; max-height: none; border-radius: 0; margin: 0; }
-    .morph-modal__slot { padding: 1rem; }
+    .morph-modal__slot { padding: calc(1rem * var(--air)); }
     .morph-modal--form > .morph-modal__foot { flex-wrap: wrap; }
     .morph-modal__after { font-size: 0; margin: 0; }
-    .morph-modal__after select { font-size: .8125rem; }
+    .morph-modal__after select { font-size: .76rem; }
     .morph-modal__note:empty { display: none; }
     .morph-modal__note { flex-basis: 100%; }
     .morph-modal__tools [data-modal-actions], .morph-modal__tools [data-modal-page] { display: none; }
@@ -630,16 +634,16 @@
      table-header treatment.) */
   /* align-content: start keeps the value on the same line in every tile; a tile
      without a comparison line used to stretch and drop its number lower. */
-  .kpi { display: grid; gap: .35rem; align-content: start; }
+  .kpi { display: grid; gap: calc(.35rem * var(--air)); align-content: start; }
   .kpi__label {
-    font-size: .8125rem;
+    font-size: .76rem;
     font-weight: 500;
     letter-spacing: 0;
     text-transform: none;
     color: var(--text-muted);
   }
   .kpi__value {
-    font-size: 1.45rem;
+    font-size: 1.36rem;
     font-weight: 640;
     line-height: 1.1;
     color: var(--text);
@@ -647,7 +651,7 @@
   }
   .kpi__delta {
     display: inline-flex; align-items: center; gap: .25rem;
-    font-size: .78rem; font-weight: 500;
+    font-size: .76rem; font-weight: 500;
     font-variant-numeric: tabular-nums;
   }
   .kpi__delta--up   { color: var(--success); }
@@ -657,12 +661,12 @@
   /* Tremor Callout — inline alert / context banner. Four severity
      variants. The left-edge accent stripe is the visual signature. */
   .callout {
-    display: flex; gap: .65rem;
-    padding: .85rem 1rem;
+    display: flex; gap: calc(.65rem * var(--air));
+    padding: calc(.85rem * var(--air)) calc(1rem * var(--air));
     border-radius: var(--radius);
     border: 1px solid var(--border);
     background: var(--surface-2);
-    font-size: .875rem;
+    font-size: .82rem;
     line-height: 1.5;
     border-left-width: 3px;
   }
@@ -683,7 +687,7 @@
      opacity-tinted look without breaking existing .pill usage. */
   .badge-soft {
     display: inline-flex; align-items: center; gap: .3rem;
-    padding: .15rem .55rem;
+    padding: .15rem calc(.55rem * var(--air));
     border-radius: 6px;
     font-size: .72rem;
     font-weight: 500;
@@ -698,7 +702,7 @@
 
   /* A page's own filters (status, source): chips, the chosen one filled. They
      were underlined words, which is what the section's tabs above them are. */
-  .tab-list { display: flex; flex-wrap: wrap; gap: .15rem; margin-bottom: 1rem; }
+  .tab-list { display: flex; flex-wrap: wrap; gap: .15rem; margin-bottom: calc(1rem * var(--air)); }
   /* On a phone the chips stay on one row that scrolls and fades where it goes
      on; the spacer after the last chip is what the fade lands on at the end. */
   @media (max-width: 639px) {
@@ -713,7 +717,7 @@
   .tab {
     display: inline-flex; align-items: center; gap: .4rem; flex: none;
     min-height: 1.95rem; padding: 0 .7rem; border-radius: 8px;
-    font-size: .86rem; font-weight: 500; color: var(--text-muted);
+    font-size: .81rem; font-weight: 500; color: var(--text-muted);
     text-decoration: none; white-space: nowrap;
   }
   .tab:hover { color: var(--text); background: var(--nav-hover-bg); }
@@ -725,16 +729,16 @@
      section: words on a rule, the page you are on underlined in the accent.
      Tabs that do not fit go into a More menu (Morph.tabs, dashboard.js);
      without scripts the row scrolls sideways. */
-  .hub-tabs { margin: 0 0 1.1rem; }
+  .hub-tabs { margin: 0 0 calc(1.1rem * var(--air)); }
   /* The menu's first entry, the breadcrumb and the tabs share one line. */
-  .page-crumbs { min-height: 37px; margin: 0 0 .5rem; }
+  .page-crumbs { min-height: 37px; margin: 0 0 calc(.5rem * var(--air)); }
   @media (min-width: 1024px) { #nav-main, #nav-settings { padding-top: 22px; } }
   .hub-tabs__row, .hub-subtabs {
     display: flex; align-items: center; overflow-x: auto;
     scrollbar-width: none; -webkit-overflow-scrolling: touch;
   }
   .hub-tabs__row::-webkit-scrollbar, .hub-subtabs::-webkit-scrollbar { display: none; }
-  .hub-tabs__row { gap: 1.4rem; box-shadow: inset 0 -1px 0 var(--border); }
+  .hub-tabs__row { gap: calc(1.4rem * var(--air)); box-shadow: inset 0 -1px 0 var(--border); }
   .hub-tabs__row.is-fitted { overflow: hidden; }
   @media (max-width: 639px) {
     .hub-tabs__row:not(.is-fitted) {
@@ -744,9 +748,9 @@
     .hub-tabs__row:not(.is-fitted)::after { content: ''; flex: none; width: 34px; }
   }
   .hub-tab {
-    display: inline-flex; align-items: center; gap: .35rem; flex: none;
-    position: relative; padding: .3rem 0 .6rem; white-space: nowrap;
-    font-size: .89rem; font-weight: 500; color: var(--text-muted); text-decoration: none;
+    display: inline-flex; align-items: center; gap: calc(.35rem * var(--air)); flex: none;
+    position: relative; padding: .3rem 0 calc(.6rem * var(--air)); white-space: nowrap;
+    font-size: .84rem; font-weight: 500; color: var(--text-muted); text-decoration: none;
     background: none; cursor: pointer;
   }
   .hub-tab:hover { color: var(--text); }
@@ -759,18 +763,18 @@
   .hub-tabs__more { flex: none; }
   .hub-tabs__more[hidden] { display: none; }
   .hub-tabs__more .dropdown-menu .hub-tab {
-    display: flex; padding: .45rem .65rem; border-radius: var(--radius-sm);
-    font-size: .85rem; color: var(--text);
+    display: flex; padding: calc(.45rem * var(--air)) calc(.65rem * var(--air)); border-radius: var(--radius-sm);
+    font-size: .80rem; color: var(--text);
   }
   .hub-tabs__more .hub-tab::after { content: none; }
   .hub-tabs__more .dropdown-menu .hub-tab:hover { background: var(--surface-2); }
-  .hub-subtabs { gap: 1.1rem; margin-top: .7rem; }
+  .hub-subtabs { gap: calc(1.1rem * var(--air)); margin-top: calc(.7rem * var(--air)); }
   /* A section whose page is centred (Linda's chat) centres its tabs too. */
   .hub-tabs--centered .hub-tabs__row { justify-content: center; }
   .hub-tabs--centered .hub-subtabs { justify-content: center; }
   .hub-subtab {
-    display: inline-flex; align-items: center; gap: .35rem; flex: none; white-space: nowrap;
-    font-size: .82rem; color: var(--text-muted); text-decoration: none; padding: .15rem 0;
+    display: inline-flex; align-items: center; gap: calc(.35rem * var(--air)); flex: none; white-space: nowrap;
+    font-size: .77rem; color: var(--text-muted); text-decoration: none; padding: .15rem 0;
     border-bottom: 2px solid transparent;
   }
   .hub-subtab:hover { color: var(--text); }
@@ -779,37 +783,37 @@
   /* Cards (_cards.html) — apps' widgets on a section's landing page, all
      drawn alike: headline, caption, a few rows, a link to the app's page. */
   /* A page's head (_page_head.html): the title, one line, ONE main action. */
-  .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .75rem 1rem; }
-  .page-head__sub { font-size: .875rem; color: var(--text-muted); margin: .1rem 0 0; }
-  .page-head__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: calc(.75rem * var(--air)) calc(1rem * var(--air)); }
+  .page-head__sub { font-size: .82rem; color: var(--text-muted); margin: .1rem 0 0; }
+  .page-head__actions { display: flex; flex-wrap: wrap; align-items: center; gap: calc(.5rem * var(--air)); }
 
   /* Home: what waits beside how it is going. */
-  .home-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 1rem; align-items: stretch; }
+  .home-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: calc(1rem * var(--air)); align-items: stretch; }
   @media (max-width: 1100px) { .home-grid { grid-template-columns: minmax(0, 1fr); } }
-  .home-card__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .85rem 1.1rem .7rem; }
+  .home-card__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(.5rem * var(--air)) calc(1rem * var(--air)); padding: calc(.85rem * var(--air)) calc(1.1rem * var(--air)) calc(.7rem * var(--air)); }
   .home-card__head h2 { white-space: nowrap; }
-  .home-card__head .btn { min-height: 1.95rem; font-size: .84rem; }
+  .home-card__head .btn { min-height: 1.95rem; font-size: .79rem; }
   .home-today { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
   .home-today li + li { border-top: 1px solid var(--border); }
-  .home-today__row { display: grid; grid-template-columns: 2.1rem minmax(0, 1fr) auto; align-items: center; gap: .8rem; padding: .6rem 1.1rem; color: inherit; }
+  .home-today__row { display: grid; grid-template-columns: 2.1rem minmax(0, 1fr) auto; align-items: center; gap: calc(.8rem * var(--air)); padding: calc(.6rem * var(--air)) calc(1.1rem * var(--air)); color: inherit; }
   .home-today__row:hover { background: var(--surface-2); }
-  .home-today__count { font-size: 1.45rem; font-weight: 680; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .home-today__count { font-size: 1.36rem; font-weight: 680; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
   .home-today__count[data-tone=danger] { color: var(--danger); }
   .home-today__count[data-tone=info] { color: var(--text-muted); }
-  .home-today__label { display: block; font-size: .92rem; font-weight: 600; }
-  .home-today__hint { display: block; font-size: .8rem; color: var(--text-muted); margin-top: .05rem; }
+  .home-today__label { display: block; font-size: .86rem; font-weight: 600; }
+  .home-today__hint { display: block; font-size: .76rem; color: var(--text-muted); margin-top: .05rem; }
   .home-today__go { font-size: 1.15rem; color: var(--brand); transition: transform var(--motion-fast) var(--ease-out); }
   .home-today__row:hover .home-today__go { transform: translateX(2px); }
   .home-today__row .btn { min-height: 1.95rem; }
   .home-sales { display: flex; flex-direction: column; }
-  .home-sales__lead { padding: .1rem 1.1rem 0; }
-  .home-sales__figure { display: block; font-size: 2.05rem; font-weight: 680; letter-spacing: -.04em; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--text); }
-  .home-sales__delta { font-size: .84rem; color: var(--text-muted); }
+  .home-sales__lead { padding: .1rem calc(1.1rem * var(--air)) 0; }
+  .home-sales__figure { display: block; font-size: 1.93rem; font-weight: 680; letter-spacing: -.04em; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--text); }
+  .home-sales__delta { font-size: .79rem; color: var(--text-muted); }
   .home-sales__delta b { font-weight: 600; }
   .home-sales__delta b[data-trend=up] { color: var(--success); }
   .home-sales__delta b[data-trend=down] { color: var(--danger); }
-  .home-sales__none { margin: auto 0 0; padding: 1.4rem 1.1rem .5rem; font-size: .85rem; color: var(--text-muted); }
-  .home-bars { display: flex; align-items: flex-end; gap: 4px; height: 6.9rem; padding: .85rem 1.1rem 0; list-style: none; margin: auto 0 0; }
+  .home-sales__none { margin: auto 0 0; padding: calc(1.4rem * var(--air)) calc(1.1rem * var(--air)) calc(.5rem * var(--air)); font-size: .80rem; color: var(--text-muted); }
+  .home-bars { display: flex; align-items: flex-end; gap: 4px; height: 7.9rem; padding: calc(.85rem * var(--air)) calc(1.1rem * var(--air)) 0; list-style: none; margin: auto 0 0; }
   /* A bar's height is a share of the room above its label (the 1fr row); as a
      flex item it shrank, and every tall bar came out as tall as the tallest. One
      column as wide as the item: a label wider than its bar once widened the bar. */
@@ -826,19 +830,19 @@
   .home-bars li:hover i { opacity: 1; }
   .home-bars li:hover::after {
     content: attr(data-tip); position: absolute; bottom: calc(100% + .1rem); left: 50%; translate: -50% 0; z-index: 5;
-    padding: .25rem .5rem; border-radius: var(--radius-sm); background: var(--text); color: var(--bg);
-    font-size: .78rem; font-weight: 500; font-variant-numeric: tabular-nums; pointer-events: none;
+    padding: .25rem calc(.5rem * var(--air)); border-radius: var(--radius-sm); background: var(--text); color: var(--bg);
+    font-size: .76rem; font-weight: 500; font-variant-numeric: tabular-nums; pointer-events: none;
   }
   .home-bars li:nth-child(-n+3):hover::after { left: 0; translate: 0 0; }
   .home-bars li:nth-last-child(-n+3):hover::after { left: auto; right: 0; translate: 0 0; }
   /* Below: the newest orders beside what sold and who came. */
-  .home-side { display: grid; gap: 1rem; align-content: start; }
-  .home-list { list-style: none; margin: 0; padding: 0 0 .35rem; }
-  .home-list__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .1rem .7rem; padding: .4rem 1.1rem; color: inherit; }
+  .home-side { display: grid; gap: calc(1rem * var(--air)); align-content: start; }
+  .home-list { list-style: none; margin: 0; padding: 0 0 calc(.35rem * var(--air)); }
+  .home-list__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .1rem calc(.7rem * var(--air)); padding: calc(.4rem * var(--air)) calc(1.1rem * var(--air)); color: inherit; }
   a.home-list__row:hover { background: var(--surface-2); }
-  .home-list__name { font-size: .885rem; font-weight: 520; }
-  .home-list__value { font-size: .885rem; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
-  .home-list__note { display: block; font-size: .78rem; font-weight: 400; color: var(--text-muted); }
+  .home-list__name { font-size: .83rem; font-weight: 520; }
+  .home-list__value { font-size: .83rem; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  .home-list__note { display: block; font-size: .76rem; font-weight: 400; color: var(--text-muted); }
   .home-list__bar { grid-column: 1 / -1; height: 3px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
   .home-list__bar i { display: block; height: 100%; border-radius: 3px; background: var(--chart-bar); }
   .home-list .img-frame { width: 2rem; height: 2rem; }
@@ -846,55 +850,55 @@
      pushes the total and Ship out of the card. */
   table.home-orders { min-width: 0; }
   .home-orders td:first-child { width: 100%; max-width: 0; }
-  .home-order { display: block; font-size: .8rem; color: var(--text-muted); }
-  .home-sales__rest { display: flex; border-top: 1px solid var(--border); margin-top: .9rem; }
-  .home-sales__rest > * { flex: 1; min-width: 0; padding: .6rem .5rem .7rem 1.1rem; color: inherit; }
+  .home-order { display: block; font-size: .76rem; color: var(--text-muted); }
+  .home-sales__rest { display: flex; border-top: 1px solid var(--border); margin-top: calc(.9rem * var(--air)); }
+  .home-sales__rest > * { flex: 1; min-width: 0; padding: calc(.6rem * var(--air)) calc(.5rem * var(--air)) calc(.7rem * var(--air)) calc(1.1rem * var(--air)); color: inherit; }
   .home-sales__rest > * + * { border-left: 1px solid var(--border); }
   .home-sales__rest > a:hover { background: var(--surface-2); }
-  .home-sales__rest b { display: block; font-size: 1.08rem; font-weight: 660; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
-  .home-sales__rest span { font-size: .8rem; color: var(--text-muted); }
+  .home-sales__rest b { display: block; font-size: 1.01rem; font-weight: 660; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+  .home-sales__rest span { font-size: .76rem; color: var(--text-muted); }
   @media (max-width: 639px) {
-    .home-card__head { padding: .9rem 1rem .7rem; }
-    .home-today__row { grid-template-columns: 2.5rem minmax(0, 1fr) auto; gap: .8rem; padding: .85rem 1rem; }
-    .home-sales__lead, .home-bars { padding-left: 1rem; padding-right: 1rem; }
-    .home-sales__rest > * { padding-left: .8rem; }
+    .home-card__head { padding: calc(.9rem * var(--air)) calc(1rem * var(--air)) calc(.7rem * var(--air)); }
+    .home-today__row { grid-template-columns: 2.5rem minmax(0, 1fr) auto; gap: calc(.8rem * var(--air)); padding: calc(.85rem * var(--air)) calc(1rem * var(--air)); }
+    .home-sales__lead, .home-bars { padding-left: calc(1rem * var(--air)); padding-right: calc(1rem * var(--air)); }
+    .home-sales__rest > * { padding-left: calc(.8rem * var(--air)); }
   }
 
   /* A list's own tools on the list itself: its filter chips, then search, columns
      and order (products.html, orders.html, customers.html). */
-  .list-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; padding: .55rem .8rem; border-bottom: 1px solid var(--border); }
+  .list-bar { display: flex; flex-wrap: wrap; align-items: center; gap: calc(.55rem * var(--air)); padding: calc(.55rem * var(--air)) calc(.8rem * var(--air)); border-bottom: 1px solid var(--border); }
   .list-bar .tab-list { margin: 0; flex: 0 1 auto; min-width: 0; max-width: 100%; }
-  .list-bar__tools { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; flex: 1 1 15rem; margin: 0; }
+  .list-bar__tools { display: flex; align-items: center; justify-content: flex-end; gap: calc(.5rem * var(--air)); flex: 1 1 15rem; margin: 0; }
   .list-bar__search { flex: 1 1 auto; min-width: 0; max-width: 20rem; }
   @media (max-width: 639px) {
     .list-bar__tools { flex-basis: 100%; flex-wrap: wrap; justify-content: flex-start; }
     .list-bar__search { max-width: none; flex-basis: 100%; }
     /* The top bar's five controls fit a phone: tighter, and none of them squeezed. */
-    header.sticky { gap: .25rem; padding-inline: .6rem; }
-    header.sticky .btn { padding-inline: .45rem; flex: none; }
+    header.sticky { gap: .25rem; padding-inline: calc(.6rem * var(--air)); }
+    header.sticky .btn { padding-inline: calc(.45rem * var(--air)); flex: none; }
     header.sticky img { flex: none; }
-    .list-bar .tab { padding: 0 .6rem; }
+    .list-bar .tab { padding: 0 calc(.6rem * var(--air)); }
     /* A list drawn as stacked rows on a phone (.list-stack): the name, with the
        amount and status beside it and the row's menu; a ticked optional column
        (data-col) goes on a line of its own. Bulk selection is a desktop tool. */
     table.list-stack { min-width: 0; width: 100%; }
     .list-stack thead, .list-stack .list-stack__pick, .list-stack [data-row-edit] { display: none; }
-    .list-stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto 3rem; align-items: center; padding: .35rem 0; border-bottom: 1px solid var(--border); }
+    .list-stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto 3rem; align-items: center; padding: calc(.35rem * var(--air)) 0; border-bottom: 1px solid var(--border); }
     .list-stack tr:last-child { border-bottom: 0; }
-    table.list-stack td { border: 0; padding: .3rem 1rem; }
+    table.list-stack td { border: 0; padding: .3rem calc(1rem * var(--air)); }
     table.list-stack td.list-stack__main { grid-column: 1; grid-row: 1 / 3; }
     table.list-stack td.list-stack__amount { grid-column: 2; grid-row: 1; align-self: end; }
     table.list-stack td.list-stack__status { grid-column: 2; grid-row: 2; align-self: start; text-align: right; }
     table.list-stack td:last-child { grid-column: 3; grid-row: 1 / 3; padding: 0; width: auto !important; }
-    table.list-stack td[data-col] { grid-column: 1 / -1; padding-top: 0; font-size: .85rem; }
+    table.list-stack td[data-col] { grid-column: 1 / -1; padding-top: 0; font-size: .80rem; }
     .home-orders tr { grid-template-columns: minmax(0, 1fr) auto auto; }
     table.home-orders td:first-child { width: auto; max-width: none; }
-    table.home-orders td:last-child:not(:empty) { padding-right: 1rem; }
+    table.home-orders td:last-child:not(:empty) { padding-right: calc(1rem * var(--air)); }
   }
   /* Other apps' numbers above a list, one linked line each (_cards.html, compact). */
-  .dash-notes { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .dash-notes { display: flex; flex-wrap: wrap; gap: calc(.5rem * var(--air)); }
   .dash-notes:empty { display: none; }
-  .dash-note { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.05rem; padding: .25rem .75rem; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: .86rem; color: var(--text); }
+  .dash-note { display: inline-flex; align-items: center; gap: calc(.5rem * var(--air)); min-height: 2.05rem; padding: .25rem calc(.75rem * var(--air)); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: .81rem; color: var(--text); }
   a.dash-note:hover { background: var(--surface-2); }
   .dash-note > i { color: var(--text-muted); }
   .dash-note b { font-weight: 660; font-variant-numeric: tabular-nums; }
@@ -903,23 +907,23 @@
   .dash-note b[data-tone=ok] { color: var(--success); }
   .dash-note__cta { color: var(--brand); font-weight: 600; white-space: nowrap; }
 
-  .dash-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .75rem; margin-bottom: 1.25rem; }
-  .dash-card { padding: .9rem 1rem; display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
-  .dash-card__head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-  .dash-card__title { display: inline-flex; align-items: center; gap: .4rem; font-size: .8rem; font-weight: 600; color: var(--text-muted); min-width: 0; }
+  .dash-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: calc(.75rem * var(--air)); margin-bottom: calc(1.25rem * var(--air)); }
+  .dash-card { padding: calc(.9rem * var(--air)) calc(1rem * var(--air)); display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+  .dash-card__head { display: flex; align-items: center; justify-content: space-between; gap: calc(.5rem * var(--air)); }
+  .dash-card__title { display: inline-flex; align-items: center; gap: calc(.4rem * var(--air)); font-size: .76rem; font-weight: 600; color: var(--text-muted); min-width: 0; }
   .dash-card__cta { font-size: .75rem; color: var(--brand); white-space: nowrap; }
   .dash-card__cta:hover { text-decoration: underline; }
-  .dash-card__value { font-size: 1.5rem; font-weight: 600; letter-spacing: -.01em; line-height: 1.15; margin: .2rem 0 0; font-variant-numeric: tabular-nums; }
+  .dash-card__value { font-size: 1.41rem; font-weight: 600; letter-spacing: -.01em; line-height: 1.15; margin: .2rem 0 0; font-variant-numeric: tabular-nums; }
   .dash-card__value--ok { color: var(--success); }
   .dash-card__value--warn { color: var(--warn); }
   .dash-card__value--danger { color: var(--danger); }
-  .dash-card__caption { font-size: .78rem; color: var(--text-muted); margin: 0; }
-  .dash-card__rows { list-style: none; margin: .35rem 0 0; padding: .4rem 0 0; border-top: 1px solid var(--border); display: grid; gap: .25rem; }
-  .dash-card__rows li { display: flex; justify-content: space-between; gap: .75rem; font-size: .78rem; }
+  .dash-card__caption { font-size: .76rem; color: var(--text-muted); margin: 0; }
+  .dash-card__rows { list-style: none; margin: calc(.35rem * var(--air)) 0 0; padding: calc(.4rem * var(--air)) 0 0; border-top: 1px solid var(--border); display: grid; gap: .25rem; }
+  .dash-card__rows li { display: flex; justify-content: space-between; gap: calc(.75rem * var(--air)); font-size: .76rem; }
   .dash-card__row-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dash-card__row-label a:hover { text-decoration: underline; }
   .dash-card__row-value { color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .dash-card__empty { font-size: .8rem; color: var(--text-muted); margin: .25rem 0 0; }
+  .dash-card__empty { font-size: .76rem; color: var(--text-muted); margin: .25rem 0 0; }
   .dash-card__empty--error { color: var(--danger); }
 
   /* ── Micro-animation polish (interaction only; entrances are handled by the

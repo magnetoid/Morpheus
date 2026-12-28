@@ -15,6 +15,14 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.251.0 — 2026-12-28
+
+**The dashboard has smaller type and more room between things**
+
+- Text across the dashboard is a little smaller, and the space between cards, rows, fields and buttons is about 40% larger. Labels never go below a readable size, and a form field on a phone keeps its 16px so the phone does not zoom in.
+- One number (`--air` in shell.css) now sets that space for the whole dashboard, the apps' own pages included, so it can be opened or closed in one place.
+- On a phone, a help bubble opens inside the screen. It made Settings → General scroll sideways.
+
 ## v0.250.1 — 2026-12-28
 
 **Product pages fit the phone they are on**

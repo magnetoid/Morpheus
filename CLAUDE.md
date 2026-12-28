@@ -299,9 +299,13 @@ the store's clock (`_shared._resolve_date_range`), never UTC's. Guarded by `admi
 
 **Convention — the dashboard has one look, and a page has one main action (v0.246.0).** The owner called the
 panel small and grey (2026-12-27) and chose the look from mock-ups, so its parts are decisions, not defaults:
-- Size comes from one line, `html { font-size: 100% }` in `shell.css`; everything else is rem, and nothing goes
-  under .72rem. It was 106.25% for a week, and the owner asked for it a little smaller (2026-12-28). Never size
-  shell text in px, except a field's 16px on a phone (iOS zooms below that).
+- Size and air come from one line, `html { font-size: 100%; --air: 1.4 }` in `shell.css`. Everything is rem and
+  nothing goes under .72rem. The owner asked twice for smaller type and then for more room between things
+  (2026-12-28, v0.251.0): body text is .83rem, and `--air` multiplies every padding, margin and gap, the shell's own
+  (`calc(1rem * var(--air))`) and every app's Tailwind class from step 2 up (`frontend/tailwind.config.js`, which also
+  sets the type steps). Steps under 2 hold a label to its field, and a control keeps its own inside. To open or close
+  the panel change `--air`, never a page. Never size shell text in px, except a field's 16px on a phone (iOS zooms
+  below that).
 - One accent. `--primary` (the main button) and `--brand` (focus, links, the chosen tab, progress) are the same
   plum; red, amber and green only mean a state. A new token pair goes into `test_look.py`'s `_PAIRS` with the
   contrast it needs (4.5 for text, 3 for a field's or button's edge), in both modes.
