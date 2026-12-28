@@ -54,7 +54,7 @@
                style="width:100%; height: 44px; padding: 0 1rem 0 2.6rem; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); font-family: var(--sans);">
       </div>
       {% if categories|length > 1 %}
-      <select name="category" aria-label="Filter by category" onchange="this.form.requestSubmit()" style="height: 44px; padding: 0 1rem; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); font-family: var(--sans); font-size: 0.9rem;">
+      <select name="category" aria-label="Filter by category" onchange="this.form.requestSubmit()" style="max-width: 100%; height: 44px; padding: 0 1rem; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); font-family: var(--sans); font-size: 0.9rem;">
         <option value="">All categories</option>
         {% for c in categories %}
         <option value="{{ c.slug }}" {% if c.slug == selected_category %}selected{% endif %}>{% if c.depth %}&nbsp;&nbsp;&nbsp;{% if c.depth > 1 %}&nbsp;&nbsp;&nbsp;{% endif %}{% endif %}{{ c.name }}</option>
@@ -71,7 +71,7 @@
         {% endfor %}
       </datalist>
       {% endif %}
-      <select name="sort" aria-label="Sort products" onchange="this.form.requestSubmit()" style="height: 44px; padding: 0 1rem; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); font-family: var(--sans); font-size: 0.9rem;">
+      <select name="sort" aria-label="Sort products" onchange="this.form.requestSubmit()" style="max-width: 100%; height: 44px; padding: 0 1rem; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); font-family: var(--sans); font-size: 0.9rem;">
         <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>Newest</option>
         <option value="price_asc" {% if selected_sort == 'price_asc' %}selected{% endif %}>Price ↑</option>
         <option value="price_desc" {% if selected_sort == 'price_desc' %}selected{% endif %}>Price ↓</option>
