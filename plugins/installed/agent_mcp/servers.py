@@ -85,6 +85,8 @@ ADMIN_REGISTRY_TOOLS = {
     'cms.save_menu',
     'cms.save_menu_item',
     'cms.remove_menu_item',
+    # What a product page shows beside its text: specifications, box, needs.
+    'metafields.set_product_list',
 }
 
 

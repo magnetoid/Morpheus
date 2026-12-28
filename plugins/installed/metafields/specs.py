@@ -24,6 +24,7 @@ CARD_SPECS = 2
 MAX_KEY_SPECS = 6
 MAX_COMPARED = 4
 COMPARED_ROWS = 10
+MAX_ROWS = 40
 # How many products of the category are looked at to find the closest ones to compare.
 CANDIDATES = 24
 
@@ -102,6 +103,49 @@ def product_rows(product, namespace: str = NAMESPACE) -> list[dict]:
     except Exception:  # noqa: BLE001 — a product page never breaks on its specs
         logger.exception('specs: could not read them')
         return []
+
+
+class ListError(ValueError):
+    """A list as sent cannot be shown; the message says what to change."""
+
+
+def set_product_rows(product, namespace: str, rows) -> int:
+    """Make ``rows`` the whole list of a product, in this order: ``[(label, value), …]``,
+    or for ``box`` ``[value, …]``. The rows it had are replaced, so a list sent twice is
+    the same list. Returns how many it holds now."""
+    import re
+
+    from django.db import transaction
+
+    from plugins.installed.metafields.models import Metafield
+
+    if namespace not in PAGE_LISTS:
+        raise ListError(f'The lists are {", ".join(PAGE_LISTS)}.')
+    if len(rows) > MAX_ROWS:
+        raise ListError(f'A list holds at most {MAX_ROWS} rows.')
+    clean, keys = [], set()
+    for n, row in enumerate(rows, 1):
+        label, value = ('', row) if isinstance(row, str) else row
+        label, value = str(label or '').strip(), str(value or '').strip()
+        if not value:
+            raise ListError(f'Row {n} has no text.')
+        if not label and namespace != 'box':
+            raise ListError(f'Row {n} needs a label.')
+        if len(label) > 200:
+            raise ListError(f'The label of row {n} is longer than 200 characters.')
+        key = re.sub(r'\W+', '_', label.casefold()).strip('_')[:80] or f'row_{n}'
+        if key in keys:
+            raise ListError(f'"{label or value}" is in the list twice.')
+        keys.add(key)
+        clean.append((key, label, value))
+    with transaction.atomic():
+        _rows().filter(namespace=namespace, object_id=str(product.pk)).delete()
+        for key, label, value in clean:  # one at a time: the page shows them by age
+            row = Metafield.objects.set(product, namespace=namespace, key=key, value=value)
+            if label:
+                row.description = label
+                row.save(update_fields=['description'])
+    return len(clean)
 
 
 def product_specs(product) -> list[dict]:

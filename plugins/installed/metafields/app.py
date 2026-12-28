@@ -185,10 +185,16 @@ class MetafieldsPlugin(Plugin):
         from plugins.installed.metafields.agent_tools import (  # noqa: PLC0415
             metafields_delete_tool,
             metafields_list_for_tool,
+            metafields_set_product_list_tool,
             metafields_set_tool,
         )
 
-        return [metafields_list_for_tool, metafields_set_tool, metafields_delete_tool]
+        return [
+            metafields_list_for_tool,
+            metafields_set_tool,
+            metafields_delete_tool,
+            metafields_set_product_list_tool,
+        ]
 
     def contribute_dashboard_pages(self) -> list:
         return [

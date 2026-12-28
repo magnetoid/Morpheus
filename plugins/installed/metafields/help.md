@@ -17,4 +17,4 @@ This app lets you store extra pieces of information on a record that the store's
 
 ## Good to know
 
-A record's own edit page can only change a custom field that already exists on it; adding a brand new one, or deleting one, is done from the [Metafields](page:index) page, where you pick the exact record by its own ID number. Fields are grouped under a namespace — one you create yourself usually has none, while one an app creates for its own use usually carries that app's name. Linda can also look up and set custom fields on a record when asked to.
+A record's own edit page can only change a custom field that already exists on it; adding a brand new one, or deleting one, is done from the [Metafields](page:index) page, where you pick the exact record by its own ID number. Fields are grouped under a namespace — one you create yourself usually has none, while one an app creates for its own use usually carries that app's name. Linda can also look up and set custom fields on a record when asked to, and write a product's whole list of specifications in one go.
