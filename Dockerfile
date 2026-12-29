@@ -89,8 +89,8 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 # never ships an engine Linda cannot use. The report stays at
 # /opt/janus/morpheus-contract.json for Settings → AI → Janus.
 ARG LINDA_JANUS=1
-ARG JANUS_REF=dde8c83fe53da3a57ae4c69f28fdb337d674de8b
-ARG JANUS_KNOWN_GOOD=09a874196d3dc3892e3634469b624a8764254689
+ARG JANUS_REF=6685500a6007812a2f64da02c61f079464ac0e17
+ARG JANUS_KNOWN_GOOD=dde8c83fe53da3a57ae4c69f28fdb337d674de8b
 ARG JANUS_REPO=https://github.com/magnetoid/Janus-Agent.git
 COPY core/assistant/janus_contract.py /app/core/assistant/janus_contract.py
 RUN apt-get update \
