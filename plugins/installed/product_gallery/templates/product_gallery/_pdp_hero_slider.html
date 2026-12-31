@@ -4,8 +4,12 @@ PDP hero slider — Phase 1 of the product-slider spec
 
 Renders every product image (capped at 15) as a horizontal slider with
 arrows, thumbnail strip, and keyboard navigation. CSS scroll-snap
-provides the no-JS baseline; arrow/keyboard/dot behaviour is layered
-on with ~80 lines of inline JS.
+provides the no-JS baseline; arrow/keyboard/thumbnail behaviour is layered
+on with a little inline JS.
+
+The arrows stand beside the picture, never on it (owner, 2026-12-31): the hero
+is a grid of arrow, picture, arrow, and the thumbnails share the picture's
+column. A product with one picture has no arrows and keeps the whole width.
 
 Slot context:
   images — list of image dicts from the GraphQL PRODUCT_DETAIL_QUERY
@@ -32,6 +36,8 @@ Backward compatible with single-image / no-image products:
 <style>
   .pdp-hero {
     position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     width: 100%;
     margin: 0 auto;
     /* Keep the whole gallery inside one screen.
@@ -53,8 +59,18 @@ Backward compatible with single-image / no-image products:
        declaration would beat any theme :root override, which was the original
        (broken) escape hatch. */
     --pdp-hero-reserve: calc(var(--pdp-hero-offset, 158px) + 124px);
-    max-width: min(640px, calc((100svh - var(--pdp-hero-reserve)) / 1.5));
+    /* The arrows' room comes on top of the picture's, so where the column has it
+       to spare the picture stays as large as it was. A theme that sets its own
+       max-width adds `2 * var(--pdp-hero-arrow, 0px)` too. */
+    max-width: calc(min(640px, calc((100svh - var(--pdp-hero-reserve)) / 1.5)) + 2 * var(--pdp-hero-arrow, 0px));
   }
+  .pdp-hero--arrows {
+    --pdp-hero-arrow: 2.75rem;
+    grid-template-columns: var(--pdp-hero-arrow) minmax(0, 1fr) var(--pdp-hero-arrow);
+  }
+  .pdp-hero--arrows .pdp-hero__track,
+  .pdp-hero--arrows .pdp-hero__thumbs { grid-column: 2; }
+  .pdp-hero--arrows .pdp-hero__track { grid-row: 1; }
   .pdp-hero__track {
     display: grid;
     grid-auto-flow: column;
@@ -62,7 +78,6 @@ Backward compatible with single-image / no-image products:
     gap: 0;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
-    scroll-behavior: smooth;
     border-radius: 8px;
     background: var(--paper-2, #f4f1ea);
     outline: none;
@@ -124,33 +139,42 @@ Backward compatible with single-image / no-image products:
     font-size: 14px;
     pointer-events: none;
   }
+  /* As tall as the picture, so a click anywhere beside it counts; only the
+     chevron shows. */
   .pdp-hero__arrow {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    background: rgba(14,14,14,0.55);
-    color: #fff;
-    border: 0;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 999px;
-    font-size: 1.5rem;
-    line-height: 1;
-    cursor: pointer;
+    grid-row: 1;
     display: grid;
-    place-items: center;
-    transition: background 120ms ease, transform 120ms ease;
-    z-index: 2;
+    align-items: center;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    opacity: .55;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: opacity 140ms ease;
   }
-  .pdp-hero__arrow:hover  { background: rgba(14,14,14,0.8); transform: translateY(-50%) scale(1.05); }
-  .pdp-hero__arrow:focus  { outline: 2px solid #fff; outline-offset: 2px; }
-  .pdp-hero__arrow--prev  { left: -1.25rem; }
-  .pdp-hero__arrow--next  { right: -1.25rem; }
+  .pdp-hero__arrow svg { display: block; width: 1.125rem; height: 2.25rem; transition: transform 140ms ease; }
+  .pdp-hero__arrow--prev { grid-column: 1; justify-items: start; }
+  .pdp-hero__arrow--next { grid-column: 3; justify-items: end; }
+  .pdp-hero__arrow:hover, .pdp-hero__arrow:focus-visible { opacity: 1; }
+  .pdp-hero__arrow--prev:hover svg { transform: translateX(-3px); }
+  .pdp-hero__arrow--next:hover svg { transform: translateX(3px); }
+  .pdp-hero__arrow:focus-visible { outline: none; }
+  .pdp-hero__arrow:focus-visible svg { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 2px; }
   @media (max-width: 768px) {
-    .pdp-hero__arrow--prev { left: .5rem; }
-    .pdp-hero__arrow--next { right: .5rem; }
+    /* On a phone the arrows stand partly in the page's own margin (16px or more in
+       every theme), which leaves the picture the width. */
+    .pdp-hero--arrows { --pdp-hero-arrow: 1.5rem; }
+    .pdp-hero__arrow--prev { margin-left: -.75rem; }
+    .pdp-hero__arrow--next { margin-right: -.75rem; }
+    .pdp-hero__arrow svg { width: 1rem; height: 2rem; }
   }
-  .pdp-hero__arrow[aria-disabled="true"] { opacity: .35; pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .pdp-hero__arrow, .pdp-hero__arrow svg { transition: none; }
+  }
 
   .pdp-hero__thumbs {
     display: flex;
@@ -198,7 +222,7 @@ Backward compatible with single-image / no-image products:
   }
 </style>
 
-<div class="pdp-hero" data-pdp-hero
+<div class="pdp-hero{% if total_slides > 1 %} pdp-hero--arrows{% endif %}" data-pdp-hero
      aria-roledescription="carousel"
      aria-label="Images of {{ product.name|default:alt }}">
 
@@ -250,9 +274,9 @@ Backward compatible with single-image / no-image products:
 
   {% if total_slides > 1 %}
   <button type="button" class="pdp-hero__arrow pdp-hero__arrow--prev"
-          data-slider-prev aria-label="Previous slide">‹</button>
+          data-slider-prev aria-label="Previous slide"><svg viewBox="7 4 10 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
   <button type="button" class="pdp-hero__arrow pdp-hero__arrow--next"
-          data-slider-next aria-label="Next slide">›</button>
+          data-slider-next aria-label="Next slide"><svg viewBox="7 4 10 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
 
   <div class="pdp-hero__thumbs" role="tablist" aria-label="Choose slide">
     {% for img in slides %}
@@ -296,58 +320,84 @@ Backward compatible with single-image / no-image products:
 
 <script>
 (() => {
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
   document.querySelectorAll('[data-pdp-hero]').forEach((root) => {
     if (root.dataset._heroBound === '1') return;
     root.dataset._heroBound = '1';
 
     const track = root.querySelector('[data-slider-track]');
     const slides = track ? Array.from(track.children) : [];
-    const prev = root.querySelector('[data-slider-prev]');
-    const next = root.querySelector('[data-slider-next]');
+    if (slides.length <= 1) return;
     const thumbs = Array.from(root.querySelectorAll('[data-slider-thumb]'));
-    if (!track || slides.length <= 1) return;
+    const strip = thumbs[0] && thumbs[0].parentElement;
+    const place = (i) => slides[i].offsetLeft - slides[0].offsetLeft;
 
-    let current = 0;
+    let current = 0;      // the picture asked for; a scroll under way never changes it
+    let stepping = false; // the track is on its way there
+    let timer;
 
-    const slideTo = (i) => {
-      if (i < 0) i = 0;
-      if (i >= slides.length) i = slides.length - 1;
-      current = i;
-      // Scroll the track alone. Bringing the slide into view scrolled the page too
-      // whenever its top was off screen, and the arrow moved out from under the pointer.
-      track.scrollTo({ left: slides[i].offsetLeft - slides[0].offsetLeft, behavior: 'smooth' });
-      thumbs.forEach((t, idx) => t.setAttribute('aria-selected', String(idx === i)));
-      if (prev) prev.setAttribute('aria-disabled', String(i === 0));
-      if (next) next.setAttribute('aria-disabled', String(i === slides.length - 1));
-    };
+    const scroll = (el, left, smooth) =>
+      el.scrollTo({ left, behavior: smooth && !still.matches ? 'smooth' : 'instant' });
 
-    prev?.addEventListener('click', () => slideTo(current - 1));
-    next?.addEventListener('click', () => slideTo(current + 1));
-    thumbs.forEach((t, i) => t.addEventListener('click', () => slideTo(i)));
-
-    track.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowLeft')  { e.preventDefault(); slideTo(current - 1); }
-      if (e.key === 'ArrowRight') { e.preventDefault(); slideTo(current + 1); }
-      if (e.key === 'Home')       { e.preventDefault(); slideTo(0); }
-      if (e.key === 'End')        { e.preventDefault(); slideTo(slides.length - 1); }
+    // The pictures on either side are fetched before they are asked for.
+    const fetchBeside = () => [current - 1, current + 1].forEach((i) => {
+      const img = slides[(i + slides.length) % slides.length].querySelector('img[loading="lazy"]');
+      if (img) img.loading = 'eager';
     });
 
-    let scrollTimer;
-    track.addEventListener('scroll', () => {
-      clearTimeout(scrollTimer);
-      scrollTimer = setTimeout(() => {
-        const slideWidth = track.clientWidth;
-        const i = Math.round(track.scrollLeft / slideWidth);
-        if (i !== current && i >= 0 && i < slides.length) {
-          current = i;
-          thumbs.forEach((t, idx) => t.setAttribute('aria-selected', String(idx === i)));
-          if (prev) prev.setAttribute('aria-disabled', String(i === 0));
-          if (next) next.setAttribute('aria-disabled', String(i === slides.length - 1));
-        }
-      }, 80);
-    }, { passive: true });
+    const mark = (i) => {
+      current = i;
+      thumbs.forEach((t, n) => t.setAttribute('aria-selected', String(n === i)));
+      // Scroll the strip alone: bringing the thumbnail into view would scroll the page.
+      if (strip) scroll(strip, thumbs[i].offsetLeft - strip.offsetLeft - (strip.clientWidth - thumbs[i].offsetWidth) / 2, true);
+    };
 
-    slideTo(0);
+    // Every press moves the gallery: past the last picture comes the first one.
+    const go = (i) => {
+      i = (i + slides.length) % slides.length;
+      const beside = Math.abs(i - current) === 1;
+      mark(i);
+      fetchBeside();
+      stepping = true;
+      // The track alone, never the page: the arrow would move out from under the pointer.
+      scroll(track, place(i), beside);
+      wait();
+    };
+
+    // Once the track rests. A step the browser cut short (the page was laid out again, a
+    // swipe was still running down) is finished here, so no press is lost.
+    const rest = () => {
+      if (stepping) {
+        stepping = false;
+        if (Math.abs(track.scrollLeft - place(current)) > 1) scroll(track, place(current));
+        return;
+      }
+      const i = Math.min(slides.length - 1, Math.round(track.scrollLeft / track.clientWidth));
+      if (i !== current) { mark(i); fetchBeside(); }
+    };
+    const wait = () => { clearTimeout(timer); timer = setTimeout(rest, 120); };
+
+    root.querySelector('[data-slider-prev]').addEventListener('click', () => go(current - 1));
+    root.querySelector('[data-slider-next]').addEventListener('click', () => go(current + 1));
+    thumbs.forEach((t, i) => t.addEventListener('click', () => go(i)));
+    track.addEventListener('keydown', (e) => {
+      const to = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: slides.length - 1 }[e.key];
+      if (to !== undefined) { e.preventDefault(); go(to); }
+    });
+    track.addEventListener('scroll', wait, { passive: true });
+    // A finger on the picture takes over from a step still under way.
+    track.addEventListener('touchstart', () => { stepping = false; }, { passive: true });
+
+    // A window or a phone turned: the same picture stays in view.
+    let width = track.clientWidth;
+    new ResizeObserver(() => {
+      if (track.clientWidth === width) return;
+      width = track.clientWidth;
+      scroll(track, place(current));
+    }).observe(track);
+
+    if (document.readyState === 'complete') fetchBeside();
+    else addEventListener('load', fetchBeside, { once: true });
   });
 })();
 </script>

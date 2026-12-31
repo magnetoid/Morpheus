@@ -18,7 +18,7 @@ def description_sections(html, images=None) -> dict:
     ``about.intro`` and ``about.picture`` open the page; ``about.sections`` each hold a
     ``title``, their ``html``, a ``picture`` while there are any left, and ``questions``
     when the section is a list of questions (the first such one also has an ``anchor``).
-    The first picture is the gallery's own.
+    The first picture is the gallery's own; ``about.pictures`` are all the ones after it.
     The text was sanitised when it was saved.
     """
     found = split_sections(str(html or ''))
@@ -26,7 +26,8 @@ def description_sections(html, images=None) -> dict:
         (row for row in images or [] if isinstance(row, dict) and row.get('url')),
         key=lambda row: (row.get('sortOrder') or 0, not row.get('isPrimary')),
     )
-    pictures = iter(ordered[1:])
+    beside = ordered[1:]
+    pictures = iter(beside)
     sections = []
     for section in found['sections']:
         questions = [
@@ -50,4 +51,4 @@ def description_sections(html, images=None) -> dict:
     for section in sections:
         if not section['questions']:
             section['picture'] = next(pictures, None)
-    return {**out, 'sections': sections}
+    return {**out, 'sections': sections, 'pictures': beside}

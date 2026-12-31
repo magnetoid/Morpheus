@@ -15,6 +15,16 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.253.0 — 2026-12-31
+
+**Product photos: arrows beside the picture, and photos that take turns**
+
+- On every store that sells goods, the arrows of the product photo slider stand beside the picture instead of on it, without a circle. The picture is a little smaller where the column has no room to spare. The whole strip beside the picture can be clicked.
+- Every click on an arrow counts. The left arrow on the first photo and the right one on the last did nothing; now the photos go round. The next photo is fetched before it is asked for, and turning the phone keeps the photo you were on.
+- Hyper: the photos beside the text on a product page change every five seconds, each fading into the next. They wait while the mouse rests on one, have a pause button, and stand still for a visitor whose device asks for less movement.
+- Hyper: journal articles and the journal list are wider.
+- Linda now says the right size limit for a 3D model sent inside a message (1.8 MB); a larger file goes by its address.
+
 ## v0.252.0 — 2026-12-28
 
 **Products can be seen in 3D**

@@ -7,8 +7,9 @@ import binascii
 
 from morpheus.core import ToolError, ToolResult, tool
 
-#: The largest model a call may carry in itself (base64); a larger one comes by address.
-_MAX_INLINE_MB = 5
+#: The largest model a call may carry in itself; a larger one comes by address. base64 makes
+#: it a third longer, and Django refuses a request over DATA_UPLOAD_MAX_MEMORY_SIZE (2.5 MB).
+_MAX_INLINE_MB = 1.8
 
 
 @tool(
@@ -63,7 +64,10 @@ def products_3d_models_tool(*, slug: str = '', limit: int = 50) -> ToolResult:
             'sku': {'type': 'string'},
             'slug': {'type': 'string'},
             'url': {'type': 'string'},
-            'data_base64': {'type': 'string'},
+            'data_base64': {
+                'type': 'string',
+                'description': f'A file up to {_MAX_INLINE_MB} MB; a larger one by `url`.',
+            },
             'remove': {'type': 'boolean'},
         },
     },

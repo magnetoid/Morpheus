@@ -1388,8 +1388,10 @@ as a chamber's partner: the maker lists none, and an oxygen concentrator beside 
 never wider than the phone it is on: a grid column that holds a gallery or a rail is `minmax(0, 1fr)` (a bare `fr` is
 held open by its content, and every Supernatural product page was 1,640px wide on a phone until v0.250.1), a box that
 scrolls sideways is `position: relative` (a hidden `sr-only` word escapes it otherwise), and a select has a
-`max-width`. Guarded
-by `metafields/tests/test_product_page_lists.py`, `test_size_drawing.py`, `core/tests/test_html_sections.py`,
+`max-width`. The photo slider's arrows stand beside the picture, bare, never on it (owner, 2026-12-31): `.pdp-hero` is a
+grid of arrow, picture, arrow, and a theme that caps it adds `2 * var(--pdp-hero-arrow, 0px)`; every press moves, the ends
+join up. Hyper's photos beside the text take turns every 5 s in one frame that keeps its shape. Guarded
+by `product_gallery/tests/test_browser_arrows.py`, `metafields/tests/test_product_page_lists.py`, `test_size_drawing.py`, `core/tests/test_html_sections.py`,
 `themes/test_product_page_fits_a_phone.py` and `themes/test_hyper_theme.py`.
 
 **Convention — a product's 3D view costs its page nothing until it is opened (v0.252.0).** A product carries one `.glb`

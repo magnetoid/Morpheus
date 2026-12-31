@@ -175,6 +175,17 @@ class ToolTests(TestCase):
                 products_set_3d_model_tool.invoke(call)
         self.assertFalse(Asset3D.objects.exists())
 
+    def test_the_largest_inline_model_fits_a_request(self):
+        # It said 5 MB, and a request over 2.5 MB was refused before the tool ran.
+        from django.conf import settings
+
+        from plugins.installed.media_3d import agent_tools
+
+        call = len(base64.b64encode(b'x' * int(agent_tools._MAX_INLINE_MB * 1024 * 1024))) + 2048
+        self.assertLessEqual(call, settings.DATA_UPLOAD_MAX_MEMORY_SIZE)
+        said = products_set_3d_model_tool.schema['properties']['data_base64']['description']
+        self.assertIn(f'{agent_tools._MAX_INLINE_MB} MB', said)
+
     def test_a_file_by_address_stops_at_the_limit(self):
         item = product()
         answer = mock.MagicMock()

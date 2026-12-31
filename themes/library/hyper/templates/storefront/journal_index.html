@@ -3,7 +3,7 @@
 
 {% block content %}
 <section style="padding: 4rem 0 2rem;">
-  <div class="wrap" style="max-width: 720px;">
+  <div class="wrap" style="max-width: 860px;">
     <p class="eyebrow">From the journal</p>
     <h1 class="display display-xl" style="margin: 1.5rem 0 1rem;">
       Guides<span class="text-accent">.</span>
@@ -16,11 +16,11 @@
 </section>
 
 <section class="tight" style="padding-top: 1rem;">
-  <div class="wrap" style="max-width: 720px;">
+  <div class="wrap" style="max-width: 860px;">
     <div style="display: grid; gap: 2rem;">
       {% for entry in entries %}
       <article style="border-top: 1px solid var(--rule); padding-top: 1.25rem;">
-        {% if entry.image %}<a href="/journal/{{ entry.slug }}/" tabindex="-1" aria-hidden="true" style="display: block; margin-bottom: 1rem;">{% seo_responsive_image entry.image_path widths="400,800,1200" sizes="(min-width: 760px) 720px, 100vw" priority=forloop.first style="display: block; width: 100%; height: auto; max-height: 25rem; object-fit: cover;" %}</a>{% endif %}
+        {% if entry.image %}<a href="/journal/{{ entry.slug }}/" tabindex="-1" aria-hidden="true" style="display: block; margin-bottom: 1rem;">{% seo_responsive_image entry.image_path widths="400,800,1200" sizes="(min-width: 900px) 764px, 100vw" priority=forloop.first style="display: block; width: 100%; height: auto; max-height: 25rem; object-fit: cover;" %}</a>{% endif %}
         <p class="meta">{% if entry.published_at %}<time datetime="{{ entry.published_at|date:'c' }}">{{ entry.date_label }}</time>{% else %}{{ entry.date_label }}{% endif %}</p>
         <h2 style="font-family: var(--serif); font-size: 1.6rem; font-weight: 500; line-height: 1.2; margin: 0.6rem 0;">
           <a href="/journal/{{ entry.slug }}/">{{ entry.title }}</a>

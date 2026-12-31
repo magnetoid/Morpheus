@@ -317,6 +317,22 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
 .pdp-part .pdp-long-desc em { color: var(--ink2); }
 .pdp-part figure { margin: 0; background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
 .pdp-part figure img { width: 100%; height: auto; }
+/* Several photos take turns in one frame (the script below). The frame keeps its shape, so
+   nothing under it moves; each photo is shown whole, and what is left beside or above it is
+   the same photo, blurred. */
+.pdp-part .pdp-photos { position: relative; aspect-ratio: 1 / 1; }
+.pdp-photos > :is(picture, img) { position: absolute; inset: 0; display: block; background: #fff; transition: opacity 1.2s ease; }
+.pdp-photos > .is-coming { opacity: 0; }
+.pdp-photos > picture { overflow: hidden; }
+.pdp-photos > picture::before { content: ''; position: absolute; inset: -8rem; background: var(--photo, none) center / cover; filter: blur(4.5rem); }
+.pdp-photos > picture > img { position: relative; }
+.pdp-part .pdp-photos img { width: 100%; height: 100%; object-fit: contain; }
+.pdp-photos__hold { position: absolute; right: .25rem; bottom: .25rem; z-index: 1; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; background: none; color: #1b2430; opacity: .5; cursor: pointer; }
+.pdp-photos__hold[hidden] { display: none; }
+.pdp-photos__hold:hover, .pdp-photos__hold:focus-visible { opacity: 1; }
+.pdp-photos__hold svg { width: 1rem; height: 1rem; filter: drop-shadow(0 0 2px #fff); }
+.pdp-photos__hold [data-play], .pdp-photos__hold[aria-pressed="true"] [data-stop] { display: none; }
+.pdp-photos__hold[aria-pressed="true"] [data-play] { display: inline; }
 .pdp-part--open { padding-top: 4rem; }
 .pdp-part--open .pdp-long-desc { font-size: clamp(1.25rem, 1.9vw, 1.625rem); line-height: 1.45; letter-spacing: -.012em; text-wrap: pretty; }
 @media (min-width: 900px) {
@@ -598,7 +614,7 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
 <div class="pdp-part pdp-part--open{% if about.picture %} pdp-part--picture{% endif %}" id="about">
   <div class="wrap pdp-part__row">
     <div class="pdp-part__words"><div class="pdp-long-desc">{{ about.intro }}</div></div>
-    {% if about.picture %}<figure>{% seo_responsive_image about.picture.url alt=about.picture.altText widths="600,900,1200" sizes="(min-width: 900px) 45vw, 92vw" %}</figure>{% endif %}
+    {% if about.picture %}{% if about.pictures|length > 1 %}<figure class="pdp-photos" data-part-photos>{% else %}<figure>{% endif %}{% seo_responsive_image about.picture.url alt=about.picture.altText widths="600,900,1200" sizes="(min-width: 900px) 45vw, 92vw" %}</figure>{% endif %}
   </div>
 </div>
 {% elif product.description %}<div id="about"></div>{% endif %}
@@ -609,7 +625,7 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
 <div class="pdp-part{% if part.picture %} pdp-part--picture{% cycle ' pdp-part--turned' '' %}{% endif %}">
   <div class="wrap pdp-part__row">
     {% if part.picture %}<div class="pdp-part__words"><h2>{{ part.title }}</h2><div class="pdp-long-desc">{{ part.html }}</div></div>
-    <figure>{% seo_responsive_image part.picture.url alt=part.picture.altText widths="600,900,1200" sizes="(min-width: 900px) 45vw, 92vw" %}</figure>
+    {% if about.pictures|length > 1 %}<figure class="pdp-photos" data-part-photos>{% else %}<figure>{% endif %}{% seo_responsive_image part.picture.url alt=part.picture.altText widths="600,900,1200" sizes="(min-width: 900px) 45vw, 92vw" %}</figure>
     {% else %}<h2>{{ part.title }}</h2><div class="pdp-long-desc">{{ part.html }}</div>{% endif %}
   </div>
 </div>
@@ -643,9 +659,78 @@ form[action^="/cart/add/"] [data-pdp-cta] { flex: 1; height: 56px !important; fo
   </div>
 </div>
 {% endif %}
+{% if about.pictures|length > 1 %}
+{% comment %}Every photo once, inert: the script takes them from here, so a page carries each
+   section's own photo and fetches another only when its turn comes.{% endcomment %}
+<template data-part-pictures>{% for row in about.pictures %}{% seo_responsive_image row.url alt=row.altText widths="600,900,1200" sizes="(min-width: 900px) 45vw, 92vw" %}{% endfor %}</template>
+<template data-part-hold><button type="button" class="pdp-photos__hold" aria-pressed="false" aria-label="{% translate "Pause the pictures" %}"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path data-stop d="M4 2h3v12H4zM9 2h3v12H9z"/><path data-play d="M4 2l9 6-9 6z"/></svg></button></template>
+{% endif %}
 {% if last_reviewed %}<p class="wrap meta pdp-reviewed">{% translate "Last reviewed" %} <time datetime="{{ last_reviewed|date:'c' }}">{{ last_reviewed|date:"M j, Y" }}</time></p>{% endif %}
 </div>
 
+{% if about.pictures|length > 1 %}<script nonce="{{ csp_nonce }}">
+/* The photos beside the text take turns: every five seconds the next one fades in over the
+   last (owner, 2026-12-31). The nth frame starts at the nth photo and all frames keep one
+   count, caught up with just before a frame comes into view, so two on the screen never show
+   the same photo. It waits while no frame is in view, while a mouse rests on a photo and
+   after the pause button, and never starts for a visitor who asked for less motion. */
+(function () {
+  var frames = [].slice.call(document.querySelectorAll('[data-part-photos]'));
+  var photos = document.querySelector('[data-part-pictures]').content.children;
+  var hold = document.querySelector('[data-part-hold]').content.firstElementChild;
+  if (!window.IntersectionObserver || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var count = 0, held = false, over = false, buttons = [];
+  function fill(img) {
+    if (img.currentSrc) img.parentElement.style.setProperty('--photo', 'url("' + img.currentSrc + '")');
+  }
+  function turn(frame) {
+    var want = (frame.n + count) % photos.length;
+    if (frame.busy || frame.shown === want) return;
+    var last = frame.el.querySelector('picture, img');
+    var next = photos[want].cloneNode(true), img = next.matches('img') ? next : next.querySelector('img');
+    frame.busy = true;
+    img.loading = 'eager';
+    next.classList.add('is-coming');
+    last.after(next);
+    img.decode().then(function () {
+      fill(img);
+      next.getBoundingClientRect();
+      next.classList.remove('is-coming');
+      frame.shown = want;
+      setTimeout(function () { last.remove(); frame.busy = false; }, 1300);
+    }, function () { next.remove(); frame.busy = false; });
+  }
+  var seen = new IntersectionObserver(function (rows) {
+    rows.forEach(function (row) {
+      var frame = frames[row.target.dataset.partPhotos];
+      frame.seen = row.isIntersecting;
+      if (frame.seen) turn(frame);
+    });
+  }, { rootMargin: '400px 0px' });
+  frames = frames.map(function (el, n) {
+    var button = hold.cloneNode(true);
+    el.dataset.partPhotos = n;
+    el.append(button);
+    var img = el.querySelector('img');
+    if (img.complete) fill(img); else img.addEventListener('load', function () { fill(img); }, { once: true });
+    buttons.push(button);
+    button.addEventListener('click', function () {
+      held = !held;
+      buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(held)); });
+    });
+    el.addEventListener('pointerenter', function (e) { over = e.pointerType === 'mouse'; });
+    el.addEventListener('pointerleave', function () { over = false; });
+    seen.observe(el);
+    return { el: el, n: n, shown: n % photos.length, seen: false, busy: false };
+  });
+  setInterval(function () {
+    var shown = frames.filter(function (frame) { return frame.seen; });
+    if (held || over || document.hidden || !shown.length) return;
+    count += 1;
+    shown.forEach(turn);
+  }, 5000);
+})();
+</script>{% endif %}
 <script nonce="{{ csp_nonce }}">
 /* The page's own links: shown for the parts this product has, and marked as they are read. */
 (function () {

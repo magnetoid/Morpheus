@@ -230,6 +230,18 @@ class HyperPageTests(TestCase):
         # The bar that stays with the reader submits the page's own cart form.
         self.assertIn('id="pdp-cart"', html)
         self.assertIn('form="pdp-cart"', html[html.index('data-pdp-nav') :])
+        # The photos beside the text take turns: each frame shows its own, the page holds
+        # every one of them once, inert, and the change can be stopped.
+        self.assertEqual(page.count('<figure class="pdp-photos" data-part-photos>'), 2)
+        inert = page[page.index('<template data-part-pictures>') :]
+        inert = inert[: inert.index('</template>')]
+        self.assertEqual(re.findall(r'alt="(Photo \d)"', inert), ['Photo 1', 'Photo 2'])
+        self.assertIn('aria-label="Pause the pictures"', page)
+        ProductImage.objects.get(alt_text='Photo 2').delete()
+        page = self.client.get('/products/oxy-chamber/').content.decode()
+        self.assertIn('alt="Photo 1"', page)
+        self.assertNotIn('data-part-photos>', page)  # one photo has nothing to change with
+        self.assertNotIn('data-part-pictures', page)
 
     def test_a_chamber_page_points_at_the_accessories(self):
         Category.objects.create(name='Accessories', slug='accessories')

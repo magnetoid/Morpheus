@@ -6,12 +6,12 @@ a shopper had scrolled down a little, so the top of a tall portrait picture was
 off screen, each arrow click also scrolled the page (39 px in a 1024x768 window,
 more on a phone), the arrow moved out from under the pointer, and the next click
 missed it or landed on the picture. The step now scrolls the track alone.
+What a press does in a browser is in ``test_browser_arrows``.
 """
 
 from __future__ import annotations
 
 import pathlib
-import re
 
 from django.conf import settings
 from django.test import SimpleTestCase
@@ -36,4 +36,5 @@ class ArrowStepTests(SimpleTestCase):
         self.assertNotIn('scrollIntoView', self.script)
 
     def test_a_step_scrolls_the_track_to_the_slide(self):
-        self.assertRegex(self.script, re.compile(r'track\.scrollTo\(\{\s*left:'))
+        self.assertIn('scroll(track, place(i), beside)', self.script)
+        self.assertIn('el.scrollTo({ left, behavior:', self.script)
