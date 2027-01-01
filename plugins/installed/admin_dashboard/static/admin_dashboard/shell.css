@@ -563,7 +563,8 @@
   }
   .morph-modal--form[data-size=medium] { max-width: 66rem; }
   .morph-modal--form[data-size=small] { max-width: 44rem; }
-  .morph-modal--form[open] { display: flex; flex-direction: column; }
+  .morph-modal--form { flex-direction: column; }
+  .morph-modal--form[open] { display: flex; }
   .morph-modal--form > .morph-modal__head { flex: none; gap: calc(1rem * var(--air)); padding: calc(.6rem * var(--air)) calc(1.2rem * var(--air)); }
   .morph-modal--form > .morph-modal__head h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .morph-modal__tools { display: flex; align-items: center; gap: .25rem; flex: none; }

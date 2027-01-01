@@ -67,6 +67,11 @@
     btn.textContent = answer.text;
     delete btn.dataset.tone;
     if (Morph.roll) Morph.roll(btn, before);
+    const row = btn.closest('tr');
+    if (!row) return;
+    row.classList.remove('is-saved');
+    void row.offsetWidth;  // saved twice in a row: show it twice
+    row.classList.add('is-saved');
   }
 
   function offerUndo(btn, was) {

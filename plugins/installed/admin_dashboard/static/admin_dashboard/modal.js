@@ -400,7 +400,9 @@
     const toasts = document.getElementById('morph-toast-container');
     if (toasts && d.contains(toasts)) document.body.appendChild(toasts);
     if (d.open) d.close();
-    d.remove();
+    // Closed already; its picture fades for a moment (motion.css).
+    d.inert = true;
+    setTimeout(function () { d.remove(); }, 200);
     if (back && back.isConnected) back.focus({ preventScroll: true });
   }
 

@@ -135,7 +135,12 @@
         const selected = rows.filter(function (r) { return r.checked; }).length;
         bar.hidden = selected === 0;
         if (counter) {
-          counter.textContent = selected + ' ' + (selected === 1 ? entitySingular : entityPlural) + ' selected';
+          // Only the number turns; the words beside it stay still.
+          const number = document.createElement('span');
+          const before = parseInt(counter.textContent, 10) || 0;
+          number.textContent = String(selected);
+          counter.replaceChildren(number, ' ' + (selected === 1 ? entitySingular : entityPlural) + ' selected');
+          if (selected && before) Morph.roll(number, String(before));
         }
         actionButtons.forEach(function (b) { b.disabled = selected === 0; });
         if (all) {
@@ -342,6 +347,8 @@
   }
 
   // ── Toasts ────────────────────────────────────────────────────────────
+  const CHECK = '<svg class="morph-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+    + ' stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>';
   Morph._toastQueue = Morph._toastQueue || [];
   Morph.toast = function (message, level) {
     const entry = { message: String(message || ''), level: level || 'info' };
@@ -361,6 +368,7 @@
     close.className = 'morph-toast-close';
     close.setAttribute('aria-label', 'Dismiss');
     close.innerHTML = '&times;';
+    if (entry.level === 'success') el.insertAdjacentHTML('beforeend', CHECK);
     el.appendChild(text);
     el.appendChild(close);
     container.appendChild(el);
@@ -368,6 +376,7 @@
     void el.offsetWidth;
     el.classList.add('is-shown');
     function dismiss() {
+      el.style.marginBottom = -(el.offsetHeight + (parseFloat(getComputedStyle(container).rowGap) || 0)) + 'px';
       el.classList.remove('is-shown');
       setTimeout(function () { el.remove(); }, 220);
     }
@@ -808,6 +817,7 @@
     document.querySelectorAll('[data-roll], [data-quick]').forEach(function (el) {
       if (el._morphRoll) el._morphRoll();
     });
+    document.querySelectorAll('tr.is-saved').forEach(function (row) { row.classList.remove('is-saved'); });
   });
 
   // ── Bootstrap on DOMContentLoaded ─────────────────────────────────────
