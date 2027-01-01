@@ -253,6 +253,26 @@ class ContextOnceTests(SimpleTestCase):
         janus_sessions._remember_context(self.home, facts.replace('50', '60'))
         self.assertEqual(self._sent(facts), facts)
 
+    def test_pieces_of_one_document_are_each_told_once(self):
+        # They carry the same title, and share nothing else.
+        pieces = 'KNOWLEDGE:\n  • Returns: thirty days\n  • Returns: free above 50'
+        janus_sessions._remember_context(self.home, pieces)
+        self.assertEqual(self._sent(pieces), '')
+
+    def test_what_did_not_fit_is_not_noted_as_told(self):
+        facts = 'What you know:\n' + '\n'.join(
+            f'  • [store] fact_{i}: ' + str(i) * 4_900 for i in range(10)
+        )
+        first = self._sent(facts, 's2')
+        self.assertLessEqual(len(first), janus_sessions.CONTEXT_LIMIT)
+        self.assertEqual(first.count('  • '), 4)
+        self.assertTrue(first.endswith('3' * 4_900))  # whole, never cut
+        janus_sessions._save_session_meta(self.home, id='s2')
+        janus_sessions._remember_context(self.home, first)
+        second = self._sent(facts, 's2')
+        self.assertIn('fact_4:', second)
+        self.assertNotIn('fact_3:', second)
+
     def test_another_session_is_told_everything(self):
         self.assertEqual(self._sent(self.FACTS, 's2'), self.FACTS)
         self.assertEqual(self._sent(self.FACTS, ''), self.FACTS)
