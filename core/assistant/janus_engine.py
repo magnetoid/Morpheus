@@ -413,6 +413,8 @@ def iter_janus_turn(  # noqa: PLR0915 — one turn, in order
         # of this request's database connection (and so of the merchant's settings).
         toolsets = ','.join(turn_toolsets(conversation_key))
 
+        sent = ['']  # the context that went with the message, for _remember_context
+
         def spawner(links: list[Link]):
             """Start Janus on the first of ``links``, with the rest as its backups."""
             fallbacks, fallback_env = _fallback_wiring(links[1:])
@@ -429,8 +431,8 @@ def iter_janus_turn(  # noqa: PLR0915 — one turn, in order
             def argv_for(resume_id: str) -> list[str]:
                 # -Q: stdout is the answer only (no banner, query echo or screen escapes).
                 # -t: see TURN_TOOLSETS — never let the default toolset load.
-                shown = _context_to_send(conv_home, turn_context, resume_id)
-                text = _compose_message(message, shown, '' if resume_id else history)
+                sent[0] = _context_to_send(conv_home, turn_context, resume_id)
+                text = _compose_message(message, sent[0], '' if resume_id else history)
                 argv = [*cmd, 'chat', '-Q', '-q', text, '--source', 'linda']
                 argv += ['-t', toolsets, *provider_args]
                 return [*argv, '--resume', resume_id] if resume_id else argv
@@ -445,8 +447,8 @@ def iter_janus_turn(  # noqa: PLR0915 — one turn, in order
             payload = yield from _run_chain(
                 links, spawner, progress, tick_s=tick_s, deadline=started + timeout
             )
-            if payload.get('text') and turn_context:
-                _remember_context(conv_home, turn_context)
+            if payload.get('text') and sent[0]:
+                _remember_context(conv_home, sent[0])
         finally:
             if payload is not None and progress.last_call_tokens:
                 _save_session_meta(conv_home, context_tokens=progress.last_call_tokens)
@@ -574,7 +576,7 @@ def _compose_message(message: str, turn_context: str, history: str) -> str:
     """The -q message: context for this message, a recap when the session is new,
     then the merchant's words."""
     message = message[:10_000]
-    parts = [p for p in (turn_context.strip()[:20_000], history.strip()[:20_000]) if p]
+    parts = [p for p in (turn_context.strip(), history.strip()[:20_000]) if p]
     if not parts:
         return message
     return (
