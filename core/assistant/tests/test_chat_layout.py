@@ -95,7 +95,7 @@ class LindaChatLayoutTests(TestCase):
             html = self._html() + fh.read()
         rules = ' '.join(re.findall(r'#sidebar\s*\{([^}]*)\}', html))
         self.assertIn('position: sticky', rules)
-        self.assertRegex(rules, r'height:\s*100dvh')
+        self.assertRegex(rules, r'height:\s*calc\(100dvh - var\(--dash-topbar-h\)\)')
 
     def test_no_django_comment_leaks_into_the_page(self):
         """A multi-line ``{# … #}`` is not a comment and renders as literal text."""

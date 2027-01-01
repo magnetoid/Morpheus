@@ -10,7 +10,7 @@
     /* Height of the pinned top bar. Anything else that sticks inside the
        content area must offset by this or it slides underneath and is hidden —
        table headers and the per-page filter bars all key off it. */
-    --dash-topbar-h: 3.15rem;
+    --dash-topbar-h: 3.4rem;
     /* ── Colour tokens, light and dark in ONE declaration each (v0.106.0).
        light-dark() picks a value from the element's colour scheme, which
        `color-scheme` below sets: the OS preference by default, or the
@@ -18,32 +18,34 @@
        menu). Dark mode used to be a second and third copy of this list,
        and the copies drifted. It also tells the browser which mode is on,
        so checkboxes, selects, date pickers and scrollbars match.
-       In dark mode the page (--bg) sits one step behind the cards (--surface);
-       cards were once the page's own colour there. In light mode both are white
-       and a card is its border (v0.246.0). ── */
+       The page (--bg) sits a step behind the cards (--surface) in both modes: grey under
+       white, or near-black under grey (v0.254.0, the owner's choice from drawings). ── */
     color-scheme: light dark;
-    --bg:           light-dark(#ffffff, #131217);
-    --sidebar-bg:   light-dark(#f7f5f7, #0e0d11);
-    --surface:      light-dark(#ffffff, #1a191f);
-    --surface-2:    light-dark(#f7f5f7, #23212a);
-    --surface-3:    light-dark(#efecef, #2b2933);   /* zebra rows, raised hover states */
-    --border:       light-dark(#e2dde2, #34313c);
-    --border-strong:light-dark(#8f8791, #77717f);   /* 3:1 on cards: the edge of a button or a field */
-    --text:         light-dark(#1d1620, #f1eef3);
-    --text-muted:   light-dark(#5d5361, #b5aebb);
-    --text-subtle:  light-dark(#6d6371, #9a93a1);   /* 4.5:1 on cards in both modes */
-    /* One accent, plum (v0.246.0): the ONE main action on a page (--primary),
-       and focus, links, the chosen tab and progress (--brand). It keeps clear of
-       the red, amber and green below, which only ever mean a state. */
-    --primary:      light-dark(#642a6b, #cf9fd6);
-    --primary-fg:   light-dark(#ffffff, #240c28);
-    --accent:       light-dark(#4d1e53, #dfb9e4);
-    --brand:        light-dark(#642a6b, #d6abdc);
-    --brand-fg:     light-dark(#ffffff, #240c28);
-    --brand-soft:   light-dark(#f2e8f4, #33213a);
-    --chart-bar:    light-dark(#a77dae, #8a6592);   /* 3:1 on cards */
-    --nav-active-bg: light-dark(#ffffff, #2a2531);
-    --nav-hover-bg:  light-dark(#eee9ee, #1c1a21);
+    --bg:           light-dark(#f1f1f1, #111112);
+    --sidebar-bg:   light-dark(#ebebeb, #0b0b0c);
+    --surface:      light-dark(#ffffff, #1c1c1e);
+    --surface-2:    light-dark(#f7f7f7, #252527);
+    --surface-3:    light-dark(#ededed, #2e2e31);   /* zebra rows, raised hover states */
+    --border:       light-dark(#e3e3e3, #323235);
+    --border-strong:light-dark(#8a8a8a, #757579);   /* 3:1 on cards: the edge of a button or a field */
+    --text:         light-dark(#303030, #ececed);
+    --text-muted:   light-dark(#616161, #b1b1b5);
+    --text-subtle:  light-dark(#6b6b6b, #9a9a9e);   /* 4.5:1 on cards in both modes */
+    /* Near-black is the ONE main action on a page (--primary), and focus, the chosen tab and
+       progress (--brand). Blue is a link inside text (--accent) and a chart's bars. Both keep
+       clear of the red, amber and green below, which only ever mean a state. */
+    --primary:      light-dark(#303030, #ececed);
+    --primary-fg:   light-dark(#ffffff, #1a1a1a);
+    --accent:       light-dark(#005bd3, #82b5f7);
+    --brand:        light-dark(#303030, #ececed);
+    --brand-fg:     light-dark(#ffffff, #1a1a1a);
+    --brand-soft:   light-dark(#e8e8e8, #343437);
+    --primary-hover: light-dark(#1a1a1a, #ffffff);
+    --btn-edge:     light-dark(#cfcfcf, #4b4b4f);   /* a plain button; a field keeps --border-strong */
+    --topbar:       #1a1a1a;   /* the same in both modes */
+    --chart-bar:    light-dark(#2f87c9, #4a9ad6);   /* 3:1 on cards */
+    --nav-active-bg: light-dark(#ffffff, #262628);
+    --nav-hover-bg:  light-dark(#f4f4f4, #1b1b1d);
     /* Status colours: text on its own -bg reaches 4.5:1 in both modes
        (warn was 3.4:1 and success 4.5:1 on the light pills). */
     --success:      light-dark(#19693f, #4ade80);
@@ -62,7 +64,7 @@
     --radius:       12px;
     --radius-sm:    8px;
     --radius-lg:    14px;
-    --shadow-card:  none;   /* a card is its border (.card) */
+    --shadow-card:  0 1px 2px var(--shade);
     --shadow-card-hover: 0 6px 16px -6px var(--shade-strong);
     --shadow-pop:   0 14px 28px -10px var(--shade-strong), 0 3px 8px var(--shade);
     /* Off-canvas drawer: cast the shadow evenly toward the content (right),
@@ -127,7 +129,7 @@
   }
   .card-padded { padding: calc(.9rem * var(--air)) calc(1.1rem * var(--air)); }
   .card-hoverable:hover { box-shadow: var(--shadow-card-hover); }
-  .btn { display:inline-flex; align-items:center; gap:.4rem; min-height:2.15rem; padding:.25rem .85rem; font-size:.81rem; font-weight:560; border-radius: var(--radius-sm); border:1px solid var(--border-strong); background:var(--surface); color:var(--text); transition:background var(--motion-fast), border-color var(--motion-fast), box-shadow var(--motion-fast), transform var(--motion-fast) var(--ease-out); cursor: pointer; }
+  .btn { display:inline-flex; align-items:center; gap:.4rem; min-height:2.15rem; padding:.25rem .85rem; font-size:.81rem; font-weight:560; border-radius: var(--radius-sm); border:1px solid var(--btn-edge); background:var(--surface); color:var(--text); box-shadow: 0 1px 0 var(--ring-strong); transition:background var(--motion-fast), border-color var(--motion-fast), box-shadow var(--motion-fast), transform var(--motion-fast) var(--ease-out); cursor: pointer; }
   .btn:hover { background: var(--surface-2); }
   /* A button label never breaks onto two lines ("Create order" did on a phone);
      on a phone, a row of buttons wraps instead, with no template edits. */
@@ -154,16 +156,14 @@
     outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--brand);
   }
   .btn:disabled { opacity: .55; cursor: not-allowed; }
-  .btn-primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
-  .btn-primary:hover { background: var(--accent); }
+  .btn-primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 0 var(--shade-strong); }
+  .btn-primary:hover { background: var(--primary-hover); }
   .btn-brand { background: var(--brand); color: var(--brand-fg); border-color: var(--brand); }
   .btn-brand:hover { filter: brightness(1.08); }
-  .btn-ghost { background: transparent; border-color: transparent; }
+  .btn-ghost { background: transparent; border-color: transparent; box-shadow: none; }
   .btn-ghost:hover { background: var(--surface-2); }
-  /* Accent-outline secondary action (e.g. "Improve with AI"). Replaces
-     ad-hoc inline border/color styles on .btn. */
-  .btn-secondary { background: transparent; border-color: var(--accent); color: var(--accent); }
-  .btn-secondary:hover { background: var(--accent); border-color: var(--accent); color: var(--primary-fg); }
+  /* A secondary action is a plain .btn; the name stays because some forty templates write it. */
+  .btn-secondary { color: var(--text); }
   .btn-danger { background: var(--surface); color: var(--danger); border-color: var(--border); }
   .btn-danger:hover { background: var(--danger-bg); border-color: var(--danger); }
   /* Semantic text colors — used in form errors, hint text, etc. */
@@ -173,17 +173,17 @@
   .text-info    { color: var(--info); }
   .field-error  { color: var(--danger); font-size: .75rem; margin-top: .25rem; }
   .form-error-banner { border-color: var(--danger); color: var(--danger); }
-  .pill { display:inline-flex; align-items:center; padding:.16rem .6rem; border:1px solid transparent; border-radius:9999px; font-size:.76rem; font-weight:600; line-height:1.4; transition: background var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out), filter var(--motion-fast) var(--ease-out); }
+  .pill { display:inline-flex; align-items:center; padding:.14rem .5rem; border:1px solid transparent; border-radius: var(--radius-sm); font-size:.76rem; font-weight:600; line-height:1.4; transition: background var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out), filter var(--motion-fast) var(--ease-out); }
   a.pill:hover, button.pill:hover { filter: brightness(.95); }
   :root[data-theme="dark"] a.pill:hover, :root[data-theme="dark"] button.pill:hover { filter: brightness(1.15); }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(a, button).pill:hover { filter: brightness(1.15); } }
   .pill-xs { font-size: .72rem; padding: .05rem .42rem; }
   /* The thin edge keeps a pill a pill in dark mode, where its fill nearly
      matches the row. */
-  .pill-success { background: var(--success-bg); color: var(--success); border-color: color-mix(in srgb, var(--success) 30%, transparent); }
-  .pill-warn    { background: var(--warn-bg); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 30%, transparent); }
-  .pill-danger  { background: var(--danger-bg); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, transparent); }
-  .pill-info    { background: var(--info-bg); color: var(--info); border-color: color-mix(in srgb, var(--info) 30%, transparent); }
+  .pill-success { background: var(--success-bg); color: var(--success); border-color: light-dark(transparent, color-mix(in srgb, var(--success) 30%, transparent)); }
+  .pill-warn    { background: var(--warn-bg); color: var(--warn); border-color: light-dark(transparent, color-mix(in srgb, var(--warn) 30%, transparent)); }
+  .pill-danger  { background: var(--danger-bg); color: var(--danger); border-color: light-dark(transparent, color-mix(in srgb, var(--danger) 30%, transparent)); }
+  .pill-info    { background: var(--info-bg); color: var(--info); border-color: light-dark(transparent, color-mix(in srgb, var(--info) 30%, transparent)); }
   .pill-neutral { background: var(--surface-2); color: var(--text-muted); border:1px solid var(--border); }
   /* Mobile: tables sit inside `card overflow-hidden` wrappers across ~130
      dashboard templates, which CLIPPED overflowing columns with no scroll.
@@ -218,7 +218,7 @@
      first row (measured: card top 219, row top 258, th top 267 — the header
      covering the row it labels). Only page-level sticky bars, whose scrollport
      is the window, take the topbar offset. */
-  table.morph-table th { text-align:left; font-size:.76rem; text-transform:none; letter-spacing:0; font-weight:560; color: var(--text-muted); padding:calc(.5rem * var(--air)) calc(.85rem * var(--air)); background: var(--surface); border-bottom:1px solid var(--border); position: sticky; top: 0; z-index: 1; }
+  table.morph-table th { text-align:left; font-size:.76rem; text-transform:none; letter-spacing:0; font-weight:560; color: var(--text-muted); padding:calc(.5rem * var(--air)) calc(.85rem * var(--air)); background: var(--surface-2); border-bottom:1px solid var(--border); position: sticky; top: 0; z-index: 1; }
   table.morph-table th.num, table.morph-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
   table.morph-table td { padding:calc(.48rem * var(--air)) calc(.85rem * var(--air)); font-size:.83rem; border-bottom:1px solid var(--border); vertical-align: middle; transition: background var(--motion-fast) var(--ease-out); }
   table.morph-table tbody tr:hover td { background: var(--surface-2); }
@@ -254,28 +254,46 @@
   .sidebar-nav > .nav-group + .nav-group,
   .sidebar-nav > .nav-group + .nav-link { margin-top: calc(.2rem * var(--air)); }
   #sidebar .sidebar-nav { padding-inline: .7rem; }
+  /* The bar over the whole window (v0.254.0). Its own colour scheme is dark, so every token
+     inside it reads its dark value; a menu opened from it goes back to the page's scheme. */
+  .topbar { color-scheme: dark; background: var(--topbar); color: var(--text); }
+  .topbar .dropdown-menu { color-scheme: light dark; }
+  :root[data-theme="light"] .topbar .dropdown-menu { color-scheme: light; }
+  :root[data-theme="dark"] .topbar .dropdown-menu { color-scheme: dark; }
+  /* :where() keeps this rule lighter than the shell's focus ring, which is a box-shadow too. */
+  :where(.topbar, .topbar > [data-dropdown]) > .btn { background: transparent; border-color: transparent; box-shadow: none; }
+  .topbar > .btn:hover, .topbar > [data-dropdown] > .btn:hover, .topbar #user-menu-toggle:hover { background: #303030; }
+  .topbar #palette-open { background: #303030; border-color: #4a4a4a; border-radius: 10px; }
+  .topbar #palette-open:hover { border-color: #757579; }
+  .topbar__brand { display: none; align-items: center; gap: .5rem; flex: none; font-size: .96rem; font-weight: 660; letter-spacing: -.02em; }
+  .topbar__who { background: #54d1a2; color: #0c2b20; border-radius: 8px; }
+  @media (min-width: 1024px) {
+    /* Fixed, not sticky: it starts at the left edge, over the menu's column too. */
+    body { padding-top: var(--dash-topbar-h); }
+    header.topbar { position: fixed; inset: 0 0 auto; }
+    /* As wide as the menu under it, so the search starts over the page. */
+    .topbar__brand { display: flex; width: 9.6rem; }
+    .topbar #palette-open { margin-inline: auto; }
+    #sidebar > .h-12 { display: none; }
+    #sidebar { border-right: 0; }
+  }
   #sidebar > .h-12 { height: var(--dash-topbar-h); border-bottom-color: transparent; font-size: .94rem; }
   .nav-link {
     display: flex; align-items: center; gap: .75rem;
-    min-height: 2.2rem; padding: .25rem .7rem; border-radius: 8px;
-    color: var(--text); font-size: .83rem; font-weight: 520;
+    min-height: 1.95rem; padding: .2rem .7rem; border-radius: 8px;
+    color: var(--text); font-size: .83rem; font-weight: 560;
     line-height: 1.25; position: relative;
   }
   .sidebar-nav .nav-link > i[data-lucide] { font-size: 1.05rem; }
   #user-menu-panel .nav-link { min-height: 2rem; }
   .nav-link { transition: background var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
   .nav-link:hover { background: var(--nav-hover-bg); }
-  /* Where you are: a white row with an edge, its words in the accent. */
-  .nav-link.active { color: var(--brand); font-weight: 640; isolation: isolate; }
-  /* The row is drawn behind the words. The bar at its edge is what a page change slides to
-     the next section (motion.css): the row itself would cover the words on its way. */
+  /* Where you are: a white row on the grey menu. */
+  .nav-link.active { color: var(--text); font-weight: 640; isolation: isolate; }
+  /* The row is drawn behind the words, so the link itself keeps the shell's focus ring. */
   .nav-link.active::before {
     content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
-    background: var(--nav-active-bg); box-shadow: 0 0 0 1px var(--border);
-  }
-  .nav-link.active::after {
-    content: ''; position: absolute; left: 0; top: 28%; bottom: 28%; width: 3px; border-radius: 3px;
-    background: var(--brand);
+    background: var(--nav-active-bg); box-shadow: 0 1px 0 var(--ring-strong);
   }
   .nav-link.active:hover { background: none; }
   /* A section folds open to its pages (navigation.build, the same list
@@ -284,34 +302,27 @@
   .nav-group { position: relative; }
   .nav-group.has-children > .nav-link { padding-right: 2.3rem; }
   .nav-chev-btn {
-    position: absolute; top: .275rem; right: .35rem; width: 1.65rem; height: 1.65rem;
+    position: absolute; top: .15rem; right: .35rem; width: 1.65rem; height: 1.65rem;
     display: inline-flex; align-items: center; justify-content: center;
     border: 0; background: none; color: var(--text-muted); border-radius: var(--radius-sm); cursor: pointer;
   }
   .nav-chev-btn:hover { background: var(--nav-hover-bg); color: var(--text); }
   .nav-chev-btn > i, .nav-chev-btn > svg { transition: transform var(--motion-fast) var(--ease-out); }
   .nav-group.is-open > .nav-chev-btn > i, .nav-group.is-open > .nav-chev-btn > svg { transform: rotate(180deg); }
-  /* A section's pages hang off a thin line under its icon (the icon's centre:
-     the row's .75rem padding plus half its icon), and the current page
-     is marked on that line. */
+  /* A section's pages line up under its name; the one you are on is a white row. */
   .nav-children {
-    display: none; margin: calc(.2rem * var(--air)) 0 calc(.5rem * var(--air)) 1.3rem; padding-left: .5rem;
-    border-left: 1px solid var(--border-strong);
+    display: none; margin: calc(.2rem * var(--air)) 0 calc(.5rem * var(--air)) 1.9rem;
   }
   .nav-group.is-open > .nav-children { display: block; }
   .nav-sublink {
     display: flex; align-items: center; gap: .4rem; position: relative;
     padding: calc(.3rem * var(--air)) .6rem; border-radius: var(--radius-sm);
-    color: var(--text-muted); font-size: .79rem; font-weight: 500; line-height: 1.25;
+    color: var(--text); font-size: .79rem; font-weight: 500; line-height: 1.25;
   }
   .nav-sublink + .nav-sublink { margin-top: 1px; }
   .nav-sublink > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nav-sublink:hover { background: var(--nav-hover-bg); color: var(--text); }
   .nav-sublink.active { background: var(--nav-active-bg); color: var(--text); font-weight: 600; }
-  .nav-sublink.active::before {
-    content: ''; position: absolute; left: calc(-.5rem - 1px); top: .3rem; bottom: .3rem;
-    width: 2px; border-radius: 2px; background: var(--text);
-  }
   .nav-subheader { padding: .55rem .55rem .2rem; font-size: .72rem; font-weight: 600; letter-spacing: .02em; color: var(--text-subtle, var(--text-muted)); }
   .nav-subdivider { height: 1px; margin: .4rem .55rem; background: var(--border); }
   /* The brand row: the name gives way before the close button does. */
@@ -446,9 +457,9 @@
       width: 18rem; max-width: 80vw;
       transform: translateX(-100%);
       transition: transform var(--motion-med) var(--ease-out);
-      box-shadow: var(--shadow-drawer);
     }
-    .sidebar.sidebar-open { transform: translateX(0); }
+    /* Its shadow only while it is out: shut, it greyed the left edge of the page. */
+    .sidebar.sidebar-open { transform: translateX(0); box-shadow: var(--shadow-drawer); }
     /* Tailwind's w-56 and z-50 on the aside load after this sheet and won the
        tie: the drawer was 14rem, so its close button spilled past its edge and
        showed at the left of the screen while the drawer was shut, and it sat
@@ -477,7 +488,7 @@
        whose Linda-chat child is `position:absolute; inset:0` — pushes the
        chat composer below the fold. Sticky + 100dvh keeps the rail pinned
        and self-scrolling on every page. */
-    #sidebar { position: sticky; top: 0; height: 100dvh; align-self: flex-start; }
+    #sidebar { position: sticky; top: var(--dash-topbar-h); height: calc(100dvh - var(--dash-topbar-h)); align-self: flex-start; }
     body.sidebar-collapsed #sidebar { width: 4rem; }
     body.sidebar-collapsed #sidebar .nav-link {
       justify-content: center; gap: 0; padding-left: 0; padding-right: 0; font-size: 0;
@@ -618,13 +629,13 @@
      surface in both themes. */
   :root {
     --tremor-blue:     var(--info);
-    --tremor-blue-bg:  rgba(59, 130, 246, .08);
+    --tremor-blue-bg:  var(--info-bg);
     --tremor-blue-fg:  var(--info);
-    --tremor-emerald-bg: rgba(16, 185, 129, .10);
+    --tremor-emerald-bg: var(--success-bg);
     --tremor-emerald-fg: var(--success);
-    --tremor-amber-bg:   rgba(245, 158, 11, .12);
+    --tremor-amber-bg:   var(--warn-bg);
     --tremor-amber-fg:   var(--warn);
-    --tremor-red-bg:     rgba(239, 68, 68, .10);
+    --tremor-red-bg:     var(--danger-bg);
     --tremor-red-fg:     var(--danger);
   }
 
@@ -732,7 +743,7 @@
   .hub-tabs { margin: 0 0 calc(1.1rem * var(--air)); }
   /* The menu's first entry, the breadcrumb and the tabs share one line. */
   .page-crumbs { min-height: 37px; margin: 0 0 calc(.5rem * var(--air)); }
-  @media (min-width: 1024px) { #nav-main, #nav-settings { padding-top: 22px; } }
+  @media (min-width: 1024px) { #nav-main, #nav-settings { padding-top: 12px; } }
   .hub-tabs__row, .hub-subtabs {
     display: flex; align-items: center; overflow-x: auto;
     scrollbar-width: none; -webkit-overflow-scrolling: touch;
@@ -898,7 +909,7 @@
   /* Other apps' numbers above a list, one linked line each (_cards.html, compact). */
   .dash-notes { display: flex; flex-wrap: wrap; gap: calc(.5rem * var(--air)); }
   .dash-notes:empty { display: none; }
-  .dash-note { display: inline-flex; align-items: center; gap: calc(.5rem * var(--air)); min-height: 2.05rem; padding: .25rem calc(.75rem * var(--air)); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: .81rem; color: var(--text); }
+  .dash-note { display: inline-flex; align-items: center; gap: calc(.5rem * var(--air)); min-height: 2.05rem; padding: .25rem calc(.75rem * var(--air)); border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius-sm); font-size: .81rem; color: var(--text); }
   a.dash-note:hover { background: var(--surface-2); }
   .dash-note > i { color: var(--text-muted); }
   .dash-note b { font-weight: 660; font-variant-numeric: tabular-nums; }

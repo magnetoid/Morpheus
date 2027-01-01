@@ -1,6 +1,6 @@
-"""The dashboard's look (v0.246.0): one accent, readable sizes, one head and one
-toolbar pattern for the lists, and a home page that puts what waits beside how
-the store is doing.
+"""The dashboard's look: one main action in near-black, a dark bar over a grey page with
+white cards (v0.254.0), readable sizes, one head and one toolbar pattern for the lists,
+and a home page that puts what waits beside how the store is doing (v0.246.0).
 
 The owner's words were "small and grey": 14px text, borders nobody could see and
 four equal buttons in every page head. These guards hold what replaced them.
@@ -67,6 +67,11 @@ _PAIRS = (
     ('--brand', '--surface', _TEXT),
     ('--brand', '--brand-soft', _TEXT),
     ('--brand', '--nav-active-bg', _TEXT),
+    ('--accent', '--surface', _TEXT),
+    ('--accent', '--bg', _TEXT),
+    ('--text-muted', '--bg', _TEXT),
+    ('--danger', '--bg', _TEXT),
+    ('--warn', '--bg', _TEXT),
     ('--success', '--success-bg', _TEXT),
     ('--warn', '--warn-bg', _TEXT),
     ('--danger', '--danger-bg', _TEXT),
@@ -88,15 +93,56 @@ class ColourTests(SimpleTestCase):
                     got, least, f'{front} on {back}, {"light" if mode == 0 else "dark"}: {got:.2f}'
                 )
 
-    def test_the_main_action_wears_the_accent(self):
-        # Primary was near-black and the accent indigo: two "main" colours a page.
+    def test_the_main_action_is_near_black_and_a_link_is_not(self):
+        # One filled button a page; a link inside text has a colour of its own.
         tokens = _tokens()
-        self.assertEqual(tokens['--primary'][0], tokens['--brand'][0])
+        for mode in (0, 1):
+            self.assertEqual(tokens['--primary'][mode], tokens['--brand'][mode])
+            self.assertNotEqual(tokens['--accent'][mode], tokens['--text'][mode])
 
-    def test_a_card_is_its_border(self):
-        # The page and its cards share white in light mode, so a card needs an edge.
+    def test_a_card_stands_out_from_the_page(self):
+        # White on grey in light mode, a step lighter in dark, and an edge in both.
+        tokens = _tokens()
+        for mode in (0, 1):
+            self.assertNotEqual(tokens['--bg'][mode], tokens['--surface'][mode])
+        self.assertRegex(shell_source(), r'\.card \{[^}]*border: 1px solid var\(--border\)')
+
+
+class TopBarTests(TestCase):
+    """The bar runs over the whole window, dark in both modes."""
+
+    def setUp(self):
+        self.client.force_login(
+            get_user_model().objects.create_user(
+                username='top', email='top@x.test', password='x', is_staff=True, is_superuser=True
+            )
+        )
+
+    def test_the_name_and_the_tools_share_the_bar(self):
+        html = self.client.get('/dashboard/').content.decode()
+        bar = re.search(r'<header class="topbar .*?</header>', html, flags=re.S).group(0)
+        self.assertIn('class="topbar__brand', bar)
+        self.assertIn('id="sidebar-toggle"', bar)
+        self.assertIn('id="palette-open"', bar)
+        # On a phone the drawer carries the name, so the bar's own is for wide screens.
         css = shell_source()
-        self.assertRegex(css, r'\.card \{[^}]*border: 1px solid var\(--border\)')
+        self.assertIn('.topbar__brand { display: none;', css)
+        self.assertIn('.topbar__brand { display: flex; width:', css)
+
+    def test_the_bar_is_dark_and_its_menus_are_not(self):
+        css = shell_source()
+        # Every token in the bar reads its dark value; a menu opened from it follows the page.
+        self.assertRegex(css, r'\.topbar \{[^}]*color-scheme: dark')
+        self.assertIn('.topbar .dropdown-menu { color-scheme: light dark;', css)
+        self.assertIn(
+            ':root[data-theme="light"] .topbar .dropdown-menu { color-scheme: light;', css
+        )
+        self.assertIn(':root[data-theme="dark"] .topbar .dropdown-menu { color-scheme: dark;', css)
+
+    def test_the_menu_starts_under_the_bar(self):
+        css = shell_source()
+        self.assertRegex(css, r'#sidebar \{ position: sticky; top: var\(--dash-topbar-h\);')
+        self.assertIn('height: calc(100dvh - var(--dash-topbar-h))', css)
 
 
 class SizeTests(SimpleTestCase):
@@ -156,6 +202,15 @@ class FocusTests(SimpleTestCase):
         self.assertNotIn('box-shadow', own)
         self.assertNotIn('outline', own)
         self.assertRegex(css, r'\.nav-link\.active::before \{[^}]*box-shadow')
+
+    def test_a_button_in_the_top_bar_keeps_its_focus_ring(self):
+        # `.topbar > .btn` weighs as much as the shell's focus rule and comes after it, so a
+        # box-shadow there took the ring away. `:where()` weighs nothing.
+        css = shell_source()
+        self.assertIn(':where(.topbar, .topbar > [data-dropdown]) > .btn {', css)
+        heavy = [line for line in css.splitlines() if line.strip().startswith('.topbar')]
+        self.assertGreater(len(heavy), 4)
+        self.assertEqual([line for line in heavy if 'box-shadow' in line], [])
 
     def test_a_section_tabs_ring_is_drawn_inside_the_row_that_clips(self):
         css = shell_source()

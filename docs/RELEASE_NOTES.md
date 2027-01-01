@@ -15,6 +15,15 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.254.0 — 2027-01-01
+
+**The dashboard in a Shopify-like frame**
+
+- A dark bar runs over the whole window with the name, the search and your account; the page under it is grey and its cards are white.
+- The main button of a page is near-black, links and charts are blue, and red, amber and green still only mean a state.
+- The menu's rows are closer together, the page you are on is a white row, and sections still fold open.
+- Notices and small notes stand on a clear background, and a shut menu no longer shades the left edge of a phone's screen.
+
 ## v0.253.0 — 2026-12-31
 
 **Product photos: arrows beside the picture, and photos that take turns**

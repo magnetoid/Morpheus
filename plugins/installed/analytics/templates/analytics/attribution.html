@@ -61,7 +61,7 @@
         <td data-col="conversions">{% if r.conversions is not None %}{{ r.conversions }}{% else %}—{% endif %}</td>
         <td data-col="revenue">{{ r.revenue|money }}</td>
         <td data-col="roas">{% if r.roas is not None %}{% if r.roas >= 1 %}<span class="pill pill-success">{{ r.roas }}×</span>{% else %}<span class="pill pill-danger">{{ r.roas }}×</span>{% endif %}{% else %}<span class="pill pill-neutral">no spend</span>{% endif %}</td>
-        <td><div style="background:var(--surface-2); height:8px; width:160px; border-radius:4px; overflow:hidden;"><div style="background:var(--brand); height:100%; width:{{ r.bar_pct }}%;"></div></div></td>
+        <td><div style="background:var(--surface-2); height:8px; width:160px; border-radius:4px; overflow:hidden;"><div style="background:var(--chart-bar); height:100%; width:{{ r.bar_pct }}%;"></div></div></td>
       </tr>
       {% endfor %}
       </tbody>
