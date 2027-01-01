@@ -306,11 +306,16 @@ panel small and grey (2026-12-27) and chose the look from mock-ups, so its parts
   sets the type steps). Steps under 2 hold a label to its field, and a control keeps its own inside. To open or close
   the panel change `--air`, never a page. Never size shell text in px, except a field's 16px on a phone (iOS zooms
   below that).
-- One accent. `--primary` (the main button) and `--brand` (focus, links, the chosen tab, progress) are the same
-  plum; red, amber and green only mean a state. A new token pair goes into `test_look.py`'s `_PAIRS` with the
-  contrast it needs (4.5 for text, 3 for a field's or button's edge), in both modes.
-- A card is its 1px border: in light mode the page and its cards are both white, in dark mode the page sits a
-  step behind.
+- The frame is Shopify's (owner, 2027-01-01, from drawings; v0.254.0 replaced the white page and plum): a dark bar over
+  the whole window, a grey page, white cards. `.topbar` sets `color-scheme: dark`, so every token in it reads its dark
+  value, and a menu opened from it takes the page's scheme back. On a wide screen the bar is `fixed` and the body makes
+  room for it (`--dash-topbar-h`), so whatever sticks or fills the height subtracts that.
+- `--primary` and `--brand` are the same near-black: the one main button, focus, the chosen tab, progress. Blue is a link
+  in text (`--accent`) and a chart's bars and lines (`--chart-bar`). Red, amber and green only mean a state. A plain
+  button's edge is `--btn-edge`; a field keeps `--border-strong` (3:1). A new token pair goes into `test_look.py`'s
+  `_PAIRS` with the contrast it needs (4.5 for text, 3 for a field's edge), in both modes.
+- The page sits a step behind its cards in both modes, so text written straight on the page is checked on `--bg` too, and
+  a box on the page names its own background (`.dash-note` and the callouts looked muddy until they did).
 - A page's head is `_page_head.html`: title, one line, ONE `btn-primary`, and the view's other actions under
   More (`head_primary`, `head_more`; one other action stays a plain button). An app's action joins `head_more`
   only while the app is on.
@@ -355,9 +360,9 @@ entry; rarer "New …" pages stay in the search. Home's best sellers and Linda's
 `orders.reports.best_sellers`, over `counted()` orders. Movement (`motion.css`):
 - `Morph.roll(el, before)` turns a figure's digits; `[data-roll="<name>"]` does it on a page load only when the figure
   differs from the last one this visit saw. The element holds plain text again afterwards, also before htmx keeps the page.
-- The page you are on is marked by an `::after` with a `view-transition-name`, so the browser slides it. One element per
+- The chosen section tab is marked by an `::after` with a `view-transition-name`, so the browser slides it. One element per
   name: a second one makes the browser drop the whole transition. A named element is painted above the page meanwhile, so
-  name a thin bar, never the row behind the words. Reduced motion needs its own `::view-transition-group(*)` rule: `*`
+  name a thin bar, never a row behind words (the menu's white row has no name). Reduced motion needs its own `::view-transition-group(*)` rule: `*`
   does not reach it.
 - A grid item's column needs `minmax(0, 1fr)`: a label wider than its bar widened the bar.
 Guarded by `admin_dashboard/tests/test_quick_edit.py` and `inventory/tests/test_quick_stock.py`.

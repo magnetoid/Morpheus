@@ -3,8 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#131217" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#1a1a1a">
 <title>{% block title %}Morpheus admin{% endblock %}</title>
 {% comment %}FOUC-free theme bootstrap. MUST be the first script in head so the data-theme attribute lands on html before any CSS evaluates the :root[data-theme=...] rules. Reads localStorage['morph:theme'] which is one of 'light' | 'dark' | 'system' (default).{% endcomment %}
 <script>
@@ -142,8 +141,14 @@
   notification bell and the account menu with it. `sticky` (not `fixed`) keeps it
   in the flow so it still occupies its 3rem and nothing slides underneath; z-30
   sits above page content but below the sidebar (z-50) and its mobile overlay.{% endcomment %}
-  <header class="sticky top-0 z-40 flex items-center gap-2 px-3 lg:px-4 border-b border-[color:var(--border)] bg-[color:var(--bg)]" style="height: var(--dash-topbar-h);" hx-boost="false">
+  <header class="topbar sticky top-0 z-40 flex items-center gap-2 px-3 lg:px-4" style="height: var(--dash-topbar-h);" hx-boost="false">
     <button id="sidebar-open" class="lg:hidden btn btn-ghost p-1.5" aria-label="Open menu"><i data-lucide="menu" class="h-4 w-4"></i></button>
+    {# The drawer carries the name on a narrow screen, the bar on a wide one. #}
+    <a href="{% url 'admin_dashboard:home' %}" class="topbar__brand" aria-label="Morpheus, home">
+      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+      <span>Morpheus</span>
+      {% if MORPHEUS_RELEASE_STAGE %}<span class="pill pill-neutral pill-xs">{{ MORPHEUS_RELEASE_STAGE|capfirst }}</span>{% endif %}
+    </a>
     <button id="sidebar-toggle" class="hidden lg:inline-flex btn btn-ghost p-1.5" aria-label="Collapse menu" title="Toggle sidebar (⌘\)"><i data-lucide="panel-left" class="h-4 w-4"></i></button>
     <button id="palette-open" class="relative flex-1 max-w-xl text-left input"
             type="button"
@@ -154,8 +159,6 @@
       <kbd class="hidden sm:inline" style="font-size: .72rem; padding: .1rem .35rem; border: 1px solid var(--border); border-radius: 4px; background: var(--surface);">⌘K</kbd>
     </button>
     {% comment %}Theme toggle moved into the user dropdown — 3 explicit choices (light / dark / system) instead of a topbar cycle button.{% endcomment %}
-    {# margin-left:auto pushes the account cluster (help, notifications, user menu) flush to the right edge. #}
-    <span aria-hidden="true" style="margin-left:auto;"></span>
     {% comment %}The page's Help (DASHBOARD_PAGE_HELP): the help app answers with the guide of the app this page belongs to; with it off, or on a help page, there is none. It sat on a line of its own above every page until v0.204.3, and this place held a gear for Settings, which the sidebar and the account menu also link. The top bar stays put across a boosted swap, so Morph.syncSidebarMode re-reads it from #main-content.{% endcomment %}
     {% comment %}What a store makes most days (DASHBOARD_CREATE), each entry its app's own.{% endcomment %}
     {% if dashboard_create %}
@@ -214,8 +217,8 @@
     <div id="user-menu" data-dropdown style="position: relative;">
       <button id="user-menu-toggle" type="button" data-dropdown-toggle aria-haspopup="menu" aria-expanded="false" aria-label="Account" style="
           display: inline-flex; align-items: center; gap: .5rem; padding: .25rem .5rem .25rem .25rem;
-          border: 1px solid var(--border); border-radius: 999px; background: var(--surface); cursor: pointer;">
-        <span class="h-7 w-7 rounded-full bg-[color:var(--primary)] text-[color:var(--primary-fg)] flex items-center justify-center text-xs font-bold">
+          border: 1px solid transparent; border-radius: 10px; background: transparent; cursor: pointer;">
+        <span class="topbar__who h-7 w-7 flex items-center justify-center text-xs font-bold">
           {{ request.user.get_full_name|default:request.user.email|slice:":1"|upper }}
         </span>
         <span class="text-sm hidden md:inline" style="max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ request.user.get_full_name|default:request.user.email|email_name|default:"Staff" }}</span>

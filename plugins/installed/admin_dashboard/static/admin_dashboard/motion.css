@@ -80,10 +80,8 @@ table.morph-table tbody tr:has([data-bulk-row]:checked) td { background: var(--b
 @supports (view-transition-name: none) {
   #main-content .hub-tabs { view-transition-name: section-tabs; }
   #main-content .hub-tabs__row > .hub-tab.is-active::after { view-transition-name: section-tab-here; }
-  #nav-main .nav-link.active::after { view-transition-name: menu-here; }
   ::view-transition-group(section-tabs),
-  ::view-transition-group(section-tab-here),
-  ::view-transition-group(menu-here) { animation-duration: var(--motion-med); animation-timing-function: var(--ease-out); }
+  ::view-transition-group(section-tab-here) { animation-duration: var(--motion-med); animation-timing-function: var(--ease-out); }
 }
 
 /* ── Menus ───────────────────────────────────────────────────────────────── */
