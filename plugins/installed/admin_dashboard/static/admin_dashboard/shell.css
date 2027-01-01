@@ -275,7 +275,7 @@
     .topbar__brand { display: flex; width: 9.6rem; }
     .topbar #palette-open { margin-inline: auto; }
     #sidebar > .h-12 { display: none; }
-    #sidebar.sidebar { border-right: 0; }
+    #sidebar { border-right: 0; }
   }
   #sidebar > .h-12 { height: var(--dash-topbar-h); border-bottom-color: transparent; font-size: .94rem; }
   .nav-link {
