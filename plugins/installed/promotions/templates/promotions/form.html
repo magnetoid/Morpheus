@@ -7,8 +7,8 @@
 {% block content %}
 <div class="mx-auto space-y-4">
 
-  <div class="flex items-center justify-between">
-    <h1 class="text-xl font-semibold">{% if promotion %}{{ promotion.name }}{% else %}New promotion{% endif %}</h1>
+  <div class="page-head">
+    <h1 class="text-xl font-semibold tracking-tight">{% if promotion %}{{ promotion.name }}{% else %}New promotion{% endif %}</h1>
     <div class="flex items-center gap-2" data-modal-foot>
       <a href="{% url 'promotions:index' %}" class="btn">Cancel</a>
       <button type="submit" form="promotion-form" class="btn btn-primary">

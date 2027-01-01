@@ -2,10 +2,10 @@
 {% block title %}{{ row.event_name }} · Event · Tracking{% endblock %}
 
 {% block content %}
-<div class="flex items-center justify-between mb-3">
+<div class="page-head mb-3">
   <div>
-    <h1 class="text-xl font-semibold"><code>{{ row.event_name }}</code></h1>
-    <p class="text-xs text-[color:var(--text-muted)]">Fired {{ row.fired_at|date:"M j, Y H:i:s" }} ({{ row.fired_at|timesince }} ago)</p>
+    <h1 class="text-xl font-semibold tracking-tight"><code>{{ row.event_name }}</code></h1>
+    <p class="page-head__sub">Fired {{ row.fired_at|date:"M j, Y H:i:s" }} ({{ row.fired_at|timesince }} ago)</p>
   </div>
   <a href="/dashboard/tracking/events/" class="text-sm text-[color:var(--text-muted)] hover:underline">&larr; Event log</a>
 </div>

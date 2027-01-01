@@ -3,17 +3,18 @@
 
 {% block content %}
 <div class="mx-auto space-y-4">
-  <div class="flex items-end justify-between gap-3">
+  <div class="page-head">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">Linda activity</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">Every Worker run — the background jobs Linda fans out via <code>delegate.spawn_workers</code> and your automations — plus what Janus has learned along the way. Linda's own chat turns are under Chats.</p>
+      <p class="page-head__sub">Every Worker run — the background jobs Linda fans out via <code>delegate.spawn_workers</code> and your automations — plus what Janus has learned along the way. Linda's own chat turns are under Chats.</p>
     </div>
     <a href="/dashboard/assistant/" class="btn btn-primary">
       <i data-lucide="sparkles" class="h-4 w-4"></i> Open chat
     </a>
   </div>
 
-  <form method="get" class="card card-padded flex flex-wrap items-end gap-3">
+  <div class="card">
+    <form method="get" class="list-bar">
     <label class="meta">State
       <select name="state" class="form-input">
         <option value="">All</option>
@@ -38,8 +39,6 @@
     <a href="{% url 'agent_core_dash:runs' %}" class="btn btn-ghost">Clear</a>
     {% endif %}
   </form>
-
-<div class="card">
   <table class="morph-table">
     <thead>
       <tr>

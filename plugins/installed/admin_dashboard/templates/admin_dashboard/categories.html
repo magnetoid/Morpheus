@@ -4,10 +4,10 @@
 {% block content %}
 <div class="space-y-4">
 
-  <div class="flex flex-wrap items-end justify-between gap-3">
+  <div class="page-head">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">Categories</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">{{ total_active }} active{% if total_inactive %} · {{ total_inactive }} inactive{% endif %} · the catalog tree that powers product browsing and SEO landing pages.</p>
+      <p class="page-head__sub">{{ total_active }} active{% if total_inactive %} · {{ total_inactive }} inactive{% endif %} · the catalog tree that powers product browsing and SEO landing pages.</p>
     </div>
     <div class="flex items-center gap-2">
       {% if show_inactive %}
@@ -19,16 +19,15 @@
     </div>
   </div>
 
-  <form method="get" class="card card-padded flex flex-wrap gap-2 items-center">
+  <div class="card overflow-hidden">
+    <form method="get" class="list-bar">
     {% if show_inactive %}<input type="hidden" name="inactive" value="1">{% endif %}
     <div class="relative flex-1 min-w-[200px]">
       <i data-lucide="search" class="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[color:var(--text-subtle)]"></i>
       <input name="q" value="{{ search }}" placeholder="Search by name" class="input input-search">
     </div>
-    <button class="btn btn-primary">Search</button>
+    <button class="btn">Search</button>
   </form>
-
-  <div class="card overflow-hidden">
     {% if rows %}
     <table class="morph-table morph-table-zebra">
       <thead>

@@ -4,10 +4,10 @@
 {% block content %}
 <div class="mx-auto space-y-4">
 
-  <div class="flex items-center justify-between gap-3 flex-wrap">
+  <div class="page-head">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">{{ taxonomy_label }} landing page</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">The index page listing every {{ taxonomy_label|lower }} — at <code class="font-mono text-xs">{{ page_url }}</code>. Set its intro, SEO and hero image.</p>
+      <p class="page-head__sub">The index page listing every {{ taxonomy_label|lower }} — at <code class="font-mono text-xs">{{ page_url }}</code>. Set its intro, SEO and hero image.</p>
     </div>
     <a href="{{ page_url }}" target="_blank" rel="noopener" class="btn btn-ghost text-sm"><i data-lucide="external-link" class="h-4 w-4"></i> View landing page</a>
   </div>

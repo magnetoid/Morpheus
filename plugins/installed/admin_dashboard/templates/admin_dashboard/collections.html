@@ -4,23 +4,22 @@
 {% block content %}
 <div class="space-y-4">
 
-  <div class="flex flex-wrap items-end justify-between gap-3">
+  <div class="page-head">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">Collections</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">Curated groups of products with their own <code>/collection/&lt;slug&gt;/</code> page. Featured collections also appear as homepage rails.</p>
+      <p class="page-head__sub">Curated groups of products with their own <code>/collection/&lt;slug&gt;/</code> page. Featured collections also appear as homepage rails.</p>
     </div>
     <a data-modal href="{% url 'admin_dashboard:collection_new' %}" class="btn btn-primary"><i data-lucide="plus" class="h-4 w-4"></i> New collection</a>
   </div>
 
-  <form method="get" class="card card-padded flex flex-wrap gap-2 items-center">
+  <div class="card overflow-hidden">
+    <form method="get" class="list-bar">
     <div class="relative flex-1 min-w-[200px]">
       <i data-lucide="search" class="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[color:var(--text-subtle)]"></i>
       <input name="q" value="{{ search }}" placeholder="Search by name" class="input input-search">
     </div>
-    <button class="btn btn-primary">Search</button>
+    <button class="btn">Search</button>
   </form>
-
-  <div class="card overflow-hidden">
     {% if collections %}
     <table class="morph-table morph-table-zebra">
       <thead>

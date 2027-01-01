@@ -3,10 +3,10 @@
 {% block title %}Funnel · Morpheus{% endblock %}
 
 {% block content %}
-<div class="flex flex-wrap items-end justify-between gap-3 mb-4">
+<div class="page-head mb-4">
   <div>
-    <h1 class="text-xl font-semibold mb-2">Funnel</h1>
-    <p class="text-sm text-[color:var(--text-muted)]">Last {{ days }} days · {% if preset %}{{ preset.label }}: {% endif %}{{ steps|join:" → " }}</p>
+    <h1 class="text-xl font-semibold tracking-tight mb-2">Funnel</h1>
+    <p class="page-head__sub">Last {{ days }} days · {% if preset %}{{ preset.label }}: {% endif %}{{ steps|join:" → " }}</p>
   </div>
   {% if presets|length > 1 or custom_steps %}
   <nav class="flex flex-wrap gap-2" aria-label="Funnel" data-funnel-presets>

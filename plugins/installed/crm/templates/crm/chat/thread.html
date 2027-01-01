@@ -10,10 +10,10 @@
   .crm-chat-meta { font-size: .65rem; opacity: .7; margin-top: .2rem; }
 </style>
 <div class="mx-auto space-y-4">
-  <div class="flex items-end justify-between gap-3 flex-wrap">
+  <div class="page-head">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">{{ thread.display_name }}</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">
+      <p class="page-head__sub">
         <span class="pill {% if thread.status == 'open' %}pill-success{% else %}pill-neutral{% endif %}">{{ thread.status }}</span>
         {% if thread.lead_id %}· linked lead{% endif %}
         {% if thread.email %}· {{ thread.email }}{% endif %}

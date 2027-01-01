@@ -795,7 +795,9 @@
      drawn alike: headline, caption, a few rows, a link to the app's page. */
   /* A page's head (_page_head.html): the title, one line, ONE main action. */
   .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: calc(.75rem * var(--air)) calc(1rem * var(--air)); }
-  .page-head__sub { font-size: .82rem; color: var(--text-muted); margin: .1rem 0 0; }
+  .page-head > :first-child { min-width: 0; }
+  .page-head > :first-child:not(:only-child) { flex: 0 1 auto; }
+  .page-head__sub { font-size: .82rem; color: var(--text-muted); margin: .1rem 0 0; max-width: 90ch; }
   .page-head__actions { display: flex; flex-wrap: wrap; align-items: center; gap: calc(.5rem * var(--air)); }
 
   /* Home: what waits beside how it is going. */

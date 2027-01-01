@@ -3,7 +3,7 @@
 
 {% block content %}
 <a href="{% url 'seo_dashboard:overview' %}" class="text-sm text-[color:var(--text-muted)]">← SEO</a>
-<h1 class="text-xl font-semibold mt-2 mb-1">SEO inspector</h1>
+<h1 class="text-xl font-semibold tracking-tight mt-2 mb-1">SEO inspector</h1>
 <p class="text-sm text-[color:var(--text-muted)] mb-4">
   Paste a slug, see exactly what crawlers and AI engines see for that URL — title, description, canonical, robots, JSON-LD, OG tags, sitemap presence, latest audit, and tracked keywords. Pure read; nothing is saved.
 </p>
@@ -21,7 +21,7 @@
     <label class="text-xs text-[color:var(--text-muted)] block mb-1" for="slug-input">Slug or path</label>
     <input id="slug-input" name="slug" value="{{ raw_slug }}" placeholder="e.g. atomic-habits or /products/atomic-habits/" class="input" style="width:100%;">
   </div>
-  <button type="submit" class="btn btn-primary">Inspect</button>
+  <button type="submit" class="btn">Inspect</button>
 </form>
 
 {% if not_found %}

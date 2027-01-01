@@ -3,7 +3,7 @@
 
 {% block content %}
 <div class="mx-auto">
-  <div class="flex items-baseline justify-between mb-4">
+  <div class="page-head mb-4">
     <h1 class="text-xl font-semibold tracking-tight">Cohort retention</h1>
     <a href="{% url 'analytics_dash:funnel' %}" class="text-sm hover:underline text-[color:var(--text-muted)]">Back to funnel →</a>
   </div>
@@ -36,7 +36,7 @@
       Periods
       <input type="number" name="periods" value="{{ period_count }}" min="1" max="26" class="input w-20">
     </label>
-    <button type="submit" class="btn btn-primary">Update</button>
+    <button type="submit" class="btn">Update</button>
   </form>
 
   <div class="card overflow-x-auto">

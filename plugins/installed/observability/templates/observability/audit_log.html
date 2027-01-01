@@ -5,10 +5,11 @@
 <div class="mx-auto space-y-4">
   <div>
     <h1 class="text-xl font-semibold tracking-tight">Audit log</h1>
-    <p class="text-sm text-[color:var(--text-muted)]">Everything the platform recorded — AI decisions, self-dev applies, role changes, and more. Filter to review what AI did and who did what.</p>
+    <p class="page-head__sub">Everything the platform recorded — AI decisions, self-dev applies, role changes, and more. Filter to review what AI did and who did what.</p>
   </div>
 
-  <form method="get" class="card card-padded flex items-end gap-2 flex-wrap">
+  <div class="card overflow-hidden">
+    <form method="get" class="list-bar">
     <div class="flex items-center gap-2 text-sm">
       <a class="pill {% if category == 'all' %}pill-info{% else %}pill-neutral{% endif %}" href="?category=all">All</a>
       <a class="pill {% if category == 'ai' %}pill-info{% else %}pill-neutral{% endif %}" href="?category=ai">AI actions</a>
@@ -31,8 +32,6 @@
     </div>
     <button class="btn" type="submit">Filter</button>
   </form>
-
-  <div class="card overflow-hidden">
     <table class="morph-table">
       <thead><tr><th>When</th><th>Event</th><th>Actor</th><th>Target</th><th>Severity</th></tr></thead>
       <tbody>

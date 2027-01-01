@@ -2,7 +2,7 @@
 {% block title %}CJdropshipping · Morpheus{% endblock %}
 
 {% block content %}
-<h1 class="text-xl font-semibold mb-2">CJdropshipping</h1>
+<h1 class="text-xl font-semibold tracking-tight mb-2">CJdropshipping</h1>
 <p class="meta mb-4">
   Import products from CJ's catalogue, and paid orders with CJ products go to CJ on their own. CJ ships them
   worldwide and reports the tracking back, and the order is marked shipped with the shopper's email sent.
@@ -36,7 +36,7 @@
   <h2 class="text-base font-semibold mb-2">Find products in CJ</h2>
   <form method="get" style="display:flex; gap:.5rem; margin-bottom:.75rem;">
     <input type="search" name="q" value="{{ search.query|default:'' }}" placeholder="water filter, wind-up radio, solar panel…" style="max-width:28rem; width:100%;" aria-label="Search CJ products">
-    <button type="submit" class="btn btn-primary">Search</button>
+    <button type="submit" class="btn">Search</button>
   </form>
   {% if search_error %}<p class="callout callout-error">{{ search_error }}</p>{% endif %}
   {% if search %}

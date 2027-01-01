@@ -109,8 +109,9 @@ _CSP_REPORT_ONLY = '; '.join(
 # (metafields, vendor copy) is the XSS surface this is designed to
 # neutralize.
 #
-# CDN allow-list rationale (TODO: self-host these to remove the allow-list):
-#   - unpkg.com — htmx + lucide-icons (admin behaviour + iconography)
+# The shell's own fonts, icons and htmx come from this store (admin_dashboard's
+# static/admin_dashboard/vendor, v0.256.0). unpkg.com is left for the book cover's 3D
+# preview on the product editor (three.js and PDF.js).
 # The rich-text editor is self-hosted (richtext plugin: an eval-free Lexical
 # bundle served from 'self'), so esm.sh is gone (it used to load TipTap), and
 # Tailwind is a stylesheet built ahead of time (admin_dashboard/frontend), so
@@ -120,10 +121,9 @@ _CSP_DASHBOARD_ENFORCE = '; '.join(
     [
         "default-src 'self'",
         "script-src 'self' 'unsafe-inline' https://unpkg.com",
-        "style-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net",
+        "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: blob: https:",
-        # cdn.jsdelivr.net — Remix Icon webfont (remixicon.css + .woff2 glyphs).
-        "font-src 'self' data: https://cdn.jsdelivr.net",
+        "font-src 'self' data:",
         # unpkg.com fetches: PDF.js module + worker for the book_product 3D
         # cover preview (three.js + pdf.js). connect-src covers the worker/wasm
         # fetch; worker-src allows the PDF.js web worker (blob: + unpkg).

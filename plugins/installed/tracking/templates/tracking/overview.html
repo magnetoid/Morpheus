@@ -2,10 +2,10 @@
 {% block title %}Tracking · Morpheus admin{% endblock %}
 
 {% block content %}
-<div class="flex items-center justify-between mb-4">
+<div class="page-head mb-4">
   <div>
-    <h1 class="text-xl font-semibold">Tracking</h1>
-    <p class="text-xs text-[color:var(--text-muted)]">Google Analytics 4 (server) + Google Tag Manager (client). Last 24 h: {{ stats.total_24h }} event{{ stats.total_24h|pluralize }} fired ({{ stats.success_rate|floatformat:0 }}% success).</p>
+    <h1 class="text-xl font-semibold tracking-tight">Tracking</h1>
+    <p class="page-head__sub">Google Analytics 4 (server) + Google Tag Manager (client). Last 24 h: {{ stats.total_24h }} event{{ stats.total_24h|pluralize }} fired ({{ stats.success_rate|floatformat:0 }}% success).</p>
   </div>
   <div class="flex gap-2">
     <a href="/dashboard/tracking/settings/" class="btn btn-primary"><i data-lucide="settings" class="h-4 w-4"></i> Settings</a>

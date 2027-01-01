@@ -3,8 +3,8 @@
 
 {% block content %}
 <a href="{% url 'seo_dashboard:overview' %}" class="text-sm text-[color:var(--text-muted)]">← SEO</a>
-<div class="flex items-center justify-between mt-2 mb-4">
-  <h1 class="text-xl font-semibold">SEO audit</h1>
+<div class="page-head mt-2 mb-4">
+  <h1 class="text-xl font-semibold tracking-tight">SEO audit</h1>
   <form method="post" id="audit-form"><button type="submit" class="btn btn-primary">Run audits now</button>{% csrf_token %}</form>
 </div>
 

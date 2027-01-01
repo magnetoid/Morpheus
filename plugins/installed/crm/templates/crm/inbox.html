@@ -3,8 +3,8 @@
 {% block title %}Inbox · CRM · Morpheus admin{% endblock %}
 
 {% block content %}
-<div class="flex items-center justify-between mb-4">
-  <h1 class="text-xl font-semibold">Inbox{% if account %} <span class="text-[color:var(--text-muted)] font-normal">· {{ account.email_address }}</span>{% endif %}</h1>
+<div class="page-head mb-4">
+  <h1 class="text-xl font-semibold tracking-tight">Inbox{% if account %} <span class="text-[color:var(--text-muted)] font-normal">· {{ account.email_address }}</span>{% endif %}</h1>
   <div class="flex items-center gap-2">
     <a href="/dashboard/crm/inbox/accounts/" class="btn btn-secondary text-sm">Mail accounts</a>
     {% if account and not account.is_active %}<button type="button" class="btn btn-primary text-sm" disabled title="This mailbox is switched off on Mail accounts.">Compose</button>{% else %}<a data-modal href="/dashboard/crm/inbox/compose/{% if account %}?account={{ account.id }}{% endif %}" class="btn btn-primary text-sm">Compose</a>{% endif %}

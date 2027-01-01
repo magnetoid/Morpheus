@@ -3,10 +3,10 @@
 {% block title %}{{ rr.rma_number }} · Returns · Morpheus admin{% endblock %}
 
 {% block content %}
-<div class="flex items-center justify-between mb-4">
+<div class="page-head mb-4">
   <div>
-    <h1 class="text-xl font-semibold">{{ rr.rma_number }}</h1>
-    <p class="text-sm text-[color:var(--text-muted)]">
+    <h1 class="text-xl font-semibold tracking-tight">{{ rr.rma_number }}</h1>
+    <p class="page-head__sub">
       Order <a href="/dashboard/orders/{{ rr.order.order_number }}/" class="underline">#{{ rr.order.order_number }}</a>
       · {% if rr.order.customer %}{{ rr.order.customer.email }}{% else %}{{ rr.order.email }}{% endif %}
       · Created {{ rr.created_at|date:"M j, Y H:i" }}

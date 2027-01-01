@@ -7,7 +7,7 @@
 
   <div>
     <h1 class="text-xl font-semibold tracking-tight">Your account</h1>
-    <p class="text-sm text-[color:var(--text-muted)]">
+    <p class="page-head__sub">
       Personal settings for {{ account_user.email|default:"your staff account" }}.
       Looking for the store-wide settings instead?
       <a href="{% url 'admin_dashboard:settings' %}" class="hover:underline inline-flex items-center gap-1" style="color: var(--text);">Open store settings <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i></a>

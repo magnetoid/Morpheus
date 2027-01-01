@@ -18,7 +18,7 @@
 
   {% if reason %}
   <div class="card card-padded space-y-3">
-    <h1 class="font-semibold">This order cannot be edited</h1>
+    <h1 class="text-xl font-semibold tracking-tight">This order cannot be edited</h1>
     <p class="text-sm text-[color:var(--text-muted)]" data-edit-reason>{{ reason }}</p>
     <a href="{{ back_url }}" class="btn btn-ghost">Back to the order</a>
   </div>
@@ -28,8 +28,8 @@
 
     <div class="card overflow-hidden">
       <div class="card-padded border-b border-[color:var(--border)]">
-        <h1 class="font-semibold">Edit order #{{ order.order_number }}</h1>
-        <p class="text-xs text-[color:var(--text-muted)] mt-0.5">
+        <h1 class="text-xl font-semibold tracking-tight">Edit order #{{ order.order_number }}</h1>
+        <p class="page-head__sub">
           Change how many of each item the order holds; 0 takes the item off. An item keeps the price it was
           ordered at, and the order keeps its discount in proportion to the goods that stay.
         </p>

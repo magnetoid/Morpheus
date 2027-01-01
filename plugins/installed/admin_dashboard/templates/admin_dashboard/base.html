@@ -19,19 +19,9 @@
   } catch (_) { /* localStorage disabled — leave default (light) */ }
 })();
 </script>
-<!-- Remix Icon webfont (https://remixicon.com) — one consistent line weight across
-     the whole dashboard. We keep every existing `<i data-lucide="name">` in the
-     templates untouched and shim `lucide.createIcons()` to convert each into the
-     matching Remix glyph via the map below — so this is zero template churn. Each
-     map value is a single Remix class (e.g. "ri-home-5-line"). Unmapped
-     (config-driven) names fall back to a neutral dot. Loaded from jsdelivr
-     (already in the dashboard CSP style/font-src). -->
-<link href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css" rel="stylesheet">
-<!-- Inter variable font. The body font stack has always led with 'Inter' but the
-     face was never actually loaded, so most machines silently fell back to
-     system-ui and the cv11/ss01/tnum feature settings never applied. jsdelivr
-     is already in the dashboard CSP style-src + font-src. -->
-<link href="https://cdn.jsdelivr.net/npm/inter-ui@4.1.0/inter-variable.min.css" rel="stylesheet">
+{# The icons and the letters, cut down to what the dashboard uses and served by the store (frontend/build_fonts.py). Templates name an icon with data-lucide; shell-icons.js turns it into its Remix glyph. #}
+<link rel="preload" href="{% static 'admin_dashboard/vendor/remixicon.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{% static 'admin_dashboard/vendor/fonts.css' %}">
 <script src="{% static 'admin_dashboard/shell-icons.js' %}"></script>
 <link rel="stylesheet" href="{% static 'admin_dashboard/shell-tokens.css' %}">
 <script src="{% static 'admin_dashboard/dashboard.js' %}" defer></script>
@@ -44,14 +34,14 @@
 {% plugin_enabled "richtext" as richtext_on %}
 {% if richtext_on %}
 <link rel="stylesheet" href="{% static 'richtext/editor.css' %}">
-<script src="{% static 'richtext/lexical-editor.bundle.js' %}" defer></script>
+<script src="{% static 'richtext/loader.js' %}" data-bundle="{% static 'richtext/lexical-editor.bundle.js' %}" defer></script>
 {% endif %}
 <!-- Catch unhandled JS errors + unhandledrejection → /api/errors/client/. -->
 <script src="{% static 'core/error-capture.js' %}" {% error_capture_attrs %}></script>
 <!-- htmx — progressive partial-reload for boosted links + filter forms.
      Bumped 2.0.3 → 2.0.10: 2.0.3 had a bug where it called .includes()
      on a null getAttribute() result during DOM scanning. -->
-<script src="https://unpkg.com/htmx.org@2.0.10" defer crossorigin="anonymous"></script>
+<script src="{% static 'admin_dashboard/vendor/htmx.min.js' %}" defer></script>
 <meta name="htmx-config" content='{"defaultSwapStyle":"outerHTML","historyCacheSize":20,"globalViewTransitions":true}'>
 <link rel="stylesheet" href="{% static 'admin_dashboard/shell.css' %}">
 {% image_frame_style %}

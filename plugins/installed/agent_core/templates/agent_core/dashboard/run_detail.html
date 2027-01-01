@@ -3,8 +3,8 @@
 
 {% block content %}
 <a href="{% url 'agent_core_dash:runs' %}" class="text-sm text-[color:var(--text-muted)]">← All runs</a>
-<h1 class="text-xl font-semibold mt-2 mb-2">{{ run.agent_name }} · {{ run.state }}</h1>
-<p class="text-sm text-[color:var(--text-muted)]">
+<h1 class="text-xl font-semibold tracking-tight mt-2 mb-2">{{ run.agent_name }} · {{ run.state }}</h1>
+<p class="page-head__sub">
   Started {{ run.started_at|date:"M j, Y H:i:s" }} · {{ run.duration_ms }}ms ·
   {{ run.tool_call_count }} tool calls · {{ run.total_tokens }} tokens ·
   ~${{ run.estimated_cost_usd|floatformat:4 }} ·

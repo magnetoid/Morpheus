@@ -3,7 +3,7 @@
 
 {% block content %}
 <a href="{% url 'webhooks_ui:endpoints_list' %}" class="text-sm text-[color:var(--text-muted)]">← All webhooks</a>
-<h1 class="text-xl font-semibold mt-2 mb-4">{% if endpoint %}Edit webhook{% else %}New webhook{% endif %}</h1>
+<h1 class="text-xl font-semibold tracking-tight mt-2 mb-4">{% if endpoint %}Edit webhook{% else %}New webhook{% endif %}</h1>
 
 <form method="post" class="card card-padded" style="max-width: 640px;">
   {% csrf_token %}

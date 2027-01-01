@@ -5,7 +5,7 @@
 <div class="mx-auto space-y-6">
   <div>
     <h1 class="text-xl font-semibold tracking-tight">Restore a backup</h1>
-    <p class="text-sm text-[color:var(--text-muted)]">{{ kind_label }} backup from {{ backup.taken_at|date:"j M Y, H:i" }}{% if backup.label %} ({{ backup.label }}){% endif %}, {{ backup.size|filesizeformat }}.</p>
+    <p class="page-head__sub">{{ kind_label }} backup from {{ backup.taken_at|date:"j M Y, H:i" }}{% if backup.label %} ({{ backup.label }}){% endif %}, {{ backup.size|filesizeformat }}.</p>
   </div>
 
   <div class="card card-padded text-sm space-y-3" data-testid="restore-losses">

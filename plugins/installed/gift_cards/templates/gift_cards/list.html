@@ -5,10 +5,10 @@
 {% block content %}
 <div class="mx-auto space-y-4">
 
-  <div class="flex flex-wrap items-end justify-between gap-3">
+  <div class="page-head">
     <div>
-      <h1 class="text-xl font-semibold">Gift cards</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">Issue, audit, and disable gift cards. Codes are 16-character A–Z 2–9 (no easily-confused chars).</p>
+      <h1 class="text-xl font-semibold tracking-tight">Gift cards</h1>
+      <p class="page-head__sub">Issue, audit, and disable gift cards. Codes are 16-character A–Z 2–9 (no easily-confused chars).</p>
     </div>
     <div class="flex items-center gap-2">
       <a data-modal data-modal-follow href="{% url 'gift_cards:new' %}" class="btn btn-primary">
@@ -17,7 +17,8 @@
     </div>
   </div>
 
-  <form method="get" class="card card-padded flex flex-wrap gap-2 items-center">
+  <div class="card overflow-hidden">
+    <form method="get" class="list-bar">
     <div class="relative flex-1 min-w-[200px]">
       <i data-lucide="search" class="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[color:var(--text-subtle)]"></i>
       <input name="q" value="{{ search }}" placeholder="Code prefix or full code" class="input input-search">
@@ -28,10 +29,8 @@
       <option value="disabled" {% if state == 'disabled' %}selected{% endif %}>Disabled</option>
       <option value="expired"  {% if state == 'expired' %}selected{% endif %}>Expired</option>
     </select>
-    <button class="btn btn-primary">Apply</button>
+    <button class="btn">Apply</button>
   </form>
-
-  <div class="card overflow-hidden">
     {% if cards %}
     <table class="morph-table">
       <thead>

@@ -2,8 +2,8 @@
 {% block title %}Microsoft Ads · Morpheus{% endblock %}
 
 {% block content %}
-<div class="flex items-center justify-between mb-4">
-  <h1 class="text-xl font-semibold">Microsoft Ads — campaigns</h1>
+<div class="page-head mb-4">
+  <h1 class="text-xl font-semibold tracking-tight">Microsoft Ads — campaigns</h1>
   {% if connected %}
   <form method="post">{% csrf_token %}
     <input type="hidden" name="action" value="refresh_metrics">

@@ -2,10 +2,10 @@
 {% block title %}Quote request · Morpheus{% endblock %}
 {% block content %}
 <div class="space-y-4">
-  <div class="flex flex-wrap items-end justify-between gap-3">
+  <div class="page-head">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">{{ row.name }}</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">{{ row.get_state_display }} · received {{ row.created_at|date:"j M Y, H:i" }}</p>
+      <p class="page-head__sub">{{ row.get_state_display }} · received {{ row.created_at|date:"j M Y, H:i" }}</p>
     </div>
     <div class="flex gap-2">
       {% if row.quote %}<a class="btn btn-primary" href="/dashboard/b2b/quotes/{{ row.quote_id }}/">Price and send the quote</a>{% endif %}
