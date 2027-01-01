@@ -78,8 +78,11 @@ jobs:
       - run: pip install pip-audit
       # CVE-2026-137940 (Pillow 13.0.0) is skipped from 2026-12-22: no fixed release exists yet.
       # Remove the --ignore-vuln once Pillow ships one and the lock is bumped.
+      # GHSA-g75f-g53v-794x (bleach 6.4.0, slow email linkifying) is skipped from 2027-01-01: no fixed
+      # release exists, and only linkify(parse_email=True) is affected, which the code never uses
+      # (core/tests/test_bleach_usage.py). Remove it once bleach ships a fix.
       - name: pip-audit (dependency CVEs in the lock)
-        run: pip-audit --require-hashes -r requirements.lock.txt --ignore-vuln CVE-2026-137940
+        run: pip-audit --require-hashes -r requirements.lock.txt --ignore-vuln CVE-2026-137940 --ignore-vuln GHSA-g75f-g53v-794x
 
   dashboard-css:
     # The dashboard's Tailwind stylesheet is built ahead of time and committed,
@@ -296,8 +299,9 @@ jobs:
     # A real browser buys a product under every goods theme
     # (storefront/tests/test_browser_checkout.py): the page's own buttons and
     # links, the address typed in, cash on delivery, and no script error or CSP
-    # block on the way. Postgres, so the live server and the test each get
-    # their own connection.
+    # block on the way. It also presses the product gallery's arrows
+    # (product_gallery/tests/test_browser_arrows.py). Postgres, so the live server
+    # and the test each get their own connection.
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: "postgres://postgres:postgres@localhost:5432/morph_ci?sslmode=disable"
@@ -335,10 +339,10 @@ jobs:
           pip install --require-hashes -r requirements.lock.txt
           pip install playwright==1.66.1
           python -m playwright install --with-deps chromium
-      - name: Checkout in a browser, every theme
+      - name: Checkout and the product gallery in a browser, every theme
         run: |
           set -o pipefail
-          python manage.py test plugins.installed.storefront.tests.test_browser_checkout -v 2 --noinput 2>&1 | tee /tmp/browser.txt
+          python manage.py test plugins.installed.storefront.tests.test_browser_checkout plugins.installed.product_gallery.tests.test_browser_arrows -v 2 --noinput 2>&1 | tee /tmp/browser.txt
           # A skip is not a pass: this job exists to run these.
           if grep -q 'skipped=' /tmp/browser.txt; then echo 'browser tests were skipped' >&2; exit 1; fi
 

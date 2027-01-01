@@ -40,7 +40,7 @@ class HeroLayoutTests(SimpleTestCase):
     def test_hero_stylesheet_precedes_the_hero_markup(self):
         src = _TEMPLATE.read_text()
         style_at = src.index('<style>')
-        markup_at = src.index('<div class="pdp-hero"')
+        markup_at = src.index('<div class="pdp-hero{%')
         self.assertLess(style_at, markup_at, 'the hero is laid out before its sizing rules arrive')
 
     def test_thumbnails_do_not_load_the_raw_original(self):

@@ -50,8 +50,8 @@ stays discoverable via its own embed block + the sitemap.{% endcomment %}
      room for (topbar, breadcrumb and the top of the thumbnail strip, about
      210px). The product_gallery plugin's own cap is sized for a 2/3 book cover
      and centres the hero with margin:0 auto, which would indent it from the
-     column's edge. */
-  .pdp-hero { max-width: min(100%, calc(100svh - 210px)) !important; margin: 0 !important; }
+     column's edge. The arrows beside the picture come on top of its size. */
+  .pdp-hero { max-width: min(100%, calc(100svh - 210px + 2 * var(--pdp-hero-arrow, 0px))) !important; margin: 0 !important; }
   /* Pin the cover column while the details column scrolls past. Top offset
      clears the sticky topbar (64px) + a comfortable breathing margin. */
   .pdp-grid > div:first-child { position: sticky; top: 84px; align-self: start; }

@@ -26,6 +26,8 @@ class DescriptionSectionsTests(SimpleTestCase):
         )
         pictures = [s['picture'] and s['picture']['altText'] for s in found['sections']]
         self.assertEqual(pictures, ['2', None, None])
+        # And together, for a page that lets them take turns.
+        self.assertEqual([p['altText'] for p in found['pictures']], ['1', '2'])
 
     def test_a_list_of_questions_takes_no_photo_and_the_first_one_an_anchor(self):
         found = description_sections(TEXT, [photo(n) for n in range(9)])
@@ -40,6 +42,7 @@ class DescriptionSectionsTests(SimpleTestCase):
             with self.subTest(images=images):
                 found = description_sections(TEXT, images)
                 self.assertIsNone(found['picture'])
+                self.assertEqual(found['pictures'], [])
                 self.assertTrue(all(s['picture'] is None for s in found['sections']))
 
     def test_the_markup_stays_and_a_title_is_plain_text(self):
@@ -50,4 +53,7 @@ class DescriptionSectionsTests(SimpleTestCase):
         self.assertEqual(found['sections'][0]['title'], 'Light & heat')
 
     def test_no_text(self):
-        self.assertEqual(description_sections(None), {'intro': '', 'picture': None, 'sections': []})
+        self.assertEqual(
+            description_sections(None),
+            {'intro': '', 'picture': None, 'sections': [], 'pictures': []},
+        )

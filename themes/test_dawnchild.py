@@ -245,8 +245,9 @@ class DawnchildFilesTests(SimpleTestCase):
         self.assertIn('.pdp-grid .pdp-hero__track { background: none;', compat)
         # A 2:3 cover fits the screen under the header; 560px at most.
         self.assertIn(
-            '.pdp-grid .pdp-hero { max-width: min(560px, '
-            'calc((100svh - var(--pdp-hero-offset, 150px) - 60px) / 1.5)); }',
+            '.pdp-grid .pdp-hero { max-width: calc(min(560px, '
+            'calc((100svh - var(--pdp-hero-offset, 150px) - 60px) / 1.5)) '
+            '+ 2 * var(--pdp-hero-arrow, 0px)); }',
             compat,
         )
         # The frame rule that forced the store's shape on the slide is gone.

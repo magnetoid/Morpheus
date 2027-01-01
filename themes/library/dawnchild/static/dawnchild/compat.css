@@ -232,7 +232,7 @@ img.ko-fade-img.is-loaded { opacity: 1; }
    each portrait cover in a square with tan bands beside it. A 2:3 cover fits the
    screen under the header (--pdp-hero-offset); the thumbnails may start below it.
    The .pdp-grid prefix outranks the gallery app's own rules, which follow this file. */
-.pdp-grid .pdp-hero { max-width: min(560px, calc((100svh - var(--pdp-hero-offset, 150px) - 60px) / 1.5)); }
+.pdp-grid .pdp-hero { max-width: calc(min(560px, calc((100svh - var(--pdp-hero-offset, 150px) - 60px) / 1.5)) + 2 * var(--pdp-hero-arrow, 0px)); }
 .pdp-grid .pdp-hero__track { background: none; border-radius: 0; padding-bottom: 26px; }
 .pdp-grid .pdp-hero__slide:not(.pdp-hero__slide--video) { position: relative; aspect-ratio: auto; max-width: 100%; background: none; box-shadow: none; border-radius: 0; overflow: visible; }
 .pdp-grid .pdp-hero__slide picture { display: block; width: 100%; height: auto; }
