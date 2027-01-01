@@ -4,10 +4,10 @@
 {% block content %}
 <div class="mx-auto space-y-4">
 
-  <div class="flex flex-wrap items-end justify-between gap-3">
+  <div class="page-head">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">Vendor payouts</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">
+      <p class="page-head__sub">
         Track money owed to vendors and their payout status. Mark paid after the transfer leaves the bank.
       </p>
     </div>
@@ -17,11 +17,11 @@
   </div>
 
   <div class="flex flex-wrap items-center gap-1.5 text-xs">
-    <a href="?" class="btn btn-ghost text-xs {% if not status_filter %}is-active{% endif %}">All</a>
-    <a href="?status=pending" class="btn btn-ghost text-xs {% if status_filter == 'pending' %}is-active{% endif %}">Pending ({{ counts.pending|default:0 }})</a>
-    <a href="?status=processing" class="btn btn-ghost text-xs {% if status_filter == 'processing' %}is-active{% endif %}">Processing ({{ counts.processing|default:0 }})</a>
-    <a href="?status=paid" class="btn btn-ghost text-xs {% if status_filter == 'paid' %}is-active{% endif %}">Paid ({{ counts.paid|default:0 }})</a>
-    <a href="?status=failed" class="btn btn-ghost text-xs {% if status_filter == 'failed' %}is-active{% endif %}">Failed ({{ counts.failed|default:0 }})</a>
+    <a href="?" class="tab {% if not status_filter %}is-active{% endif %}">All</a>
+    <a href="?status=pending" class="tab {% if status_filter == 'pending' %}is-active{% endif %}">Pending ({{ counts.pending|default:0 }})</a>
+    <a href="?status=processing" class="tab {% if status_filter == 'processing' %}is-active{% endif %}">Processing ({{ counts.processing|default:0 }})</a>
+    <a href="?status=paid" class="tab {% if status_filter == 'paid' %}is-active{% endif %}">Paid ({{ counts.paid|default:0 }})</a>
+    <a href="?status=failed" class="tab {% if status_filter == 'failed' %}is-active{% endif %}">Failed ({{ counts.failed|default:0 }})</a>
   </div>
 
   {% comment %}

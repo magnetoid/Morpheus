@@ -3,10 +3,10 @@
 
 {% block content %}
 <div class="mx-auto space-y-4">
-  <div class="flex items-end justify-between gap-3">
+  <div class="page-head">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">Linda automations</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">Jobs Linda runs on a schedule — a morning stock check, a weekly SEO look — without anyone asking. Each Linda automation answers in its own chat (under Chats). It reads and reports; it never changes the store, because nobody is there to approve — ask for the change in a chat. You can also ask Linda in a chat to set one up, pause it or run it now.</p>
+      <p class="page-head__sub">Jobs Linda runs on a schedule — a morning stock check, a weekly SEO look — without anyone asking. Each Linda automation answers in its own chat (under Chats). It reads and reports; it never changes the store, because nobody is there to approve — ask for the change in a chat. You can also ask Linda in a chat to set one up, pause it or run it now.</p>
     </div>
     <a href="{% url 'agent_core_dash:runs' %}" class="btn">See activity →</a>
   </div>

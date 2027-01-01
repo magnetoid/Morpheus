@@ -2,17 +2,17 @@
 {% block title %}Returns · Morpheus admin{% endblock %}
 
 {% block content %}
-<div class="flex items-center justify-between mb-4">
+<div class="page-head mb-4">
   <div>
-    <h1 class="text-xl font-semibold">Returns</h1>
-    <p class="text-sm text-[color:var(--text-muted)]">Customer-initiated RMAs. Approve, receive, and issue a refund or store credit.</p>
+    <h1 class="text-xl font-semibold tracking-tight">Returns</h1>
+    <p class="page-head__sub">Customer-initiated RMAs. Approve, receive, and issue a refund or store credit.</p>
   </div>
 </div>
 
 <div class="flex flex-wrap gap-2 mb-4 text-sm">
-  <a href="?" class="pill {% if not state %}pill-info{% else %}pill-neutral{% endif %}">All</a>
+  <a href="?" class="tab {% if not state %}is-active{% endif %}">All</a>
   {% for value, label in state_choices %}
-  <a href="?state={{ value }}" class="pill {% if state == value %}pill-info{% else %}pill-neutral{% endif %}">{{ label }}</a>
+  <a href="?state={{ value }}" class="tab {% if state == value %}is-active{% endif %}">{{ label }}</a>
   {% endfor %}
 </div>
 

@@ -4,17 +4,17 @@
 
 {% block content %}
 <div class="space-y-5">
-  <div class="flex flex-wrap items-end justify-between gap-3">
+  <div class="page-head">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">Traffic sources</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">
+      <p class="page-head__sub">
         Where each visit came from: the tags on its first page, or else the site that sent it.
       </p>
     </div>
     <nav class="flex flex-wrap gap-2" aria-label="Period">
       {% for d, label in periods %}
       <a href="?days={{ d }}&amp;by={{ report.by }}"
-         class="btn text-xs {% if d == days %}btn-primary{% else %}btn-secondary{% endif %}"
+         class="tab {% if d == days %}is-active{% endif %}"
          {% if d == days %}aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>
@@ -43,7 +43,7 @@
     <nav class="flex flex-wrap gap-2 mb-4" aria-label="Group visits by">
       {% for key, label in dimensions %}
       <a href="?days={{ days }}&amp;by={{ key }}"
-         class="btn text-xs {% if key == report.by %}btn-primary{% else %}btn-ghost{% endif %}"
+         class="tab {% if key == report.by %}is-active{% endif %}"
          {% if key == report.by %}aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>

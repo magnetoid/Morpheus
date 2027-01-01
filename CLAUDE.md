@@ -336,6 +336,16 @@ panel small and grey (2026-12-27) and chose the look from mock-ups, so its parts
 - Linda's floating button is a round portrait; the room under every page for it is the one rule
   `body:has(#morph-assistant) #main-content`.
 
+Since v0.256.0 every page follows it, not only the lists that were redrawn (`tests/test_vendor_assets.py`):
+- A page's title and its actions stand in `.page-head`, its one line in `.page-head__sub`; a page sets no title size.
+- A choice among views (a period, a status, a metric) is a `.tab` chip with `is-active`, never a button that turns black.
+- A field's name is `.field-label` in sentence case (no `uppercase`), a field is `.input`, and a setting's choice is shown
+  with `|option_label` ("Each parcel", not `each_parcel`).
+- An empty table is one sentence on a phone (shell.css); its message sits in a single `td[colspan]`.
+- The dashboard loads nothing from another host: htmx, Inter and the icons are in `static/admin_dashboard/vendor/`, built by
+  `frontend/build_fonts.py`, which keeps only the glyphs `shell-icons.js` maps. A new icon name goes in that map, then rebuild.
+- The text editor (241 KB) loads through `richtext/loader.js`, only on a page that has a `[data-richtext]`.
+
 Three traps the review of this release found, each invisible in a screenshot:
 - The shell's one focus ring is a `box-shadow` beside `outline: none`. A new rule that sets `box-shadow` on a
   focusable thing with equal weight (`.nav-link.active` did) removes its focus ring; give it a

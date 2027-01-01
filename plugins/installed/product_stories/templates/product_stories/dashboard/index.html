@@ -5,13 +5,13 @@
 <div class="mx-auto space-y-4">
   <div>
     <h1 class="text-xl font-semibold tracking-tight">Product stories</h1>
-    <p class="text-sm text-[color:var(--text-muted)]">Scroll-snap “why you’ll love it” panels on the product page — image + heading + body, in order. Pick a product to edit its story.</p>
+    <p class="page-head__sub">Scroll-snap “why you’ll love it” panels on the product page — image + heading + body, in order. Pick a product to edit its story.</p>
   </div>
 
   <form method="post" class="card card-padded flex items-end gap-2 flex-wrap">
     {% csrf_token %}
     <div class="flex-1 min-w-0">
-      <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Edit a product’s story (enter its slug)</label>
+      <label class="field-label block">Edit a product’s story (enter its slug)</label>
       <input type="text" name="slug" required class="input mt-1" placeholder="e.g. the-midnight-library">
     </div>
     <button class="btn btn-primary" type="submit">Edit story →</button>

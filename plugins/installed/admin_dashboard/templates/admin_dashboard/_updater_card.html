@@ -9,7 +9,7 @@ there (safe-deploys spec, part 5).
 <div class="card card-padded" data-testid="running-release">
   <div class="flex items-center justify-between gap-3 flex-wrap">
     <div>
-      <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Morpheus core</p>
+      <p class="text-xs text-[color:var(--text-muted)]">Morpheus core</p>
       <p class="text-lg font-semibold">{{ running.version }}</p>
       {% if running.commit or running.deployed_at %}
       <p class="text-sm text-[color:var(--text-muted)]">{% if running.commit %}Commit <code>{{ running.commit_short }}</code>{% endif %}{% if running.commit and running.deployed_at %} · {% endif %}{% if running.deployed_at %}Installed {{ running.deployed_at|date:"j M Y, H:i" }}{% endif %}</p>

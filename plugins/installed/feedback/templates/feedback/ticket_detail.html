@@ -22,9 +22,9 @@
   }
 </style>
 
-<div style="display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; margin-bottom:1.25rem;">
+<div class="page-head mb-4">
   <div>
-    <h1 style="margin:0; font-size:1.25rem; font-weight:650;">{{ ticket.summary }}</h1>
+    <h1 class="text-xl font-semibold tracking-tight">{{ ticket.summary }}</h1>
     <p style="margin:.35rem 0 0; font-size:.82rem; color: var(--text-subtle);">
       {{ ticket.reporter_label|default:"Unknown reporter" }} · {{ ticket.created_at|date:"M j, Y H:i" }}
     </p>

@@ -3,17 +3,17 @@
 
 {% block content %}
 <div class="space-y-5">
-  <div class="flex flex-wrap items-end justify-between gap-3">
+  <div class="page-head">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">Search terms</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">
+      <p class="page-head__sub">
         What shoppers searched for in the store, what found nothing, and what came before an order.
       </p>
     </div>
     <nav class="flex flex-wrap gap-2" aria-label="Period">
       {% for d, label in periods %}
       <a href="?days={{ d }}"
-         class="btn text-xs {% if d == days %}btn-primary{% else %}btn-secondary{% endif %}"
+         class="tab {% if d == days %}is-active{% endif %}"
          {% if d == days %}aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>

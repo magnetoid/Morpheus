@@ -3,10 +3,10 @@
 
 {% block content %}
 <div class="mx-auto space-y-4">
-  <div class="flex items-end justify-between gap-3">
+  <div class="page-head">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">Signup popups</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">Email-capture popups with exit-intent / timed / scroll triggers. Only one enabled popup shows at a time (most recently edited).</p>
+      <p class="page-head__sub">Email-capture popups with exit-intent / timed / scroll triggers. Only one enabled popup shows at a time (most recently edited).</p>
     </div>
     <span class="flex flex-none items-center gap-3">
       <a class="text-sm text-[color:var(--text-muted)] hover:underline" href="/dashboard/newsletter/">&larr; Subscribers</a>
@@ -19,7 +19,7 @@
     {% csrf_token %}
     <input type="hidden" name="action" value="create">
     <div class="flex-1 min-w-0">
-      <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">New popup name</label>
+      <label class="field-label block">New popup name</label>
       <input type="text" name="name" required class="input mt-1" placeholder="e.g. Welcome 10% off">
     </div>
     <button class="btn btn-primary" type="submit"><i data-lucide="plus" class="h-4 w-4"></i> Create</button>

@@ -4,17 +4,17 @@
 {% block content %}
 <div class="mx-auto space-y-4">
 
-  <div class="flex flex-wrap items-end justify-between gap-3">
+  <div class="page-head">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">Vendors</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">All merchants selling on this marketplace.</p>
+      <p class="page-head__sub">All merchants selling on this marketplace.</p>
     </div>
   </div>
 
   <div class="flex items-center gap-1.5 text-xs">
-    <a href="?" class="btn btn-ghost text-xs {% if not status_filter %}is-active{% endif %}">All</a>
-    <a href="?status=active" class="btn btn-ghost text-xs {% if status_filter == 'active' %}is-active{% endif %}">Active</a>
-    <a href="?status=inactive" class="btn btn-ghost text-xs {% if status_filter == 'inactive' %}is-active{% endif %}">Inactive</a>
+    <a href="?" class="tab {% if not status_filter %}is-active{% endif %}">All</a>
+    <a href="?status=active" class="tab {% if status_filter == 'active' %}is-active{% endif %}">Active</a>
+    <a href="?status=inactive" class="tab {% if status_filter == 'inactive' %}is-active{% endif %}">Inactive</a>
   </div>
 
   <div class="card overflow-hidden">

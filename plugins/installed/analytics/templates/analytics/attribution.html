@@ -11,7 +11,7 @@
     </div>
     <div class="flex-1 min-w-0">
       <h1 class="text-xl font-semibold tracking-tight">Marketing attribution</h1>
-      <p class="text-sm text-[color:var(--text-muted)] mt-1">How each channel's ad spend converts to revenue, across attribution models. Journeys are reconstructed nightly from visitor UTM sources.</p>
+      <p class="page-head__sub">How each channel's ad spend converts to revenue, across attribution models. Journeys are reconstructed nightly from visitor UTM sources.</p>
     </div>
   </div>
 
@@ -24,19 +24,19 @@
   {% if rows %}
   <div class="reveal-stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
     <div class="card card-padded">
-      <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Ad spend (30d)</p>
+      <p class="text-xs text-[color:var(--text-muted)]">Ad spend (30d)</p>
       <p class="text-2xl font-semibold mt-1" data-kpi="spend">{% if total_spend is not None %}{{ total_spend|money }}{% else %}—{% endif %}</p>
     </div>
     <div class="card card-padded">
-      <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Attributed revenue</p>
+      <p class="text-xs text-[color:var(--text-muted)]">Attributed revenue</p>
       <p class="text-2xl font-semibold mt-1" data-kpi="attributed">{{ total_revenue|money }}</p>
     </div>
     <div class="card card-padded">
-      <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Blended ROAS</p>
+      <p class="text-xs text-[color:var(--text-muted)]">Blended ROAS</p>
       <p class="text-2xl font-semibold mt-1" data-kpi="roas">{% if blended_roas is not None %}{{ blended_roas }}×{% else %}—{% endif %}</p>
     </div>
     <div class="card card-padded">
-      <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Blended MER</p>
+      <p class="text-xs text-[color:var(--text-muted)]">Blended MER</p>
       <p class="text-2xl font-semibold mt-1" data-kpi="mer">{% if blended_mer is not None %}{{ blended_mer }}×{% else %}—{% endif %}</p>
       <p class="text-xs text-[color:var(--text-muted)] mt-1">All store revenue ({{ total_revenue_store|money }}) ÷ ad spend</p>
     </div>

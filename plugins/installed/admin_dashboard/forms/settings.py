@@ -263,16 +263,20 @@ class StoreNotificationsForm(DashboardFormMixin, forms.Form):
     """SMTP / outbound email — under Settings → Notifications."""
 
     default_from_email = forms.CharField(
+        label='Sender address',
         max_length=200,
         required=False,
         help_text='Customers see the store name beside this address. '
         'Write "Name <address>" to show another name.',
     )
-    smtp_host = forms.CharField(max_length=200, required=False)
-    smtp_port = forms.IntegerField(min_value=1, required=False, initial=587)
-    smtp_user = forms.CharField(max_length=200, required=False)
+    smtp_host = forms.CharField(label='SMTP host', max_length=200, required=False)
+    smtp_port = forms.IntegerField(label='SMTP port', min_value=1, required=False, initial=587)
+    smtp_user = forms.CharField(label='SMTP user', max_length=200, required=False)
     smtp_password = forms.CharField(
-        max_length=200, required=False, widget=forms.PasswordInput(render_value=True)
+        label='SMTP password',
+        max_length=200,
+        required=False,
+        widget=forms.PasswordInput(render_value=True),
     )
 
     def __init__(self, *args, instance=None, **kwargs):

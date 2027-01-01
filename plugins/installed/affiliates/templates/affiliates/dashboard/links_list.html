@@ -4,17 +4,18 @@
 {% block content %}
 <div class="mx-auto space-y-4">
 
-  <div class="flex flex-wrap items-end justify-between gap-3">
+  <div class="page-head">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">Affiliate links</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">
+      <p class="page-head__sub">
         Every tracking link in circulation. Click counts roll up via the storefront redirect; conversion counts roll up on order placement.
       </p>
     </div>
     <a href="?export=csv{% if affiliate_filter %}&affiliate={{ affiliate_filter }}{% endif %}{% if program_filter %}&program={{ program_filter }}{% endif %}" class="btn btn-ghost text-xs">Export CSV</a>
   </div>
 
-  <form method="get" class="card card-padded">
+  <div class="card overflow-hidden">
+    <form method="get" class="list-bar">
     <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-end">
       <div class="md:col-span-4">
         <label class="block text-xs font-medium mb-1">Affiliate</label>
@@ -43,12 +44,10 @@
         </select>
       </div>
       <div class="md:col-span-2">
-        <button type="submit" class="btn btn-primary text-xs w-full">Apply</button>
+        <button type="submit" class="btn text-xs w-full">Apply</button>
       </div>
     </div>
   </form>
-
-  <div class="card overflow-hidden">
     {% if links %}
     <table class="morph-table morph-table-zebra">
       <thead>

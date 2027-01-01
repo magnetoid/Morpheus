@@ -3,10 +3,10 @@
 
 {% block content %}
 <div class="mx-auto space-y-4">
-  <div class="flex items-end justify-between gap-3 flex-wrap">
+  <div class="page-head">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">Newsletter</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">Your double-opt-in subscriber list. Only <strong>confirmed</strong> subscribers are mailable.</p>
+      <p class="page-head__sub">Your double-opt-in subscriber list. Only <strong>confirmed</strong> subscribers are mailable.</p>
     </div>
     <div class="flex items-center gap-2">
       <a class="btn" href="/dashboard/newsletter/popups/"><i data-lucide="message-square" class="h-4 w-4"></i> Signup popups</a>
@@ -22,11 +22,10 @@
   </div>
 
   <div class="flex items-center gap-2 text-sm">
-    <span class="text-[color:var(--text-muted)]">Filter:</span>
-    <a class="pill {% if not status %}pill-info{% else %}pill-neutral{% endif %}" href="?">All</a>
-    <a class="pill {% if status == 'confirmed' %}pill-info{% else %}pill-neutral{% endif %}" href="?status=confirmed">Confirmed</a>
-    <a class="pill {% if status == 'pending' %}pill-info{% else %}pill-neutral{% endif %}" href="?status=pending">Pending</a>
-    <a class="pill {% if status == 'unsubscribed' %}pill-info{% else %}pill-neutral{% endif %}" href="?status=unsubscribed">Unsubscribed</a>
+    <a class="tab {% if not status %}is-active{% endif %}" href="?">All</a>
+    <a class="tab {% if status == 'confirmed' %}is-active{% endif %}" href="?status=confirmed">Confirmed</a>
+    <a class="tab {% if status == 'pending' %}is-active{% endif %}" href="?status=pending">Pending</a>
+    <a class="tab {% if status == 'unsubscribed' %}is-active{% endif %}" href="?status=unsubscribed">Unsubscribed</a>
   </div>
 
   <div class="card overflow-hidden">

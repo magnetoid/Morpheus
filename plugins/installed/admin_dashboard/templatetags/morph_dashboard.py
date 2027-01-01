@@ -21,6 +21,18 @@ from django.utils.safestring import mark_safe
 register = template.Library()
 
 
+@register.filter
+def option_label(value) -> str:
+    """A setting's stored choice in words: ``each_parcel`` is "Each parcel".
+
+    A name with digits, capitals or other signs (a model, a region code) is shown as it is.
+    """
+    text = str(value)
+    if len(text) < 3 or not text.replace('_', '').isalpha() or text != text.lower():
+        return text
+    return text.replace('_', ' ').capitalize()
+
+
 @register.inclusion_tag('admin_dashboard/_sparkline.html')
 def sparkline(series, width: int = 120, height: int = 28, stroke: str = ''):
     """Render an inline-SVG sparkline.

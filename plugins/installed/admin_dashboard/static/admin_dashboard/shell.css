@@ -361,6 +361,8 @@
   .input::placeholder { color: var(--text-muted); opacity: 1; }
   /* iOS zooms the page on a field whose text is under 16px. */
   /* The element in the selector outweighs a text-xs or text-sm on the same field. */
+  /* A list that shows several rows keeps the height its rows need, on a phone too. */
+  select.input:is([multiple], [size]) { height: auto; }
   @media (max-width: 639px) { :is(input, select, textarea).input { font-size: 16px; } .input { height: 2.6rem; } textarea.input { height: auto; } .btn, .btn.text-xs { min-height: 2.6rem; } }
   /* Multi-line variant — inherits .input look, drops the fixed height. */
   textarea.input { height: auto; padding: .5rem .75rem; line-height: 1.45; resize: vertical; }
@@ -711,6 +713,15 @@
   .badge-soft-error   { background: var(--tremor-red-bg);     color: var(--tremor-red-fg); }
   .badge-soft-neutral { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); }
 
+  /* A list with nothing in it is one sentence: on a phone its row was as wide as
+     the headings, and the sentence went off the screen. */
+  @media (max-width: 639px) {
+    .morph-table:has(> tbody > tr:only-child > td[colspan]:only-child) {
+      &, > tbody, > tbody > tr, > tbody > tr > td { display: block; width: 100%; min-width: 0; white-space: normal; }
+      > thead { display: none; }
+    }
+  }
+
   /* A page's own filters (status, source): chips, the chosen one filled. They
      were underlined words, which is what the section's tabs above them are. */
   .tab-list { display: flex; flex-wrap: wrap; gap: .15rem; margin-bottom: calc(1rem * var(--air)); }
@@ -735,6 +746,11 @@
   .tab.is-active { color: var(--brand); background: var(--brand-soft); font-weight: 640; }
   /* The count beside a filter's name is a plain number. */
   .tab > .pill { background: none; border: 0; padding: 0; color: inherit; font-weight: 500; }
+
+  /* A field's name: sentence case, in the text's own colour, as the words beside it. */
+  .field-label { display: block; font-size: .8rem; font-weight: 550; color: var(--text); }
+  /* A help bubble at the right edge is drawn outside the page until it is opened. */
+  #main-content { overflow-x: clip; }
 
   /* Section tabs (_section_tabs.html) — the pages of the current sidebar
      section: words on a rule, the page you are on underlined in the accent.
@@ -795,7 +811,9 @@
      drawn alike: headline, caption, a few rows, a link to the app's page. */
   /* A page's head (_page_head.html): the title, one line, ONE main action. */
   .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: calc(.75rem * var(--air)) calc(1rem * var(--air)); }
-  .page-head__sub { font-size: .82rem; color: var(--text-muted); margin: .1rem 0 0; }
+  .page-head > :first-child { min-width: 0; }
+  .page-head > :first-child:not(:only-child) { flex: 1 1 18rem; }
+  .page-head__sub { font-size: .82rem; color: var(--text-muted); margin: .1rem 0 0; max-width: 90ch; }
   .page-head__actions { display: flex; flex-wrap: wrap; align-items: center; gap: calc(.5rem * var(--air)); }
 
   /* Home: what waits beside how it is going. */
@@ -920,7 +938,7 @@
 
   .dash-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: calc(.75rem * var(--air)); margin-bottom: calc(1.25rem * var(--air)); }
   .dash-card { padding: calc(.9rem * var(--air)) calc(1rem * var(--air)); display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
-  .dash-card__head { display: flex; align-items: center; justify-content: space-between; gap: calc(.5rem * var(--air)); }
+  .dash-card__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(.5rem * var(--air)); }
   .dash-card__title { display: inline-flex; align-items: center; gap: calc(.4rem * var(--air)); font-size: .76rem; font-weight: 600; color: var(--text-muted); min-width: 0; }
   .dash-card__cta { font-size: .75rem; color: var(--brand); white-space: nowrap; }
   .dash-card__cta:hover { text-decoration: underline; }

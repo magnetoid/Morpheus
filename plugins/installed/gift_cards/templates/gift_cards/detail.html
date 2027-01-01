@@ -13,7 +13,7 @@
 
   <div class="flex items-center justify-between flex-wrap gap-3">
     <div class="flex items-center gap-3">
-      <h1 class="text-xl font-semibold"><code>{{ card.code }}</code></h1>
+      <h1 class="text-xl font-semibold tracking-tight"><code>{{ card.code }}</code></h1>
       {% if card.state == 'active' %}<span class="pill pill-success">Active</span>
       {% elif card.state == 'disabled' %}<span class="pill pill-neutral">Disabled</span>
       {% else %}<span class="pill pill-warn">{{ card.get_state_display }}</span>{% endif %}

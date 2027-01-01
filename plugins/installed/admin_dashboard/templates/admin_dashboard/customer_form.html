@@ -8,8 +8,8 @@
 {% block content %}
 <div class="mx-auto space-y-4">
 
-  <div class="flex items-center justify-between">
-    <h1 class="text-xl font-semibold">
+  <div class="page-head">
+    <h1 class="text-xl font-semibold tracking-tight">
       {% if customer %}{{ customer.full_name }}{% else %}Add customer{% endif %}
     </h1>
     <div class="flex items-center gap-2">

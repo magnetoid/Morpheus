@@ -5,7 +5,7 @@
 <div class="space-y-4">
   <div>
     <h1 class="text-xl font-semibold tracking-tight">{{ company.name }}</h1>
-    <p class="text-sm text-[color:var(--text-muted)]">{% for pl in company.price_lists.all %}{% if forloop.first %}On {% endif %}<a class="underline" href="{% url 'b2b_dashboard:pricelist_detail' pl.pk %}">{{ pl.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}On no price list.{% endfor %}</p>
+    <p class="page-head__sub">{% for pl in company.price_lists.all %}{% if forloop.first %}On {% endif %}<a class="underline" href="{% url 'b2b_dashboard:pricelist_detail' pl.pk %}">{{ pl.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}On no price list.{% endfor %}</p>
   </div>
 
   <div class="card card-padded space-y-3">

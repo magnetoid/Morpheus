@@ -2,8 +2,8 @@
 {% block title %}Google Ads · Morpheus{% endblock %}
 
 {% block content %}
-<div class="flex items-center justify-between mb-4">
-  <h1 class="text-xl font-semibold">Google Ads — campaigns</h1>
+<div class="page-head mb-4">
+  <h1 class="text-xl font-semibold tracking-tight">Google Ads — campaigns</h1>
   <form method="get">
     <select name="days" class="input" style="max-width:130px;" onchange="this.form.submit()">
       <option value="7" {% if days == 7 %}selected{% endif %}>Last 7 days</option>

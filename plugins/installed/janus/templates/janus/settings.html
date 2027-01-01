@@ -7,7 +7,7 @@
   {# Breadcrumb comes from the base layout (the view passes breadcrumb_trail). #}
   <div>
     <h1 class="text-xl font-semibold tracking-tight">Janus</h1>
-    <p class="text-sm text-[color:var(--text-muted)] mt-1">
+    <p class="page-head__sub">
       Janus is the engine behind Linda. Your team still chats with Linda; these settings decide
       whether she runs, which model she uses, how long she may work on a message, and the
       standing instructions she follows.
@@ -25,12 +25,12 @@
       {% endif %}
     </div>
     <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 text-sm">
-      <div><dt class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Version</dt><dd>{{ status.version|default:"—" }}</dd></div>
+      <div><dt class="text-xs text-[color:var(--text-muted)]">Version</dt><dd>{{ status.version|default:"—" }}</dd></div>
       {% with b=status.build %}
-      <div><dt class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Build</dt>
+      <div><dt class="text-xs text-[color:var(--text-muted)]">Build</dt>
         <dd data-janus-build>{% if b.commit %}{% if b.repo %}<a class="underline underline-offset-2" href="https://github.com/{{ b.repo }}/commit/{{ b.commit }}" target="_blank" rel="noopener"><code class="text-xs">{{ b.commit|slice:":7" }}</code></a>{% else %}<code class="text-xs">{{ b.commit|slice:":7" }}</code>{% endif %}{% if b.ref and b.tracks_branch %} from {{ b.ref }}{% endif %}{% if b.repo %} · {{ b.repo }}{% endif %}{% else %}—{% endif %}</dd></div>
       {% if b.commit %}
-      <div class="md:col-span-2"><dt class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">On GitHub</dt>
+      <div class="md:col-span-2"><dt class="text-xs text-[color:var(--text-muted)]">On GitHub</dt>
         <dd data-janus-upstream>
           {% if b.state == 'current' %}Up to date: this is the newest commit{% if b.tracks_branch %} on {{ b.ref }}{% endif %}.
           {% elif b.state == 'behind' %}A newer Janus is on GitHub: {% if b.repo %}<a class="underline underline-offset-2" href="https://github.com/{{ b.repo }}/commit/{{ b.latest.sha }}" target="_blank" rel="noopener"><code class="text-xs">{{ b.latest.sha|slice:":7" }}</code></a>{% else %}<code class="text-xs">{{ b.latest.sha|slice:":7" }}</code>{% endif %}{% if b.latest.date %} from {{ b.latest.date }}{% endif %}{% if b.latest.title %}, “{{ b.latest.title }}”{% endif %}.
@@ -39,9 +39,9 @@
         </dd></div>
       {% endif %}
       {% endwith %}
-      <div><dt class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Model</dt><dd>{{ status.provider }}</dd></div>
-      <div><dt class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Tools Linda can use</dt><dd><code class="text-xs">{{ status.toolsets }}</code></dd></div>
-      <div><dt class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Working files</dt><dd><code class="text-xs">{{ status.home }}</code></dd></div>
+      <div><dt class="text-xs text-[color:var(--text-muted)]">Model</dt><dd>{{ status.provider }}</dd></div>
+      <div><dt class="text-xs text-[color:var(--text-muted)]">Tools Linda can use</dt><dd><code class="text-xs">{{ status.toolsets }}</code></dd></div>
+      <div><dt class="text-xs text-[color:var(--text-muted)]">Working files</dt><dd><code class="text-xs">{{ status.home }}</code></dd></div>
     </dl>
   </div>
 
@@ -53,10 +53,10 @@
       <p class="text-xs text-[color:var(--text-muted)] mt-1">This server runs the Janus build pinned in its Morpheus release. A newer Janus reaches the store with a Morpheus update that moves the pin, once it has passed the compatibility check.</p>
     </div>
     <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 text-sm">
-      <div><dt class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Compatibility</dt>
+      <div><dt class="text-xs text-[color:var(--text-muted)]">Compatibility</dt>
         <dd data-janus-contract>{% if u.contract %}{% if u.contract.failing %}<span class="text-[color:var(--danger)]">Fails: {{ u.contract.failing|join:", " }}</span>{% else %}{{ u.contract.passed }} of {{ u.contract.total }} checks pass{% endif %}{% if u.contract.fallback %}<span class="block text-xs text-[color:var(--warn)]" data-janus-fallback>Built with the fallback Janus: <code class="text-xs">{{ u.contract.fallback|slice:":7" }}</code> failed the check.</span>{% endif %}{% if u.contract.warnings %}<span class="block text-xs text-[color:var(--text-muted)]">Display only: {{ u.contract.warnings|join:", " }}</span>{% endif %}{% else %}Not recorded for this Janus{% endif %}</dd></div>
       {% if u.contract.notes %}
-      <div class="md:col-span-2"><dt class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Waiting on Janus</dt>
+      <div class="md:col-span-2"><dt class="text-xs text-[color:var(--text-muted)]">Waiting on Janus</dt>
         <dd><ul class="space-y-1 text-[color:var(--text-muted)]">{% for n in u.contract.notes %}<li>{{ n }}</li>{% endfor %}</ul></dd></div>
       {% endif %}
     </dl>
@@ -80,7 +80,7 @@
     <section class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 pt-4 border-t border-[color:var(--border)]">
       <h2 class="font-semibold md:col-span-2">Model</h2>
       <div class="space-y-1.5 md:col-span-2">
-        <label for="f-model_source" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Where Janus gets its model</label>
+        <label for="f-model_source" class="field-label block">Where Janus gets its model</label>
         <select id="f-model_source" name="model_source" class="input">
           {% for value, label in form.fields.model_source.choices %}
           <option value="{{ value }}" {% if form.model_source.value == value %}selected{% endif %}>{{ label }}</option>
@@ -89,7 +89,7 @@
         {{ form.model_source.errors }}
       </div>
       <div class="space-y-1.5">
-        <label for="f-provider" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Provider</label>
+        <label for="f-provider" class="field-label block">Provider</label>
         <select id="f-provider" name="provider" class="input">
           {% for value, label in form.fields.provider.choices %}
           <option value="{{ value }}" {% if form.provider.value == value %}selected{% endif %}>{{ label }}</option>
@@ -98,17 +98,17 @@
         {{ form.provider.errors }}
       </div>
       <div class="space-y-1.5">
-        <label for="f-model" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Model</label>
+        <label for="f-model" class="field-label block">Model</label>
         <input id="f-model" name="model" type="text" class="input" value="{{ form.model.value|default:'' }}" placeholder="deepseek-v4-pro">
         {{ form.model.errors }}
       </div>
       <div class="space-y-1.5">
-        <label for="f-base_url" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Base URL (optional)</label>
+        <label for="f-base_url" class="field-label block">Base URL (optional)</label>
         <input id="f-base_url" name="base_url" type="text" class="input" value="{{ form.base_url.value|default:'' }}" placeholder="Provider default">
         {{ form.base_url.errors }}
       </div>
       <div class="space-y-1.5">
-        <label for="f-api_key" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">API key</label>
+        <label for="f-api_key" class="field-label block">API key</label>
         <input id="f-api_key" name="api_key" type="password" autocomplete="new-password" class="input"
                placeholder="{% if has_stored_key %}Saved — leave blank to keep it{% else %}Paste a key{% endif %}">
         {% if has_stored_key %}
@@ -120,7 +120,7 @@
         Provider, model and key apply only when you pin a provider. Otherwise Janus uses the store's AI provider from Settings → AI.
       </p>
       <div class="md:col-span-2 space-y-1">
-        <p class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">If the provider fails</p>
+        <p class="block text-xs font-medium text-[color:var(--text-muted)]">If the provider fails</p>
         <p class="text-xs text-[color:var(--text-muted)]">When a provider refuses — a dead key, no credit, a rate limit, an outage — the next one answers the same message, and the chat says which. A provider that failed is asked last for ten minutes, or until you save a new key for it. Only providers with a key in Settings → AI are used; while a daily spend cap is set, also only models with a known price.</p>
         <label class="inline-flex items-center gap-2 text-sm"><input type="checkbox" name="auto_fallback"{% if form.auto_fallback.value %} checked{% endif %}> Try every other provider that has a key</label>
         <p class="text-xs text-[color:var(--text-muted)]">To be asked first, in this order:</p>
@@ -136,7 +136,7 @@
     <section class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 pt-4 border-t border-[color:var(--border)]">
       <h2 class="font-semibold md:col-span-2">Limits</h2>
       <div class="space-y-1.5 md:col-span-2">
-        <label for="f-reasoning_effort" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">How hard Linda thinks</label>
+        <label for="f-reasoning_effort" class="field-label block">How hard Linda thinks</label>
         <select id="f-reasoning_effort" name="reasoning_effort" class="input">
           {% for value, label in form.fields.reasoning_effort.choices %}
           <option value="{{ value }}" {% if form.reasoning_effort.value == value %}selected{% endif %}>{{ label }}</option>
@@ -146,7 +146,7 @@
         {{ form.reasoning_effort.errors }}
       </div>
       <div class="space-y-1.5 md:col-span-2">
-        <label for="f-tool_search" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">How Linda gets her store tools</label>
+        <label for="f-tool_search" class="field-label block">How Linda gets her store tools</label>
         <select id="f-tool_search" name="tool_search" class="input">
           {% for value, label in form.fields.tool_search.choices %}
           <option value="{{ value }}" {% if form.tool_search.value == value %}selected{% endif %}>{{ label }}</option>
@@ -156,19 +156,19 @@
         {{ form.tool_search.errors }}
       </div>
       <div class="space-y-1.5">
-        <label for="f-max_tool_turns" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Tool steps per message</label>
+        <label for="f-max_tool_turns" class="field-label block">Tool steps per message</label>
         <input id="f-max_tool_turns" name="max_tool_turns" type="number" min="1" max="{{ limits.max_steps }}" class="input" value="{{ form.max_tool_turns.value }}">
         <p class="text-xs text-[color:var(--text-muted)]">1 to {{ limits.max_steps }}. Each step takes a few seconds; more steps need a longer time limit.</p>
         {{ form.max_tool_turns.errors }}
       </div>
       <div class="space-y-1.5">
-        <label for="f-turn_timeout_s" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Time limit per message (seconds)</label>
+        <label for="f-turn_timeout_s" class="field-label block">Time limit per message (seconds)</label>
         <input id="f-turn_timeout_s" name="turn_timeout_s" type="number" min="{{ limits.min_time }}" max="{{ limits.max_time }}" class="input" value="{{ form.turn_timeout_s.value }}">
         <p class="text-xs text-[color:var(--text-muted)]">{{ limits.min_time }} to {{ limits.max_time }}. The chat shows each step while Linda works.</p>
         {{ form.turn_timeout_s.errors }}
       </div>
       <div class="space-y-1.5">
-        <label for="f-api_retries" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Tries per model call</label>
+        <label for="f-api_retries" class="field-label block">Tries per model call</label>
         <input id="f-api_retries" name="api_retries" type="number" min="1" max="{{ limits.max_retries }}" class="input" value="{{ form.api_retries.value|default_if_none:'' }}">
         <p class="text-xs text-[color:var(--text-muted)]">1 to {{ limits.max_retries }}. When the provider answers with an error, Linda asks again this many times in all before she turns to a backup provider. More tries use up the time limit.</p>
         {{ form.api_retries.errors }}
@@ -178,31 +178,31 @@
     <section class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 pt-4 border-t border-[color:var(--border)]">
       <h2 class="font-semibold md:col-span-2">Long chats and memory</h2>
       <div class="space-y-1.5">
-        <label for="f-context_length" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Context window (tokens)</label>
+        <label for="f-context_length" class="field-label block">Context window (tokens)</label>
         <input id="f-context_length" name="context_length" type="number" min="0" max="{{ limits.max_context }}" placeholder="Automatic" class="input" value="{{ form.context_length.value|default:'' }}">
         <p class="text-xs text-[color:var(--text-muted)]">How much the model can read at once. Leave empty and Linda works it out; set it only when your provider gives a model less than it usually has. At least 64,000.</p>
         {{ form.context_length.errors }}
       </div>
       <div class="space-y-1.5">
-        <label for="f-compress_at_percent" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Summarise older messages at (%)</label>
+        <label for="f-compress_at_percent" class="field-label block">Summarise older messages at (%)</label>
         <input id="f-compress_at_percent" name="compress_at_percent" type="number" min="{{ limits.min_compress }}" max="{{ limits.max_compress }}" class="input" value="{{ form.compress_at_percent.value|default_if_none:'' }}">
         <p class="text-xs text-[color:var(--text-muted)]">{{ limits.min_compress }} to {{ limits.max_compress }}% of the context window. Lower costs less in a long chat; higher keeps more of it word for word.</p>
         {{ form.compress_at_percent.errors }}
       </div>
       <div class="space-y-1.5">
-        <label for="f-fresh_start_tokens" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Start a chat afresh above (tokens)</label>
+        <label for="f-fresh_start_tokens" class="field-label block">Start a chat afresh above (tokens)</label>
         <input id="f-fresh_start_tokens" name="fresh_start_tokens" type="number" min="0" max="{{ limits.max_fresh_start }}" class="input" value="{{ form.fresh_start_tokens.value|default_if_none:'' }}">
         <p class="text-xs text-[color:var(--text-muted)]">Every step sends the whole chat again, old results included. Above this size Linda starts over with a recap of the last messages, so the next answers cost less. She never does while a change waits for your yes. 0 means never; otherwise at least 10,000.</p>
         {{ form.fresh_start_tokens.errors }}
       </div>
       <div class="space-y-1.5">
-        <label for="f-memory_chars" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Notes about the store (characters)</label>
+        <label for="f-memory_chars" class="field-label block">Notes about the store (characters)</label>
         <input id="f-memory_chars" name="memory_chars" type="number" min="{{ limits.min_memory }}" max="{{ limits.max_memory }}" class="input" value="{{ form.memory_chars.value|default_if_none:'' }}">
         <p class="text-xs text-[color:var(--text-muted)]">{{ limits.min_memory }} to {{ limits.max_memory }}. Her notes go with every message, so more room costs more tokens.</p>
         {{ form.memory_chars.errors }}
       </div>
       <div class="space-y-1.5">
-        <label for="f-profile_chars" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Notes about each person (characters)</label>
+        <label for="f-profile_chars" class="field-label block">Notes about each person (characters)</label>
         <input id="f-profile_chars" name="profile_chars" type="number" min="{{ limits.min_profile }}" max="{{ limits.max_profile }}" class="input" value="{{ form.profile_chars.value|default_if_none:'' }}">
         <p class="text-xs text-[color:var(--text-muted)]">{{ limits.min_profile }} to {{ limits.max_profile }}, for each team member.</p>
         {{ form.profile_chars.errors }}
@@ -212,7 +212,7 @@
     <section class="space-y-3 pt-4 border-t border-[color:var(--border)]">
       <h2 class="font-semibold">Behaviour</h2>
       <div class="space-y-1.5">
-        <label for="f-answer_style" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">How Linda writes</label>
+        <label for="f-answer_style" class="field-label block">How Linda writes</label>
         <select id="f-answer_style" name="answer_style" class="input">
           {% for value, label in form.fields.answer_style.choices %}
           <option value="{{ value }}" {% if form.answer_style.value == value %}selected{% endif %}>{{ label }}</option>
@@ -222,7 +222,7 @@
         {{ form.answer_style.errors }}
       </div>
       <div class="space-y-1.5">
-        <label for="f-extra_instructions" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Standing instructions</label>
+        <label for="f-extra_instructions" class="field-label block">Standing instructions</label>
         <textarea id="f-extra_instructions" name="extra_instructions" rows="6" maxlength="4000" class="input" placeholder="For example: answer in British English, and always state prices with VAT.">{{ form.extra_instructions.value|default:'' }}</textarea>
         <p class="text-xs text-[color:var(--text-muted)]">Added to every conversation. Up to 4,000 characters.</p>
         {{ form.extra_instructions.errors }}
@@ -267,7 +267,7 @@
     </div>
 
     <section class="space-y-2">
-      <h3 class="text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Notes about the store</h3>
+      <h3 class="text-xs font-medium text-[color:var(--text-muted)]">Notes about the store</h3>
       {% for note in learned.notes.store %}
       <div class="flex items-start justify-between gap-3 text-sm">
         <p class="whitespace-pre-wrap">{{ note.text }}</p>
@@ -279,7 +279,7 @@
     </section>
 
     <section class="space-y-2 pt-3 border-t border-[color:var(--border)]">
-      <h3 class="text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Notes about you</h3>
+      <h3 class="text-xs font-medium text-[color:var(--text-muted)]">Notes about you</h3>
       <p class="text-xs text-[color:var(--text-muted)]">Each team member sees only Linda's notes about themselves.</p>
       {% for note in learned.notes.user %}
       <div class="flex items-start justify-between gap-3 text-sm">
@@ -292,7 +292,7 @@
     </section>
 
     <section class="space-y-2 pt-3 border-t border-[color:var(--border)]">
-      <h3 class="text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Skills she wrote</h3>
+      <h3 class="text-xs font-medium text-[color:var(--text-muted)]">Skills she wrote</h3>
       {% for skill in learned.skills %}
       <div class="flex items-start justify-between gap-3 text-sm">
         <div>
@@ -309,7 +309,7 @@
 
     <section class="flex items-center justify-between gap-3 pt-3 border-t border-[color:var(--border)]">
       <div>
-        <h3 class="text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Lessons</h3>
+        <h3 class="text-xs font-medium text-[color:var(--text-muted)]">Lessons</h3>
         <p class="text-sm">{{ learned.lessons }} lesson{{ learned.lessons|pluralize }} from past work</p>
       </div>
       {% if learned.lessons %}

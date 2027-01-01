@@ -2,14 +2,13 @@
 {% block title %}404 log · SEO{% endblock %}
 
 {% block content %}
-<a href="{% url 'seo_dashboard:overview' %}" class="text-sm text-[color:var(--text-muted)]">← SEO</a>
-<h1 class="text-xl font-semibold mt-2 mb-4">404 log</h1>
+<h1 class="text-xl font-semibold tracking-tight mb-4">404 log</h1>
 
-<div class="card card-padded mb-4" style="position:sticky; top:.5rem; z-index:5; display:flex; justify-content:space-between; align-items:center; gap:1rem;">
+<div class="card card-padded mb-4" style="position:sticky; top:.5rem; z-index:5; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem;">
   <span class="text-sm">
     {% if unsuggested %}{{ unsuggested }} path{{ unsuggested|pluralize }} with no suggested target.{% else %}Need to manage existing rules?{% endif %}
   </span>
-  <span style="display:flex; gap:.5rem;">
+  <span style="display:flex; flex-wrap:wrap; gap:.5rem;">
     {% comment %}
     Suggesting targets fuzzy-matches every live slug and stores the result, so
     it is a button rather than something that happens on every page view.

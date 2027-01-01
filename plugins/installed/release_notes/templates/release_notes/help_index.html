@@ -8,7 +8,7 @@ sentence is the app's own help.md summary.{% endcomment %}
 <div class="help mx-auto space-y-5">
   <div>
     <h1 class="text-xl font-semibold tracking-tight">Help</h1>
-    <p class="text-sm text-[color:var(--text-muted)]">What each app does, how to set it up and where to find it. New here? Start with <a href="{% url 'help:app' 'admin_dashboard' %}">how the dashboard works</a>.</p>
+    <p class="page-head__sub">What each app does, how to set it up and where to find it. New here? Start with <a href="{% url 'help:app' 'admin_dashboard' %}">how the dashboard works</a>.</p>
   </div>
   <form method="get" class="help__search" role="search">
     <input type="search" name="q" value="{{ q }}" class="input" placeholder="Search the help" aria-label="Search the help">

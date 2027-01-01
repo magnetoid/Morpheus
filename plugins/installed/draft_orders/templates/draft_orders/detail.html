@@ -12,8 +12,8 @@
     <span class="font-medium text-[color:var(--text)]">#{{ draft.number }}</span>
   </div>
 
-  <div class="flex items-center justify-between">
-    <h1 class="text-xl font-semibold">Draft #{{ draft.number }}</h1>
+  <div class="page-head">
+    <h1 class="text-xl font-semibold tracking-tight">Draft #{{ draft.number }}</h1>
     <div class="flex items-center gap-2">
       {% if editable %}
       <form method="post" action="/dashboard/draft-orders/{{ draft.number }}/cancel/"
@@ -177,7 +177,7 @@
         {% if pay.state == 'payable' %}
         <div>
           <label for="pay-link" class="text-xs text-[color:var(--text-muted)]">Link to pay it</label>
-          <input id="pay-link" type="text" readonly value="{{ pay.url }}" class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+          <input id="pay-link" type="text" readonly value="{{ pay.url }}" class="input mt-1 w-full">
         </div>
         <form method="post" action="/dashboard/draft-orders/{{ draft.number }}/send-link/"
               data-confirm="Email {{ order.email }} the link to pay order #{{ order.order_number }}?" data-confirm-cta="Yes, send it">

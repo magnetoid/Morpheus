@@ -16,10 +16,10 @@
         </p>
         <a href="{% url 'store_bootstrap:start' %}" class="btn btn-secondary mt-3">Try again</a>
       {% else %}
-        <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">
+        <p class="text-xs text-[color:var(--text-muted)]">
           Your store is seeded
         </p>
-        <h1 class="text-2xl font-semibold mt-1 mb-3">
+        <h1 class="text-xl font-semibold tracking-tight mt-1 mb-3">
           {{ result.store_name|default:"Your new store" }}
         </h1>
         <p class="text-sm text-[color:var(--text-muted)] mb-4">
@@ -55,10 +55,10 @@
 
   {% else %}
     {# ── Form state ─────────────────────────────────────────────── #}
-    <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">
+    <p class="text-xs text-[color:var(--text-muted)]">
       One prompt. Real store.
     </p>
-    <h1 class="text-3xl font-semibold mt-1 mb-2">
+    <h1 class="text-xl font-semibold tracking-tight mt-1 mb-2">
       Describe what you want to sell<span style="color: var(--accent, #ff6633);">.</span>
     </h1>
     <p class="text-sm text-[color:var(--text-muted)] mb-6" style="max-width: 56ch;">
@@ -97,7 +97,7 @@
       </div>
     </form>
 
-    <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)] mt-6 mb-2">
+    <p class="text-xs text-[color:var(--text-muted)] mt-6 mb-2">
       Try one of these
     </p>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-2">

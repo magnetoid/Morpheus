@@ -6,7 +6,7 @@
 <div class="space-y-4">
   <div>
     <h1 class="text-xl font-semibold tracking-tight">Leads</h1>
-    <p class="text-sm text-[color:var(--text-muted)]">People the store has an address for: newsletter signups, contact forms and support chats. Someone who registers becomes Converted.</p>
+    <p class="page-head__sub">People the store has an address for: newsletter signups, contact forms and support chats. Someone who registers becomes Converted.</p>
   </div>
 
   <nav class="tab-list overflow-x-auto" aria-label="Lead status">
@@ -19,16 +19,15 @@
     {% endfor %}
   </nav>
 
-  <form method="get" class="card card-padded flex flex-wrap gap-2 items-center">
+  <div class="card overflow-hidden">
+    <form method="get" class="list-bar">
     {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
     <div class="relative flex-1 min-w-[200px]">
       <i data-lucide="search" class="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[color:var(--text-subtle)]"></i>
       <input name="q" value="{{ search }}" placeholder="Email, name or company" aria-label="Search leads" class="input input-search">
     </div>
-    <button class="btn btn-primary">Search</button>
+    <button class="btn">Search</button>
   </form>
-
-  <div class="card overflow-hidden">
     {% if leads %}
     <table class="morph-table">
       <thead>

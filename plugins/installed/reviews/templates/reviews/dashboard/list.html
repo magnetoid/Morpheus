@@ -2,24 +2,25 @@
 {% block title %}Reviews · Morpheus admin{% endblock %}
 
 {% block content %}
-<div class="flex items-center justify-between mb-3">
+<div class="page-head mb-3">
   <div>
-    <h1 class="text-xl font-semibold">Reviews</h1>
-    <p class="text-sm text-[color:var(--text-muted)]">
+    <h1 class="text-xl font-semibold tracking-tight">Reviews</h1>
+    <p class="page-head__sub">
       Approve or hide reviews, and reply in public: your reply shows under the review on the
       product page. A buyer's review is published at once; anyone else's waits for you.
     </p>
   </div>
 </div>
 
-<div style="display:flex; gap:.5rem; margin-bottom:1rem; flex-wrap:wrap;">
-  <a href="?filter=all"      class="btn {% if selected_filter == 'all' %}btn-primary{% else %}btn-ghost{% endif %}" style="font-size:.8rem;">All <span style="opacity:.7;">({{ counts.all }})</span></a>
-  <a href="?filter=approved" class="btn {% if selected_filter == 'approved' %}btn-primary{% else %}btn-ghost{% endif %}" style="font-size:.8rem;">Approved <span style="opacity:.7;">({{ counts.approved }})</span></a>
-  <a href="?filter=hidden"   class="btn {% if selected_filter == 'hidden' %}btn-primary{% else %}btn-ghost{% endif %}" style="font-size:.8rem;">Hidden <span style="opacity:.7;">({{ counts.hidden }})</span></a>
-  <a href="?filter=low_star" class="btn {% if selected_filter == 'low_star' %}btn-primary{% else %}btn-ghost{% endif %}" style="font-size:.8rem;">1–2 stars <span style="opacity:.7;">({{ counts.low_star }})</span></a>
-</div>
-
 <div class="card">
+  <div class="list-bar">
+    <nav class="tab-list" aria-label="Filter reviews">
+      <a href="?filter=all" class="tab{% if selected_filter == 'all' %} is-active{% endif %}"{% if selected_filter == 'all' %} aria-current="page"{% endif %}>All <span class="pill">{{ counts.all }}</span></a>
+      <a href="?filter=approved" class="tab{% if selected_filter == 'approved' %} is-active{% endif %}"{% if selected_filter == 'approved' %} aria-current="page"{% endif %}>Approved <span class="pill">{{ counts.approved }}</span></a>
+      <a href="?filter=hidden" class="tab{% if selected_filter == 'hidden' %} is-active{% endif %}"{% if selected_filter == 'hidden' %} aria-current="page"{% endif %}>Hidden <span class="pill">{{ counts.hidden }}</span></a>
+      <a href="?filter=low_star" class="tab{% if selected_filter == 'low_star' %} is-active{% endif %}"{% if selected_filter == 'low_star' %} aria-current="page"{% endif %}>1–2 stars <span class="pill">{{ counts.low_star }}</span></a>
+    </nav>
+  </div>
   <table class="morph-table">
     <thead>
       <tr>

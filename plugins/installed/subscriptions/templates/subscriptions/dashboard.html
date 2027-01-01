@@ -2,8 +2,8 @@
 {% block title %}Subscriptions · Morpheus admin{% endblock %}
 
 {% block content %}
-<div class="flex items-center justify-between gap-3 mb-3">
-  <h1 class="text-xl font-semibold">Subscriptions</h1>
+<div class="page-head mb-3">
+  <h1 class="text-xl font-semibold tracking-tight">Subscriptions</h1>
   <a data-modal="#plan-form" data-modal-title="Add a plan" href="?add=1#plan-form" class="btn btn-primary text-sm"><i data-lucide="plus" class="h-4 w-4"></i> Add plan</a>
 </div>
 <p class="text-sm text-[color:var(--text-muted)] mb-4">
@@ -16,13 +16,13 @@
 <form method="post" class="flex items-end gap-2 flex-wrap">
   {% csrf_token %}
   <input type="hidden" name="action" value="create_plan">
-  <div><label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Plan name</label><input class="input mt-1" name="name" required placeholder="Book Club"></div>
-  <div><label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Price (USD)</label><input class="input mt-1" type="number" name="price" step="0.01" min="0" value="5.00" style="width:7rem;"></div>
+  <div><label class="field-label block">Plan name</label><input class="input mt-1" name="name" required placeholder="Book Club"></div>
+  <div><label class="field-label block">Price (USD)</label><input class="input mt-1" type="number" name="price" step="0.01" min="0" value="5.00" style="width:7rem;"></div>
   <div>
-    <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Interval</label>
+    <label class="field-label block">Interval</label>
     <select class="input mt-1" name="interval"><option value="month">month</option><option value="year">year</option></select>
   </div>
-  <div><label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Member discount %</label><input class="input mt-1" type="number" name="member_discount_percent" min="0" max="100" value="10" style="width:7rem;"></div>
+  <div><label class="field-label block">Member discount %</label><input class="input mt-1" type="number" name="member_discount_percent" min="0" max="100" value="10" style="width:7rem;"></div>
   <button class="btn btn-primary" type="submit"><i data-lucide="plus" class="h-4 w-4"></i> Add plan</button>
 </form>
 </div>

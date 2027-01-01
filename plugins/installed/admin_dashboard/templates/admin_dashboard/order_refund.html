@@ -7,8 +7,8 @@
 {% block content %}
 <div class="mx-auto space-y-4">
 
-  <h1 class="text-xl font-semibold">Issue refund</h1>
-  <p class="text-sm text-[color:var(--text-muted)]">
+  <h1 class="text-xl font-semibold tracking-tight">Issue refund</h1>
+  <p class="page-head__sub">
     {% if form.left and form.left.amount %}Up to <strong>{{ form.left }}</strong> can go back{% if form.left != order.total %} of the {{ order.total }} paid; the rest is refunded already{% endif %}. Lower the amount to refund a part.
     {% else %}Order total: <strong>{{ order.total }}</strong>.{% if order.payment_status == 'unpaid' %} The order is not marked paid.{% endif %}{% endif %}
   </p>

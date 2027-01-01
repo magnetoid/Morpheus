@@ -121,3 +121,36 @@ tr:hover .quick { border-color: var(--border); }
 .quick-saved { display: inline-flex; align-items: center; gap: .35rem; margin-right: 1.1rem; color: var(--success); animation: motion-from-above var(--motion-fast) var(--ease-out); }
 .quick-saved button { font-size: .8rem; font-weight: 500; color: var(--text-muted); text-decoration: underline; text-underline-offset: 2px; }
 .quick-saved button:hover { color: var(--text); }
+
+/* ── Small answers (v0.256.0) ─────────────────────────────────────────────
+   A control shows that it heard you: the icon says which way a link goes, a box
+   you ticked pops, and the search and a filter you chose arrive instead of
+   appearing. Nothing here moves by itself or moves what is beside it. */
+:is(a, button, summary, label) > :is(i, svg)[data-lucide] { transition: transform var(--motion-med) var(--ease-out); }
+@media (hover: hover) {
+  .btn:hover > [data-lucide=plus] { transform: rotate(90deg); }
+  :is(a, .btn):hover > :is([data-lucide=arrow-right], [data-lucide=chevron-right], [data-lucide=external-link], [data-lucide=corner-up-right]) { transform: translateX(2px); }
+  :is(a, .btn):hover > :is([data-lucide=arrow-left], [data-lucide=chevron-left]) { transform: translateX(-2px); }
+  .btn:hover > :is([data-lucide=download], [data-lucide=save]) { transform: translateY(1.5px); }
+  .btn:hover > :is([data-lucide=upload], [data-lucide=upload-cloud]) { transform: translateY(-1.5px); }
+  .btn:hover > :is([data-lucide=refresh-cw], [data-lucide=settings], [data-lucide=sliders-horizontal]) { transform: rotate(45deg); }
+  .btn:hover > :is([data-lucide=pencil], [data-lucide=pen-line], [data-lucide=edit-3]) { transform: rotate(-10deg); }
+  .nav-link:hover > :is(i, svg)[data-lucide] { transform: scale(1.1); }
+  .morph-table tbody tr td img { transition: transform var(--motion-med) var(--ease-out); }
+  .morph-table tbody tr:hover td img { transform: scale(1.06); }
+}
+/* Focus says a person ticked it: a box that loads ticked stays still. */
+input:is([type=checkbox], [type=radio]):checked:focus { animation: motion-tick .22s var(--ease-out); }
+@keyframes motion-tick { 40% { transform: scale(1.22); } }
+#morph-palette:not([hidden]) > [data-mp-backdrop] { animation: motion-fade var(--motion-fast) ease; }
+#morph-palette:not([hidden]) > [role=dialog] { animation: motion-drop var(--motion-med) var(--ease-out); }
+@keyframes motion-fade { from { opacity: 0; } }
+@keyframes motion-drop { from { opacity: 0; transform: translateY(-10px) scale(.985); } }
+.mp-row, .mp-row .mp-icon-wrap { transition: background var(--motion-fast) var(--ease-out); }
+/* The page's filter you are on fills in under its words. */
+.tab-list .tab.is-active { animation: motion-settle var(--motion-med) var(--ease-out); }
+@keyframes motion-settle { from { background-color: transparent; } }
+/* An empty list's picture settles once. */
+.empty-state .empty-icon { animation: motion-land .4s var(--ease-out) both; }
+@keyframes motion-land { from { opacity: 0; transform: translateY(6px) scale(.9); } }
+progress::-webkit-progress-value { transition: width .5s var(--ease-out); }

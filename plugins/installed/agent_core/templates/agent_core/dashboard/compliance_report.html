@@ -3,10 +3,10 @@
 
 {% block content %}
 <div class="mx-auto space-y-4">
-  <div class="flex items-end justify-between gap-3">
+  <div class="page-head">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">EU AI Act — evidence export</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">The trail of automated AI decisions (art. 12/13) and human approvals for the last {{ days }} days. Hand this to a regulator, or export it as CSV.</p>
+      <p class="page-head__sub">The trail of automated AI decisions (art. 12/13) and human approvals for the last {{ days }} days. Hand this to a regulator, or export it as CSV.</p>
     </div>
     <a href="?days={{ days }}&export=csv" class="btn btn-primary">
       <i data-lucide="download" class="h-4 w-4"></i> Export CSV

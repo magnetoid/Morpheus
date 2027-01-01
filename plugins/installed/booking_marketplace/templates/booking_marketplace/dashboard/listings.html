@@ -3,18 +3,18 @@
 
 {% block content %}
 <div class="mx-auto space-y-4">
-  <div class="flex flex-wrap items-end justify-between gap-3">
+  <div class="page-head">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">Listings</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">Every experience and local good the storefront sells, from every host.</p>
+      <p class="page-head__sub">Every experience and local good the storefront sells, from every host.</p>
     </div>
     <a href="/dashboard/listings/new/" class="btn btn-primary"><i data-lucide="plus" class="h-4 w-4"></i> New listing</a>
   </div>
 
   <div class="flex flex-wrap items-center gap-2">
-    <a href="?{% if state %}state={{ state }}{% endif %}" class="pill {% if not kind %}pill-info{% else %}pill-neutral{% endif %}">All {{ counts.all }}</a>
+    <a href="?{% if state %}state={{ state }}{% endif %}" class="tab {% if not kind %}is-active{% endif %}">All {{ counts.all }}</a>
     {% for k, label in kinds.items %}
-    <a href="?kind={{ k }}{% if state %}&state={{ state }}{% endif %}" class="pill {% if kind == k %}pill-info{% else %}pill-neutral{% endif %}">{{ label }} {% if k == 'experience' %}{{ counts.experience }}{% else %}{{ counts.product }}{% endif %}</a>
+    <a href="?kind={{ k }}{% if state %}&state={{ state }}{% endif %}" class="tab {% if kind == k %}is-active{% endif %}">{{ label }} {% if k == 'experience' %}{{ counts.experience }}{% else %}{{ counts.product }}{% endif %}</a>
     {% endfor %}
     <form method="get" class="ml-auto flex items-center gap-2">
       {% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}

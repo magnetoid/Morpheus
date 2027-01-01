@@ -29,3 +29,12 @@ when the committed file differs (`dashboard-css` in `.github/workflows/ci.yml`).
 - An app outside this repository is not scanned. Its dashboard pages can use
   the shell's own classes (`btn`, `card`, `pill`, …) and any utility already in
   the stylesheet, or ship a stylesheet of their own.
+
+## Fonts and icons
+
+`build_fonts.py` writes `../static/admin_dashboard/vendor/`: Inter in two files
+(Latin, and the rest, which a browser fetches only when a page needs it) and the
+Remix icons that `shell-icons.js` maps. After adding an icon name to that map,
+unpack the two npm packages named at the top of the script and run it:
+
+    uv run --no-project --with fonttools --with brotli python build_fonts.py <remixicon>/package <inter-ui>/package

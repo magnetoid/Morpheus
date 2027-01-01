@@ -2,7 +2,7 @@
 {% block title %}Pipeline · Morpheus admin{% endblock %}
 
 {% block content %}
-<h1 class="text-xl font-semibold mb-2">{% if pipeline %}{{ pipeline.name }}{% else %}Pipeline{% endif %}</h1>
+<h1 class="text-xl font-semibold tracking-tight mb-2">{% if pipeline %}{{ pipeline.name }}{% else %}Pipeline{% endif %}</h1>
 
 {% if not pipeline %}
 <div class="card card-padded">

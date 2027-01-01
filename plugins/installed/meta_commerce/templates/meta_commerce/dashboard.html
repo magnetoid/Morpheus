@@ -2,8 +2,8 @@
 {% block title %}Meta Commerce · Morpheus{% endblock %}
 
 {% block content %}
-<div class="flex items-center justify-between mb-4">
-  <h1 class="text-xl font-semibold">Meta Commerce</h1>
+<div class="page-head mb-4">
+  <h1 class="text-xl font-semibold tracking-tight">Meta Commerce</h1>
   <form method="post">{% csrf_token %}
     <input type="hidden" name="action" value="rebuild">
     <button type="submit" class="btn">Rebuild feed</button>

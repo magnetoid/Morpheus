@@ -3,8 +3,8 @@
 
 {% block content %}
 <a href="{% url 'agent_core_dash:runs' %}" class="text-sm text-[color:var(--text-muted)]">← All runs</a>
-<h1 class="text-xl font-semibold mt-2 mb-2">{{ run.agent_name }} · {{ run.state }}</h1>
-<p class="text-sm text-[color:var(--text-muted)]">
+<h1 class="text-xl font-semibold tracking-tight mt-2 mb-2">{{ run.agent_name }} · {{ run.state }}</h1>
+<p class="page-head__sub">
   Started {{ run.started_at|date:"M j, Y H:i:s" }} · {{ run.duration_ms }}ms ·
   {{ run.tool_call_count }} tool calls · {{ run.total_tokens }} tokens ·
   ~${{ run.estimated_cost_usd|floatformat:4 }} ·
@@ -12,13 +12,13 @@
 </p>
 
 <div class="card card-padded mt-4">
-  <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">User message</p>
+  <p class="text-xs text-[color:var(--text-muted)]">User message</p>
   <p class="mt-1">{{ run.user_message }}</p>
 </div>
 
 {% if run.final_text %}
 <div class="card card-padded mt-3">
-  <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Final answer</p>
+  <p class="text-xs text-[color:var(--text-muted)]">Final answer</p>
   <pre style="white-space: pre-wrap; margin-top: .5rem;">{{ run.final_text }}</pre>
 </div>
 {% endif %}

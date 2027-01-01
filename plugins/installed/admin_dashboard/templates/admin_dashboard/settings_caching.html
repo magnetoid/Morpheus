@@ -8,7 +8,7 @@
     <div class="settings-tile-icon"><i data-lucide="zap" class="h-5 w-5"></i></div>
     <div>
       <h1 class="text-xl font-semibold tracking-tight">Caching</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">
+      <p class="page-head__sub">
         Everything the customer's browser sees — Cloudflare edge, HTML +
         asset Cache-Control headers, GraphQL edge caching, image
         optimization, resource hints, service worker. One page, every
@@ -91,7 +91,7 @@
           <input type="hidden" name="setting_id" value="{{ s.id }}">
           <span class="font-medium w-44">{{ s.label }}</span>
           <input type="text" name="value" value="{{ s.value }}"
-                 class="rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1 text-sm font-mono w-36">
+                 class="input font-mono w-36">
           <span class="text-xs text-[color:var(--text-muted)] flex-1">{{ s.help }}</span>
           <button type="submit" class="btn btn-ghost text-xs">Save</button>
         </form>
@@ -120,12 +120,12 @@
     </div>
     <div class="card-padded grid grid-cols-1 md:grid-cols-2 gap-4">
       <div class="md:col-span-2">
-        <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] mb-1">Storefront HTML Cache-Control</label>
+        <label class="field-label block mb-1">Storefront HTML Cache-Control</label>
         <p class="text-xs text-[color:var(--text-muted)] mb-1">For anonymous storefront pages. <strong>2026 baseline:</strong> <code>public, max-age=0, s-maxage=300, must-revalidate, stale-while-revalidate=86400, stale-if-error=86400</code> — browser revalidates every load, edge holds 5 min, serves stale for a day on origin failure.</p>
         <input type="text" name="html_cache_control" value="{{ storefront.html_cache_control }}" class="input">
       </div>
       <div>
-        <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] mb-1">GraphQL edge cache TTL (seconds)</label>
+        <label class="field-label block mb-1">GraphQL edge cache TTL (seconds)</label>
         <p class="text-xs text-[color:var(--text-muted)] mb-1">Anonymous <code>/graphql/</code> read queries emit <code>s-maxage=N</code> + per-entity <code>Cache-Tag</code> (e.g. <code>product:hamlet</code>) so CF caches them AND auto-purge can target a single product. Mutations + authed calls stay <code>no-store</code>. <strong>Biggest win for headless storefronts.</strong></p>
         <input type="number" name="graphql_edge_cache_ttl" value="{{ storefront.graphql_edge_cache_ttl }}" min="0" max="86400" class="input">
       </div>
@@ -206,12 +206,12 @@
     </div>
     <div class="card-padded space-y-3">
       <div>
-        <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] mb-1">Preconnect to (one origin per line)</label>
+        <label class="field-label block mb-1">Preconnect to (one origin per line)</label>
         <p class="text-xs text-[color:var(--text-muted)] mb-1">Full handshake (DNS + TCP + TLS) warmed before the asset is needed. Use for 1-3 most critical third-party origins.<br>Example: <code>https://www.googletagmanager.com</code>, <code>https://fonts.googleapis.com</code></p>
         <textarea name="preconnect_origins" class="input" rows="3">{{ hints.preconnect_origins }}</textarea>
       </div>
       <div>
-        <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] mb-1">DNS-prefetch (one origin per line)</label>
+        <label class="field-label block mb-1">DNS-prefetch (one origin per line)</label>
         <p class="text-xs text-[color:var(--text-muted)] mb-1">DNS-only warm-up. Cheaper than preconnect; use for less-critical third parties (Stripe, Intercom, optional analytics).</p>
         <textarea name="dns_prefetch_origins" class="input" rows="3">{{ hints.dns_prefetch_origins }}</textarea>
       </div>
@@ -241,7 +241,7 @@
         </div>
       </label>
       <div>
-        <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] mb-1">Offline fallback page</label>
+        <label class="field-label block mb-1">Offline fallback page</label>
         <p class="text-xs text-[color:var(--text-muted)] mb-1">Shown when the network is down and the page isn't in the worker cache.</p>
         <input type="text" name="offline_page_path" value="{{ pwa.offline_page_path }}" class="input" placeholder="/offline/">
       </div>
@@ -264,19 +264,19 @@
     </div>
     <div class="card-padded grid grid-cols-2 md:grid-cols-4 gap-4">
       <div>
-        <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] mb-1">Home (s)</label>
+        <label class="field-label block mb-1">Home (s)</label>
         <input type="number" name="home_cache_ttl" value="{{ route_ttls.home_cache_ttl }}" min="0" max="86400" class="input">
       </div>
       <div>
-        <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] mb-1">Product page (s)</label>
+        <label class="field-label block mb-1">Product page (s)</label>
         <input type="number" name="product_cache_ttl" value="{{ route_ttls.product_cache_ttl }}" min="0" max="86400" class="input">
       </div>
       <div>
-        <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] mb-1">Category page (s)</label>
+        <label class="field-label block mb-1">Category page (s)</label>
         <input type="number" name="category_cache_ttl" value="{{ route_ttls.category_cache_ttl }}" min="0" max="86400" class="input">
       </div>
       <div>
-        <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] mb-1">Search (s)</label>
+        <label class="field-label block mb-1">Search (s)</label>
         <input type="number" name="search_cache_ttl" value="{{ route_ttls.search_cache_ttl }}" min="0" max="86400" class="input">
       </div>
     </div>
@@ -305,7 +305,7 @@
         </div>
       </label>
       <div>
-        <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] mb-1">Font display strategy</label>
+        <label class="field-label block mb-1">Font display strategy</label>
         <p class="text-xs text-[color:var(--text-muted)] mb-1">CSS <code>font-display</code> property. <strong>swap</strong> shows fallback text immediately, swaps when web font loads (no invisible text). <strong>optional</strong> uses fallback if font isn't ready in 100ms (best for performance, worst for design fidelity). <strong>block</strong> waits up to 3s before showing fallback.</p>
         <select name="font_display" class="input">
           <option value="swap" {% if critical.font_display == 'swap' %}selected{% endif %}>swap (recommended)</option>
@@ -315,7 +315,7 @@
         </select>
       </div>
       <div>
-        <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] mb-1">Preload fonts (one URL per line)</label>
+        <label class="field-label block mb-1">Preload fonts (one URL per line)</label>
         <p class="text-xs text-[color:var(--text-muted)] mb-1">Emits <code>&lt;link rel="preload" as="font" type="font/woff2" crossorigin&gt;</code>. Use for the 1-2 critical font files only — preloading too many slows everything down.</p>
         <textarea name="preload_fonts" class="input" rows="3">{{ critical.preload_fonts }}</textarea>
       </div>
@@ -345,7 +345,7 @@
         </div>
       </label>
       <div>
-        <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] mb-1">Warmup top N most-popular pages</label>
+        <label class="field-label block mb-1">Warmup top N most-popular pages</label>
         <p class="text-xs text-[color:var(--text-muted)] mb-1">Ranked by last-7-day analytics. 20 is a safe default; 100+ noticeably slows the deploy.</p>
         <input type="number" name="warmup_top_n" value="{{ warmup.warmup_top_n }}" min="0" max="500" class="input">
       </div>
@@ -408,15 +408,15 @@
     </div>
     <div class="card-padded grid grid-cols-1 md:grid-cols-3 gap-4">
       <div>
-        <div class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Backend</div>
+        <div class="text-xs text-[color:var(--text-muted)]">Backend</div>
         <div class="font-mono text-sm mt-1">{{ default_backend }}</div>
       </div>
       <div>
-        <div class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Location</div>
+        <div class="text-xs text-[color:var(--text-muted)]">Location</div>
         <div class="font-mono text-xs mt-1 truncate" title="{{ default_location }}">{{ default_location|default:"—" }}</div>
       </div>
       <div>
-        <div class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Status</div>
+        <div class="text-xs text-[color:var(--text-muted)]">Status</div>
         <div class="mt-1">
           {% if cache_alive %}<span class="pill pill-success">✓ alive</span>
             {% if cache_round_trip_ms %}<span class="text-xs text-[color:var(--text-muted)]">round-trip {{ cache_round_trip_ms }} ms</span>{% endif %}

@@ -6,10 +6,10 @@
 <div class="space-y-5">
 
   <!-- Header + date range -->
-  <div class="flex flex-wrap items-end justify-between gap-3">
+  <div class="page-head">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">Analytics</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">
+      <p class="page-head__sub">
         Revenue, orders, customers, and traffic patterns over the selected window.
       </p>
     </div>
@@ -104,7 +104,7 @@
     </div>
     <div class="card-padded grid grid-cols-1 md:grid-cols-2 gap-4">
       <div>
-        <p class="text-xs font-semibold uppercase tracking-wide text-[color:var(--text-muted)] mb-2">Sessions from assistants</p>
+        <p class="text-xs font-semibold text-[color:var(--text-muted)] mb-2">Sessions from assistants</p>
         {% if ai_traffic.assistant_sessions %}
         <ul style="list-style:none; margin:0; padding:0;" class="text-sm space-y-1">
           {% for src, n in ai_traffic.assistant_sessions.items %}
@@ -116,7 +116,7 @@
         {% endif %}
       </div>
       <div>
-        <p class="text-xs font-semibold uppercase tracking-wide text-[color:var(--text-muted)] mb-2">Catalog reads by AI crawlers</p>
+        <p class="text-xs font-semibold text-[color:var(--text-muted)] mb-2">Catalog reads by AI crawlers</p>
         {% if ai_traffic.crawler_hits %}
         <ul style="list-style:none; margin:0; padding:0;" class="text-sm space-y-1">
           {% for bot, n in ai_traffic.crawler_hits.items %}

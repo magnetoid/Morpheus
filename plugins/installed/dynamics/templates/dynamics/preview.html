@@ -4,10 +4,10 @@
 {% block content %}
 <div class="mx-auto space-y-4">
 
-  <div class="flex flex-wrap items-end justify-between gap-3">
+  <div class="page-head">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">Preview — {{ blk.name }}</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">
+      <p class="page-head__sub">
         {{ blk.get_strategy_display }}{% if blk.surface %} · controls “{{ blk.get_surface_display }}”{% elif blk.slot %} · renders in “{{ blk.get_slot_display }}”{% endif %}
         — exactly what this block would show right now, and why.
       </p>
@@ -24,7 +24,7 @@
       <option value="{{ seg }}" {% if seg == segment %}selected{% endif %}>{{ seg }}</option>
       {% endfor %}
     </select>
-    <button class="btn btn-primary text-xs">Preview</button>
+    <button class="btn text-xs">Preview</button>
   </form>
   {% elif blk.strategy == 'smart' %}
   <p class="text-xs text-[color:var(--text-muted)]">Smart ranks per-session (probability + trend + this-session affinity) — the session component reflects <em>your</em> current browsing session.</p>

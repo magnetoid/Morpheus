@@ -8,10 +8,10 @@
   <input type="hidden" name="seen_prices" value="{{ seen_prices }}">
   {% for p in products %}<input type="hidden" name="ids" value="{{ p.id }}">{% endfor %}
 
-  <div class="flex flex-wrap items-center justify-between gap-3">
+  <div class="page-head">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">Edit {{ products|length }} product{{ products|length|pluralize }}</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">Fill in only what should change. Everything left empty stays as it is.</p>
+      <p class="page-head__sub">Fill in only what should change. Everything left empty stays as it is.</p>
     </div>
     <div class="flex items-center gap-2">
       <a href="{% url 'admin_dashboard:products' %}" class="btn">Cancel</a>

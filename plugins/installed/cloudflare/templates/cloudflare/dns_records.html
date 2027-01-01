@@ -4,10 +4,10 @@
 {% block content %}
 <div class="mx-auto space-y-5">
 
-  <div class="flex flex-wrap items-end justify-between gap-3">
+  <div class="page-head">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">DNS records — {{ zone.domain }}</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">
+      <p class="page-head__sub">
         Live from Cloudflare. Proxied (orange-cloud) records flow through CF;
         DNS-only (grey-cloud) bypass the edge. Auto TTL = 1.
       </p>

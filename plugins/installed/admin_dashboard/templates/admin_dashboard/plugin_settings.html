@@ -1,4 +1,5 @@
 {% extends "admin_dashboard/base.html" %}
+{% load morph_dashboard %}
 {% block title %}{{ panel.label }} · Settings · Morpheus{% endblock %}
 
 {% block content %}
@@ -13,7 +14,7 @@
     {% csrf_token %}
     {% for field in fields %}
     <div class="space-y-1.5">
-      <label for="f-{{ plugin_name }}-{{ field.key }}" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">
+      <label for="f-{{ plugin_name }}-{{ field.key }}" class="field-label block">
         {{ field.title }}
       </label>
       {% if field.description %}<p class="text-xs text-[color:var(--text-muted)]">{{ field.description }}</p>{% endif %}
@@ -28,7 +29,7 @@
       {% elif field.kind == 'enum' %}
       <select id="f-{{ plugin_name }}-{{ field.key }}" name="{{ field.key }}" class="input">
         {% for option in field.enum %}
-          <option value="{{ option }}" {% if option == field.value %}selected{% endif %}>{{ option }}</option>
+          <option value="{{ option }}" {% if option == field.value %}selected{% endif %}>{{ option|option_label }}</option>
         {% endfor %}
       </select>
       {% elif field.kind == 'password' %}

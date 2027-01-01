@@ -1,4 +1,5 @@
 {% extends "admin_dashboard/base.html" %}
+{% load morph_dashboard %}
 {% block title %}AI · Settings · Morpheus{% endblock %}
 
 {% block content %}
@@ -13,7 +14,7 @@
         AI providers
         <span class="context-help" aria-label="Connect Morpheus to LLM providers (OpenAI, Anthropic, DeepSeek, etc.). Only the providers you connect appear here."><i data-lucide="help-circle" class="h-4 w-4"></i></span>
       </h1>
-      <p class="text-sm text-[color:var(--text-muted)] mt-1">Connect the providers you use, pick which one the kernel agent calls, and manage their keys + models.</p>
+      <p class="page-head__sub">Connect the providers you use, pick which one the kernel agent calls, and manage their keys + models.</p>
     </div>
   </div>
 
@@ -43,7 +44,7 @@
         <i data-lucide="{{ ab.card.icon }}" class="h-5 w-5"></i>
       </div>
       <div class="flex-1 min-w-0">
-        <p class="text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Active right now</p>
+        <p class="text-xs font-medium text-[color:var(--text-muted)]">Active right now</p>
         <h2 class="font-semibold text-base mt-0.5">
           Linda is using <span class="text-[color:var(--text)]">{{ ab.card.label }}</span>
           {% if ab.resolved_model %}<span class="font-normal text-[color:var(--text-muted)]">· <code class="font-mono text-xs">{{ ab.resolved_model }}</code></span>{% endif %}
@@ -119,7 +120,7 @@
     {% csrf_token %}
     <input type="hidden" name="_next" value="/dashboard/settings/ai/">
     <div class="min-w-0">
-      <label for="ai_provider" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Active provider</label>
+      <label for="ai_provider" class="field-label block">Active provider</label>
       <p class="text-xs text-[color:var(--text-muted)] mt-0.5">Which provider the kernel assistant + built-in agents call by default. Saves on change.</p>
     </div>
     <div class="flex items-center gap-2">
@@ -155,7 +156,7 @@
       </button>
     </div>
     <div id="add-ai-picker" class="card card-padded" hidden>
-      <p class="text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] mb-2">Choose a provider to connect</p>
+      <p class="text-xs font-medium text-[color:var(--text-muted)] mb-2">Choose a provider to connect</p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {% for c in available_cards %}
         <button type="button" class="ai-template-tile" data-provider="{{ c.slug }}"
@@ -225,12 +226,12 @@
     <div class="card-padded space-y-3">
       {% for field in p.fields %}
       <div class="space-y-1">
-        <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">{{ field.title }}</label>
+        <label class="field-label block">{{ field.title }}</label>
         {% if field.description %}<p class="text-xs text-[color:var(--text-muted)]">{{ field.description }}</p>{% endif %}
         {% if field.kind == 'boolean' %}
         <label class="inline-flex items-center gap-2 text-sm"><input type="hidden" name="_booleans" value="{{ field.key }}"><input type="checkbox" id="f-ai_assistant-{{ field.key }}" name="{{ field.key }}" {% if field.value %}checked{% endif %}> Enabled</label>
         {% elif field.kind == 'enum' %}
-        <select id="f-ai_assistant-{{ field.key }}" name="{{ field.key }}" class="input">{% for option in field.enum %}<option value="{{ option }}" {% if option == field.value %}selected{% endif %}>{{ option }}</option>{% endfor %}</select>
+        <select id="f-ai_assistant-{{ field.key }}" name="{{ field.key }}" class="input">{% for option in field.enum %}<option value="{{ option }}" {% if option == field.value %}selected{% endif %}>{{ option|option_label }}</option>{% endfor %}</select>
         {% elif field.kind == 'password' %}
         {# Write-only secret: no pre-filled value; blank submit keeps the stored secret. #}
         <input type="password" autocomplete="new-password" id="f-ai_assistant-{{ field.key }}" name="{{ field.key }}" class="input" placeholder="{% if field.has_value %}••••••• (unchanged){% endif %}">

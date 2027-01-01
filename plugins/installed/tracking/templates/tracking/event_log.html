@@ -2,15 +2,16 @@
 {% block title %}Event log · Tracking · Morpheus admin{% endblock %}
 
 {% block content %}
-<div class="flex items-center justify-between mb-3">
+<div class="page-head mb-3">
   <div>
-    <h1 class="text-xl font-semibold">Event log</h1>
-    <p class="text-xs text-[color:var(--text-muted)]">Most recent 200 server-side hits. Append-only; 30-day retention.</p>
+    <h1 class="text-xl font-semibold tracking-tight">Event log</h1>
+    <p class="page-head__sub">Most recent 200 server-side hits. Append-only; 30-day retention.</p>
   </div>
   <a href="/dashboard/tracking/" class="text-sm text-[color:var(--text-muted)] hover:underline">&larr; Tracking</a>
 </div>
 
-<form method="get" class="card card-padded flex flex-wrap gap-2 items-center mb-4">
+<div class="card overflow-hidden">
+  <form method="get" class="list-bar">
   <input class="input" name="event" value="{{ filter_event }}" placeholder="Filter by event (e.g. purchase)">
   <select class="input" name="status">
     <option value="">All statuses</option>
@@ -19,11 +20,9 @@
     <option value="deduped"{% if filter_status == 'deduped' %} selected{% endif %}>Deduped</option>
     <option value="disabled"{% if filter_status == 'disabled' %} selected{% endif %}>Disabled</option>
   </select>
-  <button class="btn btn-primary">Filter</button>
+  <button class="btn">Filter</button>
   {% if filter_event or filter_status %}<a href="/dashboard/tracking/events/" class="btn">Clear</a>{% endif %}
 </form>
-
-<div class="card overflow-hidden">
   <table class="morph-table">
     <thead><tr><th>Time</th><th>Event</th><th>Status</th><th>Transaction</th><th>Client</th><th>HTTP</th><th></th></tr></thead>
     <tbody>

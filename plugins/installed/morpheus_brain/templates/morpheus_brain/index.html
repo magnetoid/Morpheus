@@ -4,12 +4,12 @@
 
 {% block content %}
 <div class="mx-auto space-y-5" data-brain>
-  <div class="flex flex-wrap items-end justify-between gap-3">
+  <div class="page-head">
     <div>
       <h1 class="text-xl font-semibold tracking-tight flex items-center gap-2">
         <i data-lucide="brain" class="h-5 w-5"></i> Morpheus Brain
       </h1>
-      <p class="text-sm text-[color:var(--text-muted)]">A core capability — continuously analyzes the platform's code, errors, content and storefront, and uses your configured AI to recommend what to improve next.</p>
+      <p class="page-head__sub">A core capability — continuously analyzes the platform's code, errors, content and storefront, and uses your configured AI to recommend what to improve next.</p>
     </div>
   </div>
 
@@ -69,10 +69,10 @@
 
   {# ── Overview ────────────────────────────────────────────────────── #}
   <section data-panel="overview" class="grid grid-cols-2 md:grid-cols-4 gap-3">
-    <div class="card card-padded"><div class="text-xs text-[color:var(--text-muted)] uppercase">Plugins active</div><div class="text-2xl font-semibold mt-1">{{ plugins.active_count|default:"—" }}<span class="text-sm text-[color:var(--text-muted)]">/{{ plugins.total|default:"—" }}</span></div>{% if plugins.errors %}<div class="text-xs text-[color:var(--danger,#dc2626)] mt-1">{{ plugins.errors|length }} issue{{ plugins.errors|length|pluralize }}</div>{% endif %}</div>
-    <div class="card card-padded"><div class="text-xs text-[color:var(--text-muted)] uppercase">Recent errors</div><div class="text-2xl font-semibold mt-1">{{ errors.total|default:0 }}</div><div class="text-xs text-[color:var(--text-muted)] mt-1">{{ code.rec_total|default:0 }} code rec{{ code.rec_total|default:0|pluralize }}</div></div>
-    <div class="card card-padded"><div class="text-xs text-[color:var(--text-muted)] uppercase">SEO avg</div><div class="text-2xl font-semibold mt-1">{% if content.seo_total %}{{ content.seo_avg }}{% else %}—{% endif %}</div><div class="text-xs text-[color:var(--text-muted)] mt-1">{{ content.seo_low_count|default:0 }} below 50</div></div>
-    <div class="card card-padded"><div class="text-xs text-[color:var(--text-muted)] uppercase">Content gaps</div><div class="text-2xl font-semibold mt-1">{{ content.catalog.missing_desc|default:0 }}</div><div class="text-xs text-[color:var(--text-muted)] mt-1">missing descriptions</div></div>
+    <div class="card card-padded"><div class="text-xs text-[color:var(--text-muted)]">Plugins active</div><div class="text-2xl font-semibold mt-1">{{ plugins.active_count|default:"—" }}<span class="text-sm text-[color:var(--text-muted)]">/{{ plugins.total|default:"—" }}</span></div>{% if plugins.errors %}<div class="text-xs text-[color:var(--danger,#dc2626)] mt-1">{{ plugins.errors|length }} issue{{ plugins.errors|length|pluralize }}</div>{% endif %}</div>
+    <div class="card card-padded"><div class="text-xs text-[color:var(--text-muted)]">Recent errors</div><div class="text-2xl font-semibold mt-1">{{ errors.total|default:0 }}</div><div class="text-xs text-[color:var(--text-muted)] mt-1">{{ code.rec_total|default:0 }} code rec{{ code.rec_total|default:0|pluralize }}</div></div>
+    <div class="card card-padded"><div class="text-xs text-[color:var(--text-muted)]">SEO avg</div><div class="text-2xl font-semibold mt-1">{% if content.seo_total %}{{ content.seo_avg }}{% else %}—{% endif %}</div><div class="text-xs text-[color:var(--text-muted)] mt-1">{{ content.seo_low_count|default:0 }} below 50</div></div>
+    <div class="card card-padded"><div class="text-xs text-[color:var(--text-muted)]">Content gaps</div><div class="text-2xl font-semibold mt-1">{{ content.catalog.missing_desc|default:0 }}</div><div class="text-xs text-[color:var(--text-muted)] mt-1">missing descriptions</div></div>
   </section>
 
   {# ── Plugins ─────────────────────────────────────────────────────── #}
@@ -107,14 +107,14 @@
 
   {# ── Content & SEO ───────────────────────────────────────────────── #}
   <section data-panel="content" hidden class="space-y-3">
-    {% if content.catalog %}<div class="grid grid-cols-2 md:grid-cols-3 gap-3"><div class="card card-padded"><div class="text-xs text-[color:var(--text-muted)] uppercase">Active products</div><div class="text-xl font-semibold mt-1">{{ content.catalog.total }}</div></div><div class="card card-padded"><div class="text-xs text-[color:var(--text-muted)] uppercase">Missing description</div><div class="text-xl font-semibold mt-1">{{ content.catalog.missing_desc }}</div></div><div class="card card-padded"><div class="text-xs text-[color:var(--text-muted)] uppercase">SEO audited</div><div class="text-xl font-semibold mt-1">{{ content.seo_total|default:0 }}</div></div></div>{% endif %}
+    {% if content.catalog %}<div class="grid grid-cols-2 md:grid-cols-3 gap-3"><div class="card card-padded"><div class="text-xs text-[color:var(--text-muted)]">Active products</div><div class="text-xl font-semibold mt-1">{{ content.catalog.total }}</div></div><div class="card card-padded"><div class="text-xs text-[color:var(--text-muted)]">Missing description</div><div class="text-xl font-semibold mt-1">{{ content.catalog.missing_desc }}</div></div><div class="card card-padded"><div class="text-xs text-[color:var(--text-muted)]">SEO audited</div><div class="text-xl font-semibold mt-1">{{ content.seo_total|default:0 }}</div></div></div>{% endif %}
     <div class="card card-padded"><div class="font-medium text-sm mb-2">Lowest SEO scores</div>{% if content.low_seo %}<ul class="space-y-1 text-sm">{% for a in content.low_seo %}<li class="flex items-start justify-between gap-3"><span class="text-[color:var(--text-muted)]">{% for i in a.issues %}{{ i.message|default:i.code|default:i }}{% if not forloop.last %} · {% endif %}{% endfor %}{% if not a.issues %}—{% endif %}</span><span class="pill {% if a.score < 40 %}pill-danger{% elif a.score < 60 %}pill-warn{% else %}pill-neutral{% endif %} text-xs">{{ a.score }}</span></li>{% endfor %}</ul>{% else %}<div class="text-sm text-[color:var(--text-muted)]">No SEO audit results yet — run the SEO audit to populate scores.</div>{% endif %}</div>
     {% if content.notfound %}<div class="card card-padded"><div class="font-medium text-sm mb-2">Top unresolved 404s</div><ul class="space-y-1 text-sm">{% for n in content.notfound %}<li class="flex justify-between gap-2"><code class="text-xs">{{ n.path }}</code><span class="text-[color:var(--text-muted)]">{{ n.hits }} hit{{ n.hits|pluralize }}</span></li>{% endfor %}</ul></div>{% endif %}
   </section>
 
   {# ── Storefront ──────────────────────────────────────────────────── #}
   <section data-panel="storefront" hidden class="space-y-3">
-    {% if storefront.cwv %}<div class="grid grid-cols-3 gap-3"><div class="card card-padded"><div class="text-xs text-[color:var(--text-muted)] uppercase">LCP p75</div><div class="text-xl font-semibold mt-1">{{ storefront.cwv.lcp|default:"—" }}</div></div><div class="card card-padded"><div class="text-xs text-[color:var(--text-muted)] uppercase">INP p75</div><div class="text-xl font-semibold mt-1">{{ storefront.cwv.inp|default:"—" }}</div></div><div class="card card-padded"><div class="text-xs text-[color:var(--text-muted)] uppercase">CLS p75</div><div class="text-xl font-semibold mt-1">{{ storefront.cwv.cls|default:"—" }}</div></div></div>{% else %}<div class="card card-padded text-sm text-[color:var(--text-muted)]">Core Web Vitals collect from real visitors — no samples yet.</div>{% endif %}
+    {% if storefront.cwv %}<div class="grid grid-cols-3 gap-3"><div class="card card-padded"><div class="text-xs text-[color:var(--text-muted)]">LCP p75</div><div class="text-xl font-semibold mt-1">{{ storefront.cwv.lcp|default:"—" }}</div></div><div class="card card-padded"><div class="text-xs text-[color:var(--text-muted)]">INP p75</div><div class="text-xl font-semibold mt-1">{{ storefront.cwv.inp|default:"—" }}</div></div><div class="card card-padded"><div class="text-xs text-[color:var(--text-muted)]">CLS p75</div><div class="text-xl font-semibold mt-1">{{ storefront.cwv.cls|default:"—" }}</div></div></div>{% else %}<div class="card card-padded text-sm text-[color:var(--text-muted)]">Core Web Vitals collect from real visitors — no samples yet.</div>{% endif %}
     {% if storefront.seo_flags %}<div class="card card-padded"><div class="font-medium text-sm mb-2">Discovery &amp; structured data</div><div class="grid grid-cols-2 md:grid-cols-3 gap-2 text-sm">{% for label, on in storefront.seo_flags.items %}<div class="flex items-center gap-2">{% if on %}<i data-lucide="check-circle-2" class="h-4 w-4 text-[color:var(--success,#16a34a)]"></i>{% else %}<i data-lucide="circle" class="h-4 w-4 text-[color:var(--text-muted)]"></i>{% endif %}<span>{{ label }}</span></div>{% endfor %}</div></div>{% endif %}
   </section>
 

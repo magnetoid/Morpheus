@@ -15,6 +15,17 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.256.0 — 2027-01-01
+
+**One look on every dashboard page, and a lighter dashboard**
+
+- Every dashboard page now has the same head, the same filter chips, the same fields and labels. Before, only the main lists did; about 130 pages set their own title size, buttons and search box.
+- Settings read in plain words: a choice shows as Each parcel, not each_parcel, and field names are no longer in capitals.
+- Small movements answer what you do: icons, menus, filters, ticks and the search box. They stop when your system asks for less motion.
+- The dashboard opens faster on a first visit: its fonts and icons are cut to what it uses and come from the store itself, and the text editor loads only on a page that has one.
+- On a phone, an empty list shows its whole message and buttons no longer run off the screen.
+- Draft orders has a Create order button, and the marketing settings page is no longer wider than the window.
+
 ## v0.255.0 — 2027-01-01
 
 **Linda falls through to the next AI provider**

@@ -3,10 +3,10 @@
 
 {% block content %}
 <div class="space-y-4">
-  <div class="flex flex-wrap items-end justify-between gap-3">
+  <div class="page-head">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">{{ quote.quote_number }} {% include "b2b/dashboard/_quote_state.html" %}</h1>
-      <p class="text-sm text-[color:var(--text-muted)]">{{ quote.account.name|default:quote.contact_email|default:"No customer yet" }}{% if quote.valid_until %} · open until {{ quote.valid_until|date:"j M Y" }}{% endif %}</p>
+      <p class="page-head__sub">{{ quote.account.name|default:quote.contact_email|default:"No customer yet" }}{% if quote.valid_until %} · open until {{ quote.valid_until|date:"j M Y" }}{% endif %}</p>
     </div>
     {% if quote.converted_order %}
     <a class="btn btn-primary" href="/dashboard/orders/{{ quote.converted_order.order_number }}/">Order #{{ quote.converted_order.order_number }}</a>

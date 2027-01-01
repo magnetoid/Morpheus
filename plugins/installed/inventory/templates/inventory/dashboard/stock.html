@@ -6,7 +6,7 @@
 <div class="space-y-4">
   <div>
     <h1 class="text-xl font-semibold tracking-tight">Stock</h1>
-    <p class="text-sm text-[color:var(--text-muted)]">Units on hand for every product that counts stock, in the switched-on warehouses. Low means free units (on hand, less those held for open orders) at or below {{ low_stock_threshold }}.</p>
+    <p class="page-head__sub">Units on hand for every product that counts stock, in the switched-on warehouses. Low means free units (on hand, less those held for open orders) at or below {{ low_stock_threshold }}.</p>
   </div>
 
   <nav class="tab-list overflow-x-auto" aria-label="Stock status">
@@ -15,7 +15,8 @@
     <a href="{{ tab_out }}" class="tab{% if status_filter == 'out' %} is-active{% endif %} whitespace-nowrap">Out</a>
   </nav>
 
-  <form method="get" class="card card-padded flex flex-wrap gap-2 items-center">
+  <div class="card overflow-x-auto">
+    <form method="get" class="list-bar">
     {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
     {% if sort %}<input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="dir" value="{{ dir }}">{% endif %}
     <div class="relative flex-1 min-w-[200px]">
@@ -28,10 +29,8 @@
       {% for w in warehouses %}<option value="{{ w.pk }}"{% if warehouse_filter == w.pk|stringformat:"s" %} selected{% endif %}>{{ w.name }}</option>{% endfor %}
     </select>
     {% endif %}
-    <button class="btn btn-primary">Search</button>
+    <button class="btn">Search</button>
   </form>
-
-  <div class="card overflow-x-auto">
     {% if rows %}
     <table class="morph-table">
       <thead>
