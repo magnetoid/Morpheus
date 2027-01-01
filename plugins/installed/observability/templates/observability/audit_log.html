@@ -11,17 +11,17 @@
   <div class="card overflow-hidden">
     <form method="get" class="list-bar">
     <div class="flex items-center gap-2 text-sm">
-      <a class="pill {% if category == 'all' %}pill-info{% else %}pill-neutral{% endif %}" href="?category=all">All</a>
-      <a class="pill {% if category == 'ai' %}pill-info{% else %}pill-neutral{% endif %}" href="?category=ai">AI actions</a>
-      <a class="pill {% if category == 'security' %}pill-info{% else %}pill-neutral{% endif %}" href="?category=security">Security</a>
+      <a class="tab {% if category == 'all' %}is-active{% endif %}" href="?category=all">All</a>
+      <a class="tab {% if category == 'ai' %}is-active{% endif %}" href="?category=ai">AI actions</a>
+      <a class="tab {% if category == 'security' %}is-active{% endif %}" href="?category=security">Security</a>
     </div>
     <input type="hidden" name="category" value="{{ category }}">
     <div class="flex-1 min-w-0">
-      <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Search event / target</label>
+      <label class="field-label block">Search event / target</label>
       <input type="text" name="q" value="{{ q }}" class="input mt-1" placeholder="e.g. selfdev, order/1234">
     </div>
     <div>
-      <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Severity</label>
+      <label class="field-label block">Severity</label>
       <select name="severity" class="input mt-1">
         <option value="">Any</option>
         <option value="info" {% if severity == 'info' %}selected{% endif %}>info</option>

@@ -42,7 +42,7 @@
   <form method="post" class="card card-padded">
     {% csrf_token %}
     <input type="hidden" name="action" value="reply">
-    <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] mb-1">Reply</label>
+    <label class="field-label block mb-1">Reply</label>
     <textarea name="body" rows="3" class="input" placeholder="Type your reply — the customer sees it in their chat widget." required></textarea>
     <div class="flex justify-end mt-2"><button class="btn btn-primary" type="submit"><i data-lucide="send" class="h-4 w-4"></i> Send reply</button></div>
   </form>

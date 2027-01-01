@@ -177,7 +177,7 @@
         {% if pay.state == 'payable' %}
         <div>
           <label for="pay-link" class="text-xs text-[color:var(--text-muted)]">Link to pay it</label>
-          <input id="pay-link" type="text" readonly value="{{ pay.url }}" class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+          <input id="pay-link" type="text" readonly value="{{ pay.url }}" class="input mt-1 w-full">
         </div>
         <form method="post" action="/dashboard/draft-orders/{{ draft.number }}/send-link/"
               data-confirm="Email {{ order.email }} the link to pay order #{{ order.order_number }}?" data-confirm-cta="Yes, send it">

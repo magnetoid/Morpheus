@@ -13,6 +13,8 @@ from django.conf import settings
 from django.template.loader import get_template
 from django.test import SimpleTestCase
 
+from plugins.installed.admin_dashboard.templatetags.morph_dashboard import option_label
+
 ROOT = Path(settings.BASE_DIR)
 STATIC = ROOT / 'plugins' / 'installed' / 'admin_dashboard' / 'static' / 'admin_dashboard'
 BASE = Path(get_template('admin_dashboard/base.html').origin.name)
@@ -91,3 +93,18 @@ class OneLookTests(SimpleTestCase):
             if 'btn-primary' in form
         ]
         self.assertEqual(black, [])
+
+    def test_labels_are_in_sentence_case(self):
+        shouting = {
+            str(path): cls
+            for path, text in dashboard_pages()
+            for cls in re.findall(r'class="([^"]*)"', text)
+            if 'uppercase' in cls.split()
+        }
+        self.assertEqual(shouting, {}, 'use class="field-label" for a field')
+
+    def test_a_choice_reads_as_words_and_a_name_stays_a_name(self):
+        self.assertEqual(option_label('each_parcel'), 'Each parcel')
+        self.assertEqual(option_label('refund'), 'Refund')
+        for name in ('gpt-4o-mini', 'na', 'USD', 'qwen3-tts-flash', 'eleven_multilingual_v2'):
+            self.assertEqual(option_label(name), name)

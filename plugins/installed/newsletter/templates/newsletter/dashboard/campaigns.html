@@ -18,33 +18,33 @@
   </div>
 
   <div class="card">
-    <table class="w-full text-sm">
+    <table class="morph-table">
       <thead>
-        <tr class="text-left text-[color:var(--text-muted)]">
-          <th class="p-3">Campaign</th>
-          <th class="p-3">Audience</th>
-          <th class="p-3">Status</th>
-          <th class="p-3">Recipients</th>
-          <th class="p-3">Sent at</th>
-          <th class="p-3 text-right">Actions</th>
+        <tr>
+          <th>Campaign</th>
+          <th>Audience</th>
+          <th>Status</th>
+          <th>Recipients</th>
+          <th>Sent at</th>
+          <th class="text-right">Actions</th>
         </tr>
       </thead>
       <tbody>
         {% for row in rows %}{% with c=row.c %}
         <tr class="border-t border-[color:var(--border)]">
-          <td class="p-3">
+          <td>
             <a class="font-medium" href="/dashboard/newsletter/campaigns/{{ c.id }}/">{{ c.name }}</a>
             <div class="text-[color:var(--text-muted)]">{{ c.subject }}</div>
           </td>
-          <td class="p-3">{{ row.audience }}</td>
-          <td class="p-3">
+          <td>{{ row.audience }}</td>
+          <td>
             {{ c.get_status_display }}
             {% if c.status == 'scheduled' %}<div class="text-[color:var(--text-muted)]">{{ row.scheduled_local }}</div>{% endif %}
             {% if row.missed %}<div style="color:var(--danger)">missed its send time ({{ row.scheduled_local }})</div>{% endif %}
           </td>
-          <td class="p-3">{{ c.recipient_count }}</td>
-          <td class="p-3">{{ c.sent_at|date:"Y-m-d H:i"|default:"—" }}</td>
-          <td class="p-3">
+          <td>{{ c.recipient_count }}</td>
+          <td>{{ c.sent_at|date:"Y-m-d H:i"|default:"—" }}</td>
+          <td>
             <div class="flex items-center justify-end gap-2">
               <form method="post" action="/dashboard/newsletter/campaigns/{{ c.id }}/test/">
                 {% csrf_token %}

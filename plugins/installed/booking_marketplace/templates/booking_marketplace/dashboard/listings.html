@@ -12,9 +12,9 @@
   </div>
 
   <div class="flex flex-wrap items-center gap-2">
-    <a href="?{% if state %}state={{ state }}{% endif %}" class="pill {% if not kind %}pill-info{% else %}pill-neutral{% endif %}">All {{ counts.all }}</a>
+    <a href="?{% if state %}state={{ state }}{% endif %}" class="tab {% if not kind %}is-active{% endif %}">All {{ counts.all }}</a>
     {% for k, label in kinds.items %}
-    <a href="?kind={{ k }}{% if state %}&state={{ state }}{% endif %}" class="pill {% if kind == k %}pill-info{% else %}pill-neutral{% endif %}">{{ label }} {% if k == 'experience' %}{{ counts.experience }}{% else %}{{ counts.product }}{% endif %}</a>
+    <a href="?kind={{ k }}{% if state %}&state={{ state }}{% endif %}" class="tab {% if kind == k %}is-active{% endif %}">{{ label }} {% if k == 'experience' %}{{ counts.experience }}{% else %}{{ counts.product }}{% endif %}</a>
     {% endfor %}
     <form method="get" class="ml-auto flex items-center gap-2">
       {% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}

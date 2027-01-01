@@ -1,4 +1,5 @@
 {% extends "admin_dashboard/base.html" %}
+{% load morph_dashboard %}
 {% load morph %}
 {% block title %}{{ category.label }} · Settings · Morpheus{% endblock %}
 
@@ -66,7 +67,7 @@
         <div>{% include "admin_dashboard/_media_field.html" with field=field current=field.initial label=field.label help=field.help_text note=field.field.uploader_note max_mb=field.field.max_mb mark=field.field.uploader_mark compact=True bare=True %}</div>
         {% else %}
         <div class="space-y-1 {% if field.field.widget.input_type == 'textarea' or field.name == 'store_description' %}md:col-span-2{% endif %}">
-          <label for="{{ field.id_for_label }}" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] flex items-center">
+          <label for="{{ field.id_for_label }}" class="field-label block flex items-center">
             {{ field.label }}
             {% if field.help_text %}
             <span class="context-help" aria-label="{{ field.help_text }}">
@@ -117,7 +118,7 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         {% for field in permalinks_card.form %}
         <div class="space-y-1">
-          <label for="{{ field.id_for_label }}" class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] flex items-center">
+          <label for="{{ field.id_for_label }}" class="field-label block flex items-center">
             {{ field.label }}
             {% if field.help_text %}
             <span class="context-help" aria-label="{{ field.help_text }}">
@@ -148,7 +149,6 @@
         <div class="min-w-0">
           <h2 class="font-semibold">{{ c.panel.label }}</h2>
           {% if c.panel.description %}<p class="text-xs text-[color:var(--text-muted)] mt-0.5">{{ c.panel.description }}</p>{% endif %}
-          <p class="text-xs text-[color:var(--text-subtle)] mt-1">From app: <span class="font-mono">{{ c.plugin_name }}</span> · v{{ c.plugin.version }}</p>
         </div>
       </div>
 
@@ -158,7 +158,7 @@
         {% for field in c.fields %}
         <div class="space-y-1{% if field.kind == 'string' and field.description|length > 80 %} md:col-span-2{% endif %}">
           <label for="f-{{ c.plugin_name }}-{{ field.key }}"
-                 class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] flex items-center">
+                 class="field-label block flex items-center">
             {{ field.title }}
             {% if field.description %}
             <span class="context-help" aria-label="{{ field.description }}">
@@ -178,7 +178,7 @@
           {% elif field.kind == 'enum' %}
           <select id="f-{{ c.plugin_name }}-{{ field.key }}" name="{{ field.key }}" class="input">
             {% for option in field.enum %}
-              <option value="{{ option }}" {% if option == field.value %}selected{% endif %}>{{ option }}</option>
+              <option value="{{ option }}" {% if option == field.value %}selected{% endif %}>{{ option|option_label }}</option>
             {% endfor %}
           </select>
           {% elif field.kind == 'password' %}

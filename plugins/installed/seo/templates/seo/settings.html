@@ -2,8 +2,7 @@
 {% block title %}SEO settings · Morpheus{% endblock %}
 
 {% block content %}
-<a href="{% url 'seo_dashboard:overview' %}" class="text-sm text-[color:var(--text-muted)]">← SEO</a>
-<h1 class="text-xl font-semibold tracking-tight mt-2 mb-4">Site SEO settings</h1>
+<h1 class="text-xl font-semibold tracking-tight mb-4">Site SEO settings</h1>
 
 <form method="post" class="card card-padded" style="display:grid; gap:1rem; max-width:720px;">
   {% csrf_token %}

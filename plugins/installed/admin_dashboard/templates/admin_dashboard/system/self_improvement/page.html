@@ -9,7 +9,7 @@
       <i data-lucide="activity" class="h-5 w-5"></i>
     </div>
     <div class="flex-1 min-w-0">
-      <p class="text-xs uppercase tracking-wide text-[color:var(--text-subtle)]">System</p>
+      <p class="text-xs text-[color:var(--text-subtle)]">System</p>
       <h1 class="text-xl font-semibold tracking-tight">Self-improvement engine</h1>
       <p class="page-head__sub">
         The autonomic loop. Read it daily; act on items that have rolled up enough
@@ -22,19 +22,19 @@
   <div class="reveal-stagger grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
     {% with counts as c %}
     <div class="card card-padded">
-      <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Open recommendations</p>
+      <p class="text-xs text-[color:var(--text-muted)]">Open recommendations</p>
       <p class="text-2xl font-semibold mt-1">{{ c.open }}</p>
     </div>
     <div class="card card-padded">
-      <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Auto-applied (7d)</p>
+      <p class="text-xs text-[color:var(--text-muted)]">Auto-applied (7d)</p>
       <p class="text-2xl font-semibold mt-1">{{ c.auto_applied_7d }}</p>
     </div>
     <div class="card card-padded">
-      <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Rejected (7d)</p>
+      <p class="text-xs text-[color:var(--text-muted)]">Rejected (7d)</p>
       <p class="text-2xl font-semibold mt-1">{{ c.rejected_7d }}</p>
     </div>
     <div class="card card-padded">
-      <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Rollbacks (7d)</p>
+      <p class="text-xs text-[color:var(--text-muted)]">Rollbacks (7d)</p>
       <p class="text-2xl font-semibold mt-1">{{ c.rollbacks_7d }}</p>
     </div>
     {% endwith %}
@@ -56,7 +56,7 @@
         <li class="card card-padded">
           <div class="flex justify-between items-start gap-4">
             <div class="flex-1 min-w-0">
-              <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">
+              <p class="text-xs text-[color:var(--text-muted)]">
                 {{ rec.class_name }} · confidence {{ rec.confidence }}
               </p>
               <p class="text-base font-medium mt-1">{{ rec.title }}</p>
@@ -167,11 +167,11 @@
   <section id="cost" class="tab-pane hidden">
     <div class="reveal-stagger grid grid-cols-2 gap-3 mb-4">
       <div class="card card-padded">
-        <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">LLM tokens (30d)</p>
+        <p class="text-xs text-[color:var(--text-muted)]">LLM tokens (30d)</p>
         <p class="text-2xl font-semibold mt-1">{{ cost_30d_tokens|stringformat:"d" }}</p>
       </div>
       <div class="card card-padded">
-        <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Est. spend (30d)</p>
+        <p class="text-xs text-[color:var(--text-muted)]">Est. spend (30d)</p>
         <p class="text-2xl font-semibold mt-1">${{ cost_30d_usd }}</p>
       </div>
     </div>

@@ -16,7 +16,7 @@
       <nav class="flex flex-wrap gap-2" aria-label="Period">
         {% for d, label in periods %}
         <a href="?days={{ d }}&amp;by={{ by }}"
-           class="btn text-xs {% if d == days %}btn-primary{% else %}btn-secondary{% endif %}"
+           class="tab {% if d == days %}is-active{% endif %}"
            {% if d == days %}aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
       </nav>
@@ -122,9 +122,9 @@
 
   <div class="card card-padded" data-search-performance-rows>
     <nav class="flex flex-wrap gap-2 mb-4" aria-label="Show">
-      <a href="?days={{ days }}&amp;by=query" class="btn text-xs {% if by == 'query' %}btn-primary{% else %}btn-ghost{% endif %}"
+      <a href="?days={{ days }}&amp;by=query" class="tab {% if by == 'query' %}is-active{% endif %}"
          {% if by == 'query' %}aria-current="page"{% endif %}>Queries</a>
-      <a href="?days={{ days }}&amp;by=page" class="btn text-xs {% if by == 'page' %}btn-primary{% else %}btn-ghost{% endif %}"
+      <a href="?days={{ days }}&amp;by=page" class="tab {% if by == 'page' %}is-active{% endif %}"
          {% if by == 'page' %}aria-current="page"{% endif %}>Pages</a>
     </nav>
     {% if report.rows %}

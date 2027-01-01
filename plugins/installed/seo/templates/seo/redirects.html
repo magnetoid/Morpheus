@@ -2,7 +2,6 @@
 {% block title %}Redirects · SEO · Morpheus{% endblock %}
 
 {% block content %}
-<a href="{% url 'seo_dashboard:overview' %}" class="text-sm text-[color:var(--text-muted)]">← SEO</a>
 <div class="page-head mt-2 mb-4">
   <div>
     <h1 class="text-xl font-semibold tracking-tight">Redirects</h1>
@@ -10,7 +9,7 @@
       An exact rule always wins, then the longest matching prefix, then patterns.
     </p>
   </div>
-  <span style="display:flex; gap:.75rem; align-items:center;">
+  <span style="display:flex; flex-wrap:wrap; gap:.75rem; align-items:center;">
     <a href="?export=csv" class="text-sm text-[color:var(--text-muted)] hover:underline">Export CSV</a>
     <a href="{% url 'seo_dashboard:not_found' %}" class="text-sm text-[color:var(--text-muted)] hover:underline">404 log →</a>
     <a data-modal="#redirect-import" data-modal-once href="?add=csv#redirect-import" class="btn text-sm">Import CSV</a>

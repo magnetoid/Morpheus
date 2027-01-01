@@ -15,11 +15,11 @@
   </div>
 
   <div class="flex flex-wrap items-center gap-1.5 text-xs">
-    <a href="?" class="btn btn-ghost text-xs {% if not status_filter %}is-active{% endif %}">All</a>
-    <a href="?status=pending" class="btn btn-ghost text-xs {% if status_filter == 'pending' %}is-active{% endif %}">Pending</a>
-    <a href="?status=processing" class="btn btn-ghost text-xs {% if status_filter == 'processing' %}is-active{% endif %}">Processing</a>
-    <a href="?status=paid" class="btn btn-ghost text-xs {% if status_filter == 'paid' %}is-active{% endif %}">Paid</a>
-    <a href="?status=failed" class="btn btn-ghost text-xs {% if status_filter == 'failed' %}is-active{% endif %}">Failed</a>
+    <a href="?" class="tab {% if not status_filter %}is-active{% endif %}">All</a>
+    <a href="?status=pending" class="tab {% if status_filter == 'pending' %}is-active{% endif %}">Pending</a>
+    <a href="?status=processing" class="tab {% if status_filter == 'processing' %}is-active{% endif %}">Processing</a>
+    <a href="?status=paid" class="tab {% if status_filter == 'paid' %}is-active{% endif %}">Paid</a>
+    <a href="?status=failed" class="tab {% if status_filter == 'failed' %}is-active{% endif %}">Failed</a>
   </div>
 
   <form method="post" class="card overflow-hidden">

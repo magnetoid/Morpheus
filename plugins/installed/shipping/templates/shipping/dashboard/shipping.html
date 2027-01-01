@@ -27,19 +27,19 @@
         <label class="block text-xs">
           <span class="text-[color:var(--text-muted)]">Name</span>
           <input type="text" name="name" required value="{{ edit_zone.name|default:'' }}"
-                 class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm"
+                 class="input mt-1 w-full"
                  placeholder="e.g. Domestic — US, Rest of world">
         </label>
         <label class="block text-xs">
           <span class="text-[color:var(--text-muted)]">Countries (comma-separated, * = catch-all)</span>
           <input type="text" name="countries" value="{% if edit_zone %}{{ edit_zone.countries|join:', ' }}{% endif %}"
-                 class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm font-mono"
+                 class="input mt-1 w-full font-mono"
                  placeholder="US, CA  or  *">
         </label>
         <label class="block text-xs">
           <span class="text-[color:var(--text-muted)]">Sub-regions (optional)</span>
           <input type="text" name="regions" value="{% if edit_zone %}{{ edit_zone.regions|join:', ' }}{% endif %}"
-                 class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm font-mono"
+                 class="input mt-1 w-full font-mono"
                  placeholder="CA, NY (US states only)">
         </label>
         <label class="flex items-center gap-2 text-xs">
@@ -90,9 +90,9 @@
       <a data-modal="#rate-form" href="?add=rate#rate-form" class="btn btn-primary text-sm"><i data-lucide="plus" class="h-4 w-4"></i> Add rate</a>
     </div>
     <div class="flex items-center gap-1.5 text-xs flex-wrap">
-      <a href="?" class="btn btn-ghost text-xs {% if not zone_filter %}is-active{% endif %}">All zones</a>
+      <a href="?" class="tab {% if not zone_filter %}is-active{% endif %}">All zones</a>
       {% for z in zones %}
-        <a href="?zone={{ z.id }}#rates" class="btn btn-ghost text-xs {% if zone_filter == z.id|stringformat:'s' %}is-active{% endif %}">{{ z.name }}</a>
+        <a href="?zone={{ z.id }}#rates" class="tab {% if zone_filter == z.id|stringformat:'s' %}is-active{% endif %}">{{ z.name }}</a>
       {% endfor %}
     </div>
     <div class="card card-padded" id="rate-form"{% if not edit_rate and request.GET.add != "rate" %} hidden{% endif %}>
@@ -105,33 +105,33 @@
         <label class="block text-xs">
           <span class="text-[color:var(--text-muted)]">Name</span>
           <input type="text" name="name" required value="{{ edit_rate.name|default:'' }}"
-                 class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm"
+                 class="input mt-1 w-full"
                  placeholder="e.g. Standard ground">
         </label>
         <label class="block text-xs">
           <span class="text-[color:var(--text-muted)]">Zone</span>
-          <select name="zone" required class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+          <select name="zone" required class="input mt-1 w-full">
             <option value="">— pick a zone —</option>
             {% for z in zones %}<option value="{{ z.id }}" {% if edit_rate.zone_id == z.id %}selected{% endif %}>{{ z.name }}</option>{% endfor %}
           </select>
         </label>
         <label class="block text-xs">
           <span class="text-[color:var(--text-muted)]">Computation</span>
-          <select name="computation" class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+          <select name="computation" class="input mt-1 w-full">
             {% for value, display in computation_choices %}<option value="{{ value }}" {% if edit_rate.computation == value %}selected{% endif %}>{{ display }}</option>{% endfor %}
           </select>
         </label>
         <label class="block text-xs md:col-span-2">
           <span class="text-[color:var(--text-muted)]">Description</span>
           <input type="text" name="description" value="{{ edit_rate.description|default:'' }}"
-                 class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm"
+                 class="input mt-1 w-full"
                  placeholder="2-5 business days">
         </label>
         <label class="block text-xs">
           <span class="text-[color:var(--text-muted)]">Price ({{ store_currency }})</span>
           <input type="number" name="flat_amount" step="0.01" min="0"
                  value="{% if edit_rate.flat_amount %}{{ edit_rate.flat_amount.amount }}{% endif %}"
-                 class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm font-mono"
+                 class="input mt-1 w-full font-mono"
                  placeholder="5.99">
           <span class="mt-1 block text-[color:var(--text-muted)]">A flat fee, the price below the free-over amount, or a pickup fee (blank = free pickup). For live rates: what to charge while the carrier gives no price. A live rate is the carrier's cheapest, so add one per carrier.</span>
         </label>
@@ -139,7 +139,7 @@
           <span class="text-[color:var(--text-muted)]">Free over ({{ store_currency }})</span>
           <input type="number" name="free_threshold" step="0.01" min="0"
                  value="{% if edit_rate.free_threshold %}{{ edit_rate.free_threshold.amount }}{% endif %}"
-                 class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm font-mono"
+                 class="input mt-1 w-full font-mono"
                  placeholder="50.00">
           <span class="mt-1 block text-[color:var(--text-muted)]">Free over threshold only: orders from this amount ship free.</span>
         </label>
@@ -147,12 +147,12 @@
           <label class="block text-xs">
             <span class="text-[color:var(--text-muted)]">Fastest delivery (days)</span>
             <input type="number" name="estimated_days_min" min="0" max="365" value="{{ edit_rate.estimated_days_min|default_if_none:'' }}"
-                   class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm font-mono">
+                   class="input mt-1 w-full font-mono">
           </label>
           <label class="block text-xs">
             <span class="text-[color:var(--text-muted)]">Slowest delivery (days)</span>
             <input type="number" name="estimated_days_max" min="0" max="365" value="{{ edit_rate.estimated_days_max|default_if_none:'' }}"
-                   class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm font-mono">
+                   class="input mt-1 w-full font-mono">
           </label>
         </div>
         <details class="md:col-span-3 text-xs" {% if edit_rate.tiers %}open{% endif %}>
@@ -163,16 +163,16 @@
             <span class="text-[color:var(--text-muted)]">Price ({{ store_currency }})</span>
             {% for t in tier_rows %}
             <input type="number" name="tier_threshold" step="0.01" min="0" value="{{ t.threshold|default:'' }}" aria-label="Tier {{ forloop.counter }} starts at"
-                   class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm font-mono">
+                   class="input mt-1 w-full font-mono">
             <input type="number" name="tier_amount" step="0.01" min="0" value="{{ t.amount|default:'' }}" aria-label="Tier {{ forloop.counter }} price"
-                   class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm font-mono">
+                   class="input mt-1 w-full font-mono">
             {% endfor %}
           </div>
         </details>
         <label class="block text-xs">
           <span class="text-[color:var(--text-muted)]">Priority (lower first)</span>
           <input type="number" name="priority" min="0" value="{{ edit_rate.priority|default:50 }}"
-                 class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm font-mono">
+                 class="input mt-1 w-full font-mono">
         </label>
         <label class="flex items-center gap-2 text-xs">
           <input type="checkbox" name="is_active" {% if not edit_rate or edit_rate.is_active %}checked{% endif %}>
@@ -228,32 +228,32 @@
           <label class="block text-xs">
             <span class="text-[color:var(--text-muted)]">Shippo · API key</span>
             <input type="password" name="shippo_api_key" value="" autocomplete="new-password"
-                   class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm font-mono"
+                   class="input mt-1 w-full font-mono"
                    placeholder="{% if shipping_config.shippo_api_key %}Saved; leave blank to keep it{% else %}ShippoToken from goshippo.com{% endif %}">
             {% if shipping_config.shippo_api_key %}<span class="mt-1 flex items-center gap-2"><input type="checkbox" name="clear_shippo_api_key"> <span>Remove the saved key</span></span>{% endif %}
           </label>
           <label class="block text-xs">
             <span class="text-[color:var(--text-muted)]">EasyPost · API key</span>
             <input type="password" name="easypost_api_key" value="" autocomplete="new-password"
-                   class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm font-mono"
+                   class="input mt-1 w-full font-mono"
                    placeholder="{% if shipping_config.easypost_api_key %}Saved; leave blank to keep it{% else %}API key from easypost.com{% endif %}">
             {% if shipping_config.easypost_api_key %}<span class="mt-1 flex items-center gap-2"><input type="checkbox" name="clear_easypost_api_key"> <span>Remove the saved key</span></span>{% endif %}
           </label>
           <label class="block text-xs">
             <span class="text-[color:var(--text-muted)]">Shippo · Origin address (JSON)</span>
             <textarea name="shippo_default_address" rows="5"
-                      class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm font-mono"
+                      class="input mt-1 w-full font-mono"
                       placeholder='{"name":"Warehouse","street1":"…","city":"…","state":"…","zip":"…","country":"US"}'>{{ shippo_address_json }}</textarea>
           </label>
           <label class="block text-xs">
             <span class="text-[color:var(--text-muted)]">EasyPost · Origin address (JSON — falls back to Shippo)</span>
             <textarea name="easypost_default_address" rows="5"
-                      class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm font-mono"
+                      class="input mt-1 w-full font-mono"
                       placeholder='{"street1":"…","city":"…","state":"…","zip":"…","country":"US"}'>{{ easypost_address_json }}</textarea>
           </label>
           <label class="block text-xs">
             <span class="text-[color:var(--text-muted)]">Labels · Buy the rate that is</span>
-            <select name="label_rate" class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+            <select name="label_rate" class="input mt-1 w-full">
               <option value="cheapest" {% if shipping_config.label_rate|default:'cheapest' == 'cheapest' %}selected{% endif %}>Cheapest</option>
               <option value="fastest" {% if shipping_config.label_rate == 'fastest' %}selected{% endif %}>Fastest (then cheapest)</option>
               <option value="preferred" {% if shipping_config.label_rate == 'preferred' %}selected{% endif %}>From the carrier and service below</option>
@@ -263,12 +263,12 @@
             <label class="block text-xs">
               <span class="text-[color:var(--text-muted)]">Labels · Preferred carrier</span>
               <input type="text" name="label_carrier" value="{{ shipping_config.label_carrier|default:'' }}" placeholder="DHL"
-                     class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+                     class="input mt-1 w-full">
             </label>
             <label class="block text-xs">
               <span class="text-[color:var(--text-muted)]">Labels · Preferred service</span>
               <input type="text" name="label_service" value="{{ shipping_config.label_service|default:'' }}" placeholder="Express"
-                     class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+                     class="input mt-1 w-full">
             </label>
           </div>
           <div class="md:col-span-2">
@@ -277,17 +277,17 @@
               <label class="block text-xs">
                 <span class="text-[color:var(--text-muted)]">At least (days)</span>
                 <input type="number" min="0" max="30" name="handling_days_min" id="f-shipping-handling_days_min" value="{{ shipping_config.handling_days_min|default_if_none:'' }}"
-                       class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+                       class="input mt-1 w-full">
               </label>
               <label class="block text-xs">
                 <span class="text-[color:var(--text-muted)]">At most (days)</span>
                 <input type="number" min="0" max="30" name="handling_days_max" id="f-shipping-handling_days_max" value="{{ shipping_config.handling_days_max|default_if_none:'' }}"
-                       class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+                       class="input mt-1 w-full">
               </label>
               <label class="block text-xs">
                 <span class="text-[color:var(--text-muted)]">Same-day cut-off (store clock)</span>
                 <input type="time" name="handling_cutoff_time" id="f-shipping-handling_cutoff_time" value="{{ shipping_config.handling_cutoff_time|default:'' }}"
-                       class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+                       class="input mt-1 w-full">
               </label>
             </div>
             <label class="mt-3 flex items-start gap-2 text-sm">
@@ -301,17 +301,17 @@
               <label class="block text-xs">
                 <span class="text-[color:var(--text-muted)]">Length</span>
                 <input type="number" name="default_parcel_length" id="f-shipping-default_parcel_length" value="{{ shipping_config.default_parcel_length|default_if_none:'' }}" placeholder="" min="0" step="0.01"
-                       class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+                       class="input mt-1 w-full">
               </label>
               <label class="block text-xs">
                 <span class="text-[color:var(--text-muted)]">Width</span>
                 <input type="number" name="default_parcel_width" id="f-shipping-default_parcel_width" value="{{ shipping_config.default_parcel_width|default_if_none:'' }}" placeholder="" min="0" step="0.01"
-                       class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+                       class="input mt-1 w-full">
               </label>
               <label class="block text-xs">
                 <span class="text-[color:var(--text-muted)]">Height</span>
                 <input type="number" name="default_parcel_height" id="f-shipping-default_parcel_height" value="{{ shipping_config.default_parcel_height|default_if_none:'' }}" placeholder="" min="0" step="0.01"
-                       class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+                       class="input mt-1 w-full">
               </label>
             </div>
           </div>
@@ -321,11 +321,11 @@
               <label class="block text-xs">
                 <span class="text-[color:var(--text-muted)]">Who signs the declaration</span>
                 <input type="text" name="customs_signer" id="f-shipping-customs_signer" value="{{ shipping_config.customs_signer|default_if_none:'' }}" placeholder="First and last name" maxlength="100"
-                       class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+                       class="input mt-1 w-full">
               </label>
               <label class="block text-xs">
                 <span class="text-[color:var(--text-muted)]">Default country of origin</span>
-                <select name="customs_default_origin" id="f-shipping-customs_default_origin" class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+                <select name="customs_default_origin" id="f-shipping-customs_default_origin" class="input mt-1 w-full">
                   <option value="">None</option>
                   {% for code, label in countries %}<option value="{{ code }}"{% if shipping_config.customs_default_origin == code %} selected{% endif %}>{{ label }}</option>{% endfor %}
                 </select>
@@ -333,7 +333,7 @@
               <label class="block text-xs">
                 <span class="text-[color:var(--text-muted)]">Default HS code</span>
                 <input type="text" name="customs_default_hs_code" id="f-shipping-customs_default_hs_code" value="{{ shipping_config.customs_default_hs_code|default_if_none:'' }}" placeholder="4901.99 (printed books)"
-                       class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+                       class="input mt-1 w-full">
               </label>
             </div>
             <label class="mt-3 flex items-start gap-2 text-sm">
@@ -343,7 +343,7 @@
               <label class="block text-xs">
                 <span class="text-[color:var(--text-muted)]">What it says</span>
                 <input type="text" name="import_charges_text" id="f-shipping-import_charges_text" value="{{ shipping_config.import_charges_text|default_if_none:'' }}" placeholder="Blank uses the standard wording" maxlength="400"
-                       class="mt-1 w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">
+                       class="input mt-1 w-full">
               </label>
           </div>
         </div>

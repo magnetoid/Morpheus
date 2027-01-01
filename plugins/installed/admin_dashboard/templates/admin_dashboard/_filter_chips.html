@@ -4,7 +4,7 @@
 {# (typically the current page with that one filter param dropped). #}
 {% if chips %}
 <div class="flex flex-wrap items-center gap-2 mb-3 text-xs">
-  <span class="text-[color:var(--text-muted)] uppercase tracking-wide font-medium">Active filters</span>
+  <span class="text-[color:var(--text-muted)] font-medium">Active filters</span>
   {% for c in chips %}
   <a href="{{ c.remove_url }}"
      class="inline-flex items-center gap-1 pill pill-info"

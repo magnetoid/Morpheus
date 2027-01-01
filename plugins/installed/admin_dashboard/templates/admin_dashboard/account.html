@@ -40,27 +40,27 @@
       <input type="hidden" name="action" value="update_profile">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] mb-1">First name</label>
+          <label class="field-label block mb-1">First name</label>
           <input type="text" name="first_name" class="input" value="{{ account_user.first_name }}" maxlength="150" autocomplete="given-name">
         </div>
         <div>
-          <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] mb-1">Last name</label>
+          <label class="field-label block mb-1">Last name</label>
           <input type="text" name="last_name" class="input" value="{{ account_user.last_name }}" maxlength="150" autocomplete="family-name">
         </div>
         {% if account_user.phone is not None %}
         <div>
-          <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] mb-1">Phone</label>
+          <label class="field-label block mb-1">Phone</label>
           <input type="text" name="phone" class="input" value="{{ account_user.phone }}" maxlength="200" autocomplete="tel">
         </div>
         {% endif %}
         {% if account_user.company is not None %}
         <div>
-          <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] mb-1">Company</label>
+          <label class="field-label block mb-1">Company</label>
           <input type="text" name="company" class="input" value="{{ account_user.company }}" maxlength="200" autocomplete="organization">
         </div>
         {% endif %}
         <div>
-          <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] mb-1">Email</label>
+          <label class="field-label block mb-1">Email</label>
           <input type="text" class="input" value="{{ account_user.email }}" disabled title="Email is your sign-in identity and can't be changed here.">
         </div>
       </div>

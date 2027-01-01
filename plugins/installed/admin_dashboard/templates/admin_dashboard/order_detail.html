@@ -242,7 +242,7 @@
         <form method="post" action="{% url 'admin_dashboard:order_notes' order_number=order.order_number %}{% if list_query %}?{{ list_query }}{% endif %}" class="mt-2 space-y-2">
           {% csrf_token %}
           <label for="staff-notes" class="text-xs text-[color:var(--text-muted)]">Staff notes (not shown to the customer)</label>
-          <textarea id="staff-notes" name="staff_notes" rows="4" class="w-full rounded border border-[color:var(--border)] bg-[color:var(--surface)] px-2 py-1.5 text-sm">{{ order.staff_notes }}</textarea>
+          <textarea id="staff-notes" name="staff_notes" rows="4" class="input w-full">{{ order.staff_notes }}</textarea>
           <button class="btn">Save notes</button>
         </form>
       </div>

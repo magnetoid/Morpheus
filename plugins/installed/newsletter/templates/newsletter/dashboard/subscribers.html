@@ -22,11 +22,10 @@
   </div>
 
   <div class="flex items-center gap-2 text-sm">
-    <span class="text-[color:var(--text-muted)]">Filter:</span>
-    <a class="pill {% if not status %}pill-info{% else %}pill-neutral{% endif %}" href="?">All</a>
-    <a class="pill {% if status == 'confirmed' %}pill-info{% else %}pill-neutral{% endif %}" href="?status=confirmed">Confirmed</a>
-    <a class="pill {% if status == 'pending' %}pill-info{% else %}pill-neutral{% endif %}" href="?status=pending">Pending</a>
-    <a class="pill {% if status == 'unsubscribed' %}pill-info{% else %}pill-neutral{% endif %}" href="?status=unsubscribed">Unsubscribed</a>
+    <a class="tab {% if not status %}is-active{% endif %}" href="?">All</a>
+    <a class="tab {% if status == 'confirmed' %}is-active{% endif %}" href="?status=confirmed">Confirmed</a>
+    <a class="tab {% if status == 'pending' %}is-active{% endif %}" href="?status=pending">Pending</a>
+    <a class="tab {% if status == 'unsubscribed' %}is-active{% endif %}" href="?status=unsubscribed">Unsubscribed</a>
   </div>
 
   <div class="card overflow-hidden">

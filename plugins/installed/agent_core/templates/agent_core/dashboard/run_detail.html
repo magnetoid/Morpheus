@@ -12,13 +12,13 @@
 </p>
 
 <div class="card card-padded mt-4">
-  <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">User message</p>
+  <p class="text-xs text-[color:var(--text-muted)]">User message</p>
   <p class="mt-1">{{ run.user_message }}</p>
 </div>
 
 {% if run.final_text %}
 <div class="card card-padded mt-3">
-  <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Final answer</p>
+  <p class="text-xs text-[color:var(--text-muted)]">Final answer</p>
   <pre style="white-space: pre-wrap; margin-top: .5rem;">{{ run.final_text }}</pre>
 </div>
 {% endif %}

@@ -11,7 +11,7 @@
   <form method="post" class="card card-padded flex items-end gap-2 flex-wrap">
     {% csrf_token %}
     <div class="flex-1 min-w-0">
-      <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Edit a product’s story (enter its slug)</label>
+      <label class="field-label block">Edit a product’s story (enter its slug)</label>
       <input type="text" name="slug" required class="input mt-1" placeholder="e.g. the-midnight-library">
     </div>
     <button class="btn btn-primary" type="submit">Edit story →</button>

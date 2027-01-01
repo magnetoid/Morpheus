@@ -45,7 +45,7 @@ Expects `c` (provider card dict) and `mode`.
       {% if 'api_key' in c.fields %}
       <div class="md:col-span-2">
         <div class="flex items-center justify-between gap-2">
-          <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">
+          <label class="field-label block">
             API key{% if c.api_key_optional %} <span class="font-normal text-[color:var(--text-subtle)] normal-case tracking-normal">— optional for self-hosted</span>{% endif %}
           </label>
           {% if c.key_set %}
@@ -63,13 +63,13 @@ Expects `c` (provider card dict) and `mode`.
 
       {% if 'base_url' in c.fields %}
       <div class="{% if 'api_key' in c.fields %}md:col-span-2{% endif %}">
-        <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Base URL</label>
+        <label class="field-label block">Base URL</label>
         <input type="text" name="{{ c.slug }}_base_url" class="input mt-1" value="{{ c.base_url }}" placeholder="Base URL (optional override)">
       </div>
       {% endif %}
 
       <div class="md:col-span-2">
-        <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Default model</label>
+        <label class="field-label block">Default model</label>
         <div class="flex items-center gap-2 mt-1">
           <input type="text" name="{{ c.slug }}_model" class="input flex-1 font-mono" value="{{ c.model }}"
                  data-model-input placeholder="{{ c.placeholder_model }}" autocomplete="off" list="models-{{ c.slug }}">
@@ -82,7 +82,7 @@ Expects `c` (provider card dict) and `mode`.
         models last fetched from this provider's API (persisted server-side, so
         it survives reloads and appears on any device). Fetch refreshes it.{% endcomment %}
         <div class="ai-model-picker-row mt-2" data-picker-row="{{ c.slug }}"{% if not c.fetched_models %} hidden{% endif %}>
-          <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)] mb-1">Pick from fetched models</label>
+          <label class="field-label block mb-1">Pick from fetched models</label>
           <select class="input ai-model-picker w-full" data-provider="{{ c.slug }}">
             <option value="">— select a model{% if c.fetched_models %} ({{ c.fetched_models|length }} available){% endif %} —</option>
             {% for m in c.fetched_models %}<option value="{{ m }}"{% if m == c.model %} selected{% endif %}>{{ m }}</option>{% endfor %}

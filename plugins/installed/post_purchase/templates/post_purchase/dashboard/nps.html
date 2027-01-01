@@ -18,23 +18,23 @@
   {% if summary.responses %}
   <div class="reveal-stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
     <div class="card card-padded">
-      <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">NPS ({{ days }}d)</p>
+      <p class="text-xs text-[color:var(--text-muted)]">NPS ({{ days }}d)</p>
       <div class="flex items-end justify-between gap-2 mt-1">
         <p class="text-2xl font-semibold">{{ summary.nps }}</p>
         {% if trend_series %}{% sparkline trend_series %}{% endif %}
       </div>
     </div>
     <div class="card card-padded">
-      <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Responses</p>
+      <p class="text-xs text-[color:var(--text-muted)]">Responses</p>
       <p class="text-2xl font-semibold mt-1">{{ summary.responses }}</p>
     </div>
     <div class="card card-padded">
-      <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Response rate</p>
+      <p class="text-xs text-[color:var(--text-muted)]">Response rate</p>
       <p class="text-2xl font-semibold mt-1">{% if summary.response_rate is not None %}{{ summary.response_rate }}%{% else %}—{% endif %}</p>
       <p class="text-xs text-[color:var(--text-muted)]">{{ summary.responses }} of {{ summary.surveys_sent }} sent</p>
     </div>
     <div class="card card-padded">
-      <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Mix</p>
+      <p class="text-xs text-[color:var(--text-muted)]">Mix</p>
       <div class="flex items-center gap-1.5 mt-2 flex-wrap">
         <span class="pill pill-success">{{ summary.promoters }} promoters</span>
         <span class="pill pill-neutral">{{ summary.passives }} passive</span>

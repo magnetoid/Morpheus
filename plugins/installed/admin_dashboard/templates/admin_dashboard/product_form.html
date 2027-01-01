@@ -1151,12 +1151,12 @@
       {% csrf_token %}
       <div class="grid grid-cols-1 md:grid-cols-12 gap-2">
         <div class="md:col-span-8">
-          <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Video URL</label>
+          <label class="field-label block">Video URL</label>
           <input type="text" name="url" class="input mt-1 font-mono"
                  placeholder="https://www.youtube.com/watch?v=… or .mp4 URL">
         </div>
         <div class="md:col-span-4">
-          <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Title (optional)</label>
+          <label class="field-label block">Title (optional)</label>
           <input type="text" name="title" class="input mt-1" placeholder="Trailer">
         </div>
       </div>
@@ -1164,12 +1164,12 @@
         <summary class="text-xs text-[color:var(--text-muted)] cursor-pointer">Advanced — poster image / raw embed</summary>
         <div class="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2">
           <div>
-            <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Poster image URL</label>
+            <label class="field-label block">Poster image URL</label>
             <input type="text" name="poster_url" class="input mt-1 font-mono"
                    placeholder="Optional thumbnail (only used for direct mp4)">
           </div>
           <div>
-            <label class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">Raw iframe HTML</label>
+            <label class="field-label block">Raw iframe HTML</label>
             <textarea name="embed_html" class="input mt-1 font-mono" rows="2"
                       placeholder="&lt;iframe …&gt;&lt;/iframe&gt; — overrides URL"></textarea>
           </div>

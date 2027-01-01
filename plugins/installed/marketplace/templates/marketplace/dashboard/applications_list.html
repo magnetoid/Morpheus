@@ -14,11 +14,11 @@
   </div>
 
   <div class="flex items-center gap-1.5 text-xs">
-    <a href="?" class="btn btn-ghost text-xs {% if not status_filter %}is-active{% endif %}">All</a>
-    <a href="?status=submitted" class="btn btn-ghost text-xs {% if status_filter == 'submitted' %}is-active{% endif %}">Submitted ({{ counts.submitted|default:0 }})</a>
-    <a href="?status=reviewing" class="btn btn-ghost text-xs {% if status_filter == 'reviewing' %}is-active{% endif %}">Reviewing ({{ counts.reviewing|default:0 }})</a>
-    <a href="?status=approved" class="btn btn-ghost text-xs {% if status_filter == 'approved' %}is-active{% endif %}">Approved ({{ counts.approved|default:0 }})</a>
-    <a href="?status=rejected" class="btn btn-ghost text-xs {% if status_filter == 'rejected' %}is-active{% endif %}">Rejected ({{ counts.rejected|default:0 }})</a>
+    <a href="?" class="tab {% if not status_filter %}is-active{% endif %}">All</a>
+    <a href="?status=submitted" class="tab {% if status_filter == 'submitted' %}is-active{% endif %}">Submitted ({{ counts.submitted|default:0 }})</a>
+    <a href="?status=reviewing" class="tab {% if status_filter == 'reviewing' %}is-active{% endif %}">Reviewing ({{ counts.reviewing|default:0 }})</a>
+    <a href="?status=approved" class="tab {% if status_filter == 'approved' %}is-active{% endif %}">Approved ({{ counts.approved|default:0 }})</a>
+    <a href="?status=rejected" class="tab {% if status_filter == 'rejected' %}is-active{% endif %}">Rejected ({{ counts.rejected|default:0 }})</a>
   </div>
 
   <div class="card overflow-hidden">

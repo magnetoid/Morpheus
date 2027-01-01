@@ -10,9 +10,9 @@
 
   <nav class="flex flex-wrap gap-2" aria-label="Filter enquiries">
     {% for s, n in tabs %}
-    <a href="?status={{ s }}" class="btn{% if status == s %} btn-primary{% endif %}"{% if status == s %} aria-current="page"{% endif %}>{{ s|capfirst }} <span class="pill pill-neutral" style="margin-left:.35rem;">{{ n }}</span></a>
+    <a href="?status={{ s }}" class="tab {% if status == s %}is-active{% endif %}"{% if status == s %} aria-current="page"{% endif %}>{{ s|capfirst }} <span class="pill pill-neutral" style="margin-left:.35rem;">{{ n }}</span></a>
     {% endfor %}
-    <a href="?status=all" class="btn{% if status == 'all' %} btn-primary{% endif %}"{% if status == 'all' %} aria-current="page"{% endif %}>All</a>
+    <a href="?status=all" class="tab {% if status == 'all' %}is-active{% endif %}"{% if status == 'all' %} aria-current="page"{% endif %}>All</a>
   </nav>
 
   {% if rows %}

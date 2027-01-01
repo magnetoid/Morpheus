@@ -2,8 +2,7 @@
 {% block title %}SEO inspector · Morpheus{% endblock %}
 
 {% block content %}
-<a href="{% url 'seo_dashboard:overview' %}" class="text-sm text-[color:var(--text-muted)]">← SEO</a>
-<h1 class="text-xl font-semibold tracking-tight mt-2 mb-1">SEO inspector</h1>
+<h1 class="text-xl font-semibold tracking-tight mb-1">SEO inspector</h1>
 <p class="text-sm text-[color:var(--text-muted)] mb-4">
   Paste a slug, see exactly what crawlers and AI engines see for that URL — title, description, canonical, robots, JSON-LD, OG tags, sitemap presence, latest audit, and tracked keywords. Pure read; nothing is saved.
 </p>
@@ -46,29 +45,29 @@
 
   <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
     <div class="card card-padded">
-      <p class="text-xs uppercase text-[color:var(--text-muted)]">Title (rendered)</p>
+      <p class="text-xs text-[color:var(--text-muted)]">Title (rendered)</p>
       <p class="text-sm" style="margin:.25rem 0 0; word-break:break-word;">{{ resolved_title|default:"—" }}</p>
       <p class="text-xs text-[color:var(--text-muted)]" style="margin:.25rem 0 0;">{{ resolved_title|length }} chars</p>
     </div>
     <div class="card card-padded">
-      <p class="text-xs uppercase text-[color:var(--text-muted)]">Description (rendered)</p>
+      <p class="text-xs text-[color:var(--text-muted)]">Description (rendered)</p>
       <p class="text-sm" style="margin:.25rem 0 0; word-break:break-word;">{{ resolved_description|default:"—" }}</p>
       <p class="text-xs text-[color:var(--text-muted)]" style="margin:.25rem 0 0;">{{ resolved_description|length }} chars</p>
     </div>
     <div class="card card-padded">
-      <p class="text-xs uppercase text-[color:var(--text-muted)]">Canonical URL</p>
+      <p class="text-xs text-[color:var(--text-muted)]">Canonical URL</p>
       <p class="text-sm" style="margin:.25rem 0 0; word-break:break-all;">
         <a href="{{ canonical_url }}" target="_blank" rel="noopener" class="btn-link">{{ canonical_url }}</a>
       </p>
     </div>
     <div class="card card-padded">
-      <p class="text-xs uppercase text-[color:var(--text-muted)]">Robots meta</p>
+      <p class="text-xs text-[color:var(--text-muted)]">Robots meta</p>
       <p class="text-sm" style="margin:.25rem 0 0;">
         <span class="pill {% if 'noindex' in resolved_robots %}pill-warn{% else %}pill-success{% endif %}">{{ resolved_robots }}</span>
       </p>
     </div>
     <div class="card card-padded">
-      <p class="text-xs uppercase text-[color:var(--text-muted)]">In sitemap?</p>
+      <p class="text-xs text-[color:var(--text-muted)]">In sitemap?</p>
       <p class="text-sm" style="margin:.25rem 0 0;">
         {% if in_sitemap %}
           <span class="pill pill-success">Yes</span>
@@ -78,7 +77,7 @@
       </p>
     </div>
     <div class="card card-padded">
-      <p class="text-xs uppercase text-[color:var(--text-muted)]">Latest audit score</p>
+      <p class="text-xs text-[color:var(--text-muted)]">Latest audit score</p>
       <p class="text-sm" style="margin:.25rem 0 0;">
         {% if audit %}
           <span class="pill {% if audit.score >= 80 %}pill-success{% elif audit.score >= 50 %}pill-warn{% else %}pill-danger{% endif %}">{{ audit.score }}/100</span>

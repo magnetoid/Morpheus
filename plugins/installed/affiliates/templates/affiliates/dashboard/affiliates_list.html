@@ -15,11 +15,11 @@
   </div>
 
   <div class="flex flex-wrap items-center gap-1.5 text-xs">
-    <a href="?" class="btn btn-ghost text-xs {% if not status_filter %}is-active{% endif %}">All</a>
-    <a href="?status=pending" class="btn btn-ghost text-xs {% if status_filter == 'pending' %}is-active{% endif %}">Pending ({{ counts.pending|default:0 }})</a>
-    <a href="?status=approved" class="btn btn-ghost text-xs {% if status_filter == 'approved' %}is-active{% endif %}">Approved ({{ counts.approved|default:0 }})</a>
-    <a href="?status=suspended" class="btn btn-ghost text-xs {% if status_filter == 'suspended' %}is-active{% endif %}">Suspended ({{ counts.suspended|default:0 }})</a>
-    <a href="?status=rejected" class="btn btn-ghost text-xs {% if status_filter == 'rejected' %}is-active{% endif %}">Rejected ({{ counts.rejected|default:0 }})</a>
+    <a href="?" class="tab {% if not status_filter %}is-active{% endif %}">All</a>
+    <a href="?status=pending" class="tab {% if status_filter == 'pending' %}is-active{% endif %}">Pending ({{ counts.pending|default:0 }})</a>
+    <a href="?status=approved" class="tab {% if status_filter == 'approved' %}is-active{% endif %}">Approved ({{ counts.approved|default:0 }})</a>
+    <a href="?status=suspended" class="tab {% if status_filter == 'suspended' %}is-active{% endif %}">Suspended ({{ counts.suspended|default:0 }})</a>
+    <a href="?status=rejected" class="tab {% if status_filter == 'rejected' %}is-active{% endif %}">Rejected ({{ counts.rejected|default:0 }})</a>
   </div>
 
   <form method="post" class="card overflow-hidden">

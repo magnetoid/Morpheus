@@ -14,7 +14,7 @@
     <nav class="flex flex-wrap gap-2" aria-label="Period">
       {% for d, label in periods %}
       <a href="?days={{ d }}&amp;by={{ report.by }}"
-         class="btn text-xs {% if d == days %}btn-primary{% else %}btn-secondary{% endif %}"
+         class="tab {% if d == days %}is-active{% endif %}"
          {% if d == days %}aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>
@@ -43,7 +43,7 @@
     <nav class="flex flex-wrap gap-2 mb-4" aria-label="Group visits by">
       {% for key, label in dimensions %}
       <a href="?days={{ days }}&amp;by={{ key }}"
-         class="btn text-xs {% if key == report.by %}btn-primary{% else %}btn-ghost{% endif %}"
+         class="tab {% if key == report.by %}is-active{% endif %}"
          {% if key == report.by %}aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>

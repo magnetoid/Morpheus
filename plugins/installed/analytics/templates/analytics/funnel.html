@@ -12,7 +12,7 @@
   <nav class="flex flex-wrap gap-2" aria-label="Funnel" data-funnel-presets>
     {% for p in presets %}
     <a href="?preset={{ p.key|urlencode }}&amp;days={{ days }}"
-       class="btn text-xs {% if preset and p.key == preset.key %}btn-primary{% else %}btn-secondary{% endif %}"
+       class="tab {% if preset and p.key == preset.key %}is-active{% endif %}"
        {% if preset and p.key == preset.key %}aria-current="page"{% endif %}>{{ p.label }}</a>
     {% endfor %}
   </nav>
@@ -73,7 +73,7 @@
     <span class="text-sm font-normal text-[color:var(--text-muted)]">({{ comparison.days }} days each)</span></h2>
   <div class="reveal-stagger grid grid-cols-1 sm:grid-cols-2 gap-3">
     <div class="card card-padded">
-      <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Orders</p>
+      <p class="text-xs text-[color:var(--text-muted)]">Orders</p>
       <p class="text-2xl font-semibold mt-1">{{ comparison.orders_this }}</p>
       <p class="text-sm mt-1">
         {% if comparison.orders_pct_change is not None %}{% if comparison.orders_pct_change >= 0 %}<span class="pill pill-success">▲ {{ comparison.orders_pct_change }}%</span>{% else %}<span class="pill pill-danger">▼ {{ comparison.orders_pct_change }}%</span>{% endif %}{% else %}<span class="pill pill-neutral">new</span>{% endif %}
@@ -81,7 +81,7 @@
       </p>
     </div>
     <div class="card card-padded">
-      <p class="text-xs uppercase tracking-wide text-[color:var(--text-muted)]">Revenue</p>
+      <p class="text-xs text-[color:var(--text-muted)]">Revenue</p>
       <p class="text-2xl font-semibold mt-1">{{ comparison.revenue_this|money }}</p>
       <p class="text-sm mt-1">
         {% if comparison.revenue_pct_change is not None %}{% if comparison.revenue_pct_change >= 0 %}<span class="pill pill-success">▲ {{ comparison.revenue_pct_change }}%</span>{% else %}<span class="pill pill-danger">▼ {{ comparison.revenue_pct_change }}%</span>{% endif %}{% else %}<span class="pill pill-neutral">new</span>{% endif %}

@@ -14,12 +14,12 @@
   </div>
 
   <div class="flex flex-wrap items-center gap-1.5 text-xs">
-    <a href="?" class="btn btn-ghost text-xs {% if not status_filter %}is-active{% endif %}">All</a>
-    <a href="?status=pending" class="btn btn-ghost text-xs {% if status_filter == 'pending' %}is-active{% endif %}">Pending ({{ counts.pending|default:0 }})</a>
-    <a href="?status=confirmed" class="btn btn-ghost text-xs {% if status_filter == 'confirmed' %}is-active{% endif %}">Confirmed ({{ counts.confirmed|default:0 }})</a>
-    <a href="?status=shipped" class="btn btn-ghost text-xs {% if status_filter == 'shipped' %}is-active{% endif %}">Shipped ({{ counts.shipped|default:0 }})</a>
-    <a href="?status=delivered" class="btn btn-ghost text-xs {% if status_filter == 'delivered' %}is-active{% endif %}">Delivered ({{ counts.delivered|default:0 }})</a>
-    <a href="?status=refunded" class="btn btn-ghost text-xs {% if status_filter == 'refunded' %}is-active{% endif %}">Refunded ({{ counts.refunded|default:0 }})</a>
+    <a href="?" class="tab {% if not status_filter %}is-active{% endif %}">All</a>
+    <a href="?status=pending" class="tab {% if status_filter == 'pending' %}is-active{% endif %}">Pending ({{ counts.pending|default:0 }})</a>
+    <a href="?status=confirmed" class="tab {% if status_filter == 'confirmed' %}is-active{% endif %}">Confirmed ({{ counts.confirmed|default:0 }})</a>
+    <a href="?status=shipped" class="tab {% if status_filter == 'shipped' %}is-active{% endif %}">Shipped ({{ counts.shipped|default:0 }})</a>
+    <a href="?status=delivered" class="tab {% if status_filter == 'delivered' %}is-active{% endif %}">Delivered ({{ counts.delivered|default:0 }})</a>
+    <a href="?status=refunded" class="tab {% if status_filter == 'refunded' %}is-active{% endif %}">Refunded ({{ counts.refunded|default:0 }})</a>
   </div>
 
   <div class="card overflow-hidden">
