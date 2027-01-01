@@ -41,6 +41,11 @@ def _int(value) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
+def _who(extra: dict) -> dict:
+    """The provider and model a call went to: a backup's, once Janus switched."""
+    return {k: str(extra.get(k) or '')[:100] for k in ('provider', 'model')}
+
+
 def _model_call(extra: dict) -> dict:
     """What a model call said before its tool calls, and the tokens it used.
 
@@ -68,6 +73,7 @@ def _model_call(extra: dict) -> dict:
         'tokens': tokens,
         # Of those, the prompt tokens the provider read from its cache.
         'cached': _int(usage.get('cache_read_tokens')) or 0,
+        **_who(extra),
     }
 
 
@@ -82,6 +88,7 @@ def _model_error(extra: dict) -> dict:
         'ev': 'retry',
         'status': _int(extra.get('status_code')),
         'retry': bool(extra.get('retryable')),
+        **_who(extra),
     }
 
 

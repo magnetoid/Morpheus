@@ -45,6 +45,7 @@ KINDS: dict[str, tuple[str, str]] = {
     'system.health': ('Nightly check', 'urgent'),
     'webhooks.failed': ('Failed webhooks', 'warning'),
     'agents.run_failed': ('Failed automatic tasks', 'warning'),
+    'agents.provider_failed': ('AI provider problems', 'warning'),
     'workflows.fired': ('Workflow alerts', 'info'),
 }
 #: Something failed: what the daily summary lists under "What went wrong".
@@ -57,6 +58,7 @@ FAILURES = (
     'system.health',
     'webhooks.failed',
     'agents.run_failed',
+    'agents.provider_failed',
 )
 #: What a kind is about. While the store enforces roles it reaches only staff who may
 #: open that; a kind that is not here reaches everyone.
@@ -75,6 +77,7 @@ CAPABILITIES = {
     'system.health': 'system.read',
     'webhooks.failed': 'system.read',
     'agents.run_failed': 'system.read',
+    'agents.provider_failed': 'system.read',
 }
 #: A stack remembers this many occurrences; `count` keeps counting past it.
 MAX_OCCURRENCES = 20

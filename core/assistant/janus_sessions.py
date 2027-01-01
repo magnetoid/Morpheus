@@ -9,6 +9,7 @@ for another patches this module, not the engine.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import logging
 import re
@@ -105,6 +106,68 @@ def _remember_session_id(conv_home: Path, stderr: str) -> str:
 def _forget_session_id(conv_home: Path) -> None:
     # The file stays: it also holds what the home has been billed for.
     _save_session_meta(conv_home, id='', turns=0)
+
+
+def _context_items(context: str) -> list[str]:
+    """The facts of a message's context: each bullet with the lines under it, and each
+    paragraph that is not one (a heading over its bullets, the page she was opened from)."""
+    items: list[str] = []
+    fresh = True
+    for line in context.split('\n'):
+        if not line.strip():
+            fresh = True
+        elif fresh or line.startswith('  • ') or (items and items[-1].endswith(':')):
+            items.append(line)
+            fresh = False
+        else:
+            items[-1] += '\n' + line
+    return items
+
+
+def _told(item: str) -> tuple[str, str]:
+    """What an item is about (the words before its colon) and a digest of what it says."""
+    about, said = item.split(':', 1)[0], item
+    return tuple(hashlib.sha256(part.encode()).hexdigest()[:16] for part in (about, said))
+
+
+def _context_to_send(conv_home: Path, context: str, resume_id: str) -> str:
+    """``context`` without what this session was already told.
+
+    A resumed session sends its transcript with every model call, so the same ten facts
+    repeated with each message were paid for once per message and per call after it.
+    Something is left out only while it is the last thing said on its subject: a page she
+    came back to, or a fact changed back, is told again.
+    """
+    meta = _session_meta(conv_home)
+    told = meta.get('told')
+    if not (resume_id and context and isinstance(told, dict) and meta.get('told_in') == resume_id):
+        return context
+    kept: list[str] = []
+    heading = ''
+    for item in _context_items(context):
+        if item.endswith(':') and not item.startswith('  • '):
+            heading = item  # goes with the first of its bullets that is new
+            continue
+        about, said = _told(item)
+        if told.get(about) == said:
+            continue
+        if heading and item.startswith('  • '):
+            kept.append(heading)
+            heading = ''
+        kept.append(item)
+    return '\n'.join(kept)
+
+
+def _remember_context(conv_home: Path, context: str) -> None:
+    """Note what the session that just answered has been told."""
+    meta = _session_meta(conv_home)
+    sid = meta.get('id')
+    if not sid:
+        return
+    told = meta.get('told') if meta.get('told_in') == sid else None
+    told = told if isinstance(told, dict) else {}
+    new = dict(map(_told, _context_items(context)))
+    _save_session_meta(conv_home, told={**told, **new}, told_in=sid)
 
 
 _USAGE_COLUMNS = (

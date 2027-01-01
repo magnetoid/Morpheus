@@ -79,7 +79,8 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 # ddgs + primp are Linda's free web search backend (pinned in
 # janus_runtime.PINS too). The [mcp] extra is load-bearing: without the `mcp`
 # package Janus's MCP client silently does nothing and Linda has no store
-# tools at all (shipped that way in v0.63.0).
+# tools at all (shipped that way in v0.63.0). [anthropic] is the same trap: without
+# it a store on a Claude model got no answer at all (live, v0.254.0).
 # Every build checks Janus against Morpheus's contract
 # (core/assistant/janus_contract.py: the toolsets, config keys, env vars, CLI
 # options and state columns the integration relies on, mcp included). When the
@@ -89,8 +90,8 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 # never ships an engine Linda cannot use. The report stays at
 # /opt/janus/morpheus-contract.json for Settings → AI → Janus.
 ARG LINDA_JANUS=1
-ARG JANUS_REF=dde8c83fe53da3a57ae4c69f28fdb337d674de8b
-ARG JANUS_KNOWN_GOOD=09a874196d3dc3892e3634469b624a8764254689
+ARG JANUS_REF=dc3ac45d4ae117980aa7dbba5221aa68cb67bd63
+ARG JANUS_KNOWN_GOOD=dde8c83fe53da3a57ae4c69f28fdb337d674de8b
 ARG JANUS_REPO=https://github.com/magnetoid/Janus-Agent.git
 COPY core/assistant/janus_contract.py /app/core/assistant/janus_contract.py
 RUN apt-get update \
@@ -98,7 +99,7 @@ RUN apt-get update \
  && python -m venv /opt/janus \
  && /opt/janus/bin/pip install --upgrade pip \
  && /opt/janus/bin/pip install --no-cache-dir \
-      "janus-agent[mcp] @ git+${JANUS_REPO}@${JANUS_REF}" ddgs==9.16.0 primp==2.0.1 \
+      "janus-agent[mcp,anthropic] @ git+${JANUS_REPO}@${JANUS_REF}" ddgs==9.16.0 primp==2.0.1 \
  && if ! /opt/janus/bin/python -I /app/core/assistant/janus_contract.py > /opt/janus/morpheus-contract.json; then \
       cat /opt/janus/morpheus-contract.json >&2; \
       if [ "${JANUS_REF}" = "${JANUS_KNOWN_GOOD}" ]; then \
@@ -107,7 +108,7 @@ RUN apt-get update \
       fi; \
       echo "Janus ${JANUS_REF} breaks the Morpheus contract; installing ${JANUS_KNOWN_GOOD}" >&2; \
       /opt/janus/bin/pip install --no-cache-dir --force-reinstall \
-        "janus-agent[mcp] @ git+${JANUS_REPO}@${JANUS_KNOWN_GOOD}" ddgs==9.16.0 primp==2.0.1 \
+        "janus-agent[mcp,anthropic] @ git+${JANUS_REPO}@${JANUS_KNOWN_GOOD}" ddgs==9.16.0 primp==2.0.1 \
       && /opt/janus/bin/python -I /app/core/assistant/janus_contract.py \
            --fallback-from "${JANUS_REF}" > /opt/janus/morpheus-contract.json; \
     fi \

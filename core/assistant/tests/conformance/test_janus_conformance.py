@@ -375,6 +375,25 @@ class JanusConformanceTests(LiveServerTestCase):
         self.assertEqual((kind, result.text), ('final', 'Back again.'))
         self.assertEqual(len(self.model.requests), 2)
 
+    def test_a_provider_without_credit_hands_over_to_the_next(self):
+        # Both providers are the same stub; the model name tells them apart.
+        set_app_settings(
+            self,
+            'ai_assistant',
+            deepseek_api_key='conformance-backup',
+            deepseek_base_url=self.model.base_url,
+            deepseek_model='deepseek-chat',
+        )
+        events = self._turn('Hello?', stub_model.error(402), stub_model.text('From the backup.'))
+        kind, result = self._result(events)
+        self.assertEqual((kind, result.text), ('final', 'From the backup.'))
+        self.assertEqual(
+            [r['model'] for r in self.model.requests], ['conformance-model', 'deepseek-chat']
+        )
+        switched = [e for e in events if e['type'] == 'provider_switch']
+        self.assertEqual([e['to'] for e in switched], ['DeepSeek'])
+        self.assertEqual(AgentRun.objects.get().model, 'deepseek-chat')
+
     # ── what Janus learns ────────────────────────────────────────────────────
 
     def test_notes_survive_the_turn_and_the_next_one_can_add_to_them(self):

@@ -22,6 +22,24 @@ _PRICES: dict[str, tuple[float, ...]] = {
     'claude-sonnet-4': (3.00, 15.00),
     'claude-opus-4': (15.00, 75.00),
     'claude-3-opus': (15.00, 75.00),
+    # Anthropic's price list, 2026-12-10. Without 4-5 to 4-8 here they matched
+    # 'claude-opus-4' at three times their price; the 5 family matched nothing, so
+    # Linda's model picker and backups left it out.
+    'claude-opus-4-5': (5.00, 25.00),
+    'claude-opus-4-6': (5.00, 25.00),
+    'claude-opus-4-7': (5.00, 25.00),
+    'claude-opus-4-8': (5.00, 25.00),
+    'claude-haiku-4-5': (1.00, 5.00),
+    'claude-sonnet-5': (2.00, 10.00),
+    'claude-sonnet-5-5': (2.00, 10.00, 0.10),
+    'claude-sonnet-5-6': (2.00, 10.00, 0.10),
+    'claude-opus-5': (5.00, 25.00),
+    'claude-opus-5-5': (4.00, 20.00, 0.20),
+    'claude-opus-5-6': (4.00, 20.00, 0.20),
+    # Up to 100,000 tokens in one prompt, which Linda's calls stay well under.
+    'claude-haiku-5-5': (0.10, 0.50),
+    'claude-fable-5': (10.00, 50.00),
+    'claude-fable-5-2': (8.00, 40.00, 0.20),
     'gemini-2.0-flash': (0.10, 0.40),
     'gemini-1.5-pro': (1.25, 5.00),
     'grok-4': (5.00, 15.00),

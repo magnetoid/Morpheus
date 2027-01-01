@@ -54,9 +54,9 @@ _DEFAULT_BASE_URLS = {
 
 _DEFAULT_MODELS = {
     'openai': 'gpt-4o-mini',
-    'anthropic': 'claude-3-5-sonnet-latest',
+    'anthropic': 'claude-sonnet-5-6',
     'gemini': 'gemini-2.0-flash',
-    'openrouter': 'anthropic/claude-3.5-sonnet',
+    'openrouter': 'anthropic/claude-sonnet-5.6',
     'ollama': 'llama3.2',
     'grok': 'grok-4',
     'apikey': 'gpt-4o-mini',

@@ -15,6 +15,18 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.255.0 — 2027-01-01
+
+**Linda falls through to the next AI provider**
+
+- When an AI provider refuses (no credit, a refused key, a rate limit, an outage) or cannot start, the next provider with a key answers the same message. The chat says which one answered, and staff get a notification about the one that failed
+- Settings → AI → Janus: every provider with a key stands in by default; the ticked ones are asked first. A provider that failed is asked last for ten minutes, or until its key or model changes
+- Linda runs on Claude again: Janus's image lacked the Anthropic package, so no store could use a Claude model for her
+- The dashboard's AI buttons and the background agents work with Claude again: they sent a setting the current library and models refuse
+- OpenRouter can answer for Linda. Claude 4.5 to 5.6 have their real prices, and the default Claude model is claude-sonnet-5-6 (Anthropic no longer serves Claude 3)
+- Chats use fewer tokens: what Linda knows about the store is sent once per session instead of with every message, recaps are shorter, and a long chat starts afresh from 20,000 tokens (was 30,000) unless the store saved its own number
+- Janus moves to its newest version, with a fix for Claude 5 models
+
 ## v0.254.0 — 2027-01-01
 
 **The dashboard in a Shopify-like frame**

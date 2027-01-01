@@ -51,9 +51,9 @@ _DEFAULT_BASE_URLS = {
 
 _DEFAULT_MODELS = {
     'openai': 'gpt-4o-mini',
-    'anthropic': 'claude-3-5-sonnet-latest',
+    'anthropic': 'claude-sonnet-5-6',
     'gemini': 'gemini-2.0-flash',
-    'openrouter': 'anthropic/claude-3.5-sonnet',
+    'openrouter': 'anthropic/claude-sonnet-5.6',
     'ollama': 'llama3.2',
     'grok': 'grok-4',
     'apikey': 'gpt-4o-mini',
@@ -125,6 +125,7 @@ def get_provider_config(provider: str | None = None) -> ProviderConfig:
             'deepseek': 'DEEPSEEK_API_KEY',
             'packy': 'PACKY_API_KEY',
             'moonshot': 'MOONSHOT_API_KEY',
+            'qwen': 'DASHSCOPE_API_KEY',
         }
         api_key = getattr(settings, env_keys.get(name, ''), '') or ''
 
@@ -148,6 +149,11 @@ def get_provider_config(provider: str | None = None) -> ProviderConfig:
             model = getattr(settings, 'AI_MODEL', '') or _DEFAULT_MODELS.get(name, '')
         else:
             model = _DEFAULT_MODELS.get(name, '')
+
+    if name == 'anthropic' and model.startswith('claude-3'):
+        # Anthropic no longer serves Claude 3. It was this field's default, so a store
+        # that saved the panel without touching it still holds the old name.
+        model = _DEFAULT_MODELS['anthropic']
 
     embedding_model = (
         _cfg(plugin, f'{name}_embedding_model')

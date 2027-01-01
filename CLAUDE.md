@@ -943,6 +943,22 @@ leaf, or it patches nothing and still passes.
 Guarded by `core/assistant/tests/test_janus_engine.py`, `test_turn_identity.py`,
 `test_turn_lifecycle.py`, `agent_mcp/tests/test_linda_turn.py` and the conformance suite.
 
+**Convention — Linda goes down a chain of providers, and a provider that fails is asked last (v0.255.0).**
+`janus_providers.provider_chain` is the one order: the model picked for the message, else the pinned or active
+provider, then the ticked backups, then (janus setting `auto_fallback`, on by default, the merchant's alone) every other
+provider with a key. One without a key, or that Janus cannot run, is passed over. Janus itself moves to the next
+when a provider refuses a call (its `fallback_providers`); one it cannot start with (`start_failed`) is taken off and the
+whole message runs again, and only while no model call was made, since a turn that reached a model may have changed the
+store. `rest()` puts a 401/402/403/404 or a failed start last for ten minutes, keyed by the key and model, so a
+new key is tried at once, and tells staff (`agents.provider_failed`), because a backup would otherwise hide a dead
+key. A backup without a known price is left out only while a spend cap is set. The reply, its run and its price name the
+provider that answered. Found on dotbooks: no credit on one provider, and no `anthropic` package in Janus's image, so no
+store could run Linda on Claude; the contract imports it now. Both of our stacks make a Claude call through
+`core.agents.llm.claude_message`, never with a temperature (the SDK's 1.x has no such argument, so every call had raised;
+the tests called a mock). What a message carries about the store (page, facts, knowledge) goes to a Janus session once
+(`_context_to_send`, which keeps the last thing said on each subject): the transcript already resends it. Guarded by
+`core/assistant/tests/test_provider_chain.py`, `core/agents/tests/test_claude_message.py` and the conformance suite.
+
 **Landmine — a Janus toolset is a bundle, and one argument of one tool can be a
 shell.** Before adding a toolset to a turn, read every tool in it down to what its
 arguments reach. `delegation` looks like "subagents", but `delegate_task` passes a
@@ -1014,7 +1030,7 @@ keeps it small:
   prompt has none, since its token may reach none of them.
 - `session_search` (1,300 tokens, the longest description of all) is loaded only once the chat's home holds an
   earlier session.
-- A chat whose last call read more than the janus setting `fresh_start_tokens` (30,000; 0 = never) starts a new
+- A chat whose last call read more than the janus setting `fresh_start_tokens` (20,000 since v0.255.0; 0 = never) starts a new
   session with the recap, but never while `gates.awaiting_answer` says she waits for a yes or a choice: the
   approved call must repeat the refused call's arguments, which only the session holds.
 

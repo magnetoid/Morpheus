@@ -153,7 +153,9 @@ class DockerfileTests(SimpleTestCase):
         # The repository, ref and companion pins come from the Dockerfile and
         # janus_runtime.PINS through scripts/bump_janus.py, never a second copy.
         self.assertIn('python3 scripts/bump_janus.py env >> "$GITHUB_ENV"', job)
-        self.assertIn('"janus-agent[mcp] @ git+${JANUS_REPO}@${JANUS_REF}" $JANUS_PINS', job)
+        self.assertIn(
+            '"janus-agent[mcp,anthropic] @ git+${JANUS_REPO}@${JANUS_REF}" $JANUS_PINS', job
+        )
         for pin in rt.PINS:
             self.assertNotIn(pin, job)
         self.assertNotIn('github.com/magnetoid/Janus-Agent', job)

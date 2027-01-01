@@ -57,6 +57,11 @@ def _friendly_provider_error(raw: str) -> str:  # noqa: PLR0911
             f'Linda cannot run on {raw[len(_NO_PROVIDER) :]}. Choose a provider for her '
             'under Settings → AI → Janus.'
         )
+    if 'failed to initialize' in text:
+        return (
+            'Linda could not start with any of the AI providers that have a key. Check '
+            'the keys, models and addresses under Settings → AI.'
+        )
     if '429' in text or 'rate' in text:
         return (
             "I hit the provider's rate limit (the free model is "
@@ -165,6 +170,10 @@ def _format_knowledge(query: str = '', *, developer: bool = False) -> str:
     return '\n'.join(lines) if len(lines) > 1 else ''
 
 
+#: How many of the last messages a recap keeps long.
+_RECAP_IN_FULL = 4
+
+
 def _format_janus_history(history: list[StoredMessage], *, limit: int = 12) -> str:
     """A plain recap of recent turns for a fresh Janus session.
 
@@ -173,13 +182,20 @@ def _format_janus_history(history: list[StoredMessage], *, limit: int = 12) -> s
     sending both doubled the context. Tool rows are left out; they crowded the
     merchant's own earlier questions out of the recap.
     """
-    lines = [
-        f'{"Merchant" if h.role == "user" else "Linda"}: {(h.content or "")[:2000]}'
-        for h in (history or [])
-        if h.role in ('user', 'assistant') and (h.content or '').strip()
+    rows = [
+        h for h in (history or []) if h.role in ('user', 'assistant') and (h.content or '').strip()
     ][-limit:]
-    if not lines:
+    if not rows:
         return ''
+    # The last exchanges are what the next message builds on. Older ones say what was
+    # talked about; word for word, twelve long answers were up to 6,000 tokens, kept in
+    # the new session and sent again with each of its calls.
+    lines = []
+    for left, h in enumerate(reversed(rows)):
+        keep = 2000 if left < _RECAP_IN_FULL else 300
+        text = h.content.strip()
+        text = f'{text[:keep].rstrip()} …' if len(text) > keep else text
+        lines.insert(0, f'{"Merchant" if h.role == "user" else "Linda"}: {text}')
     return 'Earlier in this conversation (most recent last):\n' + '\n'.join(lines)
 
 
@@ -693,6 +709,8 @@ class Assistant:
             )
             return
         text = payload.get('text') or ''
+        if payload.get('switched'):
+            yield {'type': 'provider_switch', **payload['switched']}
         yield {'type': 'assistant_text', 'text': text}
         yield self._finish(
             conversation_key=conversation_key,

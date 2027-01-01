@@ -35,7 +35,7 @@ MIN_CONTEXT_LENGTH, MAX_CONTEXT_LENGTH = 64_000, 2_000_000
 DEFAULT_COMPRESS_AT, MIN_COMPRESS_AT, MAX_COMPRESS_AT = 50, 30, 90
 #: A chat whose last model call read more than this starts a new session with a recap.
 #: A call is about 5,000 tokens before anything is said; the rest is old results.
-DEFAULT_FRESH_START_TOKENS, MIN_FRESH_START_TOKENS = 30_000, 10_000
+DEFAULT_FRESH_START_TOKENS, MIN_FRESH_START_TOKENS = 20_000, 10_000
 MAX_FRESH_START_TOKENS = 1_000_000
 DEFAULT_MEMORY_CHARS, MAX_MEMORY_CHARS = 2200, 10_000
 DEFAULT_PROFILE_CHARS, MAX_PROFILE_CHARS = 1375, 5000
@@ -187,6 +187,12 @@ def fallback_providers() -> list[str]:
     if not isinstance(value, list):
         return []
     return [str(v) for v in value if isinstance(v, str)][:5]
+
+
+def auto_fallback() -> bool:
+    """Whether every provider with a key stands in when the chosen one fails, after
+    the ones ticked in :func:`fallback_providers`."""
+    return bool(_read('auto_fallback', True))
 
 
 def custom_provider() -> dict[str, str] | None:

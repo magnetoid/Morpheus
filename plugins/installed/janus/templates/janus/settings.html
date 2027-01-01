@@ -121,7 +121,9 @@
       </p>
       <div class="md:col-span-2 space-y-1">
         <p class="block text-xs uppercase tracking-wide font-medium text-[color:var(--text-muted)]">If the provider fails</p>
-        <p class="text-xs text-[color:var(--text-muted)]">When the main provider refuses a call — out of credit, rate-limited, overloaded — Janus switches to these, in this order, within the same answer. Only providers with a key in Settings → AI and a known price are used.</p>
+        <p class="text-xs text-[color:var(--text-muted)]">When a provider refuses — a dead key, no credit, a rate limit, an outage — the next one answers the same message, and the chat says which. A provider that failed is asked last for ten minutes, or until you save a new key for it. Only providers with a key in Settings → AI are used; while a daily spend cap is set, also only models with a known price.</p>
+        <label class="inline-flex items-center gap-2 text-sm"><input type="checkbox" name="auto_fallback"{% if form.auto_fallback.value %} checked{% endif %}> Try every other provider that has a key</label>
+        <p class="text-xs text-[color:var(--text-muted)]">To be asked first, in this order:</p>
         <div class="flex flex-wrap gap-x-5 gap-y-2">
           {% for value, label in form.fields.fallback_providers.choices %}
           <label class="inline-flex items-center gap-2 text-sm"><input type="checkbox" name="fallback_providers" value="{{ value }}"{% if value in form.fallback_providers.value %} checked{% endif %}> {{ label }}</label>

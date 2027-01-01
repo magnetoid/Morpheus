@@ -5,9 +5,8 @@ drf-spectacular>=0.30.0
 strawberry-graphql>=0.348.0
 strawberry-graphql-django>=0.99.4
 openai>=3.74.1
-# Held on 1.x: 2.0 sends API version 2026-10-21, which refuses `temperature`
-# (core/agents/llm.py and ai_assistant/services/llm.py send it), and sends the
-# key as a Bearer token, which the Packy proxy is not known to accept.
+# Held on 1.x: 2.0 sends the key as a Bearer token, which the Packy proxy is not
+# known to accept.
 anthropic>=1.15.0,<2
 opentelemetry-api>=1.46.2
 opentelemetry-sdk>=1.46.2

@@ -22,6 +22,7 @@ from __future__ import annotations
 import functools
 import json
 import logging
+import re
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
@@ -410,6 +411,40 @@ class OpenAIProvider(LLMProvider):
 # ─────────────────────────────────────────────────────────────────────────────
 
 
+_CLAUDE_MAJOR = re.compile(r'claude-(?:[a-z]+-)?(\d{1,2})(?!\d)', re.I)
+#: Claude 5 thinks before it answers unless told otherwise, and its thinking counts
+#: against max_tokens: a caller's 300-token budget could be spent before the first word.
+_THINKING_ROOM = 4_000
+
+
+def claude_message(
+    client: Any,
+    *,
+    model: str,
+    messages: list[dict[str, Any]],
+    max_tokens: int,
+    system: str = '',
+    tools: list[dict[str, Any]] | None = None,
+) -> Any:
+    """One Messages call, for both provider stacks (this module's and ai_assistant's
+    gateway).
+
+    No temperature: the SDK's 1.x has no such argument, and Claude from 4.7 on refuses
+    the field, so a call that set one never left the process. Claude 5 is asked for
+    little thinking, with room for it on top of the answer the caller budgeted for.
+    """
+    kwargs: dict[str, Any] = {'model': model, 'messages': messages, 'max_tokens': max_tokens}
+    if system:
+        kwargs['system'] = system
+    if tools:
+        kwargs['tools'] = tools
+    major = _CLAUDE_MAJOR.search(model or '')
+    if major and int(major[1]) >= 5:
+        kwargs['max_tokens'] = max_tokens + _THINKING_ROOM
+        kwargs['output_config'] = {'effort': 'low'}
+    return client.messages.create(**kwargs)
+
+
 class AnthropicProvider(LLMProvider):
     name = 'anthropic'
 
@@ -428,7 +463,7 @@ class AnthropicProvider(LLMProvider):
         if cfg.api_key:
             anth_kwargs['api_key'] = cfg.api_key
         self._client = anthropic.Anthropic(**anth_kwargs)
-        self.model = model or cfg.model or 'claude-3-5-sonnet-latest'
+        self.model = model or cfg.model or 'claude-sonnet-5-6'
 
     def _convert(self, messages: list[LLMMessage]) -> tuple[str, list[dict[str, Any]]]:
         system_chunks: list[str] = []
@@ -480,17 +515,14 @@ class AnthropicProvider(LLMProvider):
         max_tokens: int = 1024,
     ) -> LLMResponse:
         system, msgs = self._convert(messages)
-        kwargs: dict[str, Any] = {
-            'model': self.model,
-            'messages': msgs,
-            'max_tokens': max_tokens,
-            'temperature': temperature,
-        }
-        if system:
-            kwargs['system'] = system
-        if tools:
-            kwargs['tools'] = [t.to_anthropic_schema() for t in tools]
-        resp = self._client.messages.create(**kwargs)
+        resp = claude_message(
+            self._client,
+            model=self.model,
+            messages=msgs,
+            max_tokens=max_tokens,
+            system=system,
+            tools=[t.to_anthropic_schema() for t in tools or []],
+        )
 
         text_chunks: list[str] = []
         tool_calls: list[LLMToolCall] = []
@@ -669,7 +701,7 @@ class OpenRouterProvider(OpenAIProvider):
             api_key=cfg.api_key,
             base_url=cfg.base_url or 'https://openrouter.ai/api/v1',
         )
-        self.model = model or cfg.model or 'anthropic/claude-3.5-sonnet'
+        self.model = model or cfg.model or 'anthropic/claude-sonnet-5.6'
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -991,7 +1023,15 @@ def get_llm_provider(
         # their "could not resolve authentication" noise masked the primary's
         # real error in the degraded sentinel.
         secondaries = []
-        fallback_choices = ['anthropic', 'openai', 'gemini']
+        fallback_choices = [
+            'anthropic',
+            'openai',
+            'gemini',
+            'deepseek',
+            'qwen',
+            'grok',
+            'openrouter',
+        ]
         fallback_choices = [c for c in fallback_choices if c != chosen]
 
         for fallback_name in fallback_choices:

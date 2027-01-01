@@ -295,7 +295,7 @@ class AnthropicGateway(LLMGateway):
         if base and base != 'https://api.anthropic.com':
             kwargs['base_url'] = base
         self.client = anthropic.Anthropic(**kwargs)
-        self.model = cfg.model or 'claude-3-5-sonnet-latest'
+        self.model = cfg.model or 'claude-sonnet-5-6'
 
     def complete(
         self,
@@ -307,14 +307,18 @@ class AnthropicGateway(LLMGateway):
     ) -> str:
         start = time.monotonic()
         try:
-            response = self.client.messages.create(
+            from core.agents.llm import claude_message
+            from core.agents.pricing import estimate_cost
+
+            response = claude_message(
+                self.client,
                 model=self.model,
                 max_tokens=max_tokens,
                 system=system or 'You are a helpful ecommerce assistant.',
                 messages=[{'role': 'user', 'content': prompt}],
-                temperature=temperature,
             )
-            result = response.content[0].text
+            # A model that thinks first answers in a later block.
+            result = ''.join(b.text for b in response.content if b.type == 'text')
             elapsed = int((time.monotonic() - start) * 1000)
             self._log(
                 'completion',
@@ -322,7 +326,9 @@ class AnthropicGateway(LLMGateway):
                 result,
                 response.usage.input_tokens,
                 response.usage.output_tokens,
-                0.0,
+                estimate_cost(
+                    self.model, response.usage.input_tokens, response.usage.output_tokens
+                ),
                 elapsed,
             )
             return result
