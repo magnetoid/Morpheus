@@ -39,6 +39,26 @@ class PricingTests(SimpleTestCase):
         self.assertAlmostEqual(cost, expected, places=9)
         self.assertAlmostEqual(cost, 0.0670, places=4)
 
+    def test_grok_is_priced_as_its_own_version(self):
+        # It matched 'grok-4': five grok-4.6 replies, mostly from the cache, showed five
+        # times what xAI charges.
+        cost = estimate_cost('xai/grok-4.6', 251_138, 4_093, 200_000)
+        self.assertAlmostEqual(cost, (51_138 * 2 + 200_000 * 0.5 + 4_093 * 6) / 1_000_000)
+
+    def test_every_claude_model_since_4_5_has_a_cache_price(self):
+        for model in (
+            'claude-haiku-4-5',
+            'claude-opus-4-5',
+            'claude-opus-4-8',
+            'claude-opus-5',
+            'claude-sonnet-5',
+            'claude-haiku-5-5',
+            'claude-fable-5',
+            'claude-fable-5-1',
+        ):
+            fresh = estimate_cost(model, 1_000_000, 0)
+            self.assertLessEqual(estimate_cost(model, 1_000_000, 0, 1_000_000), fresh / 9, model)
+
     def test_a_model_without_a_cache_price_prices_cached_tokens_as_input(self):
         self.assertEqual(
             estimate_cost('gpt-4o-mini', 1_000_000, 0, 600_000),

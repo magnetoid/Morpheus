@@ -25,24 +25,32 @@ _PRICES: dict[str, tuple[float, ...]] = {
     # Anthropic's price list, 2026-12-10. Without 4-5 to 4-8 here they matched
     # 'claude-opus-4' at three times their price; the 5 family matched nothing, so
     # Linda's model picker and backups left it out.
-    'claude-opus-4-5': (5.00, 25.00),
-    'claude-opus-4-6': (5.00, 25.00),
-    'claude-opus-4-7': (5.00, 25.00),
-    'claude-opus-4-8': (5.00, 25.00),
-    'claude-haiku-4-5': (1.00, 5.00),
-    'claude-sonnet-5': (2.00, 10.00),
+    'claude-opus-4-5': (5.00, 25.00, 0.50),
+    'claude-opus-4-6': (5.00, 25.00, 0.50),
+    'claude-opus-4-7': (5.00, 25.00, 0.50),
+    'claude-opus-4-8': (5.00, 25.00, 0.50),
+    'claude-haiku-4-5': (1.00, 5.00, 0.10),
+    'claude-sonnet-5': (2.00, 10.00, 0.20),
     'claude-sonnet-5-5': (2.00, 10.00, 0.10),
     'claude-sonnet-5-6': (2.00, 10.00, 0.10),
-    'claude-opus-5': (5.00, 25.00),
+    'claude-opus-5': (5.00, 25.00, 0.50),
     'claude-opus-5-5': (4.00, 20.00, 0.20),
     'claude-opus-5-6': (4.00, 20.00, 0.20),
     # Up to 100,000 tokens in one prompt, which Linda's calls stay well under.
-    'claude-haiku-5-5': (0.10, 0.50),
-    'claude-fable-5': (10.00, 50.00),
+    'claude-haiku-5-5': (0.10, 0.50, 0.01),
+    'claude-fable-5': (10.00, 50.00, 1.00),
+    'claude-fable-5-1': (10.00, 50.00, 0.25),
     'claude-fable-5-2': (8.00, 40.00, 0.20),
     'gemini-2.0-flash': (0.10, 0.40),
     'gemini-1.5-pro': (1.25, 5.00),
     'grok-4': (5.00, 15.00),
+    # docs.grok.com/docs/models, 2027-01-01, for a prompt under 200,000 tokens. Without
+    # them they matched 'grok-4', and a chat served mostly from the cache showed five
+    # times its price.
+    'grok-4.3': (1.25, 2.50, 0.20),
+    'grok-4.5': (2.00, 6.00, 0.30),
+    'grok-4.6': (2.00, 6.00, 0.50),
+    'grok-4.7': (2.00, 6.00, 0.50),
     'grok-2': (2.00, 10.00),
     'deepseek-chat': (0.27, 1.10),
     'deepseek-reasoner': (0.55, 2.19),

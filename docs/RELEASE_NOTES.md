@@ -15,6 +15,13 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.256.1 — 2027-01-01
+
+**Linda's cost reads right for Grok and Claude**
+
+- The cost under Linda's chat was up to six times too high when Grok 4.6 answered: it was priced as an older Grok, with no discount for text the provider had already read. Older chats show the right figure too.
+- Claude models get the same discount. The daily spending limit for Linda now counts these prices as well.
+
 ## v0.256.0 — 2027-01-01
 
 **One look on every dashboard page, and a lighter dashboard**
