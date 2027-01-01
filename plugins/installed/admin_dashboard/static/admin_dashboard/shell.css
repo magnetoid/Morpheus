@@ -361,6 +361,8 @@
   .input::placeholder { color: var(--text-muted); opacity: 1; }
   /* iOS zooms the page on a field whose text is under 16px. */
   /* The element in the selector outweighs a text-xs or text-sm on the same field. */
+  /* A list that shows several rows keeps the height its rows need, on a phone too. */
+  select.input:is([multiple], [size]) { height: auto; }
   @media (max-width: 639px) { :is(input, select, textarea).input { font-size: 16px; } .input { height: 2.6rem; } textarea.input { height: auto; } .btn, .btn.text-xs { min-height: 2.6rem; } }
   /* Multi-line variant — inherits .input look, drops the fixed height. */
   textarea.input { height: auto; padding: .5rem .75rem; line-height: 1.45; resize: vertical; }

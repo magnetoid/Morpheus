@@ -14,6 +14,7 @@ from django.template.loader import get_template
 from django.test import SimpleTestCase
 
 from plugins.installed.admin_dashboard.templatetags.morph_dashboard import option_label
+from plugins.installed.admin_dashboard.tests._shell import shell_source
 
 ROOT = Path(settings.BASE_DIR)
 STATIC = ROOT / 'plugins' / 'installed' / 'admin_dashboard' / 'static' / 'admin_dashboard'
@@ -108,3 +109,6 @@ class OneLookTests(SimpleTestCase):
         self.assertEqual(option_label('refund'), 'Refund')
         for name in ('gpt-4o-mini', 'na', 'USD', 'qwen3-tts-flash', 'eleven_multilingual_v2'):
             self.assertEqual(option_label(name), name)
+
+    def test_a_list_of_several_rows_is_not_cut_to_one(self):
+        self.assertIn('select.input:is([multiple], [size]) { height: auto; }', shell_source())
