@@ -202,6 +202,17 @@ def _session_id(conversation_key: str) -> str:
     return f'linda-{digest}'
 
 
+# Janus's own tools that load on request with tool search on: about 1,600 tokens of
+# every call, for what most chats never do. Writing a skill is still one step away.
+DEFERRED_TOOLS = (
+    'skill_manage',
+    'pin_agreement',
+    'recall_agreements',
+    'recall_lessons',
+    'recall_memory',
+)
+
+
 def _config_text(
     mcp_url: str,
     headers: dict[str, str] | None = None,
@@ -257,6 +268,12 @@ mcp_servers:
     # task_completion_guidance: off. It tells a coding agent to run what it builds and
     #   to try another package manager; LINDA_BASE_PROMPT says what finishing a job and
     #   reporting a failure mean in a store.
+    # embedded: Linda is not Janus's own chat. Without it every call carried Janus's
+    #   notes for its users: its docs, a skill she does not have, the server's folders,
+    #   and an order to write for a terminal without Markdown.
+    # tool_use_enforcement: off. Janus adds it for GPT, Grok and others, about 1,000
+    #   tokens a call on shells, files and git; LINDA_BASE_PROMPT says to act.
+    # agreements: off. It is a second memory for one chat, and hers is the chat itself.
     # api_max_retries: Janus's own default is 3 tries with backoff, which spends the
     #   whole turn budget on a provider that is down; the merchant's default is 1.
     # model.context_length: written only when the merchant set one; Janus otherwise
@@ -277,6 +294,7 @@ mcp_servers:
     #   whether openrouter.ai answered. Off: every store tool goes with each call
     #   and nothing is fetched. On: store tools load on request through Janus's
     #   tool_search / tool_describe / tool_call, which reach the same MCP edge.
+    #   defer: Janus's own tools she needs now and then, found the same way.
     tool_search = 'on' if janus_settings.tool_search_enabled() else 'off'
     hooks = activity.hooks_config(progress_path) if progress_path is not None else ''
     # fallback_providers: backups Janus switches to when the main provider fails
@@ -300,6 +318,10 @@ agent:
   reasoning_effort: {janus_settings.reasoning_effort()}
   api_max_retries: {janus_settings.api_retries()}
   task_completion_guidance: false
+  tool_use_enforcement: false
+  embedded: true
+agreements:
+  enabled: false
 {mcp_block}
 skills:
   guard_agent_created: true
@@ -322,6 +344,7 @@ display:
 tools:
   tool_search:
     enabled: "{tool_search}"
+    defer: [{', '.join(DEFERRED_TOOLS)}]
 {fallback_block}{hooks}"""
 
 

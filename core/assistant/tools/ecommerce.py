@@ -88,15 +88,19 @@ def settings_list_tool() -> ToolResult:
         "Describe an app's settings (read-only): for each, its type, allowed "
         'values, default, current value (secrets redacted) and whether you may '
         'change it with settings.set. Pass `plugin` (the app name, e.g. '
-        "'storefront'); without it, lists the apps that have settings."
+        "'storefront'); without it, lists the apps that have settings. Pass `about` (a "
+        'word or two, e.g. "refund") to get only the settings that mention it.'
     ),
     scopes=['system.read'],
     schema={
         'type': 'object',
-        'properties': {'plugin': {'type': 'string', 'default': ''}},
+        'properties': {
+            'plugin': {'type': 'string', 'default': ''},
+            'about': {'type': 'string', 'default': ''},
+        },
     },
 )
-def settings_describe_tool(*, plugin: str = '') -> ToolResult:
+def settings_describe_tool(*, plugin: str = '', about: str = '') -> ToolResult:
     from plugins import config_schema  # noqa: PLC0415
     from plugins.registry import app_registry  # noqa: PLC0415
 
@@ -116,8 +120,19 @@ def settings_describe_tool(*, plugin: str = '') -> ToolResult:
     entries = config_schema.describe_settings(
         config_schema.properties(instance), instance.get_config()
     )
+    output = {'plugin': plugin, 'label': instance.label, 'settings': entries}
+    words = (about or '').lower().split()
+    if words:
+        found = [
+            e
+            for e in entries
+            if any(w in f'{e["key"]} {e["title"]} {e["description"]}'.lower() for w in words)
+        ]
+        # Nothing by those words: the names, so the next call can ask for the right one.
+        entries = found or [{'key': e['key'], 'title': e['title']} for e in entries]
+        output |= {'settings': entries, 'about': about, 'matched': len(found)}
     return ToolResult(
-        output={'plugin': plugin, 'label': instance.label, 'settings': entries},
+        output=output,
         display=f'{len(entries)} setting(s) for {instance.label or plugin}',
     )
 

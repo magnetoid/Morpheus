@@ -27,7 +27,7 @@ from django.contrib.auth import get_user_model
 from django.test import LiveServerTestCase, override_settings
 
 from core.agents.models import AgentRun
-from core.assistant import janus_contract, janus_engine, janus_learning, prompts
+from core.assistant import janus_contract, janus_engine, janus_home, janus_learning, prompts
 from core.assistant.runtime import Assistant
 from core.assistant.tests.conformance import stub_model
 from plugins.testing import set_app_settings
@@ -247,6 +247,32 @@ class JanusConformanceTests(LiveServerTestCase):
             'tool_schema_bytes': len(json.dumps(first.get('tools') or [])),
         }
 
+    def test_what_every_call_carries_stays_small(self):
+        """Each model call resends the prompt and the tool descriptions, so a greeting
+        shows what every step of every chat costs. It was 27,500 characters on Grok
+        (v0.256) and 12,300 after the diet; a raise here needs a reason."""
+        set_app_settings(self, 'janus', tool_search='on', model='grok-4.6')
+        kind, _ = self._result(self._turn('Hi', stub_model.text('Hello.')))
+        self.assertEqual(kind, 'final')
+        request = self.model.requests[0]
+        self.assertLess(len(json.dumps(request, ensure_ascii=False)), 14_000)
+
+        # What Janus tells its own users, and its coding agents, is not for Linda.
+        system = str(request['messages'][0].get('content') or '')
+        for text in ('CLI AI Agent', 'Active Janus profile', 'janus-agent', 'home directory'):
+            self.assertNotIn(text, system)
+        names = {t['function']['name'] for t in request['tools']}
+        self.assertEqual(names & set(janus_home.DEFERRED_TOOLS), set())
+
+    def test_a_janus_tool_kept_behind_the_search_is_still_found(self):
+        set_app_settings(self, 'janus', tool_search='on')
+        self._turn(
+            'Remember how we do this.',
+            stub_model.tool_call('tool_search', {'query': 'skill_manage create skill'}),
+            stub_model.text('Found it.'),
+        )
+        self.assertIn('skill_manage', self._tool_results(self.model.requests[1])[-1])
+
     def test_with_tool_search_on_a_store_tool_still_goes_through_the_edge(self):
         set_app_settings(self, 'janus', tool_search='on')
         events = self._turn(
@@ -260,6 +286,9 @@ class JanusConformanceTests(LiveServerTestCase):
 
         found = self._tool_results(self.model.requests[1])[-1]
         self.assertIn(stub_model.store_tool('orders.search'), found)
+        # A match says what the tool takes, so she runs it without a second lookup.
+        self.assertIn('arguments', found)
+        self.assertIn('order_number', found)
         answer = self._tool_results(self.model.requests[2])[-1]
         payload = json.loads(answer[answer.index('{') : answer.rindex('}') + 1])
         self.assertEqual(json.loads(payload['result'])['orders'], [])

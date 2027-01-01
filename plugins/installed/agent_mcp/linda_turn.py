@@ -283,7 +283,7 @@ def call_tool(tool, name: str, args: dict, turn: LindaTurn, *, audit_call, audit
 # Characters of one tool result the model reads. Every step resends the whole
 # context, so one oversized result (a full model list, a 1,000-product search)
 # slows every later step of the turn.
-MAX_RESULT_CHARS = 20_000
+MAX_RESULT_CHARS = 12_000
 
 
 # From this many rows a table is shorter than the same names on every row.

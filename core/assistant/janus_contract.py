@@ -65,6 +65,8 @@ CONFIG_KEYS = {
     'agent.reasoning_effort': r'reasoning_effort',
     'agent.api_max_retries': r'api_max_retries',
     'model.context_length': r'_model_cfg\.get\(\s*["\']context_length["\']',
+    'agent.tool_use_enforcement': r'get\(\s*["\']tool_use_enforcement["\']',
+    'agreements.enabled': r'get\(\s*["\']agreements["\']',
     'agent.task_completion_guidance': r'get\(\s*["\']task_completion_guidance["\']',
     # Read through `_compression_cfg` until 44b6e4d1, through `section` since the split
     # of init_agent (496ccd49). Only the float() of it is the engine's own reading.
@@ -143,6 +145,9 @@ SOFT_NAMES = {
     'a docker install skips the update check': (
         r'detect_install_method\(\)\s*==\s*["\']docker["\']'
     ),
+    # An older fallback Janus without these works the same and sends more tokens.
+    'config agent.embedded': r'get\(\s*["\']embedded["\']',
+    'config tools.tool_search.defer': r'get\(\s*["\']defer["\']',
     # The progress hook shows how much of a turn's prompt came from the cache.
     'hook usage cache_read_tokens': r'cache_read_tokens:\s*int\s*=\s*0',
 }

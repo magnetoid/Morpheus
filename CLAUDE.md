@@ -1038,6 +1038,14 @@ keeps it small:
   schemas, so an everyday question takes two calls, not four (a lookup and a description each cost one). Each
   line is in every call of every chat: add one only for what most stores ask most days. An external agent's
   prompt has none, since its token may reach none of them.
+- Janus's own half of the prompt is off (v0.257.0): `agent.embedded` leaves out what only a Janus user
+  needs (its docs, a `janus-agent` skill Linda has not got, the server's folders, "you are a CLI agent, no
+  Markdown"), `tool_use_enforcement: false` its 1,000 tokens on shells and git for GPT and Grok, and
+  `tools.tool_search.defer` (`janus_home.DEFERRED_TOOLS`) puts Janus's rarer tools behind the same search.
+  `embedded` and `defer` are generic Janus switches; an older Janus ignores them and only costs more.
+- A search match lists the tool's arguments, so a tool costs a search and a call, without `tool_describe`.
+- A greeting was 27,500 characters on Grok and is 12,300; the conformance suite fails over 14,000. One tool
+  answer is cut at 12,000 (`linda_turn.MAX_RESULT_CHARS`), and `settings.describe(about=)` reads a few settings.
 - `session_search` (1,300 tokens, the longest description of all) is loaded only once the chat's home holds an
   earlier session.
 - A chat whose last call read more than the janus setting `fresh_start_tokens` (20,000 since v0.255.0; 0 = never) starts a new

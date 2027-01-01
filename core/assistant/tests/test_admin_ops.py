@@ -118,10 +118,11 @@ class SettingsSetBySchemaTests(TestCase):
 
 
 class SettingsDescribeTests(TestCase):
-    def _describe(self, plugin=''):
+    def _describe(self, plugin='', **more):
         from core.assistant.tools.ecommerce import settings_describe_tool
 
-        return settings_describe_tool.invoke({'plugin': plugin} if plugin else {}).output
+        args = {'plugin': plugin, **more} if plugin else {}
+        return settings_describe_tool.invoke(args).output
 
     def test_without_an_app_it_lists_the_apps_that_have_settings(self):
         apps = {a['plugin']: a for a in self._describe()['apps']}
@@ -144,6 +145,19 @@ class SettingsDescribeTests(TestCase):
         self.assertTrue(settings['api_key']['secret'])
         self.assertTrue(settings['api_key']['stored'])
         self.assertNotIn('0123456789', json.dumps(out))
+
+    def test_about_brings_only_the_settings_that_mention_it(self):
+        everything = self._describe('janus')['settings']
+        out = self._describe('janus', about='Reasoning')
+        self.assertIn('reasoning_effort', [s['key'] for s in out['settings']])
+        self.assertLess(len(out['settings']), len(everything))
+        self.assertEqual(out['matched'], len(out['settings']))
+
+    def test_about_that_matches_nothing_brings_the_names_to_choose_from(self):
+        out = self._describe('janus', about='zzzz')
+        self.assertEqual(out['matched'], 0)
+        self.assertEqual(len(out['settings']), len(self._describe('janus')['settings']))
+        self.assertEqual(set(out['settings'][0]), {'key', 'title'})
 
     def test_an_unknown_app_is_an_error(self):
         with self.assertRaises(ToolError):
