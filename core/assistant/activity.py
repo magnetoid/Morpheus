@@ -151,6 +151,10 @@ class ProgressReader:
         self._calls = 0
         #: What the newest model call read and wrote: how heavy the chat is now.
         self.last_call_tokens = 0
+        #: Janus's name for the provider, and the model, that answered last.
+        self.answered_by: tuple[str, str] = ('', '')
+        #: Provider → HTTP status of its last failed call (None when it had none).
+        self.failures: dict[str, int | None] = {}
 
     def reset(self) -> None:
         """Start the turn with an empty file, so no step from the last turn replays."""
@@ -217,6 +221,9 @@ class ProgressReader:
         """A model call (her words and the running token count) or a failed one."""
         if rec.get('ev') == 'retry':
             status = rec.get('status')
+            self.failures[str(rec.get('provider') or '')] = (
+                status if isinstance(status, int) else None
+            )
             return [
                 {
                     'type': 'retry',
@@ -236,10 +243,16 @@ class ProgressReader:
         cached = rec.get('cached')
         self._cached += cached if isinstance(cached, int) and cached > 0 else 0
         self._calls += 1
+        self.answered_by = (str(rec.get('provider') or ''), str(rec.get('model') or ''))
         events.append(
             {'type': 'usage', 'tokens': self._tokens, 'cached': self._cached, 'calls': self._calls}
         )
         return events
+
+    @property
+    def reached_a_model(self) -> bool:
+        """Whether any model call was made, answered or not."""
+        return bool(self._calls or self.failures)
 
     def _close(self, tool: str, call: str) -> dict | None:
         for i, item in enumerate(self._open):

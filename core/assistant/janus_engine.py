@@ -39,6 +39,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -92,12 +93,18 @@ from core.assistant.janus_home import (  # noqa: F401
 from core.assistant.janus_providers import (  # noqa: F401
     _JANUS_PROVIDERS,
     _PROVIDER_LABELS,
+    COULD_NOT_START,
+    Link,
     UnsupportedProvider,
     _configured,
     _fallback_wiring,
     _provider_wiring,
+    is_resting,
     pinnable_providers,
+    provider_chain,
+    rest,
     selectable_providers,
+    why,
 )
 from core.assistant.janus_sessions import (  # noqa: F401
     _LOST_SESSION_RE,
@@ -109,12 +116,14 @@ from core.assistant.janus_sessions import (  # noqa: F401
     SESSION_IDLE_S,
     SESSION_MAX_TURNS,
     _bill,
+    _context_to_send,
     _counted_usage,
     _forget_session_id,
     _has_earlier_session,
     _home_usage,
     _is_heavy,
     _recover_reply,
+    _remember_context,
     _remember_session_id,
     _save_session_meta,
     _session_meta,
@@ -356,8 +365,8 @@ def iter_janus_turn(  # noqa: PLR0915 — one turn, in order
     timeout = turn_timeout_s() if timeout_s is None else max(5, int(timeout_s))
     started = time.monotonic()
     try:
-        # The model picked for this message (validated in _provider_wiring).
-        provider_args, provider_env = _provider_wiring(str((context or {}).get('provider') or ''))
+        # Led by the model picked for this message (validated in provider_chain).
+        chain = provider_chain(str((context or {}).get('provider') or ''))
         mcp_url, mcp_headers = _mcp_endpoint(context)
     except (UnsupportedProvider, NoPublicAddress) as e:
         yield {'text': '', 'error': _cannot_start(e), 'duration_ms': 0, 'build': build}
@@ -385,16 +394,7 @@ def iter_janus_turn(  # noqa: PLR0915 — one turn, in order
         }
         return
     with lock:
-        # The backups Janus may switch to when the turn's provider fails.
-        fallbacks, fallback_env = _fallback_wiring(provider_env)
         learning = learns(conversation_key)
-        _ensure_config(
-            conv_home,
-            mcp_url=mcp_url,
-            mcp_headers=mcp_headers,
-            fallbacks=fallbacks,
-            learning=learning,
-        )
         _prepare_home(conv_home)
         _start_over_if_heavy(conv_home, conversation_key)
         progress = activity.ProgressReader(conv_home / activity.PROGRESS_FILE)
@@ -409,31 +409,46 @@ def iter_janus_turn(  # noqa: PLR0915 — one turn, in order
         else:
             janus_learning.clear(conv_home)
 
-        env = _turn_env(conv_home, system_prompt, turn_token, {**fallback_env, **provider_env})
-
         # Read here, not in argv_for: that runs on the worker thread, which has no view
         # of this request's database connection (and so of the merchant's settings).
         toolsets = ','.join(turn_toolsets(conversation_key))
 
-        def argv_for(resume_id: str) -> list[str]:
-            # -Q: stdout is the answer only (no banner, query echo or screen escapes).
-            # -t: see TURN_TOOLSETS — never let the default toolset load.
-            text = _compose_message(message, turn_context, '' if resume_id else history)
-            argv = [*cmd, 'chat', '-Q', '-q', text, '--source', 'linda']
-            argv += ['-t', toolsets, *provider_args]
-            return [*argv, '--resume', resume_id] if resume_id else argv
+        sent = ['']  # the context that went with the message, for _remember_context
+
+        def spawner(links: list[Link]):
+            """Start Janus on the first of ``links``, with the rest as its backups."""
+            fallbacks, fallback_env = _fallback_wiring(links[1:])
+            _ensure_config(
+                conv_home,
+                mcp_url=mcp_url,
+                mcp_headers=mcp_headers,
+                fallbacks=fallbacks,
+                learning=learning,
+            )
+            provider_args, provider_env = (links[0].args, links[0].env) if links else ([], {})
+            env = _turn_env(conv_home, system_prompt, turn_token, {**fallback_env, **provider_env})
+
+            def argv_for(resume_id: str) -> list[str]:
+                # -Q: stdout is the answer only (no banner, query echo or screen escapes).
+                # -t: see TURN_TOOLSETS — never let the default toolset load.
+                sent[0] = _context_to_send(conv_home, turn_context, resume_id)
+                text = _compose_message(message, sent[0], '' if resume_id else history)
+                argv = [*cmd, 'chat', '-Q', '-q', text, '--source', 'linda']
+                argv += ['-t', toolsets, *provider_args]
+                return [*argv, '--resume', resume_id] if resume_id else argv
+
+            return lambda: _spawn(argv_for, env, conv_home, timeout, started, conversation_key)
 
         # The subprocess wait runs in a thread; everything touching the database stays
         # on this one (hydrate above, harvest below), where the request's connection is.
         payload = None
         try:
-            payload = yield from _relay_steps(
-                _wait_ticking(
-                    lambda: _spawn(argv_for, env, conv_home, timeout, started, conversation_key),
-                    tick_s,
-                ),
-                progress,
+            links = list(chain)
+            payload = yield from _run_chain(
+                links, spawner, progress, tick_s=tick_s, deadline=started + timeout
             )
+            if payload.get('text') and sent[0]:
+                _remember_context(conv_home, sent[0])
         finally:
             if payload is not None and progress.last_call_tokens:
                 _save_session_meta(conv_home, context_tokens=progress.last_call_tokens)
@@ -449,7 +464,48 @@ def iter_janus_turn(  # noqa: PLR0915 — one turn, in order
                     logger.info(
                         'janus: turn abandoned; learning not harvested key=%s', conversation_key
                     )
+        payload = {**payload, **_who_answered(chain, links, progress, payload)}
     yield {**payload, 'build': build}
+
+
+def _run_chain(
+    links: list[Link], spawner, progress: activity.ProgressReader, *, tick_s: float, deadline: float
+):
+    """Run the turn on the first of ``links`` that Janus can start with; the ones it
+    cannot are taken off the list.
+
+    Janus moves to a backup itself when a provider refuses a call. One it cannot even
+    start with (a missing package, a bad address) ends the process before any call, so
+    nothing was done yet and the next provider can take the whole message.
+    """
+    while True:
+        payload = yield from _relay_steps(_wait_ticking(spawner(links), tick_s), progress)
+        started = not payload.get('start_failed') or progress.reached_a_model
+        if started or len(links) < 2 or time.monotonic() >= deadline:
+            return payload
+        rest(links.pop(0), COULD_NOT_START)
+
+
+def _who_answered(
+    chain: list[Link], links: list[Link], progress: activity.ProgressReader, payload: dict
+) -> dict[str, Any]:
+    """Note the providers that failed, and name the one that answered in their place."""
+    for link in links:
+        if link.janus_id in progress.failures:
+            rest(link, progress.failures[link.janus_id])
+    provider, model = progress.answered_by
+    answered = next((link for link in chain if link.janus_id == provider), None)
+    if answered is None:
+        return {}
+    out: dict[str, Any] = {'provider': provider}
+    if payload.get('usage') and model:
+        # The session row names the model it began with; the backup's price applies.
+        out['usage'] = {**payload['usage'], 'model': model}
+    if payload.get('text') and answered is not chain[0]:
+        started = links[0] is chain[0]
+        status = progress.failures.get(chain[0].janus_id) if started else COULD_NOT_START
+        out['switched'] = {'from': chain[0].label, 'to': answered.label, 'why': why(status)}
+    return out
 
 
 def _relay_steps(ticks, progress: activity.ProgressReader):
@@ -520,7 +576,7 @@ def _compose_message(message: str, turn_context: str, history: str) -> str:
     """The -q message: context for this message, a recap when the session is new,
     then the merchant's words."""
     message = message[:10_000]
-    parts = [p for p in (turn_context.strip()[:20_000], history.strip()[:20_000]) if p]
+    parts = [p for p in (turn_context.strip(), history.strip()[:20_000]) if p]
     if not parts:
         return message
     return (
@@ -643,6 +699,10 @@ def _spawn(
     return {**result, 'duration_ms': duration, 'usage': usage}
 
 
+# How Janus says it could not build a client for the provider: nothing was asked yet.
+_START_FAILED_RE = re.compile(r'Failed to initialize (?:agent|OpenAI client)', re.I)
+
+
 def _turn_result(returncode: int, text: str, err: str) -> dict[str, str]:
     """The reply or the failure, from what the Janus process returned."""
     if returncode != 0:
@@ -652,6 +712,9 @@ def _turn_result(returncode: int, text: str, err: str) -> dict[str, str]:
         logger.error(
             'janus engine rc=%s stdout_head=%s stderr=%s', returncode, text[:200], err[:400]
         )
+        if _START_FAILED_RE.search(f'{text}\n{err}'):
+            # Printed to stdout, unlike a failed call's error.
+            return {'text': '', 'error': (err or text)[:500], 'start_failed': True}
         reason = err[:500] or f'janus exit {returncode}'
         if text:
             reason = f'{reason} (crashed after {len(text)} chars of partial output)'

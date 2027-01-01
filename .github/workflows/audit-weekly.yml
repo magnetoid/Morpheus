@@ -45,7 +45,7 @@ jobs:
         run: |
           python -m venv /tmp/janus
           /tmp/janus/bin/pip install --quiet --upgrade pip pip-audit
-          /tmp/janus/bin/pip install --quiet "janus-agent[mcp] @ git+${JANUS_REPO}@${JANUS_REF}" $JANUS_PINS
+          /tmp/janus/bin/pip install --quiet "janus-agent[mcp,anthropic] @ git+${JANUS_REPO}@${JANUS_REF}" $JANUS_PINS
       - name: pip-audit — the Janus venv (reported)
         continue-on-error: true
         run: |

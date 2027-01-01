@@ -93,6 +93,16 @@ class JanusPageSaveTests(TestCase):
         self.assertIn('name="fallback_providers" value="deepseek" checked', html)
         self.assertNotIn('name="fallback_providers" value="grok" checked', html)
 
+    def test_every_provider_with_a_key_stands_in_until_switched_off(self):
+        from core.assistant import janus_settings
+
+        self.assertIn('name="auto_fallback" checked', self.client.get(URL).content.decode())
+        self.assertTrue(janus_settings.auto_fallback())
+        self._post(auto_fallback='')
+        self.assertFalse(janus_settings.auto_fallback())
+        self._post(auto_fallback='on')
+        self.assertTrue(janus_settings.auto_fallback())
+
     def test_an_unknown_backup_provider_is_refused(self):
         self.client.post(URL, {**_VALID, 'fallback_providers': ['made-up']})
         self.assertNotIn('fallback_providers', _stored())

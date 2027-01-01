@@ -375,7 +375,7 @@ class AIAssistantPlugin(Plugin):
                 'anthropic_model': {
                     'type': 'string',
                     'title': 'Anthropic · Default model',
-                    'default': 'claude-3-5-sonnet-latest',
+                    'default': 'claude-sonnet-5-6',
                 },
                 # ── Google Gemini ─────────────────────────────────────
                 'gemini_api_key': {
@@ -405,7 +405,7 @@ class AIAssistantPlugin(Plugin):
                 'openrouter_model': {
                     'type': 'string',
                     'title': 'OpenRouter · Default model',
-                    'description': 'Format: vendor/model — e.g. anthropic/claude-3.5-sonnet',
+                    'description': 'Format: vendor/model — e.g. anthropic/claude-sonnet-5.6',
                 },
                 # ── Grok (xAI) ────────────────────────────────────────
                 'grok_api_key': {

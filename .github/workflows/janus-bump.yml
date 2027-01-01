@@ -152,7 +152,7 @@ jobs:
         run: |
           python -m venv /tmp/janus
           /tmp/janus/bin/pip install --quiet --upgrade pip
-          if /tmp/janus/bin/pip install --quiet --no-cache-dir "janus-agent[mcp] @ git+${JANUS_REPO}@${NEW}" $JANUS_PINS > /tmp/bump/install.txt 2>&1; then
+          if /tmp/janus/bin/pip install --quiet --no-cache-dir "janus-agent[mcp,anthropic] @ git+${JANUS_REPO}@${NEW}" $JANUS_PINS > /tmp/bump/install.txt 2>&1; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Contract on the candidate
@@ -180,7 +180,7 @@ jobs:
         run: |
           python -m venv /tmp/janus-pinned
           /tmp/janus-pinned/bin/pip install --quiet --upgrade pip
-          /tmp/janus-pinned/bin/pip install --quiet --no-cache-dir "janus-agent[mcp] @ git+${JANUS_REPO}@${JANUS_REF}" $JANUS_PINS \
+          /tmp/janus-pinned/bin/pip install --quiet --no-cache-dir "janus-agent[mcp,anthropic] @ git+${JANUS_REPO}@${JANUS_REF}" $JANUS_PINS \
             && /tmp/janus-pinned/bin/python -I core/assistant/janus_contract.py > /tmp/bump/contract-pinned.json \
             || echo "::warning::the contract did not run on the pinned commit"
       - uses: actions/upload-artifact@v7

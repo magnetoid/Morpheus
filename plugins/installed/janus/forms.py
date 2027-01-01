@@ -14,6 +14,8 @@ _PROVIDER_LABELS = {
     'gemini': 'Google Gemini',
     'deepseek': 'DeepSeek',
     'grok': 'xAI Grok',
+    'qwen': 'Qwen Cloud',
+    'openrouter': 'OpenRouter',
 }
 
 
@@ -64,6 +66,7 @@ class JanusSettingsForm(forms.Form):
     web_search = forms.BooleanField(required=False)
     email_unseen_answers = forms.BooleanField(required=False)
     # Backups for when the main provider fails a call, in provider-list order.
+    auto_fallback = forms.BooleanField(required=False)
     fallback_providers = forms.MultipleChoiceField(required=False)
     reasoning_effort = forms.ChoiceField(
         choices=[

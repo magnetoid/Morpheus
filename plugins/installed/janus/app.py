@@ -69,6 +69,8 @@ class JanusPlugin(Plugin):
                     'default': [],
                     'x-agent-writable': False,
                 },
+                # Every other provider with a key stands in after the ticked ones.
+                'auto_fallback': {'type': 'boolean', 'default': True, 'x-agent-writable': False},
                 'reasoning_effort': {
                     'type': 'string',
                     'enum': ['low', 'medium', 'high'],

@@ -295,6 +295,7 @@ def _check_cli(report: Report, janus: Path) -> None:
 
 _IMPORTS = (
     ('mcp', 'store tools over MCP'),
+    ('anthropic', 'Claude models'),
     ('ddgs', 'web search'),
     ('primp', "web search's HTTP client (pinned beside ddgs)"),
 )

@@ -586,8 +586,8 @@ class SessionAndProgressTests(SimpleTestCase):
         self.assertTrue(first.endswith("[The merchant's message]\nhi"))
         _, calls, _ = self._run(_FakeProc(stdout='b', stderr='session_id: s1'), **kw)
         self.assertIn('--resume', calls[0])
-        self.assertNotIn('what sold yesterday?', self._message(calls[0]))
-        self.assertIn('Page: Orders', self._message(calls[0]))
+        # The session holds both already.
+        self.assertEqual(self._message(calls[0]), 'hi')
 
     def test_a_bare_message_is_sent_as_is(self):
         _, calls, spawn = self._run(_FakeProc(stdout='a'))
@@ -926,8 +926,7 @@ class ModelChoiceTests(SimpleTestCase):
     def test_backup_providers_go_into_the_config_with_their_keys(self):
         a, b, c, d = self._patched(active='grok', fallbacks=('deepseek', 'grok', 'openai'))
         with a, b, c, d:
-            _, primary_env = eng._provider_wiring()
-            entries, env = eng._fallback_wiring(primary_env)
+            entries, env = eng._fallback_wiring(eng.provider_chain()[1:])
         # The main provider is never its own backup.
         self.assertEqual(
             entries,

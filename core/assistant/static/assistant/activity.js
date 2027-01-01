@@ -176,6 +176,14 @@
       say(ev.retrying ? 'The AI provider did not answer, trying again…' : 'The AI provider did not answer');
     }
 
+    // The chosen provider failed and a backup wrote the answer.
+    function onSwitch(ev) {
+      var li = addRow('switch-' + count);
+      li.dataset.state = 'done';
+      li.querySelector('.lt-label').textContent = 'Answered by ' + ev.to;
+      li.querySelector('.lt-detail').textContent = ev.from + ': ' + ev.why;
+    }
+
     function onPlan(ev) {
       var items = ev.items || [];
       plan.textContent = '';
@@ -358,6 +366,7 @@
         else if (ev.type === 'say') onSay(ev);
         else if (ev.type === 'usage') onUsage(ev);
         else if (ev.type === 'retry') onRetry(ev);
+        else if (ev.type === 'provider_switch') onSwitch(ev);
         else if (ev.type === 'tool_call_started') argsByTool[ev.name] = ev.arguments || {};
         else if (ev.type === 'tool_call_finished') onToolFinished(ev);
       },

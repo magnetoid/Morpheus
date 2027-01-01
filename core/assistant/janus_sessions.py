@@ -9,6 +9,7 @@ for another patches this module, not the engine.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import logging
 import re
@@ -105,6 +106,84 @@ def _remember_session_id(conv_home: Path, stderr: str) -> str:
 def _forget_session_id(conv_home: Path) -> None:
     # The file stays: it also holds what the home has been billed for.
     _save_session_meta(conv_home, id='', turns=0)
+
+
+def _context_items(context: str) -> list[str]:
+    """The facts of a message's context: each bullet with the lines under it, and each
+    paragraph that is not one (a heading over its bullets, the page she was opened from)."""
+    items: list[str] = []
+    fresh = True
+    for line in context.split('\n'):
+        if not line.strip():
+            fresh = True
+        elif fresh or line.startswith('  • ') or (items and items[-1].endswith(':')):
+            items.append(line)
+            fresh = False
+        else:
+            items[-1] += '\n' + line
+    return items
+
+
+#: The most of a message's context that is sent.
+CONTEXT_LIMIT = 20_000
+
+
+def _told(item: str) -> tuple[str, str]:
+    """What an item is about and a digest of what it says.
+
+    The page she was opened from and a remembered fact (``[scope] key: value``) can
+    change, so each is about the words before its colon. A piece of a document is only
+    about itself: several pieces of one section carry the same title.
+    """
+    changes = item.startswith('  • [') or not item.startswith('  • ')
+    about = item.split(':', 1)[0] if changes else item
+    return tuple(hashlib.sha256(part.encode()).hexdigest()[:16] for part in (about, item))
+
+
+def _context_to_send(conv_home: Path, context: str, resume_id: str) -> str:
+    """``context`` without what this session was already told, in whole items.
+
+    A resumed session sends its transcript with every model call, so the same ten facts
+    repeated with each message were paid for once per message and per call after it.
+    Something is left out only while it is the last thing said on its subject: a page she
+    came back to, or a fact changed back, is told again. What does not fit the limit is
+    left for a later message, never cut in the middle, so what is noted as told is what
+    was sent.
+    """
+    meta = _session_meta(conv_home)
+    told = meta.get('told') if resume_id and meta.get('told_in') == resume_id else None
+    told = told if isinstance(told, dict) else {}
+    if not told and len(context) <= CONTEXT_LIMIT:
+        return context
+    kept: list[str] = []
+    size = 0
+    heading = ''
+    for item in _context_items(context):
+        if item.endswith(':') and not item.startswith('  • '):
+            heading = item  # goes with the first of its bullets that is new
+            continue
+        about, said = _told(item)
+        new = [heading, item] if heading and item.startswith('  • ') else [item]
+        length = sum(len(line) + 1 for line in new)
+        if told.get(about) == said or size + length > CONTEXT_LIMIT:
+            continue
+        kept += new
+        size += length
+        if len(new) > 1:
+            heading = ''
+    return '\n'.join(kept)
+
+
+def _remember_context(conv_home: Path, sent: str) -> None:
+    """Note what the session that just answered was told: ``sent``, not what was gathered."""
+    meta = _session_meta(conv_home)
+    sid = meta.get('id')
+    if not sid:
+        return
+    told = meta.get('told') if meta.get('told_in') == sid else None
+    told = told if isinstance(told, dict) else {}
+    new = dict(map(_told, _context_items(sent)))
+    _save_session_meta(conv_home, told={**told, **new}, told_in=sid)
 
 
 _USAGE_COLUMNS = (

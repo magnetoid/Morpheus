@@ -274,7 +274,7 @@ jobs:
         run: |
           python -m venv /tmp/janus
           /tmp/janus/bin/pip install --quiet --upgrade pip
-          /tmp/janus/bin/pip install --quiet --no-cache-dir "janus-agent[mcp] @ git+${JANUS_REPO}@${JANUS_REF}" $JANUS_PINS
+          /tmp/janus/bin/pip install --quiet --no-cache-dir "janus-agent[mcp,anthropic] @ git+${JANUS_REPO}@${JANUS_REF}" $JANUS_PINS
       - name: Contract (every check required)
         run: /tmp/janus/bin/python -I core/assistant/janus_contract.py
       - run: |

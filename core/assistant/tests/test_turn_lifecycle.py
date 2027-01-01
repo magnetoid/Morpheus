@@ -362,32 +362,32 @@ class UnsupportedProviderTests(_EngineCase):
         from core.agents.provider_registry import ProviderConfig
 
         conf = ProviderConfig(
-            provider='openrouter',
+            provider='packy',
             api_key='sk-test',
             base_url='',
-            model='anthropic/claude-3.5-sonnet',
+            model='claude-3-5-sonnet',
             embedding_model='',
         )
         registry = 'core.agents.provider_registry'
         for patcher in (
-            mock.patch(f'{registry}.get_active_provider_name', return_value='openrouter'),
+            mock.patch(f'{registry}.get_active_provider_name', return_value='packy'),
             mock.patch(f'{registry}.get_provider_config', return_value=conf),
             mock.patch.object(eng.janus_settings, 'custom_provider', return_value=None),
+            mock.patch.object(eng.janus_settings, 'auto_fallback', return_value=False),
         ):
             patcher.start()
             self.addCleanup(patcher.stop)
 
     def test_a_turn_never_runs_on_a_provider_janus_picks_itself(self):
         out, spawn = self._turn(_janus())
-        self.assertEqual(out['error'], 'janus cannot run on openrouter')
+        self.assertEqual(out['error'], 'janus cannot run on packy')
         self.assertEqual(out['text'], '')
         spawn.assert_not_called()
 
     def test_the_merchant_is_told_where_to_choose_a_provider(self):
         self.assertEqual(
-            runtime._friendly_provider_error('janus cannot run on openrouter'),
-            'Linda cannot run on openrouter. Choose a provider for her under '
-            'Settings → AI → Janus.',
+            runtime._friendly_provider_error('janus cannot run on packy'),
+            'Linda cannot run on packy. Choose a provider for her under Settings → AI → Janus.',
         )
 
     def test_naming_the_turns_provider_never_raises(self):

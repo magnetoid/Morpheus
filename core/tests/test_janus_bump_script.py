@@ -407,7 +407,7 @@ class WorkflowTests(SimpleTestCase):
 
     def test_the_candidate_is_tested_in_the_same_run(self):
         job = self.jobs['candidate']
-        self.assertIn('"janus-agent[mcp] @ git+${JANUS_REPO}@${NEW}" $JANUS_PINS', job)
+        self.assertIn('"janus-agent[mcp,anthropic] @ git+${JANUS_REPO}@${NEW}" $JANUS_PINS', job)
         self.assertIn('> /tmp/bump/install.txt', job)
         self.assertIn("if: steps.install.outputs.ok == 'true'", job)
         self.assertIn('core/assistant/janus_contract.py > /tmp/bump/contract-new.json', job)
