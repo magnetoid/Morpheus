@@ -1041,7 +1041,7 @@ keeps it small:
   schemas, so an everyday question takes two calls, not four (a lookup and a description each cost one). Each
   line is in every call of every chat: add one only for what most stores ask most days. An external agent's
   prompt has none, since its token may reach none of them.
-- Janus's own half of the prompt is off (v0.257.0): `agent.embedded` leaves out what only a Janus user
+- Janus's own half of the prompt is off (v0.258.0): `agent.embedded` leaves out what only a Janus user
   needs (its docs, a `janus-agent` skill Linda has not got, the server's folders, "you are a CLI agent, no
   Markdown"), `tool_use_enforcement: false` its 1,000 tokens on shells and git for GPT and Grok, and
   `tools.tool_search.defer` (`janus_home.DEFERRED_TOOLS`) puts Janus's rarer tools behind the same search.
