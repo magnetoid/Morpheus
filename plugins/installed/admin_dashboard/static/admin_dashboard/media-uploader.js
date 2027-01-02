@@ -299,6 +299,7 @@
       const anchor = images.length
         ? images[images.length - 1].nextSibling
         : (grid.querySelector('[data-kind="video"]') || addTile || null);
+      tile.classList.add('is-new');
       grid.insertBefore(tile, anchor);
       renumberImages();
       updateCount();
