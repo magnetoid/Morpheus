@@ -154,3 +154,44 @@ input:is([type=checkbox], [type=radio]):checked:focus { animation: motion-tick .
 .empty-state .empty-icon { animation: motion-land .4s var(--ease-out) both; }
 @keyframes motion-land { from { opacity: 0; transform: translateY(6px) scale(.9); } }
 progress::-webkit-progress-value { transition: width .5s var(--ease-out); }
+
+/* ── Leaving, and what just changed (v0.257.0) ────────────────────────────
+   What opened with a movement closes with a shorter one. The scripts hide it at once,
+   as before; only the picture stays for a moment, and it takes no click. Where the
+   browser cannot hold `display` it goes at once. */
+.dropdown-menu[popover] {
+  transform-origin: top;
+  transition: opacity var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out),
+              display var(--motion-fast) allow-discrete, overlay var(--motion-fast) allow-discrete;
+}
+/* `animation: none`: losing data-placed would start the entrance over while it leaves. */
+.dropdown-menu[popover]:not(:popover-open) { animation: none; opacity: 0; transform: translateY(-4px) scale(.98); pointer-events: none; }
+:is(#morph-palette, #morph-confirm-modal) { transition: opacity var(--motion-fast) var(--ease-out), display var(--motion-fast) allow-discrete; }
+:is(#morph-palette, #morph-confirm-modal)[hidden] { opacity: 0; pointer-events: none; }
+#morph-save-bar { transition: transform var(--motion-fast) var(--ease-out), display var(--motion-fast) allow-discrete; }
+#morph-save-bar[hidden] { transform: translateY(100%); pointer-events: none; }
+dialog.morph-modal, dialog.morph-modal::backdrop {
+  transition: opacity var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out),
+              display var(--motion-fast) allow-discrete, overlay var(--motion-fast) allow-discrete;
+}
+dialog.morph-modal:not([open]) { opacity: 0; transform: translateY(6px) scale(.985); pointer-events: none; }
+dialog.morph-modal:not([open])::backdrop { opacity: 0; }
+@starting-style { dialog.morph-modal[open]::backdrop { opacity: 0; } }
+
+/* A tab says where a click would put the line. */
+:is(.hub-tabs__row, .hub-subtabs) > .hub-tab:not(.is-active)::after {
+  content: ''; position: absolute; inset: auto 0 0; height: 2px; border-radius: 2px 2px 0 0;
+  background: var(--border-strong); transform: scaleX(0); transition: transform var(--motion-med) var(--ease-out);
+}
+@media (hover: hover) { :is(.hub-tabs__row, .hub-subtabs) > .hub-tab:not(.is-active):hover::after { transform: none; } }
+
+/* The row a number was saved on, and a picture that was just added. */
+tr.is-saved > td { animation: motion-saved 1.1s ease-out; }
+@keyframes motion-saved { from { background-color: var(--success-bg); } }
+.muploader-tile.is-new { animation: motion-land .3s var(--ease-out); }
+/* A new notification: the bell swings (bell.css) and its count answers. */
+.notif-ring [data-notif-badge] { animation: motion-count .35s var(--ease-out) .1s; }
+@keyframes motion-count { 45% { transform: scale(1.35); } }
+/* A message that goes lets the ones under it move up instead of jumping. */
+.morph-toast { transition: transform .18s var(--ease-out), opacity .18s var(--ease-out), margin-bottom .18s var(--ease-out); }
+.morph-toast > .morph-check { flex: none; margin-top: .15rem; }

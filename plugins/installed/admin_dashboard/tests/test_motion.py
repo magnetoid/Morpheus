@@ -38,6 +38,38 @@ class MotionTests(SimpleTestCase):
             self.assertIn(part, block)
 
 
+class LeavingTests(SimpleTestCase):
+    """What opened with a movement closes with one, and is out of the way at once."""
+
+    def _rule(self, selector: str) -> str:
+        return _MOTION.split(f'\n{selector} {{', 1)[1].split('}', 1)[0]
+
+    def test_what_is_leaving_takes_no_click(self):
+        for selector in (
+            '.dropdown-menu[popover]:not(:popover-open)',
+            ':is(#morph-palette, #morph-confirm-modal)[hidden]',
+            '#morph-save-bar[hidden]',
+            'dialog.morph-modal:not([open])',
+        ):
+            self.assertIn('pointer-events: none', self._rule(selector), selector)
+
+    def test_a_closing_menu_does_not_play_its_entrance_again(self):
+        # Losing data-placed hands it to the shell's own entrance (shell-tokens.css).
+        self.assertIn('animation: none', self._rule('.dropdown-menu[popover]:not(:popover-open)'))
+
+    def test_a_closing_form_keeps_its_layout(self):
+        # [open] goes first: a column set only there would fold into a row on the way out.
+        self.assertRegex(_BASE, r'\.morph-modal--form \{ flex-direction: column; \}')
+
+    def test_a_closing_form_gives_up_its_ids_at_once(self):
+        modal = (_APP / 'static/admin_dashboard/modal.js').read_text()
+        close = modal[modal.index('  function close() {') : modal.index('  function refresh()')]
+        self.assertLess(close.index("removeAttribute('id')"), close.index('setTimeout('))
+
+    def test_a_saved_row_is_not_marked_again_by_the_back_button(self):
+        self.assertIn("querySelectorAll('tr.is-saved')", _JS)
+
+
 class SaveFeedbackTests(SimpleTestCase):
     def test_a_refused_save_stays_unsaved(self):
         self.assertIn(

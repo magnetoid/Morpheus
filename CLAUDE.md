@@ -375,7 +375,10 @@ entry; rarer "New …" pages stay in the search. Home's best sellers and Linda's
   name a thin bar, never a row behind words (the menu's white row has no name). Reduced motion needs its own `::view-transition-group(*)` rule: `*`
   does not reach it.
 - A grid item's column needs `minmax(0, 1fr)`: a label wider than its bar widened the bar.
-Guarded by `admin_dashboard/tests/test_quick_edit.py` and `inventory/tests/test_quick_stock.py`.
+- What opens with a movement leaves with one (v0.257.0): the script still hides it at once (`hidden`, `hidePopover`,
+  `close()`), and `transition: … display allow-discrete` holds the picture for a moment with `pointer-events: none`. A rule
+  that matches while it is closing must not name an entrance animation, or it plays again on the way out.
+Guarded by `admin_dashboard/tests/test_quick_edit.py`, `test_motion.py` and `inventory/tests/test_quick_stock.py`.
 
 **Convention — a failure a merchant must act on goes to the bell, and a page never shows an exception (v0.248.0).**
 The app where it failed calls `core.staff_alerts.tell_staff(kind, title, body, url=, subject=)`: after commit,

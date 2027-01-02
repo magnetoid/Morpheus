@@ -16,7 +16,7 @@
         {% for t in today %}
         <li>
           <a href="{{ t.url }}" data-today="{{ t.key }}" class="home-today__row">
-            <span class="home-today__count" data-tone="{{ t.tone }}">{{ t.count }}</span>
+            <span data-roll="today-{{ t.key }}" class="home-today__count" data-tone="{{ t.tone }}">{{ t.count }}</span>
             <span class="min-w-0">
               <span class="home-today__label">{{ t.label|capfirst }}</span>
               {% if t.hint %}<span class="home-today__hint">{{ t.hint }}</span>{% endif %}
