@@ -61,6 +61,11 @@ class LeavingTests(SimpleTestCase):
         # [open] goes first: a column set only there would fold into a row on the way out.
         self.assertRegex(_BASE, r'\.morph-modal--form \{ flex-direction: column; \}')
 
+    def test_a_closing_form_gives_up_its_ids_at_once(self):
+        modal = (_APP / 'static/admin_dashboard/modal.js').read_text()
+        close = modal[modal.index('  function close() {') : modal.index('  function refresh()')]
+        self.assertLess(close.index("removeAttribute('id')"), close.index('setTimeout('))
+
     def test_a_saved_row_is_not_marked_again_by_the_back_button(self):
         self.assertIn("querySelectorAll('tr.is-saved')", _JS)
 

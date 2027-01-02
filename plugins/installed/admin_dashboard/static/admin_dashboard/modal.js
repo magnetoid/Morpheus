@@ -400,8 +400,10 @@
     const toasts = document.getElementById('morph-toast-container');
     if (toasts && d.contains(toasts)) document.body.appendChild(toasts);
     if (d.open) d.close();
-    // Closed already; its picture fades for a moment (motion.css).
+    // Closed already; its picture fades for a moment (motion.css). Its ids go now, or a
+    // form opened meanwhile, and its scripts, would find this one's fields.
     d.inert = true;
+    d.querySelectorAll('[id]').forEach(function (el) { el.removeAttribute('id'); });
     setTimeout(function () { d.remove(); }, 200);
     if (back && back.isConnected) back.focus({ preventScroll: true });
   }
