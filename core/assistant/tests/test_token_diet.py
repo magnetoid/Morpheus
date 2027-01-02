@@ -18,7 +18,14 @@ from unittest import mock
 from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase
 
-from core.assistant import everyday_tools, gates, janus_contract, janus_engine, janus_settings
+from core.assistant import (
+    everyday_tools,
+    gates,
+    janus_contract,
+    janus_engine,
+    janus_settings,
+    prompts,
+)
 from core.assistant.activity import ProgressReader
 from core.assistant.persistence import StoredMessage, get_default_store
 from core.assistant.runtime import Assistant
@@ -247,3 +254,13 @@ class EngineGuidanceTests(SimpleTestCase):
         body = janus_engine._config_text('https://s/mcp/')
         self.assertIn('task_completion_guidance: false', body)
         self.assertIn('agent.task_completion_guidance', janus_contract.CONFIG_KEYS)
+
+
+class AnswerLanguageTests(SimpleTestCase):
+    def test_she_answers_in_the_language_she_was_written_to_in(self):
+        """Every other word a turn carries is English, so without a rule of its own a
+        Serbian question got an English answer (dotbooks, 2027-01-02)."""
+        answers = prompts.LINDA_BASE_PROMPT.split('ANSWERS\n', 1)[1]
+        rule = answers.splitlines()[0]
+        self.assertIn("language and script of the merchant's latest message", rule)
+        self.assertIn('the choices you offer', rule)

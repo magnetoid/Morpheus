@@ -15,6 +15,12 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.258.1 — 2027-01-02
+
+**Linda answers in your language**
+
+- Linda writes in the language of your last message, short ones too. Until now a question in Serbian could get an answer in English.
+
 ## v0.258.0 — 2027-01-02
 
 **Linda uses less than half the tokens per step**
