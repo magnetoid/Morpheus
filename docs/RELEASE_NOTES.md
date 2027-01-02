@@ -15,6 +15,15 @@ surfaced in **Dashboard → Settings → Version & updates**.
 
 ---
 
+## v0.258.0 — 2027-01-02
+
+**Linda uses less than half the tokens per step**
+
+- Every step Linda takes sends about 55% less text. Notes meant for other programs are gone from her instructions, and tools she rarely needs load only when she looks for them.
+- When she looks for a tool she sees at once what it takes, so most jobs need one step fewer per tool.
+- One answer from a tool is kept shorter, and she can read only the settings a question is about instead of a whole app's.
+- Linda runs on Janus b0872add. What she may do, and when she asks you first, is unchanged.
+
 ## v0.257.0 — 2027-01-01
 
 **The dashboard closes as smoothly as it opens**

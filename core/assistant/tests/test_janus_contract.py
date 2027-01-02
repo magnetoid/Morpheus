@@ -85,7 +85,12 @@ class ContractInStepTests(SimpleTestCase):
             )
         written = _config_keys(text)
         self.assertIn('skills.inline_shell', written)  # the parser works
-        proved = set(contract.CONFIG_KEYS)
+        # Keys an older fallback Janus may lack are checked too, and only warn.
+        proved = set(contract.CONFIG_KEYS) | {
+            name.removeprefix('config ')
+            for name in contract.SOFT_NAMES
+            if name.startswith('config ')
+        }
         unproved = written - proved - _NOT_PROVED
         self.assertEqual(unproved, set(), 'add each to CONFIG_KEYS with a source pattern')
         self.assertEqual(proved - written, set(), 'the contract checks a key nobody writes')
@@ -154,6 +159,8 @@ def _fake_janus(
         'fallback_providers',
         '_model_cfg.get("context_length") float(section.get("threshold", 0.5))',
         '_agent_section.get("task_completion_guidance", True)',
+        '_agent_section.get("tool_use_enforcement", "auto") cfg.get("agreements")',
+        '_agent_section.get("embedded") raw.get("defer")',
         'mem_config.get("memory_char_limit", 2200) mem_config.get("user_char_limit", 1375)',
         'cfg.get("curator") web.get("backend") turn_completion_explainer',
         'tools_filter.get("resources") tools_filter.get("prompts")',
